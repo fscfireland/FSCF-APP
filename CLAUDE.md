@@ -333,6 +333,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   URL Configuration: Site URL = that address. Inside the Claude artifact the sign-in said "can't reach the online database"
   (confirmed 29 Nov 2026), so syncing only works from the web address. Moving his data: Claude-link app › Settings › Save
   backup file → web-address app › Restore from file → sign in → sync.
+- 29 Nov 2026: the owner signed in on his phone and his laptop from the Netlify web address (live Supabase sign-in works;
+  the laptop first failed because it was not on the web address). Exact Netlify address not yet recorded: ask him.
 - Still to do from the owner's yes-list: reference audit + headings of the remaining older defects/actions, gap and
   threshold readings in mm, no-access reason and photo on fail, customer list, mark invoice sent in the app, read
   all PD sheet layouts, on-site speed, home grouping. Next step the owner wants:
