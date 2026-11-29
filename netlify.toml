@@ -1,0 +1,8 @@
+# Netlify: builds the online version of the app from GitHub (owner, 29 Nov 2026).
+# Netlify runs `npm run build` and publishes the dist/ folder (index.html is the full app, with offline support).
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

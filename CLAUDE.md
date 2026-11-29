@@ -327,6 +327,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   $SCRATCH/t/sync.cjs): two devices, photo blob, edits on both, settings merge, tombstone delete, first-sync settings.
   NOT yet tested against the real project (this container's network blocks supabase.co). Inside the Claude artifact
   fetch to supabase.co is most likely blocked → clear message; the real use is the app's own web address (Netlify, next).
+- Netlify (owner has an account, 29 Nov 2026): `netlify.toml` builds with `npm run build`, publishes `dist/` (index.html =
+  full PWA). Owner to import the GitHub repo fscfireland/fscf-app, branch claude/fscf-fire-door-app-cirxvt, site name
+  e.g. fscf-ireland → https://fscf-ireland.netlify.app (confirm the real address with him). Then Supabase › Authentication ›
+  URL Configuration: Site URL = that address. Inside the Claude artifact the sign-in said "can't reach the online database"
+  (confirmed 29 Nov 2026), so syncing only works from the web address. Moving his data: Claude-link app › Settings › Save
+  backup file → web-address app › Restore from file → sign in → sync.
 - Still to do from the owner's yes-list: reference audit + headings of the remaining older defects/actions, gap and
   threshold readings in mm, no-access reason and photo on fail, customer list, mark invoice sent in the app, read
   all PD sheet layouts, on-site speed, home grouping. Next step the owner wants:
