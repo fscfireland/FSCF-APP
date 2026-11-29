@@ -303,6 +303,16 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   - A PDF timesheet per person per week, made automatically (first open of the app after the week ends, as the app can't
     run in the background), with descriptions of the work (site, visit, work type, notes), saved to My files ›
     Timesheets. Questions for the owner when built: week start day, allowed distance, break handling, who receives it.
+- SUPABASE (owner created the project 29 Nov 2026): Project URL https://zjvgssnjkosqgsixnisn.supabase.co (West EU,
+  Ireland); publishable key sb_publishable_Xvbw70HMRjPQzZswxUlsEg_f1Rln6DL (public by design, fine in the app). Never ask
+  for the service_role / secret key or the DB password. `supabase/schema.sql` (replaces the never-run first-session draft):
+  app_users (owner / operative / customer, `claim_owner()` makes the first signed-in caller the owner), one table per app
+  store (projects, plans, doors, photos, files, quotes, settings) as {id, project_id, data jsonb, deleted, updated_at,
+  updated_by} with RLS staff-only and a `keep_newer` trigger (older updated_at never overwrites), portal_activity,
+  timesheet_events, private storage bucket `media`. Owner to paste and run it in the SQL Editor. Next: sync code in the
+  app + sign-in (email link), hosting on its own web address (Netlify) because the Claude artifact can most likely not
+  reach Supabase; customer portal views (no prices) after that. Operatives can read settings (incl. price lists): revisit
+  before giving operatives logins.
 - Still to do from the owner's yes-list: reference audit + headings of the remaining older defects/actions, gap and
   threshold readings in mm, no-access reason and photo on fail, customer list, mark invoice sent in the app, read
   all PD sheet layouts, on-site speed, home grouping. Next step the owner wants:

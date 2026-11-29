@@ -1,112 +1,135 @@
--- FSCF Doors — cloud database (Supabase / Postgres), for phase 2: sync.
--- Not used yet. The app currently stores everything on the phone; this is
--- the matching cloud layout so sync and Claude access can be switched on.
+-- FSCF Ireland app: database for the online version.
+-- Run once in Supabase › SQL Editor › New query › paste › Run. Safe to run again.
+-- Project: https://zjvgssnjkosqgsixnisn.supabase.co (West EU, Ireland)
 --
--- Run in the Supabase SQL editor of a project created in the EU (Ireland,
--- eu-west-1) region. Every row belongs to a user (owner), and Row Level
--- Security means nobody can read a row unless they are logged in as its owner.
+-- Design: one table per store the app keeps on the phone (projects, plans, doors, photos, files, quotes, settings).
+-- Each row = the app's record as JSON in `data`, with its id, project and updatedAt. Deletes are kept as `deleted`.
+-- Merging across devices, never overwriting (CLAUDE.md "Several devices"): an update with an OLDER updated_at than
+-- the row already holds is ignored by the keep_newer trigger, so the newer copy always wins.
+-- Photos, drawings and PDFs go in the private storage bucket `media`.
+-- Who can see what: the owner and operatives (staff) see the app data; customers get their own portal views later.
 
-create table if not exists projects (
-  id uuid primary key,
-  owner uuid not null default auth.uid() references auth.users(id),
-  client text, site text, address text, date date,
-  next_pin int not null default 1,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted boolean not null default false
+-- 1. People and roles --------------------------------------------------------------------------------------------
+create table if not exists public.app_users (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  role text not null check (role in ('owner', 'operative', 'customer')),
+  name text,
+  email text,
+  customer_code text,
+  created_at timestamptz not null default now()
 );
+alter table public.app_users enable row level security;
 
-create table if not exists plans (
-  id uuid primary key,
-  owner uuid not null default auth.uid() references auth.users(id),
-  project_id uuid not null references projects(id),
-  name text, "order" int default 0,
-  image_path text,          -- file in the private 'plans' storage bucket
-  width int, height int, source_name text,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted boolean not null default false
-);
+create or replace function public.my_role() returns text
+language sql stable security definer set search_path = public as $$
+  select role from public.app_users where user_id = auth.uid()
+$$;
+create or replace function public.is_owner() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(public.my_role() = 'owner', false)
+$$;
+create or replace function public.is_staff() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(public.my_role() in ('owner', 'operative'), false)
+$$;
 
-create table if not exists doors (
-  id uuid primary key,
-  owner uuid not null default auth.uid() references auth.users(id),
-  project_id uuid not null references projects(id),
-  plan_id uuid references plans(id),
-  pin_no int, x real, y real,          -- pin position as 0–1 fractions of the plan
-  ref text, location text, door_type text, leaf text,
-  status text not null default 'not_inspected'
-    check (status in ('not_inspected','pass','fail','no_access','repaired')),
-  defects jsonb not null default '[]', -- [{label, remedial, qty}]
-  action text, notes text,
-  inspected_on date, inspected_by text,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted boolean not null default false
-);
+-- The first person to call this after signing in becomes the owner (only works while there is no owner yet).
+create or replace function public.claim_owner(p_name text default null) returns text
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if exists (select 1 from public.app_users where role = 'owner') then raise exception 'The owner is already set'; end if;
+  insert into public.app_users (user_id, role, name, email)
+  values (auth.uid(), 'owner', p_name, (select email from auth.users where id = auth.uid()));
+  return 'owner';
+end $$;
 
-create table if not exists photos (
-  id uuid primary key,
-  owner uuid not null default auth.uid() references auth.users(id),
-  project_id uuid not null references projects(id),
-  door_id uuid not null references doors(id),
-  image_path text,          -- file in the private 'photos' storage bucket
-  width int, height int,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted boolean not null default false
-);
+drop policy if exists "own row or owner" on public.app_users;
+create policy "own row or owner" on public.app_users for select to authenticated
+  using (user_id = auth.uid() or public.is_owner());
+drop policy if exists "owner manages people" on public.app_users;
+create policy "owner manages people" on public.app_users for all to authenticated
+  using (public.is_owner()) with check (public.is_owner());
 
--- Project documents: certificates, O&M manuals, quotes, reports
-create table if not exists files (
-  id uuid primary key,
-  owner uuid not null default auth.uid() references auth.users(id),
-  project_id uuid references projects(id),   -- null = the owner's private 'My files'
-  plan_id uuid references plans(id),         -- attached to one drawing
-  attach_collection text,                    -- or attached to a collection
-  name text not null,
-  folder text,
-  mime_type text,
-  size_bytes bigint,
-  pages int,
-  notes text,
-  file_path text,           -- file in the private 'files' storage bucket
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted boolean not null default false
-);
+-- 2. App data: one table per store, newer copy always wins ---------------------------------------------------------
+create or replace function public.keep_newer() returns trigger
+language plpgsql as $$
+begin
+  if new.updated_at < old.updated_at then
+    return old; -- an older copy from another device: keep what is here
+  end if;
+  new.updated_by := auth.uid();
+  return new;
+end $$;
 
-create index if not exists files_project on files(project_id);
-create index if not exists doors_project on doors(project_id);
-create index if not exists plans_project on plans(project_id);
-create index if not exists photos_door on photos(door_id);
-
--- One row per defect: the shape Claude (and the pricing workbook) wants.
-create or replace view door_defects with (security_invoker = true) as
-select p.site, p.client, d.project_id, d.pin_no, d.ref, d.location, d.door_type, d.status,
-       x->>'label' as defect, x->>'remedial' as remedial, coalesce((x->>'qty')::int, 1) as qty
-from doors d
-join projects p on p.id = d.project_id
-cross join lateral jsonb_array_elements(d.defects) x
-where not d.deleted and not p.deleted;
-
--- Row Level Security: owner-only access
 do $$
 declare t text;
 begin
-  foreach t in array array['projects','plans','doors','photos','files'] loop
-    execute format('alter table %I enable row level security', t);
-    execute format('drop policy if exists owner_all on %I', t);
-    execute format('create policy owner_all on %I for all using (owner = auth.uid()) with check (owner = auth.uid())', t);
+  foreach t in array array['projects', 'plans', 'doors', 'photos', 'files', 'quotes', 'settings'] loop
+    execute format($f$
+      create table if not exists public.%I (
+        id text primary key,
+        project_id text,
+        data jsonb not null default '{}'::jsonb,
+        deleted boolean not null default false,
+        updated_at timestamptz not null default now(),
+        updated_by uuid default auth.uid()
+      )$f$, t);
+    execute format('create index if not exists %I on public.%I (updated_at)', t || '_updated_idx', t);
+    execute format('create index if not exists %I on public.%I (project_id)', t || '_project_idx', t);
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists staff_all on public.%I', t);
+    execute format('create policy staff_all on public.%I for all to authenticated using (public.is_staff()) with check (public.is_staff())', t);
+    execute format('drop trigger if exists keep_newer on public.%I', t);
+    execute format('create trigger keep_newer before update on public.%I for each row execute function public.keep_newer()', t);
   end loop;
 end $$;
 
--- Private storage buckets for drawings and photos
-insert into storage.buckets (id, name, public) values ('plans', 'plans', false) on conflict do nothing;
-insert into storage.buckets (id, name, public) values ('photos', 'photos', false) on conflict do nothing;
-insert into storage.buckets (id, name, public) values ('files', 'files', false) on conflict do nothing;
+-- 3. Customer portal activity log (sign-ins, sites and doors viewed, downloads) -----------------------------------
+create table if not exists public.portal_activity (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid(),
+  customer_code text,
+  action text not null,
+  site_id text,
+  door_id text,
+  detail text,
+  at timestamptz not null default now()
+);
+alter table public.portal_activity enable row level security;
+drop policy if exists "log own activity" on public.portal_activity;
+create policy "log own activity" on public.portal_activity for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "owner reads activity" on public.portal_activity;
+create policy "owner reads activity" on public.portal_activity for select to authenticated using (public.is_owner());
 
-drop policy if exists "own files" on storage.objects;
-create policy "own files" on storage.objects for all
-  using (bucket_id in ('plans','photos','files') and owner = auth.uid())
-  with check (bucket_id in ('plans','photos','files') and owner = auth.uid());
+-- 4. Timesheets (roadmap): sign in / out and service start / end, with GPS ----------------------------------------
+create table if not exists public.timesheet_events (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('sign_in', 'sign_out', 'service_start', 'service_end')),
+  at timestamptz not null default now(),
+  project_id text,
+  plan_id text,
+  lat double precision,
+  lng double precision,
+  accuracy_m double precision,
+  note text
+);
+alter table public.timesheet_events enable row level security;
+drop policy if exists "add own times" on public.timesheet_events;
+create policy "add own times" on public.timesheet_events for insert to authenticated with check (user_id = auth.uid() and public.is_staff());
+drop policy if exists "see own times or owner" on public.timesheet_events;
+create policy "see own times or owner" on public.timesheet_events for select to authenticated using (user_id = auth.uid() or public.is_owner());
+
+-- 5. Storage for photos, drawings and PDFs (private) ---------------------------------------------------------------
+insert into storage.buckets (id, name, public) values ('media', 'media', false) on conflict (id) do nothing;
+drop policy if exists "staff read media" on storage.objects;
+create policy "staff read media" on storage.objects for select to authenticated using (bucket_id = 'media' and public.is_staff());
+drop policy if exists "staff add media" on storage.objects;
+create policy "staff add media" on storage.objects for insert to authenticated with check (bucket_id = 'media' and public.is_staff());
+drop policy if exists "staff update media" on storage.objects;
+create policy "staff update media" on storage.objects for update to authenticated using (bucket_id = 'media' and public.is_staff());
+drop policy if exists "owner deletes media" on storage.objects;
+create policy "owner deletes media" on storage.objects for delete to authenticated using (bucket_id = 'media' and public.is_owner());
+
+select 'FSCF database ready' as result;
