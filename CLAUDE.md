@@ -292,6 +292,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   report (PDF)", door notes say "Source plan:", one-off sweep of old notes (flag `fwWord1`); code comments may keep it.
 - ROADMAP (owner, 28 Nov 2026, not started): a photo per fail item (link photos to a defect, show beside it in the app
   and in the PDF report) — medium job.
+- ROADMAP (owner, 29 Nov 2026, not started): TIMESHEETS with GPS.
+  - Operatives: sign in and sign out only when physically on the site of the works (phone GPS checked against the site's
+    location; site location from its Eircode / address or captured on the first visit; allowed distance to be agreed
+    with the owner and marked FSCF practice). Each sign in / out stores time, GPS and accuracy. Needs each operative on
+    their own login, so it depends on the Supabase online version.
+  - Owner (Mark): signs in and out from anywhere (no site check), as he works from anywhere.
+  - Starting / ending a service (visit) on a drawing logs that time against the site and visit automatically; time
+    outside services is logged as admin time.
+  - A PDF timesheet per person per week, made automatically (first open of the app after the week ends, as the app can't
+    run in the background), with descriptions of the work (site, visit, work type, notes), saved to My files ›
+    Timesheets. Questions for the owner when built: week start day, allowed distance, break handling, who receives it.
 - Still to do from the owner's yes-list: reference audit + headings of the remaining older defects/actions, gap and
   threshold readings in mm, no-access reason and photo on fail, customer list, mark invoice sent in the app, read
   all PD sheet layouts, on-site speed, home grouping. Next step the owner wants:
