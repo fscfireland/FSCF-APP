@@ -211,6 +211,16 @@ export function mergeSetting(here, there, preferThere = false) {
   const lose = win === here ? there : here;
   const out = { ...lose, ...win };
   if (here.id === 'lists') {
+    // each setting keeps the copy changed most recently (saveLists stamps _keyAt per key), so two devices that
+    // changed different settings both keep their change
+    const ha = here._keyAt || {}; const ta = there._keyAt || {};
+    // a fresh device (preferThere) takes the other copy whole: its own settings are only defaults
+    if (!preferThere) for (const k of new Set([...Object.keys(ha), ...Object.keys(ta)])) {
+      const pick = (ta[k] || '') > (ha[k] || '') ? there : (ha[k] || '') > (ta[k] || '') ? here : win;
+      if (k in pick) out[k] = pick[k]; else delete out[k];
+    }
+    out._keyAt = { ...ha };
+    for (const [k, t] of Object.entries(ta)) if (t > (out._keyAt[k] || '')) out._keyAt[k] = t;
     out.customers = mergeCustomers(here.customers || [], there.customers || []);
     out.gmailContacts = { ...(lose.gmailContacts || {}), ...(win.gmailContacts || {}) };
     for (const k of ['libFolders', 'workTypes', 'categories']) if (here[k] || there[k]) out[k] = [...new Set([...(win[k] || []), ...(lose[k] || [])])];

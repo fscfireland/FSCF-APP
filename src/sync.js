@@ -1,0 +1,220 @@
+// Online sync with the owner's Supabase project (owner, 29 Nov 2026).
+//
+// Every store the app keeps on the device (projects, plans, doors, photos, files, quotes, settings) is pushed to its
+// table as { id, project_id, data, deleted, updated_at } and pulled back on the other devices. The rules from CLAUDE.md
+// "Several devices": merge, never overwrite. Per record the newer updatedAt wins, here and in the database (the
+// keep_newer trigger ignores an older copy); deletes travel as tombstones; settings that changed on both sides are
+// merged key by key (mergeSetting). Photos, drawings and PDFs (any Blob in a record) go to the private storage bucket
+// `media` and come back as Blobs.
+//
+// Sign-in is email + password (Supabase Auth). The session and the last-pull marks are kept per device in the
+// local-only settings record `sync-device`, which is never synced.
+//
+// The publishable key is public by design (Row Level Security does the protecting). Never put the secret key here.
+
+import * as db from './db.js';
+import { mergeSetting } from './backup.js';
+
+export const SB_URL = 'https://zjvgssnjkosqgsixnisn.supabase.co';
+export const SB_KEY = 'sb_publishable_Xvbw70HMRjPQzZswxUlsEg_f1Rln6DL';
+const STORES = ['projects', 'plans', 'doors', 'photos', 'files', 'quotes', 'settings'];
+const LOCAL_ID = 'sync-device';
+const BATCH = 50;
+// Kept on each device only: the Anthropic API key (operatives can read synced settings).
+const PRIVATE_KEYS = ['aiKey'];
+
+let dev = null; // { id, kind, session, lastPull: {store: iso}, lastSync, role }
+async function device() {
+  if (!dev) dev = (await db.getRaw('settings', LOCAL_ID)) || { id: LOCAL_ID, kind: 'local', lastPull: {} };
+  return dev;
+}
+async function saveDevice(patch) {
+  dev = { ...(await device()), ...patch };
+  await db.putRaw('settings', dev); // putRaw: no dirty flag, never pushed
+  return dev;
+}
+const iso = (t) => new Date(t).toISOString();
+
+// ---------- HTTP ----------
+export class SyncError extends Error {}
+async function http(path, { method = 'GET', body, headers = {}, auth = true, raw = false } = {}) {
+  const h = { apikey: SB_KEY, ...headers };
+  if (auth) {
+    const s = await freshSession();
+    if (!s) throw new SyncError('Not signed in');
+    h.Authorization = `Bearer ${s.access_token}`;
+  }
+  if (body !== undefined && !(body instanceof Blob) && !h['Content-Type']) h['Content-Type'] = 'application/json';
+  let res;
+  try {
+    res = await fetch(SB_URL + path, { method, headers: h, body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body) });
+  } catch {
+    throw new SyncError("Can't reach the online database from here. Check the signal, or open the app from its own web address (inside the Claude app it can't go online).");
+  }
+  if (!res.ok) {
+    let msg = `${res.status}`;
+    try { const j = await res.json(); msg = j.msg || j.message || j.error_description || j.error || msg; } catch { /* not JSON */ }
+    throw new SyncError(msg);
+  }
+  if (raw) return res;
+  const t = await res.text();
+  return t ? JSON.parse(t) : null;
+}
+
+// ---------- sign-in ----------
+function keep(s) {
+  return { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600), user: { id: s.user?.id, email: s.user?.email } };
+}
+async function freshSession() {
+  const d = await device();
+  const s = d.session;
+  if (!s) return null;
+  if (s.expires_at - 60 > Date.now() / 1000) return s;
+  try {
+    const n = await http('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token }, auth: false });
+    return (await saveDevice({ session: keep(n) })).session;
+  } catch (err) {
+    if (err instanceof SyncError && /invalid|expired|not found/i.test(err.message)) await saveDevice({ session: null });
+    throw err;
+  }
+}
+export async function signedIn() { return (await device()).session?.user || null; }
+export async function signIn(email, password) {
+  const s = await http('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password }, auth: false });
+  await saveDevice({ session: keep(s), lastPull: {} });
+  return whoAmI();
+}
+// New account: Supabase emails a confirmation link; after clicking it, sign in.
+export async function signUp(email, password) {
+  const r = await http('/auth/v1/signup', { method: 'POST', body: { email, password }, auth: false });
+  if (r?.access_token) { await saveDevice({ session: keep(r), lastPull: {} }); return whoAmI(); }
+  return null; // confirmation email sent
+}
+export async function signOut() {
+  try { await http('/auth/v1/logout', { method: 'POST' }); } catch { /* signing out anyway */ }
+  await saveDevice({ session: null, role: null });
+}
+// The signed-in person's role; the very first person becomes the owner (claim_owner in supabase/schema.sql).
+export async function whoAmI() {
+  let role = await http('/rest/v1/rpc/my_role', { method: 'POST', body: {} });
+  if (!role) {
+    try { role = await http('/rest/v1/rpc/claim_owner', { method: 'POST', body: {} }); } catch { role = null; }
+  }
+  await saveDevice({ role: role || null });
+  return role || null;
+}
+export async function status() {
+  const d = await device();
+  return { user: d.session?.user || null, role: d.role || null, lastSync: d.lastSync || '', lastError: d.lastError || '' };
+}
+
+// ---------- push: local changes up ----------
+async function upload(path, blob) {
+  await http(`/storage/v1/object/media/${path}`, { method: 'POST', body: blob, headers: { 'x-upsert': 'true', 'Content-Type': blob.type || 'application/octet-stream' } });
+}
+async function download(path) {
+  const res = await http(`/storage/v1/object/authenticated/media/${path}`, { raw: true });
+  return res.blob();
+}
+async function toRow(store, rec) {
+  const data = { ...rec };
+  const up = { ...(rec._up || {}) };
+  delete data.dirty; delete data._up;
+  if (store === 'settings' && rec.id === 'lists') for (const k of PRIVATE_KEYS) delete data[k]; // never leaves this device
+  for (const [k, v] of Object.entries(data)) {
+    if (v instanceof Blob) {
+      const path = `${store}/${rec.id}/${k}`;
+      if (up[k] !== v.size) { await upload(path, v); up[k] = v.size; }
+      data[k] = { __blob: path, type: v.type || '', size: v.size };
+    }
+  }
+  return { row: { id: rec.id, project_id: rec.projectId ?? null, data, deleted: !!rec.deleted, updated_at: iso(rec.updatedAt || Date.now()) }, up };
+}
+async function push(onProgress) {
+  let n = 0;
+  for (const store of STORES) {
+    const recs = (await db.allRaw(store)).filter((r) => r.dirty && !(store === 'settings' && (r.id === LOCAL_ID || r.kind === 'local')));
+    for (let i = 0; i < recs.length; i += BATCH) {
+      const part = recs.slice(i, i + BATCH);
+      const rows = [];
+      const ups = [];
+      for (const rec of part) { const { row, up } = await toRow(store, rec); rows.push(row); ups.push(up); onProgress?.(`Sending ${store} ${i + rows.length} of ${recs.length}`); }
+      await http(`/rest/v1/${store}?on_conflict=id`, { method: 'POST', body: rows, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+      for (const [k, rec] of part.entries()) {
+        const fresh = await db.getRaw(store, rec.id);
+        if (fresh && fresh.updatedAt === rec.updatedAt) await db.putRaw(store, { ...fresh, dirty: false, _up: ups[k] });
+      }
+      n += part.length;
+    }
+  }
+  return n;
+}
+
+// ---------- pull: other devices' changes down ----------
+async function fromRow(store, row, local) {
+  const rec = { ...row.data, id: row.id, deleted: !!row.deleted, updatedAt: iso(row.updated_at), dirty: false };
+  const up = {};
+  for (const [k, v] of Object.entries(rec)) {
+    if (v && typeof v === 'object' && v.__blob) {
+      const same = local && local[k] instanceof Blob && local[k].size === v.size;
+      rec[k] = same ? local[k] : await download(v.__blob);
+      up[k] = v.size;
+    }
+  }
+  rec._up = up;
+  if (store === 'settings' && row.id === 'lists' && local) for (const k of PRIVATE_KEYS) if (local[k] !== undefined) rec[k] = local[k];
+  return rec;
+}
+async function pull(onProgress) {
+  const d = await device();
+  const marks = { ...(d.lastPull || {}) };
+  const first = !d.lastSync;
+  let n = 0;
+  for (const store of STORES) {
+    for (;;) {
+      const since = marks[store] || '1970-01-01T00:00:00.000Z';
+      const rows = await http(`/rest/v1/${store}?select=id,data,deleted,updated_at&updated_at=gt.${encodeURIComponent(since)}&order=updated_at.asc&limit=200`);
+      if (!rows?.length) break;
+      for (const row of rows) {
+        if (store === 'settings' && row.id === LOCAL_ID) continue;
+        const local = await db.getRaw(store, row.id);
+        const theirs = Date.parse(row.updated_at);
+        const mine = local ? Date.parse(local.updatedAt || 0) : 0;
+        if (store === 'settings' && local && local.dirty && !local.deleted && !row.deleted) {
+          // changed on both devices: join them key by key, then send the joined copy back up. A device syncing for
+          // the first time takes the online settings (its own are only defaults), as Restore from file does.
+          const merged = mergeSetting(local, await fromRow(store, row, local), first);
+          await db.putRaw(store, { ...merged, updatedAt: new Date().toISOString(), dirty: true });
+        } else if (!local || theirs > mine) {
+          await db.putRaw(store, await fromRow(store, row, local));
+        } // else: ours is newer and is sent on the next push
+        n++;
+        onProgress?.(`Receiving ${store} (${n})`);
+      }
+      marks[store] = iso(rows[rows.length - 1].updated_at);
+      await saveDevice({ lastPull: marks });
+      if (rows.length < 200) break;
+    }
+  }
+  return n;
+}
+
+// ---------- one full sync ----------
+let running = null;
+export function syncNow(onProgress) {
+  if (running) return running;
+  running = (async () => {
+    try {
+      if (!(await signedIn())) throw new SyncError('Not signed in');
+      // receive first, so a record changed on both devices is merged here before this device sends its copy
+      const got = await pull(onProgress);
+      const sent = await push(onProgress);
+      await saveDevice({ lastSync: new Date().toISOString(), lastError: '' });
+      return { sent, got };
+    } catch (err) {
+      await saveDevice({ lastError: err.message });
+      throw err;
+    } finally { running = null; }
+  })();
+  return running;
+}

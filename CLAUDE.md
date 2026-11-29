@@ -313,6 +313,20 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   app + sign-in (email link), hosting on its own web address (Netlify) because the Claude artifact can most likely not
   reach Supabase; customer portal views (no prices) after that. Operatives can read settings (incl. price lists): revisit
   before giving operatives logins.
+- v0.59.0 Online sync (owner: "carry on with the Supabase sync", 29 Nov 2026): `src/sync.js` (no supabase-js; plain fetch
+  to Auth, PostgREST and Storage). Settings › Online sync: email + password sign-in / Create account (Supabase sends a
+  confirmation link) / Sync now / Sign out; first signed-in person becomes owner (rpc claim_owner); no role = no sync.
+  Sync = PULL then PUSH (so a record changed on both devices is merged before sending). Push: every dirty record
+  (db.allRaw) upserted to its table {id, project_id, data, deleted, updated_at}; Blobs in a record → Storage
+  `media/<store>/<id>/<key>`, data keeps {__blob, type, size}; `_up` remembers uploaded sizes. Pull: rows with
+  updated_at > per-store mark; newer wins; settings changed on both sides → mergeSetting, which now merges `lists`
+  setting by setting using `_keyAt` (saveLists stamps when each key changed); a device's FIRST sync takes the online
+  settings whole (its own are defaults). aiKey never leaves the device. Per-device record `sync-device` (session, marks,
+  lastSync, role) written with putRaw, never synced. Auto-sync 4 s after opening, every 5 min and when the app comes
+  back to the front; re-renders unless a pin or dialog is open. Tested against a stand-in Supabase (Playwright route,
+  $SCRATCH/t/sync.cjs): two devices, photo blob, edits on both, settings merge, tombstone delete, first-sync settings.
+  NOT yet tested against the real project (this container's network blocks supabase.co). Inside the Claude artifact
+  fetch to supabase.co is most likely blocked → clear message; the real use is the app's own web address (Netlify, next).
 - Still to do from the owner's yes-list: reference audit + headings of the remaining older defects/actions, gap and
   threshold readings in mm, no-access reason and photo on fail, customer list, mark invoice sent in the app, read
   all PD sheet layouts, on-site speed, home grouping. Next step the owner wants:

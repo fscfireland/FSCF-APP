@@ -107,6 +107,12 @@ export async function getRaw(store, id) {
   return (await wrap(s.get(id))) || null;
 }
 
+// Every record of a store, deletion markers included (used by sync)
+export async function allRaw(store) {
+  const s = await tx(store);
+  return (await wrap(s.getAll())) || [];
+}
+
 // Raw write used by backup/restore (keeps timestamps as given)
 export async function putRaw(store, rec) {
   const s = await tx(store, 'readwrite');

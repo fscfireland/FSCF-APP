@@ -23,6 +23,7 @@ import { getPosition, geoError, gpsText, mapLink } from './geo.js';
 import { signaturePad } from './signature.js';
 import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
+import * as sync from './sync.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { markupPhoto, plainThumb } from './photomark.js';
 import { makeCode, allCustomers, customerLabel, emailList, gmailCompose, phoneList, telHref } from './customers.js';
@@ -280,7 +281,11 @@ async function addToDefectList(items, kind = kindNow) {
 const allQuestions = () => kindIds().flatMap((k) => kitOf(k).questions || []);
 
 async function saveLists(patch) {
-  lists = await db.put('settings', { ...lists, ...patch });
+  // when each setting last changed, so two devices' changes merge setting by setting (mergeSetting, sync)
+  const at = new Date().toISOString();
+  const keyAt = { ...(lists._keyAt || {}) };
+  for (const k of Object.keys(patch)) keyAt[k] = at;
+  lists = await db.put('settings', { ...lists, ...patch, _keyAt: keyAt });
   if ('defects' in patch || 'kits' in patch) refreshDefectCosts();
   setActor(lists.inspector);
   setCustomSchemes(lists.customSchemes);
@@ -2078,6 +2083,87 @@ async function editTool(t0 = null) {
   const d = r.data;
   await db.put('settings', { ...t, id: t.id || 'tool-' + db.uid(), kind: 'tool', name: d.name.trim(), ident: d.ident || '', make: d.make || '', cat: d.cat, kept: d.kept || '', check: d.check, every: Number(d.every) || '', lastCheck: d.lastCheck || '', bought: d.bought || '', notes: d.notes || '', retired: !!d.retired, photos });
   toast(t0 ? 'Tool saved' : 'Tool added');
+}
+
+// ---------- Online sync (Supabase, see sync.js): Settings panel and automatic sync ----------
+const ROLE_NAME = { owner: 'Owner', operative: 'Operative', customer: 'Customer' };
+async function drawSyncPanel() {
+  const el = $('#s-sync');
+  if (!el) return;
+  const st = await sync.status();
+  const inClaude = !!window.claude;
+  el.innerHTML = st.user ? `
+      <h2 class="h2">Signed in</h2>
+      <p class="small"><b>${esc(st.user.email || '')}</b> · ${esc(ROLE_NAME[st.role] || 'No access yet')}</p>
+      ${st.role ? '' : '<p class="small warn-text">This account has no access yet. The owner adds operatives; the very first sign-in becomes the owner.</p>'}
+      <p class="muted small">${st.lastSync ? `Last synced ${esc(new Date(st.lastSync).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}` : 'Not synced yet'}${st.lastError ? ` · <span class="warn-text">Last try: ${esc(st.lastError)}</span>` : ''}</p>
+      <div class="row-btns"><button class="btn primary" id="sy-now">${icon('cloud')} Sync now</button><button class="btn ghost" id="sy-out">Sign out</button></div>
+      <p class="muted small">Syncs by itself when the app opens and every few minutes while it is open. Each device keeps working with no signal and catches up later. Changes merge: the newer copy of each record wins, nothing is overwritten.</p>`
+    : `
+      <h2 class="h2">Sign in to sync your devices</h2>
+      <p class="muted small">Keeps your laptop, tablet and phone the same through your FSCF online database (Supabase, Ireland). ${inClaude ? '<b>Inside the Claude app it may not be able to go online</b>: use the app\'s own web address for syncing once it is set up.' : ''}</p>
+      <label class="field"><span>Email</span><input id="sy-email" type="email" autocomplete="username" value="${esc(lists.syncEmail || '')}"></label>
+      <label class="field"><span>Password</span><input id="sy-pass" type="password" autocomplete="current-password"></label>
+      <div class="row-btns"><button class="btn primary" id="sy-in">Sign in</button><button class="btn" id="sy-new">Create account</button></div>
+      <p class="muted small">First time: Create account, click the link in the email Supabase sends you, then Sign in here. The first person to sign in becomes the owner.</p>`;
+  $('#sy-in', el)?.addEventListener('click', async () => {
+    const email = $('#sy-email').value.trim(); const pass = $('#sy-pass').value;
+    if (!email || !pass) return toast('Enter your email and password', 'error');
+    const bz = busy('Signing in…');
+    try {
+      const role = await sync.signIn(email, pass);
+      await saveLists({ syncEmail: email });
+      bz.done();
+      toast(role ? `Signed in as ${ROLE_NAME[role]}` : 'Signed in, but this account has no access yet');
+      if (role) await runSync(true);
+    } catch (err) { bz.done(); toast('Sign in failed: ' + err.message, 'error'); }
+    drawSyncPanel();
+  });
+  $('#sy-new', el)?.addEventListener('click', async () => {
+    const email = $('#sy-email').value.trim(); const pass = $('#sy-pass').value;
+    if (!email || pass.length < 8) return toast('Enter your email and a password of at least 8 characters', 'error');
+    const bz = busy('Creating the account…');
+    try {
+      const role = await sync.signUp(email, pass);
+      await saveLists({ syncEmail: email });
+      bz.done();
+      if (role === null && !(await sync.signedIn())) await dialog({ title: 'Check your email', body: `<p>Supabase has sent a confirmation link to <b>${esc(email)}</b>. Click it, then come back here and tap <b>Sign in</b>.</p>`, buttons: [{ label: 'OK', value: true, kind: 'primary' }] });
+      else toast('Account created and signed in');
+    } catch (err) { bz.done(); toast('Could not create the account: ' + err.message, 'error'); }
+    drawSyncPanel();
+  });
+  $('#sy-now', el)?.addEventListener('click', () => runSync(true).then(() => drawSyncPanel()));
+  $('#sy-out', el)?.addEventListener('click', async () => {
+    if (!(await confirmBox('Sign out?', 'Everything stays on this device. Changes made while signed out are sent the next time you sign in.'))) return;
+    await sync.signOut(); drawSyncPanel();
+  });
+}
+let syncTimer = null;
+async function runSync(loud = false) {
+  if (!(await sync.signedIn())) return;
+  if (!(await sync.status()).role) return;
+  const bz = loud ? busy('Syncing…') : null;
+  try {
+    await flushSave().catch(() => {});
+    const r = await sync.syncNow((m) => bz?.update(m));
+    bz?.done();
+    if (r.got) {
+      await loadLists();
+      const editing = state.doorId || document.querySelector('.modal-wrap');
+      if (!editing) render();
+      else toast(`${r.got} change${r.got === 1 ? '' : 's'} from your other devices: they show when you close this`);
+    }
+    if (loud) toast(r.sent || r.got ? `Synced: ${r.sent} sent, ${r.got} received` : 'Everything is up to date');
+  } catch (err) {
+    bz?.done();
+    if (loud) toast('Sync failed: ' + err.message, 'error');
+  }
+}
+function startAutoSync() {
+  if (syncTimer) return;
+  setTimeout(() => runSync().catch(() => {}), 4000);
+  syncTimer = setInterval(() => runSync().catch(() => {}), 5 * 60e3);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) runSync().catch(() => {}); });
 }
 
 // ---------- Customers ----------
@@ -6289,9 +6375,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.58.1';
+const VERSION_TAG = 'app v0.59.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Add a door with no drawing (site › Doors); Training folder in My files (PIN); no other app names on screen';
+const WHATS_NEW = 'Online sync (Settings › Online sync): sign in to keep your laptop, tablet and phone the same';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -8035,6 +8121,8 @@ async function renderSettings() {
       </section>
       <div class="set-group"><h2>Fields</h2></div>
       <section class="panel" id="s-fields"></section>
+      <div class="set-group"><h2>Online sync</h2></div>
+      <section class="panel" id="s-sync"><p class="muted small">Loading…</p></section>
       <div class="set-group"><h2>Backup</h2></div>
       <section class="panel">
         <h2 class="h2">Backup &amp; restore</h2>
@@ -8051,6 +8139,7 @@ async function renderSettings() {
       <p class="muted small pad">FSCF Ireland app · data stays on this device until cloud sync is set up.</p>
     </main>`;
   $('#back').onclick = back;
+  drawSyncPanel().catch((err) => console.error(err));
   $('#s-gps').onchange = (e) => saveLists({ gps: e.target.checked });
   $('#s-aikey-save').onclick = async () => {
     const k = $('#s-aikey').value.trim();
@@ -8733,6 +8822,7 @@ async function start() {
   render();
   window.addEventListener('fscf-toast', (e) => toast(e.detail));
   startVoice(); // voice notes, where Claude offers dictation
+  startAutoSync();
   // Inside the Claude app a published update can't announce itself while the app is open,
   // so tell the owner once, the first time the app opens on a new version.
   try {
