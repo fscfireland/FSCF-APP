@@ -309,7 +309,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   app_users (owner / operative / customer, `claim_owner()` makes the first signed-in caller the owner), one table per app
   store (projects, plans, doors, photos, files, quotes, settings) as {id, project_id, data jsonb, deleted, updated_at,
   updated_by} with RLS staff-only and a `keep_newer` trigger (older updated_at never overwrites), portal_activity,
-  timesheet_events, private storage bucket `media`. Owner to paste and run it in the SQL Editor. Next: sync code in the
+  timesheet_events, private storage bucket `media`. Owner ran it in the SQL Editor 29 Nov 2026: "FSCF database ready" (done). No Netlify account yet. This cloud container's network blocks supabase.co (proxy 403), so test sync from the browser / a session whose environment allows the host. Next: sync code in the
   app + sign-in (email link), hosting on its own web address (Netlify) because the Claude artifact can most likely not
   reach Supabase; customer portal views (no prices) after that. Operatives can read settings (incl. price lists): revisit
   before giving operatives logins.
