@@ -2153,7 +2153,7 @@ async function runSync(loud = false) {
       if (!editing) render();
       else toast(`${r.got} change${r.got === 1 ? '' : 's'} from your other devices: they show when you close this`);
     }
-    if (loud) toast(r.sent || r.got ? `Synced: ${r.sent} sent, ${r.got} received` : 'Everything is up to date');
+    if (loud) toast(r.skipped ? `Synced ${r.sent} sent, ${r.got} received, but ${r.skipped} could not be sent: ${r.firstFailure}` : r.sent || r.got ? `Synced: ${r.sent} sent, ${r.got} received` : 'Everything is up to date', r.skipped ? 'error' : undefined);
   } catch (err) {
     bz?.done();
     if (loud) toast('Sync failed: ' + err.message, 'error');
@@ -6375,9 +6375,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.59.0';
+const VERSION_TAG = 'app v0.59.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Online sync (Settings › Online sync): sign in to keep your laptop, tablet and phone the same';
+const WHATS_NEW = 'Sync: one problem record no longer stops the rest, and the message says which one';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

@@ -132,4 +132,13 @@ create policy "staff update media" on storage.objects for update to authenticate
 drop policy if exists "owner deletes media" on storage.objects;
 create policy "owner deletes media" on storage.objects for delete to authenticated using (bucket_id = 'media' and public.is_owner());
 
+-- 6. Let signed-in users reach the tables (newer Supabase projects don't open new tables to the API by themselves).
+--    Row Level Security above still decides what each person may see or change; anon (not signed in) gets nothing.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant usage, select on sequences to authenticated;
+
 select 'FSCF database ready' as result;

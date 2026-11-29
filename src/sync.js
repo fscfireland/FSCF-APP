@@ -47,7 +47,7 @@ async function http(path, { method = 'GET', body, headers = {}, auth = true, raw
   if (body !== undefined && !(body instanceof Blob) && !h['Content-Type']) h['Content-Type'] = 'application/json';
   let res;
   try {
-    res = await fetch(SB_URL + path, { method, headers: h, body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body) });
+    res = await fetch(SB_URL + path, { method, headers: h, body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body, (k, v) => (typeof v === 'string' ? v.replace(/\u0000/g, '') : v)) });
   } catch {
     throw new SyncError("Can't reach the online database from here. Check the signal, or open the app from its own web address (inside the Claude app it can't go online).");
   }
@@ -130,7 +130,9 @@ async function toRow(store, rec) {
   }
   return { row: { id: rec.id, project_id: rec.projectId ?? null, data, deleted: !!rec.deleted, updated_at: iso(rec.updatedAt || Date.now()) }, up };
 }
+let failures = [];
 async function push(onProgress) {
+  failures = [];
   let n = 0;
   for (const store of STORES) {
     const recs = (await db.allRaw(store)).filter((r) => r.dirty && !(store === 'settings' && (r.id === LOCAL_ID || r.kind === 'local')));
@@ -138,13 +140,27 @@ async function push(onProgress) {
       const part = recs.slice(i, i + BATCH);
       const rows = [];
       const ups = [];
-      for (const rec of part) { const { row, up } = await toRow(store, rec); rows.push(row); ups.push(up); onProgress?.(`Sending ${store} ${i + rows.length} of ${recs.length}`); }
-      await http(`/rest/v1/${store}?on_conflict=id`, { method: 'POST', body: rows, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
-      for (const [k, rec] of part.entries()) {
+      const ok = [];
+      for (const rec of part) {
+        try { const { row, up } = await toRow(store, rec); rows.push(row); ups.push(up); ok.push(rec); }
+        catch (err) { failures.push(`${store} ${rec.name || rec.site || rec.ref || rec.id}: ${err.message}`); }
+        onProgress?.(`Sending ${store} ${i + rows.length} of ${recs.length}`);
+      }
+      const send = (body) => http(`/rest/v1/${store}?on_conflict=id`, { method: 'POST', body, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+      const sent = new Set();
+      try { if (rows.length) { await send(rows); rows.forEach((r) => sent.add(r.id)); } }
+      catch (err) {
+        if (/not signed in|can't reach/i.test(err.message)) throw err;
+        for (const [k, r] of rows.entries()) { // one at a time, so one bad record doesn't stop the rest
+          try { await send([r]); sent.add(r.id); } catch (e) { failures.push(`${store} ${ok[k].name || ok[k].site || ok[k].ref || r.id}: ${e.message}`); }
+        }
+      }
+      for (const [k, rec] of ok.entries()) {
+        if (!sent.has(rec.id)) continue;
         const fresh = await db.getRaw(store, rec.id);
         if (fresh && fresh.updatedAt === rec.updatedAt) await db.putRaw(store, { ...fresh, dirty: false, _up: ups[k] });
       }
-      n += part.length;
+      n += sent.size;
     }
   }
   return n;
@@ -173,7 +189,9 @@ async function pull(onProgress) {
   for (const store of STORES) {
     for (;;) {
       const since = marks[store] || '1970-01-01T00:00:00.000Z';
-      const rows = await http(`/rest/v1/${store}?select=id,data,deleted,updated_at&updated_at=gt.${encodeURIComponent(since)}&order=updated_at.asc&limit=200`);
+      let rows;
+      try { rows = await http(`/rest/v1/${store}?select=id,data,deleted,updated_at&updated_at=gt.${encodeURIComponent(since)}&order=updated_at.asc&limit=200`); }
+      catch (err) { if (err instanceof SyncError && !/not signed in|can't reach/i.test(err.message)) err.message = `receiving ${store}: ${err.message}`; throw err; }
       if (!rows?.length) break;
       for (const row of rows) {
         if (store === 'settings' && row.id === LOCAL_ID) continue;
@@ -209,8 +227,9 @@ export function syncNow(onProgress) {
       // receive first, so a record changed on both devices is merged here before this device sends its copy
       const got = await pull(onProgress);
       const sent = await push(onProgress);
-      await saveDevice({ lastSync: new Date().toISOString(), lastError: '' });
-      return { sent, got };
+      const skipped = failures.length;
+      await saveDevice({ lastSync: new Date().toISOString(), lastError: skipped ? `${skipped} item${skipped === 1 ? '' : 's'} could not be sent, e.g. ${failures[0]}` : '' });
+      return { sent, got, skipped, firstFailure: failures[0] || '' };
     } catch (err) {
       await saveDevice({ lastError: err.message });
       throw err;

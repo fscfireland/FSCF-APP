@@ -335,6 +335,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   backup file → web-address app › Restore from file → sign in → sync.
 - 29 Nov 2026: the owner signed in on his phone and his laptop from the Netlify web address (live Supabase sign-in works;
   the laptop first failed because it was not on the web address). Exact Netlify address not yet recorded: ask him.
+- 29 Nov 2026: first real sync failed "permission denied for table projects": the project does not grant new tables to
+  the API roles. schema.sql section 6 adds the GRANTs for `authenticated` (owner to run the short block). Sync now also
+  skips a record the database refuses (retries one by one) and names it; strips \u0000 from text (jsonb refuses it).
 - Still to do from the owner's yes-list: reference audit + headings of the remaining older defects/actions, gap and
   threshold readings in mm, no-access reason and photo on fail, customer list, mark invoice sent in the app, read
   all PD sheet layouts, on-site speed, home grouping. Next step the owner wants:
