@@ -439,3 +439,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   monthly renewal. Until the owner says otherwise, publish updates to the Claude artifact link only. Every commit pushed to
   claude/fscf-fire-door-app-cirxvt MUST have "[skip netlify]" in its message (Netlify then skips the build, so no credits are
   used, and the code is still saved). Only when the owner asks to update the web address: push one commit WITHOUT it.
+- v0.67.0 (30 Nov 2026) TIMESHEET ANSWERS from the owner: week starts Monday; on site = within 100 m (TS_DEFAULTS.radius);
+  breaks come off 15 min and 30 min: breakMs() takes 15 min off a day signed in over 4½ h and 45 min (15 + 30) over 6 h
+  (thresholds = Organisation of Working Time Act 1997 s.12, marked "source to be confirmed"); days and PDF show Signed, Breaks,
+  Paid, On site work, Admin (admin = paid − services). Weekly PDFs are saved in My files › Timesheets AND in Google Drive ›
+  01 COMPANY & ADMIN › TIMESHEETS (FROM THE APP) (folder 18a7qUmf4Bf99KHGBEqI9gjI9NdCSDtIM, TS_DRIVE_FOLDER): `fileToDrive`
+  (backup.js) inside the Claude app; files not yet sent (no driveId) go the next time the app opens inside Claude. On the
+  web address there is no Drive connector: the Timesheet page's "Save to Drive" button uses the phone's share sheet.
+  Drive upload not testable here (no connector in this container); it uses the same create_file call as the backups.
+  Who receives the timesheets: owner said "saved on app and in my drive" (no emailing).

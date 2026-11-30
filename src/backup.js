@@ -131,6 +131,14 @@ export async function driveAvailable() {
   return (await driveStatus()).mcp || null;
 }
 
+// one file into a Drive folder (inside the Claude app only). Returns { id } or { unavailable: reason }.
+export async function fileToDrive(blob, title, folderId, type = blob.type || 'application/pdf') {
+  const st = await driveStatus();
+  if (!st.mcp) return { unavailable: st.reason };
+  const r = await st.mcp.callTool(DRIVE, 'create_file', { title, parentId: folderId, contentMimeType: type, disableConversionToGoogleType: true, base64Content: { $file: { data: blob, name: title, type } } });
+  return { id: r?.payload?.id || '' };
+}
+
 export async function backupToDrive(projects, { library = false, folderId = '', onProgress = () => {} } = {}) {
   const st = await driveStatus();
   if (!st.mcp) return { unavailable: st.reason };

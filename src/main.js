@@ -40,7 +40,7 @@ import {
   collLabel, listCollections, activeCollection, plansIn, suggestName, copyCollection, renameCollection, deleteCollection,
   splitColl, joinColl, isFolderPick, inColl, listFolders, sectionLabel, renameFolder,
 } from './collections.js';
-import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, driveError, DRIVE_REASONS } from './backup.js';
+import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, fileToDrive, driveError, DRIVE_REASONS } from './backup.js';
 import { readChecklistFile, guessDefect, downloadChecklist } from './checkimport.js';
 import { readFieldwire, ratingToType } from './fieldwire.js';
 import { textDoors, readerEstimate, readerGrid } from './drawingtext.js';
@@ -2387,18 +2387,33 @@ async function renderTimesheet() {
     </header>
     <main class="page">
       ${people.length > 1 ? `<label class="field"><span>Person</span><select id="ts-who">${people.map((p) => `<option ${p === who ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>` : ''}
-      <div class="row-btns"><button type="button" class="btn sm" id="ts-prev">${icon('back')} Week before</button><button type="button" class="btn sm" id="ts-next">Week after</button><button type="button" class="btn sm primary" id="ts-pdf">${icon('report')} PDF</button></div>
-      <div class="ts-tot"><span><b>${hm(sh.signed)}</b><small>Signed in</small></span><span><b>${hm(sh.svc)}</b><small>On site work</small></span><span><b>${hm(sh.admin)}</b><small>Admin</small></span></div>
+      <div class="row-btns"><button type="button" class="btn sm" id="ts-prev">${icon('back')} Week before</button><button type="button" class="btn sm" id="ts-next">Week after</button><button type="button" class="btn sm primary" id="ts-pdf">${icon('report')} PDF</button>${isOperative() ? '' : `<button type="button" class="btn sm" id="ts-drive">${icon('cloud')} Save to Drive</button>`}</div>
+      <div class="ts-tot"><span><b>${hm(sh.signed)}</b><small>Signed in</small></span><span><b>${hm(sh.brk)}</b><small>Breaks</small></span><span><b>${hm(sh.paid)}</b><small>Paid</small></span><span><b>${hm(sh.svc)}</b><small>On site work</small></span><span><b>${hm(sh.admin)}</b><small>Admin</small></span></div>
       <div class="doc-list">${sh.days.map((d) => `<div class="doc-row ts-day"><span class="q-main"><b>${esc(d.date.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'short' }))}</b>
         <small>${d.spans.map((s) => `${new Date(s.start).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}–${s.outEv ? new Date(s.end).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }) : 'not signed out'}${s.inEv?.site ? ' · ' + esc(s.inEv.site) : ''}`).join(' · ') || 'Not signed in'}</small>
         ${d.work.map((w) => `<small>${esc(w.site)}${w.drawing ? ' › ' + esc(w.drawing) : ''} · ${new Date(w.start).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}–${new Date(w.end).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}</small>`).join('')}</span>
-        <span class="ts-h">${hm(d.signed)}</span></div>`).join('')}</div>
-      <p class="small muted">On site work comes from the services you start on drawings; signed-in time outside them is admin. A PDF of each finished week is made automatically${isOperative() ? '' : ' and saved in My files › Timesheets'}. ${esc(TS_NOTE)}</p>
+        <span class="ts-h">${hm(d.paid)}${d.brk ? `<small>${hm(d.signed)} − ${hm(d.brk)} break</small>` : ''}</span></div>`).join('')}</div>
+      <p class="small muted">On site work comes from the services you start on drawings; signed-in time outside them is admin. A PDF of each finished week is made automatically${isOperative() ? '' : ' and saved in My files › Timesheets and in Google Drive › 01 COMPANY &amp; ADMIN › TIMESHEETS (FROM THE APP)'}. ${esc(TS_NOTE)}</p>
     </main>`;
   $('#back').onclick = back;
   $('#ts-who')?.addEventListener('change', (e) => { state.tsWho = e.target.value; renderTimesheet(); });
   $('#ts-prev').onclick = () => { state.tsFrom = new Date(from.getTime() - 7 * 864e5).toISOString(); renderTimesheet(); };
   $('#ts-next').onclick = () => { state.tsFrom = new Date(from.getTime() + 7 * 864e5).toISOString(); renderTimesheet(); };
+  $('#ts-drive')?.addEventListener('click', async () => {
+    const bz = busy('Making the timesheet…');
+    try {
+      const blob = await timesheetPdf(sh, { jsPDF: await loadJsPdfLib(), capsPdf });
+      const name = `Timesheet ${who} week ${from.toISOString().slice(0, 10)}.pdf`;
+      bz.update('Saving to Google Drive…');
+      const r = await fileToDrive(blob, name, TS_DRIVE_FOLDER);
+      bz.done();
+      if (!r.unavailable) return toast('Saved in Google Drive › 01 COMPANY & ADMIN › TIMESHEETS (FROM THE APP)');
+      // on the web address: hand it to the phone's share sheet (pick Drive)
+      const file = new File([blob], name, { type: 'application/pdf' });
+      if (canShareFile(file)) await navigator.share({ files: [file], title: name }).catch(() => {});
+      else { await saveFile(name, blob); toast('Saved on this device. Upload it to Drive › 01 COMPANY & ADMIN › TIMESHEETS (FROM THE APP)'); }
+    } catch (err) { bz.done(); toast(err.message, 'error'); }
+  });
   $('#ts-pdf').onclick = async () => {
     const bz = busy('Making the timesheet…');
     try { const blob = await timesheetPdf(sh, { jsPDF: await loadJsPdfLib(), capsPdf }); bz.done(); await saveFile(`Timesheet ${who} ${from.toISOString().slice(0, 10)}.pdf`, blob); }
@@ -2426,7 +2441,21 @@ async function autoTimesheets() {
     made++;
   }
   if (made) await saveLists({ tsDoneBy: done });
-  if (made) toast(`${made} timesheet${made === 1 ? '' : 's'} for last week saved in My files › Timesheets`);
+  const sent = await timesheetsToDrive().catch(() => 0);
+  if (made) toast(`${made} timesheet${made === 1 ? '' : 's'} for last week saved in My files › Timesheets${sent ? ' and Google Drive' : ''}`);
+}
+// owner, 30 Nov 2026: timesheets saved in the app AND in Drive › 01 COMPANY & ADMIN › TIMESHEETS (FROM THE APP)
+const TS_DRIVE_FOLDER = '18a7qUmf4Bf99KHGBEqI9gjI9NdCSDtIM';
+async function timesheetsToDrive() {
+  const todo = (await db.all('files')).filter((f) => f.projectId === LIB && f.timesheet && !f.driveId && f.blob);
+  let n = 0;
+  for (const f of todo) {
+    const r = await fileToDrive(f.blob, f.name, TS_DRIVE_FOLDER);
+    if (r.unavailable) break; // not inside the Claude app: try again next time
+    await db.put('files', { ...(await db.get('files', f.id)), driveId: r.id || 'sent', driveAt: new Date().toISOString() });
+    n++;
+  }
+  return n;
 }
 
 // ---------- Customer portal (roadmap 5; supabase/portal.sql) ----------
@@ -6939,9 +6968,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.66.2';
+const VERSION_TAG = 'app v0.67.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Pins: tap the check name on a pin to give that pin its own check; the drawing and other pins keep theirs';
+const WHATS_NEW = 'Timesheets: week starts Monday, sign in within 100 m of site, breaks 15 + 30 min come off, weekly PDF saved in the app and in Google Drive';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

@@ -5,13 +5,17 @@
 // anywhere. Time on a service comes from the service's own work sessions (closeout.js); signed-in time outside services
 // is admin time. One PDF per person per week.
 //
-// Defaults until the owner confirms them (FSCF practice, to be confirmed): the week starts on Monday; "on site" means
-// within 200 m of the site's location (plus the phone's own accuracy, up to 100 m); breaks are not deducted.
+// Owner's rules (30 Nov 2026): the week starts on Monday; "on site" means within 100 m of the site's location (plus the
+// phone's own accuracy, up to 100 m); breaks come off: 15 min and 30 min. They are taken off a day by the length of time
+// signed in: 15 min once a day passes 4½ hours, and the 30 min as well once it passes 6 hours (thresholds from the
+// Organisation of Working Time Act 1997, s.12, source to be confirmed against the Act).
 
 import { sessionsOf } from './closeout.js';
 
-export const TS_DEFAULTS = { weekStart: 1, radius: 200 };
-export const TS_NOTE = 'Week starts Monday, on site = within 200 m of the site location, breaks not deducted (FSCF practice, to be confirmed by the owner).';
+export const TS_DEFAULTS = { weekStart: 1, radius: 100 };
+export const TS_NOTE = 'Week starts Monday. On site = within 100 m of the site location. Breaks: 15 min off a day over 4½ hours, and 30 min more off a day over 6 hours (owner, 30 Nov 2026; thresholds Organisation of Working Time Act 1997, s.12, source to be confirmed).';
+// break minutes for a day of `ms` signed in
+export const breakMs = (ms) => (ms > 6 * 36e5 ? 45 : ms > 4.5 * 36e5 ? 15 : 0) * 60000;
 
 // distance in metres between two {lat, lng}
 export function distM(a, b) {
@@ -71,11 +75,11 @@ export function weekSheet({ who, events, projects, plans, from, mine = () => tru
     const inDay = (x) => Date.parse(x.start) >= a.getTime() && Date.parse(x.start) < b.getTime();
     const s = sp.filter(inDay); const w = work.filter(inDay).sort((x, y) => x.start.localeCompare(y.start));
     const ms = (arr) => arr.reduce((t, x) => t + Math.max(0, Date.parse(x.end) - Date.parse(x.start)), 0);
-    const signed = ms(s); const svc = ms(w);
-    days.push({ date: a, spans: s, work: w, signed, svc, admin: Math.max(0, signed - svc) });
+    const signed = ms(s); const svc = ms(w); const brk = Math.min(signed, breakMs(signed)); const paid = signed - brk;
+    days.push({ date: a, spans: s, work: w, signed, svc, brk, paid, admin: Math.max(0, paid - svc) });
   }
   const sum = (k) => days.reduce((t, d) => t + d[k], 0);
-  return { who, from, to, days, signed: sum('signed'), svc: sum('svc'), admin: sum('admin') };
+  return { who, from, to, days, signed: sum('signed'), svc: sum('svc'), brk: sum('brk'), paid: sum('paid'), admin: sum('admin') };
 }
 
 export const hm = (ms) => { const m = Math.round(ms / 60000); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
@@ -94,19 +98,19 @@ export async function timesheetPdf(sheet, { jsPDF, capsPdf }) {
   doc.text(`${sheet.who} · week ${wk}`, M, y); y += 6;
   doc.autoTable({
     startY: y, margin: { left: M, right: M }, theme: 'grid',
-    head: [['Day', 'Signed in / out', 'Work (site › drawing, type, time)', 'Signed', 'On site work', 'Admin']],
+    head: [['Day', 'Signed in / out', 'Work (site › drawing, type, time)', 'Signed', 'Breaks', 'Paid', 'On site work', 'Admin']],
     body: sheet.days.map((d) => [
       d.date.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' }),
       d.spans.map((s) => `${tm(s.start)}–${s.outEv ? tm(s.end) : '(not signed out)'}${s.inEv?.site ? `\n${s.inEv.site}` : ''}`).join('\n') || '-',
       d.work.map((w) => `${w.site}${w.drawing ? ' › ' + w.drawing : ''} · ${WORK_NAME[w.work] || w.work} · ${tm(w.start)}–${tm(w.end)}`).join('\n') || '-',
-      hm(d.signed), hm(d.svc), hm(d.admin),
-    ]).concat([[{ content: 'Week total', colSpan: 3, styles: { fontStyle: 'bold', halign: 'right' } }, { content: hm(sheet.signed), styles: { fontStyle: 'bold' } }, { content: hm(sheet.svc), styles: { fontStyle: 'bold' } }, { content: hm(sheet.admin), styles: { fontStyle: 'bold' } }]]),
+      hm(d.signed), hm(d.brk), hm(d.paid), hm(d.svc), hm(d.admin),
+    ]).concat([[{ content: 'Week total', colSpan: 3, styles: { fontStyle: 'bold', halign: 'right' } }, ...[sheet.signed, sheet.brk, sheet.paid, sheet.svc, sheet.admin].map((v) => ({ content: hm(v), styles: { fontStyle: 'bold' } }))]]),
     styles: { fontSize: 8, cellPadding: 1.6, valign: 'top' },
     headStyles: { fillColor: [35, 40, 45], textColor: 255 },
-    columnStyles: { 0: { cellWidth: 20 }, 1: { cellWidth: 32 }, 3: { cellWidth: 15 }, 4: { cellWidth: 17 }, 5: { cellWidth: 15 } },
+    columnStyles: { 0: { cellWidth: 18 }, 1: { cellWidth: 27 }, 3: { cellWidth: 16 }, 4: { cellWidth: 16 }, 5: { cellWidth: 13 }, 6: { cellWidth: 16 }, 7: { cellWidth: 14 } },
   });
   y = doc.lastAutoTable.finalY + 6;
   doc.setFontSize(8); doc.setTextColor(90, 90, 90);
-  for (const ln of doc.splitTextToSize(`Signed = signed in to signed out. On site work = time on services started in the FSCF Ireland app (from each service's own work sessions). Admin = signed-in time outside services. ${TS_NOTE}`, 182)) { doc.text(ln, M, y); y += 3.8; }
+  for (const ln of doc.splitTextToSize(`Signed = signed in to signed out. Paid = signed minus breaks. On site work = time on services started in the FSCF Ireland app (from each service's own work sessions). Admin = paid time outside services. ${TS_NOTE}`, 182)) { doc.text(ln, M, y); y += 3.8; }
   return doc.output('blob');
 }
