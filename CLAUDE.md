@@ -405,3 +405,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   National Guidelines for the Prevention of Nosocomial Aspergillosis 2018): job details, steps 1–3 (activity type, risk group,
   class), 14 checks Yes/No/N/A, FSCF signature + optional IPCT/Estates countersign; settings kind 'aspSheet'; with a RAMS
   (tick in Make a RAMS and Start visit, ticked by default on clinical drawings; ref <RAMS>-ASP) or stand-alone from H&S.
+- v0.65.1 (30 Nov 2026, owner: "each module should be separate in my training records"): the manual was split by its contents
+  pages into 37 PDFs (one per module, pages shared where a module starts mid-page) and uploaded to Drive › 10 FSCF IRELAND
+  DOCUMENT HUB › TRAINING MODULES › MODULE PDFS (ONE PER MODULE) (folder 1Q-XjFuQSLtw1JaJwCRvV-Aw_Kj14KdSy); MODULE_PDFS in
+  training.js maps module → file id; My files › "Training records" (open by default) lists each module with Open / PDF.
+  Netlify credits: owner on the free plan used half a month's credits; push to claude/fscf-fire-door-app-cirxvt once per
+  finished release only (each push = a Netlify build), commit freely on the working branch.
+  Owner ideas for later: wider layout on laptops (dead space), customer portal home with pie / bar charts.

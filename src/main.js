@@ -28,7 +28,7 @@ import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf } from './timesheet.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { markupPhoto, plainThumb } from './photomark.js';
-import { TRAINING_MODULES, TRAINING_MANUAL, TRAINING_FOLDER, MANUAL_PDF, MANUAL_CONTENTS, BUSINESS_PLAN, fileUrl, fileDownload, docUrl, pdfUrl } from './training.js';
+import { TRAINING_MODULES, TRAINING_MANUAL, TRAINING_FOLDER, MANUAL_PDF, MANUAL_CONTENTS, MODULE_PDFS, MODULE_PDF_FOLDER, BUSINESS_PLAN, fileUrl, fileDownload, docUrl, pdfUrl } from './training.js';
 import { makeCode, allCustomers, customerLabel, emailList, gmailCompose, phoneList, telHref } from './customers.js';
 import { IRON_MAINT, DEFAULT_REMEDIAL_TEXT, remedialItems, remedialProgress, projectProgress } from './remedial.js';
 import { MK_COLORS, TOOLS, TEXT_SIZES, renderSvg, lineLengthPx, fmtLength } from './markup.js';
@@ -4722,14 +4722,14 @@ async function renderLibrary() {
   }
   const files = await projectFiles(LIB);
   const docOf = Object.fromEntries(TRAINING_MODULES.map(([n, , id]) => [n, id]));
-  body.innerHTML = `<details class="trn"${lists.trnOpen ? ' open' : ''}><summary><b>${icon('file')} Training modules</b><span class="muted small">${MANUAL_CONTENTS.length} · in your Google Drive</span></summary>
+  body.innerHTML = `<details class="trn"${lists.trnOpen === false ? '' : ' open'}><summary><b>${icon('file')} Training records</b><span class="muted small">${MANUAL_CONTENTS.length} · in your Google Drive</span></summary>
     <p class="muted small">Your Fire Door Element Training Manual and business plan, kept in your Google Drive. They open only when you are signed in to the FSCF Ireland Google account.</p>
     <div class="doc-list">
       <div class="doc-row trn-row trn-main"><span class="q-main"><b>Training manual (all ${MANUAL_CONTENTS.length} modules)</b><small>Fire Door Element Training Manual (PDF in Drive)</small></span><a class="btn ghost sm" href="${esc(fileUrl(MANUAL_PDF))}" target="_blank" rel="noopener">Open</a><a class="btn ghost sm" href="${esc(fileDownload(MANUAL_PDF))}" target="_blank" rel="noopener">${icon('download')} PDF</a></div>
       ${[BUSINESS_PLAN, TRAINING_MANUAL].map(([n, t, id]) => `<div class="doc-row trn-row"><span class="q-main"><b>${esc(n)}</b><small>${esc(t)}</small></span><a class="btn ghost sm" href="${esc(docUrl(id))}" target="_blank" rel="noopener">Open</a><a class="btn ghost sm" href="${esc(pdfUrl(id))}" target="_blank" rel="noopener">${icon('download')} PDF</a></div>`).join('')}
-      ${MANUAL_CONTENTS.map(([n, t, pg]) => `<div class="doc-row trn-row"><span class="q-main"><b>Module ${esc(n)}</b><small>${esc(t)} · manual page ${pg}</small></span>${docOf[n] ? `<a class="btn ghost sm" href="${esc(docUrl(docOf[n]))}" target="_blank" rel="noopener">Open</a><a class="btn ghost sm" href="${esc(pdfUrl(docOf[n]))}" target="_blank" rel="noopener">${icon('download')} PDF</a>` : `<a class="btn ghost sm" href="${esc(fileUrl(MANUAL_PDF))}" target="_blank" rel="noopener">Open p.${pg}</a>`}</div>`).join('')}
+      ${MANUAL_CONTENTS.map(([n, t, pg]) => `<div class="doc-row trn-row"><span class="q-main"><b>Module ${esc(n)}</b><small>${esc(t)} · own PDF (manual p.${pg})</small></span>${MODULE_PDFS[n] ? `<a class="btn ghost sm" href="${esc(fileUrl(MODULE_PDFS[n]))}" target="_blank" rel="noopener">Open</a><a class="btn ghost sm" href="${esc(fileDownload(MODULE_PDFS[n]))}" target="_blank" rel="noopener">${icon('download')} PDF</a>` : `<a class="btn ghost sm" href="${esc(fileUrl(MANUAL_PDF))}" target="_blank" rel="noopener">Open p.${pg}</a>`}</div>`).join('')}
     </div>
-    <a class="btn sm" href="https://drive.google.com/drive/folders/${TRAINING_FOLDER}" target="_blank" rel="noopener">${icon('folder')} Open the module folder in Drive</a></details><div id="lib-files"></div>`;
+    <a class="btn sm" href="https://drive.google.com/drive/folders/${MODULE_PDF_FOLDER}" target="_blank" rel="noopener">${icon('folder')} Open the module PDFs folder in Drive</a></details><div id="lib-files"></div>`;
   $('.trn', body).ontoggle = (e) => { lists.trnOpen = e.target.open; };
   renderFilesTab($('#lib-files', body), libProject(), files, { lib: true, rerender: renderLibrary });
 }
@@ -6889,9 +6889,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.65.0';
+const VERSION_TAG = 'app v0.65.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Health & safety: Make a RAMS for any site, and the Aspergillus sign-off sheet (with a RAMS or on its own); training manual (37 modules) in My files; your logo is the home-screen icon';
+const WHATS_NEW = 'Training records: each of the 37 modules is now its own PDF (My files, PIN); Make a RAMS and the Aspergillus sign-off sheet in Health & safety';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
