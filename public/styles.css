@@ -1775,3 +1775,7 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 /* timesheet: breaks and paid hours (v0.67.0) */
 .ts-h small { display: block; font-size: 10px; color: var(--ink-2); font-weight: 400; white-space: nowrap; }
 .ts-tot { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+/* timesheet activities (v0.68.0) */
+.ts-entry .link-btn { margin-left: 6px; font-size: 11px; }
+.ts-cats .doc-row { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 12px; }
+#time-bar { flex-wrap: wrap; }

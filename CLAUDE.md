@@ -448,3 +448,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   web address there is no Drive connector: the Timesheet page's "Save to Drive" button uses the phone's share sheet.
   Drive upload not testable here (no connector in this container); it uses the same create_file call as the backups.
   Who receives the timesheets: owner said "saved on app and in my drive" (no emailing).
+- v0.68.0 (30 Nov 2026, owner: timesheets should show the jobs and separate admin, office, travel, annual leave, vehicle
+  maintenance, meetings "and any others you think"): TS_CATS in timesheet.js = job (a site), admin, office, travel, meeting,
+  vehicle, quote (quoting / site survey for quote), materials (collecting materials / supplier), training (training / CPD),
+  annual, sick, bank (public holiday), other. Sign in asks "What are you doing?" (other time or a job); time event rows carry
+  `cat`. Time bar shows "Since hh:mm · <activity>" with Switch (a new 'in' while signed in ends the previous span there,
+  same day) and Sign out. Timesheet › "Add time or leave": rows {kind 'time', ev 'entry', who, cat, date, mins, note}; leave
+  types (TS_LEAVE) count as Leave, not work; other entries count as signed time. Day + PDF show each span's activity; totals
+  Signed / Breaks / Paid / Leave / On site work; "Time by activity" table on screen and in the PDF. Operatives still sign in
+  on site only (jobs); owner signs in to anything from anywhere.

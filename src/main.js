@@ -25,7 +25,7 @@ import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
-import { TS_DEFAULTS, TS_NOTE, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf } from './timesheet.js';
+import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf } from './timesheet.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { markupPhoto, plainThumb } from './photomark.js';
 import { MODULES, TRAINING_REV, TRAINING_DRIVE_FOLDER, moduleTitle, fileUrl, fileDownload } from './training.js';
@@ -2316,20 +2316,22 @@ async function editStock(x0 = null) {
 // who this device's person is: the signed-in email, else the inspector name on Settings
 async function whoAmINow() { return (await sync.status()).user?.email || lists.inspector || 'Owner'; }
 const timeRows = async () => (await db.all('settings')).filter((x) => x.kind === 'time');
-async function lastTimeEvent(who) { return (await timeRows()).filter((e) => e.who === who).sort((a, b) => b.at.localeCompare(a.at))[0] || null; }
+async function lastTimeEvent(who) { return (await timeRows()).filter((e) => e.who === who && (e.ev === 'in' || e.ev === 'out')).sort((a, b) => b.at.localeCompare(a.at))[0] || null; }
 async function drawTimeBar() {
   const el = $('#time-bar');
   if (!el) return;
   const who = await whoAmINow();
   const last = await lastTimeEvent(who);
   const inNow = last?.ev === 'in' && new Date(last.at).toDateString() === new Date().toDateString();
-  el.innerHTML = `<span class="tb-state ${inNow ? 'is-in' : ''}">${icon('clock')}<span>${inNow ? `Signed in ${esc(new Date(last.at).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }))}${last.site ? ' · ' + esc(last.site) : ''}` : 'Signed out'}</span></span>
+  el.innerHTML = `<span class="tb-state ${inNow ? 'is-in' : ''}">${icon('clock')}<span>${inNow ? `Since ${esc(new Date(last.at).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }))} · ${esc(catLabel(last))}` : 'Signed out'}</span></span>
+    ${inNow ? '<button type="button" class="btn sm" id="tb-switch">Switch</button>' : ''}
     <button type="button" class="btn sm ${inNow ? '' : 'primary'}" id="tb-sign">${inNow ? 'Sign out' : 'Sign in'}</button>
     <button type="button" class="btn ghost sm" id="tb-sheet">Timesheet</button>`;
   $('#tb-sign', el).onclick = () => signInOut(inNow ? 'out' : 'in');
+  $('#tb-switch', el)?.addEventListener('click', () => signInOut('in', { switching: true }));
   $('#tb-sheet', el).onclick = () => go({ view: 'time' });
 }
-async function signInOut(ev) {
+async function signInOut(ev, { switching = false } = {}) {
   const who = await whoAmINow();
   const radius = Number(lists.tsRadius) || TS_DEFAULTS.radius;
   const bz = busy('Finding your location…');
@@ -2352,18 +2354,26 @@ async function signInOut(ev) {
     }
   } else {
     // the owner: from anywhere; say where (admin / office, or a site)
-    const r = await dialog({
-      title: ev === 'in' ? 'Sign in' : 'Sign out',
-      body: `<label class="field"><span>Where</span><select name="pid"><option value="">Admin / office / travelling</option>${near.slice(0, 40).map((x) => `<option value="${esc(x.p.id)}" ${fix && onSite(fix, x.p, radius) ? 'selected' : ''}>${esc(x.p.site || 'Site')}${x.d < Infinity ? ` (${x.d < 1000 ? Math.round(x.d) + ' m' : (x.d / 1000).toFixed(1) + ' km'})` : ''}</option>`).join('')}</select></label>
-        ${fix ? '<label class="check-line"><input type="checkbox" name="setloc"> Save where I am now as this site\'s location</label>' : '<p class="small muted">Location not available: signing without it.</p>'}`,
-      buttons: [{ label: 'Cancel', value: false }, { label: ev === 'in' ? 'Sign in' : 'Sign out', value: true, kind: 'primary' }],
+    const other = Object.entries(TS_CATS).filter(([k]) => k !== 'job' && !TS_LEAVE.includes(k));
+    const r = ev === 'out' ? { value: true, data: {} } : await dialog({
+      title: switching ? 'Switch to…' : 'Sign in',
+      body: `<label class="field"><span>What are you doing?</span><select name="what">
+          <optgroup label="Other time">${other.map(([k, l]) => `<option value="cat:${k}">${esc(l)}</option>`).join('')}</optgroup>
+          <optgroup label="Jobs (sites)">${near.slice(0, 40).map((x) => `<option value="${esc(x.p.id)}" ${fix && onSite(fix, x.p, radius) ? 'selected' : ''}>${esc(x.p.site || 'Site')}${x.d < Infinity ? ` (${x.d < 1000 ? Math.round(x.d) + ' m' : (x.d / 1000).toFixed(1) + ' km'})` : ''}</option>`).join('')}</optgroup>
+        </select></label>
+        ${fix ? '<label class="check-line"><input type="checkbox" name="setloc"> Save where I am now as this site\'s location (jobs)</label>' : '<p class="small muted">Location not available: signing without it.</p>'}
+        <p class="small muted">Annual leave, sick leave and public holidays: Timesheet › Add time or leave.</p>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: switching ? 'Switch' : 'Sign in', value: true, kind: 'primary' }],
     });
     if (r.value !== true) return;
-    site = r.data.pid ? await db.get('projects', r.data.pid) : null;
+    const what = r.data.what || '';
+    var cat = what.startsWith('cat:') ? what.slice(4) : what ? 'job' : '';
+    site = what && !what.startsWith('cat:') ? await db.get('projects', what) : null;
     if (site && fix && (r.data.setloc || !site.loc)) await db.put('projects', { ...site, loc: { lat: fix.lat, lng: fix.lng, acc: fix.acc, at: fix.at, by: who } });
   }
-  await db.put('settings', { id: 'time-' + db.uid(), kind: 'time', who, role: myRole || 'owner', ev, at: new Date().toISOString(), gps: fix || null, projectId: site?.id || '', site: site?.site || '', dist: site?.loc && fix ? Math.round(distM(fix, site.loc)) : null });
-  toast(ev === 'in' ? `Signed in${site ? ' at ' + site.site : ''}` : 'Signed out');
+  const catNow = ev === 'out' ? '' : (typeof cat !== 'undefined' && cat) || (site ? 'job' : 'admin');
+  await db.put('settings', { id: 'time-' + db.uid(), kind: 'time', who, role: myRole || 'owner', ev, at: new Date().toISOString(), gps: fix || null, projectId: site?.id || '', site: site?.site || '', cat: catNow, dist: site?.loc && fix ? Math.round(distM(fix, site.loc)) : null });
+  toast(ev === 'out' ? 'Signed out' : `${switching ? 'Switched to' : 'Signed in'}: ${catNow === 'job' ? site?.site || 'job' : TS_CATS[catNow]}`);
   drawTimeBar().catch(() => {});
 }
 const weekLabel = (from) => `${from.toLocaleDateString('en-IE', { day: 'numeric', month: 'short' })} – ${new Date(from.getTime() + 6 * 864e5).toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' })}`;
@@ -2387,18 +2397,43 @@ async function renderTimesheet() {
     </header>
     <main class="page">
       ${people.length > 1 ? `<label class="field"><span>Person</span><select id="ts-who">${people.map((p) => `<option ${p === who ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>` : ''}
-      <div class="row-btns"><button type="button" class="btn sm" id="ts-prev">${icon('back')} Week before</button><button type="button" class="btn sm" id="ts-next">Week after</button><button type="button" class="btn sm primary" id="ts-pdf">${icon('report')} PDF</button>${isOperative() ? '' : `<button type="button" class="btn sm" id="ts-drive">${icon('cloud')} Save to Drive</button>`}</div>
-      <div class="ts-tot"><span><b>${hm(sh.signed)}</b><small>Signed in</small></span><span><b>${hm(sh.brk)}</b><small>Breaks</small></span><span><b>${hm(sh.paid)}</b><small>Paid</small></span><span><b>${hm(sh.svc)}</b><small>On site work</small></span><span><b>${hm(sh.admin)}</b><small>Admin</small></span></div>
+      <div class="row-btns"><button type="button" class="btn sm" id="ts-prev">${icon('back')} Week before</button><button type="button" class="btn sm" id="ts-next">Week after</button><button type="button" class="btn sm" id="ts-add">${icon('plus')} Add time or leave</button><button type="button" class="btn sm primary" id="ts-pdf">${icon('report')} PDF</button>${isOperative() ? '' : `<button type="button" class="btn sm" id="ts-drive">${icon('cloud')} Save to Drive</button>`}</div>
+      <div class="ts-tot"><span><b>${hm(sh.signed)}</b><small>Signed in</small></span><span><b>${hm(sh.brk)}</b><small>Breaks</small></span><span><b>${hm(sh.paid)}</b><small>Paid</small></span><span><b>${hm(sh.leave)}</b><small>Leave</small></span><span><b>${hm(sh.svc)}</b><small>On site work</small></span></div>
       <div class="doc-list">${sh.days.map((d) => `<div class="doc-row ts-day"><span class="q-main"><b>${esc(d.date.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'short' }))}</b>
-        <small>${d.spans.map((s) => `${new Date(s.start).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}–${s.outEv ? new Date(s.end).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }) : 'not signed out'}${s.inEv?.site ? ' · ' + esc(s.inEv.site) : ''}`).join(' · ') || 'Not signed in'}</small>
+        ${d.spans.map((s) => `<small>${new Date(s.start).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}–${s.outEv || s.switched ? new Date(s.end).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }) : 'not signed out'} · ${esc(catLabel(s.inEv))}</small>`).join('') || (d.entries.length ? '' : '<small>Not signed in</small>')}
+        ${d.entries.map((e) => `<small class="ts-entry">${esc(TS_CATS[e.cat] || 'Other')} ${hm((Number(e.mins) || 0) * 60000)} (added)${e.note ? ' · ' + esc(e.note) : ''} <button type="button" class="link-btn ts-del" data-id="${esc(e.id)}">Remove</button></small>`).join('')}
         ${d.work.map((w) => `<small>${esc(w.site)}${w.drawing ? ' › ' + esc(w.drawing) : ''} · ${new Date(w.start).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}–${new Date(w.end).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}</small>`).join('')}</span>
-        <span class="ts-h">${hm(d.paid)}${d.brk ? `<small>${hm(d.signed)} − ${hm(d.brk)} break</small>` : ''}</span></div>`).join('')}</div>
-      <p class="small muted">On site work comes from the services you start on drawings; signed-in time outside them is admin. A PDF of each finished week is made automatically${isOperative() ? '' : ' and saved in My files › Timesheets and in Google Drive › 01 COMPANY &amp; ADMIN › TIMESHEETS (FROM THE APP)'}. ${esc(TS_NOTE)}</p>
+        <span class="ts-h">${hm(d.paid)}${d.brk ? `<small>${hm(d.signed)} − ${hm(d.brk)} break</small>` : ''}${d.leave ? `<small>+ ${hm(d.leave)} leave</small>` : ''}</span></div>`).join('')}</div>
+      ${Object.keys(sh.cats).length ? `<h2 class="h2">Time by activity</h2><div class="doc-list ts-cats">${Object.keys(TS_CATS).filter((k) => sh.cats[k]).map((k) => `<div class="doc-row"><span class="q-main"><b>${esc(TS_CATS[k])}</b></span><span class="ts-h">${hm(sh.cats[k])}</span></div>`).join('')}</div>` : ''}
+      <p class="small muted">Each stretch of time shows what it was: a job, admin, office, travel and so on (Sign in, then Switch when you change). On site work comes from the services you start on drawings. A PDF of each finished week is made automatically${isOperative() ? '' : ' and saved in My files › Timesheets and in Google Drive › 01 COMPANY &amp; ADMIN › TIMESHEETS (FROM THE APP)'}. ${esc(TS_NOTE)}</p>
     </main>`;
   $('#back').onclick = back;
   $('#ts-who')?.addEventListener('change', (e) => { state.tsWho = e.target.value; renderTimesheet(); });
   $('#ts-prev').onclick = () => { state.tsFrom = new Date(from.getTime() - 7 * 864e5).toISOString(); renderTimesheet(); };
   $('#ts-next').onclick = () => { state.tsFrom = new Date(from.getTime() + 7 * 864e5).toISOString(); renderTimesheet(); };
+  $('#ts-add').onclick = async () => {
+    const r = await dialog({
+      title: 'Add time or leave',
+      body: `${people.length > 1 ? `<label class="field"><span>Person</span><select name="who">${people.map((p) => `<option ${p === who ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>` : ''}
+        <label class="field"><span>What</span><select name="cat">${Object.entries(TS_CATS).filter(([k]) => k !== 'job').map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
+        <label class="field"><span>Date</span><input name="date" type="date" value="${esc(today())}" required></label>
+        <label class="field"><span>Hours</span><input name="hours" inputmode="decimal" value="8" required></label>
+        <label class="field"><span>Note</span><input name="note" autocomplete="off" placeholder="e.g. NCT, toolbox talk, client meeting"></label>
+        <p class="small muted">For time you weren't signed in for. Annual leave, sick leave and public holidays show as Leave, not work.</p>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Add', value: true, kind: 'primary' }],
+    });
+    if (r.value !== true) return;
+    const mins = Math.round(Number(String(r.data.hours || '').replace(',', '.')) * 60);
+    if (!(mins > 0) || !r.data.date) return toast('Type the date and the hours', 'error');
+    await db.put('settings', { id: 'time-' + db.uid(), kind: 'time', ev: 'entry', who: r.data.who || who, role: myRole || 'owner', cat: r.data.cat, date: r.data.date, mins, note: r.data.note || '', at: `${r.data.date}T12:00:00.000Z`, addedBy: me });
+    toast(`${TS_CATS[r.data.cat]} added`);
+    renderTimesheet();
+  };
+  $$('.ts-del').forEach((b) => (b.onclick = async () => {
+    if (!(await confirmBox('Remove this time?', 'It comes off the timesheet.', 'Remove'))) return;
+    await db.remove('settings', b.dataset.id);
+    renderTimesheet();
+  }));
   $('#ts-drive')?.addEventListener('click', async () => {
     const bz = busy('Making the timesheet…');
     try {
@@ -6968,9 +7003,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.67.0';
+const VERSION_TAG = 'app v0.68.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Timesheets: week starts Monday, sign in within 100 m of site, breaks 15 + 30 min come off, weekly PDF saved in the app and in Google Drive';
+const WHATS_NEW = 'Timesheets: sign in to a job or to admin, office, travel, meetings, vehicle maintenance and more; Switch during the day; add annual leave, sick leave and public holidays';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
