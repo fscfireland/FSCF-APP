@@ -304,6 +304,16 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   only, settings rows quoteBook / bizMarks / bizNames / calSync / kind bookArchive owner only, My files (project_id
   'library') owner only. OWNER MUST RUN supabase/operatives.sql in the SQL Editor. Known limit: lists (price list costs)
   still syncs to operatives' devices (hidden on screen, not in the database) — split prices into an owner-only record later.
+- v0.63.0 (roadmap 4) TIMESHEETS built (`src/timesheet.js`): Home time bar (Signed in/out · Sign in/out · Timesheet).
+  Sign in/out = settings rows `time-<uid>` (kind 'time': who = signed-in email or Settings inspector, role, ev in/out, at,
+  gps, projectId, site, dist). Operatives: refused unless within lists.tsRadius (200 m default) + accuracy (≤100 m) of a
+  site's `project.loc`; a site with no location takes the operative's first sign-in as its location. Owner: anywhere,
+  picks Admin/office or a site (nearest first), can save his position as the site location. Service time = each service's
+  own work sessions (startService now records startedBy = whoAmINow()); admin = signed-in minus service. View `time`:
+  person picker (owner), week before/after, totals, per-day spans and services, PDF. `autoTimesheets` (owner devices,
+  6 s after opening): last week's PDF per person to My files › Timesheets, tracked per person in `lists.tsDoneBy`.
+  Defaults (TS_NOTE, FSCF practice, to be confirmed): week starts Monday (lists.tsWeekStart), 200 m, breaks not deducted.
+  OPEN QUESTIONS FOR THE OWNER: week start day, allowed distance, breaks, who receives the timesheets.
 - ROADMAP (owner, 29 Nov 2026, not started): TIMESHEETS with GPS.
   - Operatives: sign in and sign out only when physically on the site of the works (phone GPS checked against the site's
     location; site location from its Eircode / address or captured on the first visit; allowed distance to be agreed

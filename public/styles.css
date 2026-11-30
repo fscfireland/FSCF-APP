@@ -1722,3 +1722,15 @@ a.lib-card { text-decoration: none; }
 .stock-row .st-open small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stock-row .stepper { flex: none; }
 .stock-row .st-qty { width: 52px; text-align: center; }
+/* timesheets (roadmap 4) */
+.time-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -6px 0 14px; }
+.time-bar .tb-state { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 140px; min-width: 0; font-size: 13px; color: var(--ink-2); }
+.time-bar .tb-state span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.time-bar .tb-state.is-in { color: var(--st-pass); font-weight: 650; }
+.time-bar .tb-state .ico { width: 18px; height: 18px; flex: none; }
+.ts-tot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.ts-tot span { border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: var(--surface); text-align: center; }
+.ts-tot b { display: block; font-size: 18px; }
+.ts-tot small { font-size: 11px; color: var(--ink-2); }
+.ts-day .q-main small { display: block; }
+.ts-h { flex: none; font-weight: 700; }

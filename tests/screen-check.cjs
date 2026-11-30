@@ -75,6 +75,7 @@ const overflow = (p) => p.evaluate(() => {
       ['health-safety', { view: 'hs' }],
       ['tools', { view: 'tools' }],
       ['stock', { view: 'stock' }],
+      ['timesheet', { view: 'time' }],
       ['business', { view: 'business' }],
       ['quotes', { view: 'quotes' }],
       ['pricing', { view: 'pricing' }],

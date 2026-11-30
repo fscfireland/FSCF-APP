@@ -1,0 +1,112 @@
+// GPS timesheets (roadmap 4, owner 29 Nov 2026).
+//
+// Sign in / sign out are settings rows (kind 'time') so they sync per record. Operatives may only sign in or out on the
+// site of the works (phone location within the allowed distance of the site's location); the owner signs in from
+// anywhere. Time on a service comes from the service's own work sessions (closeout.js); signed-in time outside services
+// is admin time. One PDF per person per week.
+//
+// Defaults until the owner confirms them (FSCF practice, to be confirmed): the week starts on Monday; "on site" means
+// within 200 m of the site's location (plus the phone's own accuracy, up to 100 m); breaks are not deducted.
+
+import { sessionsOf } from './closeout.js';
+
+export const TS_DEFAULTS = { weekStart: 1, radius: 200 };
+export const TS_NOTE = 'Week starts Monday, on site = within 200 m of the site location, breaks not deducted (FSCF practice, to be confirmed by the owner).';
+
+// distance in metres between two {lat, lng}
+export function distM(a, b) {
+  if (!a || !b) return Infinity;
+  const R = 6371000; const r = (x) => (x * Math.PI) / 180;
+  const dLat = r(b.lat - a.lat); const dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+export const onSite = (fix, site, radius = TS_DEFAULTS.radius) => !!(fix && site?.loc) && distM(fix, site.loc) <= radius + Math.min(fix.acc || 0, 100);
+
+const day0 = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+export function weekStartOf(date, weekStart = TS_DEFAULTS.weekStart) {
+  const d = day0(date);
+  const back = (d.getDay() - weekStart + 7) % 7;
+  d.setDate(d.getDate() - back);
+  return d;
+}
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+
+// pair sign-ins with sign-outs (an open sign-in counts to now, or to the end of its day for past days)
+function spans(events, now) {
+  const out = [];
+  let open = null;
+  for (const e of [...events].sort((a, b) => a.at.localeCompare(b.at))) {
+    if (e.ev === 'in') { if (open) out.push({ start: open.at, end: open.at, inEv: open, outEv: null }); open = e; }
+    else if (e.ev === 'out' && open) { out.push({ start: open.at, end: e.at, inEv: open, outEv: e }); open = null; }
+  }
+  if (open) {
+    const eod = addDays(day0(open.at), 1).getTime() - 1;
+    out.push({ start: open.at, end: new Date(Math.min(now, eod)).toISOString(), inEv: open, outEv: null, open: true });
+  }
+  return out;
+}
+
+// one person's week: days with sign-in spans, service sessions and totals (ms)
+export function weekSheet({ who, events, projects, plans, from, mine = () => true, now = Date.now() }) {
+  const to = addDays(from, 7);
+  const inWeek = (iso) => { const t = Date.parse(iso); return t >= from.getTime() && t < to.getTime(); };
+  const sp = spans(events.filter((e) => e.who === who), now).filter((s) => inWeek(s.start));
+  const planOf = Object.fromEntries(plans.map((p) => [p.id, p]));
+  const work = [];
+  for (const p of projects) {
+    for (const [key, sv] of Object.entries(p.services || {})) {
+      if (!key.startsWith('plan:') || !mine(sv)) continue;
+      const pl = planOf[key.slice(5)];
+      for (const s of sessionsOf(sv)) {
+        const end = s.end || new Date(Math.min(now, addDays(day0(s.start), 1).getTime() - 1)).toISOString();
+        if (!inWeek(s.start)) continue;
+        work.push({ start: s.start, end, site: p.site || 'Site', drawing: pl ? [pl.collection, pl.name].filter(Boolean).join(' › ') : '', work: sv.work || 'insp' });
+      }
+    }
+  }
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const a = addDays(from, i); const b = addDays(from, i + 1);
+    const inDay = (x) => Date.parse(x.start) >= a.getTime() && Date.parse(x.start) < b.getTime();
+    const s = sp.filter(inDay); const w = work.filter(inDay).sort((x, y) => x.start.localeCompare(y.start));
+    const ms = (arr) => arr.reduce((t, x) => t + Math.max(0, Date.parse(x.end) - Date.parse(x.start)), 0);
+    const signed = ms(s); const svc = ms(w);
+    days.push({ date: a, spans: s, work: w, signed, svc, admin: Math.max(0, signed - svc) });
+  }
+  const sum = (k) => days.reduce((t, d) => t + d[k], 0);
+  return { who, from, to, days, signed: sum('signed'), svc: sum('svc'), admin: sum('admin') };
+}
+
+export const hm = (ms) => { const m = Math.round(ms / 60000); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+const tm = (iso) => new Date(iso).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' });
+const WORK_NAME = { insp: 'Inspection', rem: 'Remedial repairs', inst: 'Replacement / install' };
+
+// the week as a PDF (FSCF title, one row per day, totals)
+export async function timesheetPdf(sheet, { jsPDF, capsPdf }) {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  capsPdf(doc);
+  const M = 14; let y = 18;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(194, 103, 44); doc.text('FSCF IRELAND', M, y); y += 7;
+  doc.setFontSize(13); doc.setTextColor(30, 30, 30); doc.text('Timesheet', M, y); y += 6;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+  const wk = `${sheet.from.toLocaleDateString('en-IE', { dateStyle: 'medium' })} – ${new Date(sheet.to.getTime() - 1).toLocaleDateString('en-IE', { dateStyle: 'medium' })}`;
+  doc.text(`${sheet.who} · week ${wk}`, M, y); y += 6;
+  doc.autoTable({
+    startY: y, margin: { left: M, right: M }, theme: 'grid',
+    head: [['Day', 'Signed in / out', 'Work (site › drawing, type, time)', 'Signed', 'On site work', 'Admin']],
+    body: sheet.days.map((d) => [
+      d.date.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' }),
+      d.spans.map((s) => `${tm(s.start)}–${s.outEv ? tm(s.end) : '(not signed out)'}${s.inEv?.site ? `\n${s.inEv.site}` : ''}`).join('\n') || '-',
+      d.work.map((w) => `${w.site}${w.drawing ? ' › ' + w.drawing : ''} · ${WORK_NAME[w.work] || w.work} · ${tm(w.start)}–${tm(w.end)}`).join('\n') || '-',
+      hm(d.signed), hm(d.svc), hm(d.admin),
+    ]).concat([[{ content: 'Week total', colSpan: 3, styles: { fontStyle: 'bold', halign: 'right' } }, { content: hm(sheet.signed), styles: { fontStyle: 'bold' } }, { content: hm(sheet.svc), styles: { fontStyle: 'bold' } }, { content: hm(sheet.admin), styles: { fontStyle: 'bold' } }]]),
+    styles: { fontSize: 8, cellPadding: 1.6, valign: 'top' },
+    headStyles: { fillColor: [35, 40, 45], textColor: 255 },
+    columnStyles: { 0: { cellWidth: 20 }, 1: { cellWidth: 32 }, 3: { cellWidth: 15 }, 4: { cellWidth: 17 }, 5: { cellWidth: 15 } },
+  });
+  y = doc.lastAutoTable.finalY + 6;
+  doc.setFontSize(8); doc.setTextColor(90, 90, 90);
+  for (const ln of doc.splitTextToSize(`Signed = signed in to signed out. On site work = time on services started in the FSCF Ireland app (from each service's own work sessions). Admin = signed-in time outside services. ${TS_NOTE}`, 182)) { doc.text(ln, M, y); y += 3.8; }
+  return doc.output('blob');
+}
