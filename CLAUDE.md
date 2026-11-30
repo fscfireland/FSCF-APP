@@ -419,3 +419,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   not in the document.
   Also (owner): show the modules INSIDE the existing Training folder drop-down in My files (the folder section that opens and
   closes), not in the separate "Training records" box above the folders. Remove that separate box.
+  Owner decisions: every module shows REV 142 (the business plan revision; he will say when a new revision comes, then update).
+  The Training drop-down lists ONLY the modules: no business plan, no full manual. That is the whole list for 9:01.
