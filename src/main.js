@@ -27,6 +27,7 @@ import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf } from './timesheet.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { markupPhoto, plainThumb } from './photomark.js';
+import { TRAINING_MODULES, TRAINING_MANUAL, TRAINING_FOLDER, docUrl, pdfUrl } from './training.js';
 import { makeCode, allCustomers, customerLabel, emailList, gmailCompose, phoneList, telHref } from './customers.js';
 import { IRON_MAINT, DEFAULT_REMEDIAL_TEXT, remedialItems, remedialProgress, projectProgress } from './remedial.js';
 import { MK_COLORS, TOOLS, TEXT_SIZES, renderSvg, lineLengthPx, fmtLength } from './markup.js';
@@ -37,7 +38,7 @@ import {
   collLabel, listCollections, activeCollection, plansIn, suggestName, copyCollection, renameCollection, deleteCollection,
   splitColl, joinColl, isFolderPick, inColl, listFolders, sectionLabel, renameFolder,
 } from './collections.js';
-import { backupProjects, restoreBackup, backupToDrive, driveError, DRIVE_REASONS } from './backup.js';
+import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, driveError, DRIVE_REASONS } from './backup.js';
 import { readChecklistFile, guessDefect, downloadChecklist } from './checkimport.js';
 import { readFieldwire, ratingToType } from './fieldwire.js';
 import { textDoors, readerEstimate, readerGrid } from './drawingtext.js';
@@ -2449,6 +2450,11 @@ async function renderPortal() {
     catch (err) { bz.done(); toast('Could not open: ' + err.message, 'error'); }
   }));
 }
+// the app's own web address (the Netlify page): this page's address when opened there, else the last one seen
+function appWebAddress() {
+  const here = /^https?:$/.test(location.protocol) && !/claude|anthropic|localhost|127\.0\.0\.1/.test(location.hostname) ? location.origin + location.pathname.replace(/index\.html$/, '') : '';
+  return here || lists.webAddress || 'https://fscf-ireland.netlify.app/';
+}
 // The owner's side: which customers have access, and what they looked at
 async function renderPortalAdmin() {
   app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Customer portal</b><small>Access and activity</small></div></header><main class="page" id="pa-main"><p class="muted">Loading…</p></main>`;
@@ -2463,13 +2469,20 @@ async function renderPortalAdmin() {
   const projects = await db.all('projects');
   const shared = (code) => projects.filter((p) => (p.customerCode || '').toUpperCase() === code && p.portalShare);
   const nameOf = (uid) => { const x = ppl.find((p) => p.user_id === uid); return x ? (x.name || x.email) : 'Customer'; };
+  const webAddr = appWebAddress();
+  const INVITE_SU = 'FSCF Ireland customer portal';
+  const inviteBody = (nm) => `Hi${nm ? ' ' + nm.split(' ')[0] : ''},\n\nYou can now see your fire door inspection results and reports online. Tap this link to open the FSCF Ireland portal:\n\n${webAddr}\n\n1. Tap the link above (or copy it into your phone's browser, Chrome or Safari, in the address bar at the top, not the Google search box).\n2. Tap Create account and use this email address and a password of your choice.\n3. Open the confirmation email from the portal and tap the link in it.\n4. Sign in. You will see the sites FSCF Ireland has shared with you.\n\nTip: in Chrome tap the menu (three dots) › Add to Home screen to keep it as an app.\n\nRegards,\nFSCF Ireland`;
   main.innerHTML = `
     <h2 class="h2">Customers with access <span class="muted">${ppl.length}</span></h2>
-    <div class="doc-list">${ppl.map((x) => `<div class="doc-row"><span class="q-main"><b>${esc(x.name || x.email)}</b><small>${esc(x.email || '')} · ${esc(x.customer_code || '')} · ${shared((x.customer_code || '').toUpperCase()).length} shared site(s)</small></span><button type="button" class="btn ghost sm pa-del" data-email="${esc(x.email || '')}">Remove</button></div>`).join('') || '<p class="muted small">Nobody yet.</p>'}</div>
+    <div class="pa-link"><span class="muted small">The app's web address (send this to the customer):</span><a href="${esc(webAddr)}" target="_blank" rel="noopener" class="keep-case">${esc(webAddr)}</a>
+      <div class="pa-link-btns"><button type="button" class="btn sm" id="pa-copy">${icon('copy')} Copy link</button><a class="btn sm" id="pa-mail" href="${esc(gmailCompose('', INVITE_SU, inviteBody('')))}" target="_blank" rel="noopener">${icon('mail')} Email invite</a>${navigator.share ? `<button type="button" class="btn sm" id="pa-share">${icon('share')} Share</button>` : ''}</div></div>
+    <div class="doc-list">${ppl.map((x) => `<div class="doc-row"><span class="q-main"><b>${esc(x.name || x.email)}</b><small>${esc(x.email || '')} · ${esc(x.customer_code || '')} · ${shared((x.customer_code || '').toUpperCase()).length} shared site(s)</small></span><a class="btn ghost sm" href="${esc(gmailCompose(x.email || '', INVITE_SU, inviteBody(x.name || '')))}" target="_blank" rel="noopener">Invite</a><button type="button" class="btn ghost sm pa-del" data-email="${esc(x.email || '')}">Remove</button></div>`).join('') || '<p class="muted small">Nobody yet.</p>'}</div>
     <button type="button" class="btn primary" id="pa-add">${icon('plus')} Give a customer access</button>
     <p class="muted small">The customer opens the app's web address, taps Create account and clicks the email link. Then give them access here and tick "Share this site with the customer on the customer portal" in each site's details. They see doors, results, defects and the site's reports, certificates and RAMS, never prices.</p>
     <h2 class="h2">Activity <span class="muted">${acts.length}</span></h2>
     <div class="doc-list">${acts.map((a) => `<div class="doc-row"><span class="q-main"><b>${esc(nameOf(a.user_id))} · ${esc(a.action)}</b><small>${esc(new Date(a.at).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}${a.detail ? ' · ' + esc(a.detail) : ''}</small></span></div>`).join('') || '<p class="muted small">No activity yet.</p>'}</div>`;
+  $('#pa-copy').onclick = async () => { try { await navigator.clipboard.writeText(webAddr); toast('Link copied: paste it into a text or email'); } catch { toast(webAddr); } };
+  if ($('#pa-share')) $('#pa-share').onclick = () => navigator.share({ title: 'FSCF Ireland', text: 'FSCF Ireland customer portal', url: webAddr }).catch(() => {});
   $('#pa-add').onclick = async () => {
     const r = await dialog({ title: 'Give a customer access', body: `<label class="field"><span>Customer</span><select name="code">${custs.map((c) => `<option value="${esc(c.code)}">${esc(customerLabel(c))}</option>`).join('')}</select></label><label class="field"><span>Their email (the one they signed up with)</span><input name="email" type="email" required autocomplete="off"></label><label class="field"><span>Name</span><input name="name" autocomplete="off"></label>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Give access', value: true, kind: 'primary' }] });
     if (r.value !== true || !r.data.email?.trim()) return;
@@ -4538,7 +4551,12 @@ async function renderLibrary() {
     return;
   }
   const files = await projectFiles(LIB);
-  renderFilesTab(body, libProject(), files, { lib: true, rerender: renderLibrary });
+  body.innerHTML = `<details class="trn"${lists.trnOpen ? ' open' : ''}><summary><b>${icon('file')} Training modules</b><span class="muted small">${TRAINING_MODULES.length} · in your Google Drive</span></summary>
+    <p class="muted small">Your own modules (Drive › 10 FSCF IRELAND DOCUMENT HUB › TRAINING MODULES). They open only when you are signed in to the FSCF Ireland Google account. PDF saves the current version.</p>
+    <div class="doc-list">${[TRAINING_MANUAL, ...TRAINING_MODULES].map(([n, t, id]) => `<div class="doc-row trn-row"><span class="q-main"><b>${/^\d/.test(n) ? 'Module ' + esc(n) : esc(n)}</b><small>${esc(t)}</small></span><a class="btn ghost sm" href="${esc(docUrl(id))}" target="_blank" rel="noopener">Open</a><a class="btn ghost sm" href="${esc(pdfUrl(id))}" target="_blank" rel="noopener">${icon('download')} PDF</a></div>`).join('')}</div>
+    <a class="btn sm" href="https://drive.google.com/drive/folders/${TRAINING_FOLDER}" target="_blank" rel="noopener">${icon('folder')} Open the Drive folder</a></details><div id="lib-files"></div>`;
+  $('.trn', body).ontoggle = (e) => { lists.trnOpen = e.target.open; };
+  renderFilesTab($('#lib-files', body), libProject(), files, { lib: true, rerender: renderLibrary });
 }
 
 async function libPinMenu(fromSettings = false) {
@@ -6696,9 +6714,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.64.0';
+const VERSION_TAG = 'app v0.64.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Customer portal: customers sign in and see only their shared sites, doors, defects and reports (no prices); you see their activity';
+const WHATS_NEW = 'Your FSCF logo is the home-screen icon; your 22 training modules are in My files (PIN); Customer portal has the web link to copy, email or share';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -9106,6 +9124,39 @@ async function newProjectMenu() {
   return importFromDrawing(picked.file);
 }
 
+// On the web address (outside Claude) the app can't upload to Drive itself: make the backup file, then hand it to the
+// phone's share sheet (Android: pick Drive › folder) with a fresh tap, as the share needs one. Also saves it on the phone.
+async function sendBackupToDrive(projects) {
+  const b = busy('Preparing backup…');
+  let made;
+  try { made = await backupFile(projects, { library: true }); } catch (e) { b.done(); toast(e.message || 'Backup failed', 'error'); return true; }
+  b.done();
+  const { file } = made;
+  const share = canShareFile(file);
+  const mb = (file.size / 1048576).toFixed(1);
+  const r = await dialog({
+    title: 'Backup ready',
+    body: `<p>${esc(file.name)} · ${mb} MB</p><p class="small">${share ? 'Tap <b>Send to Google Drive</b>, pick <b>Drive</b>, then the folder <b>16 FSCF IRELAND APP BACKUPS</b> and Save.' : 'This browser cannot hand files to Drive. Save it, then upload it in the Drive app to 16 FSCF IRELAND APP BACKUPS.'} A copy is also saved on this device.</p>`,
+    buttons: [{ label: 'Save on this device', value: 'save' }, ...(share ? [{ label: 'Send to Google Drive', value: 'share', kind: 'primary' }] : [])],
+  });
+  if (r.value === 'share') {
+    try {
+      await navigator.share({ files: [file], title: file.name });
+      await saveFile(file.name, file).catch(() => {});
+      await saveLists({ lastDriveAt: new Date().toISOString(), lastBackupAt: new Date().toISOString(), lastFileAt: new Date().toISOString(), autoBackupIssue: '' });
+      toast('Sent. Check Drive › 16 FSCF IRELAND APP BACKUPS');
+    } catch (e) {
+      if (e?.name !== 'AbortError') { toast('Could not open the share sheet: saving on this device instead', 'error'); await saveFile(file.name, file); await saveLists({ lastFileAt: new Date().toISOString() }); }
+    }
+  } else if (r.value === 'save') {
+    await saveFile(file.name, file);
+    await saveLists({ lastFileAt: new Date().toISOString() });
+    toast('Backup file saved on this device (not in Drive).');
+  }
+  refresh();
+  return true;
+}
+
 // Back up every site and file to Google Drive. Returns false when Drive
 // isn't reachable from here (the caller then saves a file instead).
 let backingUp = false;
@@ -9120,6 +9171,7 @@ async function backupEverythingToDrive(projects, { quiet = false } = {}) {
     if (r?.unavailable) {
       await saveLists({ autoBackupIssue: r.unavailable });
       if (quiet) return true;
+      if (r.unavailable === 'outside') return sendBackupToDrive(projects);
       const ask = await dialog({
         title: 'Not uploaded to Google Drive',
         body: `<p><b>Nothing has gone to Google Drive.</b> ${esc(DRIVE_REASONS[r.unavailable] || DRIVE_REASONS.error)}</p><p class="small">Instead, save a backup file. When your phone asks where to save it, choose <b>Drive › 16 FSCF IRELAND APP BACKUPS</b>. If it goes to Downloads, it is only on this phone.</p>`,
@@ -9179,6 +9231,7 @@ async function start() {
   window.addEventListener('fscf-toast', (e) => toast(e.detail));
   startVoice(); // voice notes, where Claude offers dictation
   startAutoSync();
+  { const a = appWebAddress(); if (/^https?:/.test(location.protocol) && a === location.origin + location.pathname.replace(/index\.html$/, '') && lists.webAddress !== a) saveLists({ webAddress: a }).catch(() => {}); }
   sync.status().then((st) => { if (st.role !== myRole) { myRole = st.role; render(); } }).catch(() => {});
   setTimeout(() => autoTimesheets().catch((err) => console.error(err)), 6000);
   // Inside the Claude app a published update can't announce itself while the app is open,

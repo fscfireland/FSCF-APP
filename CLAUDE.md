@@ -387,3 +387,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   ARTs completed with revisions, annual ART expiry warning. Also: reference audit of the older default
   questions/defects (rule 1), headings on questions/defects that have none ("DOOR CLOSER: …"),
   ironmongery maintenance as a priced item in customer quotes, Supabase online version / own web address.
+- v0.64.1 (30 Nov 2026): home-screen icon = the owner's round logo (BRAND_ROUND from src/brandlogo.js → public/fscf-icon-192/512,
+  fscf-maskable-192/512 on charcoal, apple-touch-icon, favicon; old generic icon-192/512 removed; he must remove and re-add the
+  home-screen shortcut). Customer portal page: the app's web address as a link + Copy link / Email invite (Gmail compose with the
+  link and sign-up steps) / Share, and Invite per customer (`appWebAddress`, remembered in lists.webAddress). My files: Training
+  modules fold-out (`src/training.js`: 22 Google Docs MODULE 21.0–21.21 in Drive 10 FSCF IRELAND DOCUMENT HUB › TRAINING MODULES +
+  the Business plan and training manual V55; links only, the documents stay in his Drive, open + PDF export). Owner says there are
+  more modules (business plan rev 135+): add them. Drive backup on the web address: no Claude connector there, so 'outside' →
+  `sendBackupToDrive`: backup File + phone share sheet (pick Drive) + a copy saved on the device.
+  Netlify "powered by" badge / toolbar: Netlify site setting, not app code (see reply).

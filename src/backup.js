@@ -52,12 +52,19 @@ async function collectBackup(projects, { library = false } = {}) {
 }
 
 export async function backupProjects(projects, { library = false } = {}) {
-  const { data, videosLeftOut } = await collectBackup(projects, { library });
-  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-  const name = projects.length === 1 ? safeName(projects[0].site || projects[0].client) : 'all-projects';
-  const result = await saveFile(`FSCF_backup_${name}_${new Date().toISOString().slice(0, 10)}.json`, blob);
+  const { file, videosLeftOut } = await backupFile(projects, { library });
+  const result = await saveFile(file.name, file);
   return { result, videosLeftOut };
 }
+// the backup as one File (for saving, or for the phone's share sheet → Drive)
+export async function backupFile(projects, { library = false } = {}) {
+  const { data, videosLeftOut } = await collectBackup(projects, { library });
+  const name = projects.length === 1 ? safeName(projects[0].site || projects[0].client) : 'all-projects';
+  const file = new File([JSON.stringify(data)], `FSCF_backup_${name}_${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
+  return { file, videosLeftOut };
+}
+// Can this phone hand a file to another app (Google Drive) through the share sheet?
+export const canShareFile = (file) => { try { return !!navigator.canShare?.({ files: [file] }); } catch { return false; } };
 
 // Split one backup into files small enough to send (each part is a complete,
 // restorable backup file; restoring all the parts puts everything back).
@@ -114,7 +121,7 @@ export async function driveStatus() {
   return { mcp };
 }
 export const DRIVE_REASONS = {
-  outside: 'This copy of the app is open outside Claude, so it cannot reach your Google Drive.',
+  outside: 'The app on its web address cannot upload to Google Drive by itself (that link only works inside Claude). Use Send to Google Drive: your phone asks which app, pick Drive and the folder 16 FSCF IRELAND APP BACKUPS. Your sites are also kept online by Sync.',
   noview: 'Google Drive cannot be reached from the app in this browser or Claude app. Open the app in the Claude app (or claude.ai in Chrome), signed in to your account.',
   notconnected: 'Google Drive is not connected to your Claude account on this device. Connect it in Claude: Settings › Connectors › Google Drive, then reopen the app.',
   nofiles: 'This version of the Claude app cannot send files to Drive yet. Update the Claude app from the Play Store, or open the app at claude.ai in Chrome.',

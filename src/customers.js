@@ -156,7 +156,7 @@ export const customerLabel = (c) => [c.code, c.company || c.name, c.company && c
 // "a@x.ie, b@y.ie" → ['a@x.ie', 'b@y.ie']
 export const emailList = (v) => String(v || '').split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
 // Opens a new message in Gmail (the Gmail app on Android) to these addresses
-export const gmailCompose = (to) => `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent([].concat(to).join(','))}`;
+export const gmailCompose = (to, su = '', body = '') => `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent([].concat(to).join(','))}${su ? '&su=' + encodeURIComponent(su) : ''}${body ? '&body=' + encodeURIComponent(body) : ''}`;
 
 // Irish mobiles start 08 (083, 085, 086, 087, 089), or +353 8 / 00353 8; everything else is a landline
 export const isMobile = (n) => {
