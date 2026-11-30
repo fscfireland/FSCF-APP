@@ -723,16 +723,20 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
       y = doc.lastAutoTable.finalY + 5;
     }
 
+    // the door's photos, numbered; a fail item's own photos are named beside it (owner, 28 Nov 2026)
+    const doorPhotos = withPhotos ? (await db.doorPhotos(d.id)).filter((p) => photoInView(p, d)) : [];
+    const photoNos = (label) => doorPhotos.map((p, k) => (p.defectKey === 'd:' + label ? k + 1 : 0)).filter(Boolean);
+    const anyDefPhoto = (d.defects || []).some((x) => photoNos(x.label).length);
     // Defects
     if ((d.defects || []).length) {
       doc.autoTable({
         startY: y,
         margin: { left: M, right: M, top: M + 10 },
-        head: [['Defect', 'Remedial work required']],
-        body: d.defects.map((x) => [t(x.label) + (Number(x.qty) > 1 ? ` (×${x.qty})` : ''), t(x.remedial)]),
+        head: [['Defect', 'Remedial work required', ...(anyDefPhoto ? ['Photo'] : [])]],
+        body: d.defects.map((x) => [t(x.label) + (Number(x.qty) > 1 ? ` (×${x.qty})` : ''), t(x.remedial), ...(anyDefPhoto ? [photoNos(x.label).join(', ')] : [])]),
         styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 1.6, textColor: C.ink, lineColor: C.line, lineWidth: 0.15 },
         headStyles: { fillColor: STATUS_RGB.fail, textColor: [255, 255, 255], fontStyle: 'bold' },
-        columnStyles: { 0: { cellWidth: 70, fontStyle: 'bold' } },
+        columnStyles: { 0: { cellWidth: 70, fontStyle: 'bold' }, ...(anyDefPhoto ? { 2: { cellWidth: 16, halign: 'center' } } : {}) },
       });
       y = doc.lastAutoTable.finalY + 5;
     }
@@ -782,7 +786,7 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
 
     // Photos: 3 per row, aspect kept
     if (withPhotos) {
-      const photos = (await db.doorPhotos(d.id)).filter((p) => photoInView(p, d));
+      const photos = doorPhotos;
       if (photos.length) {
         const firstRowH = ((CW - 8) / 3) * 0.75;
         ensure(firstRowH + 10); // keep the heading with the first row of photos
@@ -809,6 +813,11 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
           doc.setFillColor(...C.soft);
           doc.rect(cellX, y, cellW, cellH, 'F');
           doc.addImage(img.data, 'JPEG', x, y + (cellH - h) / 2, w, h, undefined, 'FAST');
+          // photo number (matches the Photo column of the defects table); fail item photos in red
+          doc.setFillColor(...(item.defectKey ? STATUS_RGB.fail : C.ink));
+          doc.rect(cellX, y, 9, 6, 'F');
+          font('bold', 8, [255, 255, 255]);
+          text(String(i + 1), cellX + 4.5, y + 4.3, { align: 'center' });
           if (vid) {
             // play button
             const cx = cellX + cellW / 2;

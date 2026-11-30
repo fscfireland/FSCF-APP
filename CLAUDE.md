@@ -290,8 +290,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   kind from the site's work type). My files has a Training folder (owner keeps his training modules as PDFs there; My files
   is behind the owner PIN). "Fieldwire" must not appear anywhere on screen (owner): import option is "From an inspection
   report (PDF)", door notes say "Source plan:", one-off sweep of old notes (flag `fwWord1`); code comments may keep it.
-- ROADMAP (owner, 28 Nov 2026, not started): a photo per fail item (link photos to a defect, show beside it in the app
-  and in the PDF report) — medium job.
+- v0.60.0 (roadmap 1, 30 Nov 2026): a photo per fail item. Each defect card on a pin has Photo (camera) / Gallery; the photo
+  is a normal door photo with `defectKey: 'd:<label>'` (`fillDefectPhotos`), tagged "Fail" in the door's photo strip. PDF
+  report: door photos numbered (red number for fail item photos) and the defects table gets a Photo column with the numbers.
 - ROADMAP (owner, 29 Nov 2026, not started): TIMESHEETS with GPS.
   - Operatives: sign in and sign out only when physically on the site of the works (phone GPS checked against the site's
     location; site location from its Eircode / address or captured on the first visit; allowed distance to be agreed

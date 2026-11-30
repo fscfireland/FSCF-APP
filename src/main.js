@@ -6375,9 +6375,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.59.1';
+const VERSION_TAG = 'app v0.60.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Sync: one problem record no longer stops the rest, and the message says which one';
+const WHATS_NEW = 'A photo for each fail item: Photo / Gallery under every defect on a pin, numbered in the PDF report beside the defect';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -6831,6 +6831,18 @@ async function drawSheet(door) {
     const cats = cat === 'Ironmongery' ? ['Ironmongery', 'Hinges'] : [cat];
     return { cat, opts: mlist().filter((m) => m.name?.trim() && (!cat || cats.includes(matCat(m)))) };
   };
+  // photos tagged with a fail item show under that item
+  let drawPhotosRef = null;
+  const fillDefectPhotos = async () => {
+    const all = (await db.doorPhotos(door.id)).filter((p) => p.defectKey && !isVideo(p) && photoInView(p, { ...current, _current: true }));
+    $$('.def-ph', el).forEach((box) => {
+      const mine = all.filter((p) => p.defectKey === box.dataset.key);
+      const list = $('.def-ph-list', box);
+      if (!list) return;
+      list.innerHTML = mine.map((p) => `<button type="button" class="photo def-ph-th" data-id="${p.id}"><img alt="Fail item photo" src="${objUrl(p.thumb)}"></button>`).join('');
+      $$('.def-ph-th', list).forEach((b) => (b.onclick = () => openPhoto(mine.find((p) => p.id === b.dataset.id), () => { fillDefectPhotos(); drawPhotosRef?.(); })));
+    });
+  };
   const drawDefects = () => {
     const list = current.defects || [];
     $('#def-n').textContent = list.length ? `(${list.length})` : '';
@@ -6847,6 +6859,9 @@ async function drawSheet(door) {
             <label class="field"><span>Remedial work</span><textarea rows="2" class="def-rem" id="def-rem-${i}">${esc(d.remedial)}</textarea></label>
             ${linked.length ? '' : `<label class="field qty"><span>Qty</span><input type="number" inputmode="numeric" min="1" class="def-qty" id="def-qty-${i}" value="${esc(d.qty ?? 1)}"></label>`}
           </div>
+          <div class="def-ph" data-key="${esc(key)}"><span class="def-ph-list"></span>
+            <label class="btn sm def-ph-btn">${icon('camera')} Photo<input type="file" accept="image/*" capture="environment" class="def-ph-cam" hidden></label>
+            <label class="btn ghost sm def-ph-btn">${icon('image')} Gallery<input type="file" accept="image/*" multiple class="def-ph-gal" hidden></label></div>
           <div class="def-prods">
             ${linked.length ? `<span class="def-prods-h">Products${cat ? ' · ' + esc(cat) : ''}</span>` : ''}
             ${linked.map((m) => `
@@ -6891,10 +6906,29 @@ async function drawSheet(door) {
       setMat(id, { libId: item.id });
       toast(`"${name}" saved to your products, ready to pick on any site`);
     };
+    fillDefectPhotos();
     $$('.defect', el).forEach((row) => {
       const i = Number(row.dataset.i);
       const d = current.defects[i];
       const key = 'd:' + d.label;
+      // a photo for this fail item (owner, 28 Nov 2026): kept with the door's photos, tagged with the defect
+      const addDefPhotos = async (files) => {
+        if (!files.length) return;
+        const bz = busy('Saving photo…');
+        try {
+          for (const f of files) {
+            const { blob, thumb, width, height } = await compressImage(f, 1600, 0.8);
+            const gps = lists.gps !== false ? await getPosition({ timeout: 4000 }) : null;
+            await db.put('photos', { id: db.uid(), projectId: door.projectId, doorId: door.id, inspection: current.inspectedOn || '', defectKey: key, blob, thumb, width, height, ...(gps ? { gps } : {}) });
+          }
+          bz.done();
+          await flushSave();
+          await logEvent(door.id, `Added ${files.length} photo${files.length > 1 ? 's' : ''} to fail item "${d.label}"`);
+          fillDefectPhotos(); drawPhotosRef?.();
+        } catch (e) { bz.done(); toast('Could not save: ' + e.message, 'error'); }
+      };
+      $('.def-ph-cam', row).onchange = (e) => { addDefPhotos([...e.target.files]); e.target.value = ''; };
+      $('.def-ph-gal', row).onchange = (e) => { addDefPhotos([...e.target.files]); e.target.value = ''; };
       $('.def-del', row).onclick = () => {
         const defects = [...current.defects];
         defects.splice(i, 1);
@@ -7353,11 +7387,12 @@ async function drawSheet(door) {
     $('#photos').innerHTML = photos.length
       ? photos.map((p) => isVideo(p)
         ? `<button class="photo is-video" data-id="${p.id}" aria-label="Play video"><img alt="" src="${objUrl(p.thumb)}"><span class="play">${icon('play')}</span><span class="dur">${esc(fmtDuration(p.duration))}</span>${p.link ? `<span class="has-link">${icon('link')}</span>` : ''}</button>`
-        : `<button class="photo" data-id="${p.id}"><img alt="Door photo" src="${objUrl(p.thumb)}"></button>`).join('')
+        : `<button class="photo ${p.defectKey ? 'is-def' : ''}" data-id="${p.id}"><img alt="Door photo" src="${objUrl(p.thumb)}">${p.defectKey ? '<span class="ph-def-tag">Fail</span>' : ''}</button>`).join('')
       : '<p class="muted small">No photos or videos yet.</p>';
     $$('.photo', el).forEach((b) => (b.onclick = () => openPhoto(photos.find((p) => p.id === b.dataset.id), drawPhotos)));
   };
   drawPhotos();
+  drawPhotosRef = () => { drawPhotos(); };
   const addPhotos = async (files) => {
     if (!files.length) return;
     const bz = busy('Saving…');

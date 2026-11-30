@@ -1708,3 +1708,10 @@ a.lib-card { text-decoration: none; }
 .tool-ph img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
 .tool-ph-x { position: absolute; top: 2px; right: 2px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 16px; line-height: 1; }
 .lad-pill.lp-ok { background: #e3f4e7; color: #1d6b34; }
+/* photos for a fail item (roadmap, 30 Nov 2026) */
+.def-ph { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.def-ph-list { display: contents; }
+.def-ph-th { width: 64px; height: 64px; }
+.def-ph-btn { min-height: 36px; }
+.photo { position: relative; }
+.ph-def-tag { position: absolute; left: 3px; top: 3px; background: var(--st-fail); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 6px; }
