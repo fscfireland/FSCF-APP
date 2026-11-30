@@ -3894,7 +3894,7 @@ async function aspSheet({ project = null, site = '', ramsRef = '', date = '' } =
     await db.put('settings', rec);
     bz.done();
     toast('Aspergillus sheet signed and saved in Files › RAMS');
-    if (await confirmBox('Open the sheet?', 'Open the PDF to check, print or send it.', 'Open', 'Not now')) openFile(f).catch(() => {});
+    if (await confirmBox('Open the sheet?', 'Open the PDF to check, print or send it.', 'Open', false)) openFile(f).catch(() => {});
   } catch (err) { bz.done(); toast('Could not make the sheet: ' + err.message, 'error'); return null; }
   return rec;
 }
@@ -3989,7 +3989,7 @@ async function makeRams() {
     }
   } else if (fileId) {
     const f = await db.get('files', fileId);
-    if (f && (await confirmBox('Open the RAMS?', 'Open the PDF to check, print or send it.', 'Open', 'Not now'))) openFile(f).catch(() => {});
+    if (f && (await confirmBox('Open the RAMS?', 'Open the PDF to check, print or send it.', 'Open', false))) openFile(f).catch(() => {});
   }
   return true;
 }
@@ -5569,7 +5569,7 @@ async function folderMenu(project, plans, doors, f) {
 async function pickKind(title, current, opts = {}) {
   const r = await dialog({
     title,
-    body: `<p class="muted small">Sets the checklist, defects and item types for every new pin on the drawing.</p>
+    body: `<p class="muted small">${opts.noDrawing ? 'Sets the checklist, defects and item types for this door (it is not on a drawing). You can change it later on the door.' : 'Sets the checklist, defects and item types for every new pin on the drawing.'}</p>
       <div class="kind-list">${kindIds().map((k) => `<label class="kind-opt ${kcls(k)}"><input type="radio" name="kind" value="${k}" ${k === current ? 'checked' : ''}><span><b>${esc(kitOf(k).name)}</b><small>Each pin is ${/^[aeiou]/i.test(kitOf(k).item) ? 'an' : 'a'} ${esc(kitOf(k).item.toLowerCase())} · ${(kitOf(k).questions || []).filter((q) => q.text?.trim() && !q.hidden).length} checks</small></span></label>`).join('')}</div>
       ${'building' in opts ? buildingField(opts.building) : ''}`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Use this type', value: true, kind: 'primary' }],
@@ -5710,8 +5710,11 @@ function renderDoorsTab(body, project, plans, doors) {
   $$('.door-row', body).forEach((r) => (r.onclick = () => go({ ...state, doorId: r.dataset.id })));
   // a door with no drawing, like a task (owner, 28 Nov 2026): buildings with no drawings
   $('#add-nodraw', body)?.addEventListener('click', async () => {
+    const guess = kindIds().find((k) => kitOf(k).name === project.workType) || kindForWork(project.workType) || lists.lastNoDrawKind || 'fd';
+    const kind = await pickKind('Which check for this door?', guess, { noDrawing: true });
+    if (!kind) return;
+    if (kind !== lists.lastNoDrawKind) saveLists({ lastNoDrawKind: kind }).catch(() => {});
     const pinNo = await db.nextPinNo(project.id);
-    const kind = kindIds().find((k) => kitOf(k).name === project.workType) || kindForWork(project.workType) || 'fd';
     const id = db.uid();
     await saveDoor({
       id, projectId: project.id, planId: null, collection: '', pinNo, x: null, y: null, kind,
@@ -6936,9 +6939,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.66.0';
+const VERSION_TAG = 'app v0.66.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Training: each module is its own clean PDF (MODULE 21.x - SUBJECT - REV 142) inside My files › Training, with an Update training modules button for new revisions';
+const WHATS_NEW = 'Doors with no drawing: pick the check when you add one, and change it on the door (Change check)';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -7034,6 +7037,7 @@ async function drawSheet(door) {
             <button class="btn ghost sm" id="q-edit">${icon('gear')} Edit questions</button>
           </span>
         </div>
+        ${door.planId ? '' : `<div class="q-kind"><span>Check: <b>${esc(K.name)}</b></span><button type="button" class="btn sm" id="q-kind">${icon('list')} Change check</button></div>`}
         <div class="q-list" id="questions"></div>
       </section>
 
@@ -7685,6 +7689,14 @@ async function drawSheet(door) {
     });
   };
   drawQuestions();
+  $('#q-kind')?.addEventListener('click', async () => {
+    const k = await pickKind('Which check for this door?', kindNow, { noDrawing: true });
+    if (!k || k === kindNow) return;
+    if (Object.keys(current.checks || {}).length && !(await confirmBox('Change the check?', `Answers already given stay on the door's record, but the questions shown will be the ${esc(kitOf(k).name)} list.`, 'Change', false))) return;
+    queue({ kind: k });
+    await flushSave();
+    drawSheet(await db.get('doors', door.id));
+  });
   $('#q-edit').onclick = async () => {
     await flushSave();
     go({ view: 'settings', focus: 's-qs', setKind: kindNow });

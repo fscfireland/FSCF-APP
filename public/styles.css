@@ -1770,3 +1770,5 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .trn-box .trn-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 8px; }
 .trn-box .trn-row .q-main { min-width: 0; overflow-wrap: normal; word-break: normal; hyphens: none; }
 @media (max-width: 420px) { .trn-box .trn-row { grid-template-columns: 1fr 1fr; } .trn-box .trn-row .q-main { grid-column: 1 / -1; } }
+/* door with no drawing: its check and Change check (v0.66.1) */
+.q-kind { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 10px; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 13px; }

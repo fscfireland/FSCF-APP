@@ -426,3 +426,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   saved in My files › Training (files with trainingModule / trainingRev / trainingTitle); they replace the Drive list on
   screen; older uploads marked superseded and listed under "Earlier revisions". New revision from the owner = he uses that
   button, or a session rebuilds the Drive set with build2.py and updates TRAINING_REV + ids.
+- v0.66.1 (30 Nov 2026, owner: "set up a check with no drawing … can't select a check"): a door with no drawing took its type
+  from the site's work type and usually fell back to the plain 'fd' kit, which has no questions since the 8-point check was
+  removed (so only "Set up" showed). Now "Add door (no drawing)" asks which check (pickKind with opts.noDrawing; last choice
+  remembered in lists.lastNoDrawKind) and the door's Inspection section shows "Check: <name>" + Change check (door.kind,
+  re-draws the sheet). Doors on drawings are unchanged (their check comes from the drawing). confirmBox's 4th argument is
+  `danger` (boolean), not a cancel label: fixed three calls.
