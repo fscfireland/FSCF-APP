@@ -421,3 +421,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   closes), not in the separate "Training records" box above the folders. Remove that separate box.
   Owner decisions: every module shows REV 142 (the business plan revision; he will say when a new revision comes, then update).
   The Training drop-down lists ONLY the modules: no business plan, no full manual. That is the whole list for 9:01.
+  (5) Owner idea, add at 9:01: an "Update training modules" button inside the Training drop-down. He uploads the new manual PDF
+  (or single module PDFs) in the app and types the revision number; the app splits it per module (each module heading starts
+  a new page in his document) and saves each module PDF in My files › Training (owner-only, syncs) titled
+  "MODULE 21.x – <SUBJECT> – REV <n>". Older revisions kept, marked superseded. Recommend he puts a page break before every
+  module heading in the business plan / manual, so the split is always clean.
