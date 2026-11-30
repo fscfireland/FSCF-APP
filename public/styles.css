@@ -1763,3 +1763,10 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .asp-ans span { display: block; text-align: center; padding: 6px 0; border: 1px solid var(--line); border-radius: 8px; font-weight: 700; }
 .asp-ans input:checked + span { background: var(--brand); color: #fff; border-color: var(--brand); }
 .trn .trn-row small { overflow-wrap: anywhere; }
+/* Training folder: one PDF per module (v0.66.0) */
+.trn-box { display: grid; gap: 8px; margin: 0 0 8px; }
+.trn-box .trn-list .q-main b { font-size: 13px; line-height: 1.3; }
+.trn-old > summary { cursor: pointer; padding: 4px 0; }
+.trn-box .trn-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 8px; }
+.trn-box .trn-row .q-main { min-width: 0; overflow-wrap: normal; word-break: normal; hyphens: none; }
+@media (max-width: 420px) { .trn-box .trn-row { grid-template-columns: 1fr 1fr; } .trn-box .trn-row .q-main { grid-column: 1 / -1; } }

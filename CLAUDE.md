@@ -412,17 +412,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Netlify credits: owner on the free plan used half a month's credits; push to claude/fscf-fire-door-app-cirxvt once per
   finished release only (each push = a Netlify build), commit freely on the working branch.
   Owner ideas for later: wider layout on laptops (dead space), customer portal home with pie / bar charts.
-- TO DO (owner, 30 Nov 2026, "pick up at 9:01"): training modules look unprofessional where two modules share a page. Each
-  module PDF must hold ONLY its own module (no pages running across: cut shared pages at the module heading, or rebuild each
-  module from the source document). Title line in the app (and the PDF name): "MODULE 21.1 – <subject> – REV <n>"; remove the
-  page numbers from the list (they change as the manual is updated). Ask the owner which revision number to use if it is
-  not in the document.
-  Also (owner): show the modules INSIDE the existing Training folder drop-down in My files (the folder section that opens and
-  closes), not in the separate "Training records" box above the folders. Remove that separate box.
-  Owner decisions: every module shows REV 142 (the business plan revision; he will say when a new revision comes, then update).
-  The Training drop-down lists ONLY the modules: no business plan, no full manual. That is the whole list for 9:01.
-  (5) Owner idea, add at 9:01: an "Update training modules" button inside the Training drop-down. He uploads the new manual PDF
-  (or single module PDFs) in the app and types the revision number; the app splits it per module (each module heading starts
-  a new page in his document) and saves each module PDF in My files › Training (owner-only, syncs) titled
-  "MODULE 21.x – <SUBJECT> – REV <n>". Older revisions kept, marked superseded. Recommend he puts a page break before every
-  module heading in the business plan / manual, so the split is always clean.
+- v0.66.0 (30 Nov 2026, done at 9:01 as the owner asked): training modules rebuilt clean. Each of the 37 module PDFs holds only
+  its own module: cut at the module heading (scratchpad build2.py with PyMuPDF: text outside the module removed by redaction,
+  not just hidden; text flows onto pages, cut only between lines; checked that all 58,941 words of the manual appear exactly
+  once across the 37 files). Every page has the running title "MODULE 21.x - <SUBJECT> - REV 142" (copper rule) and footer
+  "Training module 21.x - Rev 142 | Page n of m". Uploaded to Drive › TRAINING MODULES › TRAINING MODULES - REV 142 (ONE PDF
+  PER MODULE) (folder 1VV2Et6DiN51NLZQD8sh8pjZmFgerYkoV); the earlier overlapping set (folder 1Q-Xj…) moved to the Drive bin.
+  training.js = MODULES [module, SUBJECT, Drive id], TRAINING_REV '142'. App: the modules are listed INSIDE My files › Training
+  (folder open by default; ctx.folderExtra / afterRender in renderFilesTab); no page numbers; the business plan / full manual
+  are no longer listed; the old "Training records" box is gone. "Update training modules" button (src/trainsplit.js): owner
+  picks the new manual PDF + types the revision → pdf.js finds headings "21.x MODULE — …" (or a known module's plain title,
+  e.g. 21.0) → pdf-lib makes one PDF per module (crop box at headings on shared pages, title stamped at the top margin) →
+  saved in My files › Training (files with trainingModule / trainingRev / trainingTitle); they replace the Drive list on
+  screen; older uploads marked superseded and listed under "Earlier revisions". New revision from the owner = he uses that
+  button, or a session rebuilds the Drive set with build2.py and updates TRAINING_REV + ids.

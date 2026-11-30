@@ -28,7 +28,8 @@ import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf } from './timesheet.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { markupPhoto, plainThumb } from './photomark.js';
-import { TRAINING_MODULES, TRAINING_MANUAL, TRAINING_FOLDER, MANUAL_PDF, MANUAL_CONTENTS, MODULE_PDFS, MODULE_PDF_FOLDER, BUSINESS_PLAN, fileUrl, fileDownload, docUrl, pdfUrl } from './training.js';
+import { MODULES, TRAINING_REV, TRAINING_DRIVE_FOLDER, moduleTitle, fileUrl, fileDownload } from './training.js';
+import { splitModules } from './trainsplit.js';
 import { makeCode, allCustomers, customerLabel, emailList, gmailCompose, phoneList, telHref } from './customers.js';
 import { IRON_MAINT, DEFAULT_REMEDIAL_TEXT, remedialItems, remedialProgress, projectProgress } from './remedial.js';
 import { MK_COLORS, TOOLS, TEXT_SIZES, renderSvg, lineLengthPx, fmtLength } from './markup.js';
@@ -4426,7 +4427,7 @@ function fillThumbs(root, files) {
 }
 
 // folders opened on the Files tab / My files (kept while the app is open)
-const openFileFolders = new Set();
+const openFileFolders = new Set(['L:Training']);
 // ctx: { lib, plans, rerender }
 function renderFilesTab(body, project, files, ctx = {}) {
   const lib = !!ctx.lib;
@@ -4453,15 +4454,17 @@ function renderFilesTab(body, project, files, ctx = {}) {
       ? `<div class="empty-files">${icon('folder')}<p><b>Your own files</b><br>Templates, product data sheets, certificates you reuse, anything you want on hand. Send any of them to a project's drawing or collection when you need it there.</p></div>`
       : `<div class="empty-files">${icon('folder')}<p><b>Keep the project's documents here</b><br>Fire door certificates, O&amp;M manuals, fire cert drawings, quotes, previous reports. They're saved on this phone and open with no signal.</p></div>`}
     ${q || a ? `<div class="file-list">${shown.map((x) => fileRowHtml(x, { showFolder: true, plans })).join('')}</div>`
-      : files.length || folders.length ? folders.map((n) => { const inF = shown.filter((x) => x.folder === n); return `<details class="ffold" data-f="${esc(n)}" ${openFileFolders.has((lib ? 'L:' : project.id + ':') + n) ? 'open' : ''}>
-        <summary>${icon('folder')}<b>${esc(n)}</b><span class="muted">${inF.length}</span></summary>
+      : files.length || folders.length ? folders.map((n) => { const inF = shown.filter((x) => x.folder === n && !x.trainingModule); const ex = ctx.folderExtra?.(n); return `<details class="ffold" data-f="${esc(n)}" ${openFileFolders.has((lib ? 'L:' : project.id + ':') + n) ? 'open' : ''}>
+        <summary>${icon('folder')}<b>${esc(n)}</b><span class="muted">${inF.length + (ex?.count || 0)}</span></summary>
         <div class="ffold-body">
-          <div class="file-list">${inF.map((x) => fileRowHtml(x, { showFolder: false, plans })).join('') || '<p class="muted small pad">Empty folder.</p>'}</div>
+          ${ex?.html || ''}
+          <div class="file-list">${inF.map((x) => fileRowHtml(x, { showFolder: false, plans })).join('') || (ex ? '' : '<p class="muted small pad">Empty folder.</p>')}</div>
           <label class="btn ghost sm ffold-add">${icon('upload')} Add to ${esc(n)}<input type="file" multiple hidden data-folder="${esc(n)}"></label>
         </div></details>`; }).join('') : ''}
     ${files.length && !shown.length ? '<p class="muted pad">No files match.</p>' : ''}
   `;
   fillThumbs(body, shown);
+  ctx.afterRender?.(body);
   const again = () => renderFilesTab(body, project, files, ctx);
   const fkey = (n) => (lib ? 'L:' : project.id + ':') + n;
   $$('.ffold', body).forEach((d) => d.addEventListener('toggle', () => { if (d.open) openFileFolders.add(fkey(d.dataset.f)); else openFileFolders.delete(fkey(d.dataset.f)); }));
@@ -4687,6 +4690,60 @@ async function pinHash(pin) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// ---------- Training modules (My files › Training, owner PIN): one PDF per module, title "MODULE 21.x - SUBJECT - REV n" ----------
+// Rev 142 lives in the owner's Google Drive (training.js). A newer revision uploaded here (Update training modules) is cut into
+// modules in the app and saved in My files › Training; it then replaces the Drive list, and older uploads show as superseded.
+const modNum = (m) => m.split('.').map(Number);
+const byModule = (a, b) => { const [x1, y1] = modNum(a.trainingModule || a[0]); const [x2, y2] = modNum(b.trainingModule || b[0]); return x1 - x2 || y1 - y2; };
+function trainingHtml(files) {
+  const up = files.filter((x) => x.trainingModule);
+  const cur = up.filter((x) => !x.superseded).sort(byModule);
+  const old = up.filter((x) => x.superseded).sort((a, b) => Number(b.trainingRev) - Number(a.trainingRev) || byModule(a, b));
+  const row = (title, btns) => `<div class="doc-row trn-row"><span class="q-main"><b>${esc(title)}</b></span>${btns}</div>`;
+  const local = (x) => row(x.trainingTitle || x.name, `<button type="button" class="btn ghost sm trn-open" data-id="${esc(x.id)}">Open</button><button type="button" class="btn ghost sm trn-dl" data-id="${esc(x.id)}">${icon('download')} PDF</button>`);
+  const list = cur.length ? cur.map(local).join('')
+    : MODULES.map(([m, t, id]) => row(moduleTitle(m, t, TRAINING_REV), `<a class="btn ghost sm" href="${esc(fileUrl(id))}" target="_blank" rel="noopener">Open</a><a class="btn ghost sm" href="${esc(fileDownload(id))}" target="_blank" rel="noopener">${icon('download')} PDF</a>`)).join('');
+  const rev = cur.length ? cur[0].trainingRev : TRAINING_REV;
+  return { count: cur.length || MODULES.length, html: `<div class="trn-box">
+    <p class="muted small">Training modules · Rev ${esc(rev)} · ${cur.length || MODULES.length} modules${cur.length ? '' : ' (in your Google Drive: they open when you are signed in to the FSCF Ireland Google account)'}</p>
+    <label class="btn sm trn-up-btn">${icon('upload')} Update training modules<input type="file" id="trn-up" accept="application/pdf,.pdf" hidden></label>
+    <div class="doc-list trn-list">${list}</div>
+    ${old.length || cur.length ? `<details class="trn-old"><summary class="muted small">Earlier revisions (superseded) ${old.length + (cur.length ? MODULES.length : 0)}</summary><div class="doc-list">${old.map((x) => local({ ...x, trainingTitle: (x.trainingTitle || x.name) + ' (SUPERSEDED)' })).join('')}${cur.length ? `<p class="muted small">Rev ${TRAINING_REV}: <a href="https://drive.google.com/drive/folders/${TRAINING_DRIVE_FOLDER}" target="_blank" rel="noopener">open the folder in Google Drive</a></p>` : ''}</div></details>` : ''}
+  </div>` };
+}
+function wireTraining(body, files) {
+  const byId = Object.fromEntries(files.map((x) => [x.id, x]));
+  $$('.trn-open', body).forEach((b) => (b.onclick = () => openFile(byId[b.dataset.id]).catch((e) => toast(e.message, 'error'))));
+  $$('.trn-dl', body).forEach((b) => (b.onclick = () => downloadFile(byId[b.dataset.id]).catch((e) => toast(e.message, 'error'))));
+  const inp = $('#trn-up', body);
+  if (inp) inp.onchange = async () => {
+    const file = inp.files[0]; inp.value = '';
+    if (!file) return;
+    const cur = files.filter((x) => x.trainingModule && !x.superseded);
+    const was = Number(cur[0]?.trainingRev || TRAINING_REV);
+    const r = await dialog({
+      title: 'Update training modules',
+      body: `<p class="small">${esc(file.name)}</p><label class="field"><span>Revision of this manual</span><input name="rev" inputmode="numeric" value="${esc(String(was + 1))}" required autocomplete="off"></label>
+        <p class="muted small">The app cuts the manual into one PDF per module at each module heading (e.g. "21.1 MODULE — THE FIRE DOOR LEAF") and names each one "MODULE 21.1 - THE FIRE DOOR LEAF - REV n". The current modules are kept as superseded. Tip: start each module on a new page in your document.</p>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Make the modules', value: true, kind: 'primary' }],
+    });
+    if (r.value !== true) return;
+    const rev = String(r.data.rev || '').trim().replace(/^rev\s*/i, '');
+    if (!rev) return toast('Type the revision number', 'error');
+    const bz = busy('Reading the manual…');
+    try {
+      const known = Object.fromEntries(MODULES.map(([m, t]) => [m, t]));
+      const mods = await splitModules(file, rev, known);
+      bz.update(`Saving ${mods.length} modules…`);
+      for (const x of cur) await db.put('files', { ...(await db.get('files', x.id)), superseded: true });
+      for (const m of mods) await addBlob(LIB, m.blob, `${m.title}.pdf`.replace(/[\\/:*?"<>|]+/g, '-'), 'Training', { trainingModule: m.mod, trainingRev: rev, trainingTitle: m.title });
+      bz.done();
+      toast(`${mods.length} training modules saved as Rev ${rev}`);
+      renderLibrary();
+    } catch (e) { bz.done(); toast(e.message || 'Could not read the manual', 'error'); }
+  };
+}
+
 async function renderLibrary() {
   const locked = (lists.libPin && !libUnlocked) || isOperative(); // My files are the owner's own (roadmap 3)
   app.innerHTML = `
@@ -4721,17 +4778,7 @@ async function renderLibrary() {
     return;
   }
   const files = await projectFiles(LIB);
-  const docOf = Object.fromEntries(TRAINING_MODULES.map(([n, , id]) => [n, id]));
-  body.innerHTML = `<details class="trn"${lists.trnOpen === false ? '' : ' open'}><summary><b>${icon('file')} Training records</b><span class="muted small">${MANUAL_CONTENTS.length} · in your Google Drive</span></summary>
-    <p class="muted small">Your Fire Door Element Training Manual and business plan, kept in your Google Drive. They open only when you are signed in to the FSCF Ireland Google account.</p>
-    <div class="doc-list">
-      <div class="doc-row trn-row trn-main"><span class="q-main"><b>Training manual (all ${MANUAL_CONTENTS.length} modules)</b><small>Fire Door Element Training Manual (PDF in Drive)</small></span><a class="btn ghost sm" href="${esc(fileUrl(MANUAL_PDF))}" target="_blank" rel="noopener">Open</a><a class="btn ghost sm" href="${esc(fileDownload(MANUAL_PDF))}" target="_blank" rel="noopener">${icon('download')} PDF</a></div>
-      ${[BUSINESS_PLAN, TRAINING_MANUAL].map(([n, t, id]) => `<div class="doc-row trn-row"><span class="q-main"><b>${esc(n)}</b><small>${esc(t)}</small></span><a class="btn ghost sm" href="${esc(docUrl(id))}" target="_blank" rel="noopener">Open</a><a class="btn ghost sm" href="${esc(pdfUrl(id))}" target="_blank" rel="noopener">${icon('download')} PDF</a></div>`).join('')}
-      ${MANUAL_CONTENTS.map(([n, t, pg]) => `<div class="doc-row trn-row"><span class="q-main"><b>Module ${esc(n)}</b><small>${esc(t)} · own PDF (manual p.${pg})</small></span>${MODULE_PDFS[n] ? `<a class="btn ghost sm" href="${esc(fileUrl(MODULE_PDFS[n]))}" target="_blank" rel="noopener">Open</a><a class="btn ghost sm" href="${esc(fileDownload(MODULE_PDFS[n]))}" target="_blank" rel="noopener">${icon('download')} PDF</a>` : `<a class="btn ghost sm" href="${esc(fileUrl(MANUAL_PDF))}" target="_blank" rel="noopener">Open p.${pg}</a>`}</div>`).join('')}
-    </div>
-    <a class="btn sm" href="https://drive.google.com/drive/folders/${MODULE_PDF_FOLDER}" target="_blank" rel="noopener">${icon('folder')} Open the module PDFs folder in Drive</a></details><div id="lib-files"></div>`;
-  $('.trn', body).ontoggle = (e) => { lists.trnOpen = e.target.open; };
-  renderFilesTab($('#lib-files', body), libProject(), files, { lib: true, rerender: renderLibrary });
+  renderFilesTab(body, libProject(), files, { lib: true, rerender: renderLibrary, folderExtra: (n) => (/^training$/i.test(n) ? trainingHtml(files) : null), afterRender: (b) => wireTraining(b, files) });
 }
 
 async function libPinMenu(fromSettings = false) {
@@ -6889,9 +6936,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.65.1';
+const VERSION_TAG = 'app v0.66.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Training records: each of the 37 modules is now its own PDF (My files, PIN); Make a RAMS and the Aspergillus sign-off sheet in Health & safety';
+const WHATS_NEW = 'Training: each module is its own clean PDF (MODULE 21.x - SUBJECT - REV 142) inside My files › Training, with an Update training modules button for new revisions';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
