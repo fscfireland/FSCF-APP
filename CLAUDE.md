@@ -412,3 +412,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Netlify credits: owner on the free plan used half a month's credits; push to claude/fscf-fire-door-app-cirxvt once per
   finished release only (each push = a Netlify build), commit freely on the working branch.
   Owner ideas for later: wider layout on laptops (dead space), customer portal home with pie / bar charts.
+- TO DO (owner, 30 Nov 2026, "pick up at 9:01"): training modules look unprofessional where two modules share a page. Each
+  module PDF must hold ONLY its own module (no pages running across: cut shared pages at the module heading, or rebuild each
+  module from the source document). Title line in the app (and the PDF name): "MODULE 21.1 – <subject> – REV <n>"; remove the
+  page numbers from the list (they change as the manual is updated). Ask the owner which revision number to use if it is
+  not in the document.
