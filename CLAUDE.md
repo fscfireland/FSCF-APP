@@ -325,6 +325,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   policy). OWNER MUST RUN supabase/operatives.sql THEN supabase/portal.sql. Customers don't sync. isOperative() is true for
   customers too (no prices). Mock-up artifact U56NaRn8HZGxCxJA9M8zuo no longer linked from the app.
 - ROADMAP STATUS 30 Nov 2026: items 1–5 (fail item photos, stock, operatives, timesheets, portal) all built and published.
+- 30 Nov 2026: owner ran supabase/operatives.sql and supabase/portal.sql: "working". Still open: timesheet questions (week
+  start, distance, breaks, recipients); move price-list costs to an owner-only record so they never reach operatives' phones;
+  record the exact Netlify address.
 - ROADMAP (owner, 29 Nov 2026, not started): TIMESHEETS with GPS.
   - Operatives: sign in and sign out only when physically on the site of the works (phone GPS checked against the site's
     location; site location from its Eircode / address or captured on the first visit; allowed distance to be agreed
