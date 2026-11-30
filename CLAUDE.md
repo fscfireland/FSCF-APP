@@ -432,3 +432,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   remembered in lists.lastNoDrawKind) and the door's Inspection section shows "Check: <name>" + Change check (door.kind,
   re-draws the sheet). Doors on drawings are unchanged (their check comes from the drawing). confirmBox's 4th argument is
   `danger` (boolean), not a cancel label: fixed three calls.
+- v0.66.2: per-pin check already existed (pin header chip #sh-kind changes that pin only; drawing chip / menu sets new pins and
+  offers "change all / keep"; the add-mode bar chip picks the type for the pins being placed). pickKind now says "this pin
+  only" when opened from a pin on a drawing (opts.pin).

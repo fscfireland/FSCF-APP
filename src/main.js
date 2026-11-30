@@ -5569,7 +5569,7 @@ async function folderMenu(project, plans, doors, f) {
 async function pickKind(title, current, opts = {}) {
   const r = await dialog({
     title,
-    body: `<p class="muted small">${opts.noDrawing ? 'Sets the checklist, defects and item types for this door (it is not on a drawing). You can change it later on the door.' : 'Sets the checklist, defects and item types for every new pin on the drawing.'}</p>
+    body: `<p class="muted small">${opts.noDrawing ? 'Sets the checklist, defects and item types for this door (it is not on a drawing). You can change it later on the door.' : opts.pin ? 'Changes the check for this pin only. The drawing and its other pins keep their own check.' : 'Sets the checklist, defects and item types for every new pin on the drawing.'}</p>
       <div class="kind-list">${kindIds().map((k) => `<label class="kind-opt ${kcls(k)}"><input type="radio" name="kind" value="${k}" ${k === current ? 'checked' : ''}><span><b>${esc(kitOf(k).name)}</b><small>Each pin is ${/^[aeiou]/i.test(kitOf(k).item) ? 'an' : 'a'} ${esc(kitOf(k).item.toLowerCase())} · ${(kitOf(k).questions || []).filter((q) => q.text?.trim() && !q.hidden).length} checks</small></span></label>`).join('')}</div>
       ${'building' in opts ? buildingField(opts.building) : ''}`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Use this type', value: true, kind: 'primary' }],
@@ -6939,9 +6939,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.66.1';
+const VERSION_TAG = 'app v0.66.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Doors with no drawing: pick the check when you add one, and change it on the door (Change check)';
+const WHATS_NEW = 'Pins: tap the check name on a pin to give that pin its own check; the drawing and other pins keep theirs';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -7263,7 +7263,7 @@ async function drawSheet(door) {
     toast(`Checklist switched to ${kitOf(k).name}`);
   };
   $('#sh-kind').onclick = async () => {
-    const k = await pickKind(`What is pin ${door.pinNo}?`, kindNow);
+    const k = await pickKind(`What is pin ${door.pinNo}?`, kindNow, door.planId ? { pin: true } : { noDrawing: true });
     if (!k || k === kindNow) return;
     if ((current.status || 'not_inspected') !== 'not_inspected' || Object.keys(current.checks || {}).length) {
       if (!(await confirmBox('Change this pin\'s type?', `This pin already has ${esc(K.name.toLowerCase())} answers. They are kept on the record, and the ${esc(kitOf(k).name.toLowerCase())} checks are added.`, 'Change type', false))) return;
