@@ -103,6 +103,13 @@ export async function whoAmI() {
   await saveDevice({ role: role || null });
   return role || null;
 }
+// The owner's list of people, and adding / removing an operative (rpc set_person, supabase/schema.sql section 7)
+export async function people() {
+  return (await http('/rest/v1/app_users?select=user_id,role,name,email,customer_code&order=role')) || [];
+}
+export async function setPerson(email, role, name = '') {
+  return http('/rest/v1/rpc/set_person', { method: 'POST', body: { p_email: email, p_role: role, p_name: name } });
+}
 export async function status() {
   const d = await device();
   return { user: d.session?.user || null, role: d.role || null, lastSync: d.lastSync || '', lastError: d.lastError || '' };

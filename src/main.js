@@ -323,7 +323,11 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (state.view === 'projects') await renderProjects();
+    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers'].includes(state.view)) {
+      // the business side is the owner's only (roadmap 3)
+      app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
+      $('#back').onclick = back;
+    } else if (state.view === 'projects') await renderProjects();
     else if (state.view === 'project') await renderProject();
     else if (state.view === 'plan') await renderPlan();
     else if (state.view === 'settings') await renderSettings();
@@ -2102,6 +2106,8 @@ async function drawSyncPanel() {
       ${st.role ? '' : '<p class="small warn-text">This account has no access yet. The owner adds operatives; the very first sign-in becomes the owner.</p>'}
       <p class="muted small">${st.lastSync ? `Last synced ${esc(new Date(st.lastSync).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}` : 'Not synced yet'}${st.lastError ? ` · <span class="warn-text">Last try: ${esc(st.lastError)}</span>` : ''}</p>
       <div class="row-btns"><button class="btn primary" id="sy-now">${icon('cloud')} Sync now</button><button class="btn ghost" id="sy-out">Sign out</button></div>
+      ${st.role === 'owner' ? '<div id="sy-people"><p class="muted small">Loading people…</p></div>' : ''}
+      ${st.role === 'operative' ? '<p class="small">Signed in as an <b>operative</b>: prices, costs, quotes and the business pages are hidden on this device.</p>' : ''}
       <p class="muted small">Syncs by itself when the app opens and every few minutes while it is open. Each device keeps working with no signal and catches up later. Changes merge: the newer copy of each record wins, nothing is overwritten.</p>`
     : `
       <h2 class="h2">Sign in to sync your devices</h2>
@@ -2116,6 +2122,7 @@ async function drawSyncPanel() {
     const bz = busy('Signing in…');
     try {
       const role = await sync.signIn(email, pass);
+      myRole = role;
       await saveLists({ syncEmail: email });
       bz.done();
       toast(role ? `Signed in as ${ROLE_NAME[role]}` : 'Signed in, but this account has no access yet');
@@ -2137,10 +2144,33 @@ async function drawSyncPanel() {
     drawSyncPanel();
   });
   $('#sy-now', el)?.addEventListener('click', () => runSync(true).then(() => drawSyncPanel()));
+  if ($('#sy-people', el)) drawPeople().catch((err) => { const b = $('#sy-people'); if (b) b.innerHTML = `<p class="small warn-text">People list not available: ${esc(err.message)}. If it says a function is missing, run the operatives block in Supabase (supabase/schema.sql section 7).</p>`; });
   $('#sy-out', el)?.addEventListener('click', async () => {
     if (!(await confirmBox('Sign out?', 'Everything stays on this device. Changes made while signed out are sent the next time you sign in.'))) return;
-    await sync.signOut(); drawSyncPanel();
+    await sync.signOut(); myRole = null; drawSyncPanel();
   });
+}
+// The owner's people: operatives sign in on their own phones (roadmap 3)
+async function drawPeople() {
+  const box = $('#sy-people');
+  if (!box) return;
+  const ppl = await sync.people();
+  box.innerHTML = `<h3 class="h3">People</h3>
+    <div class="doc-list">${ppl.map((x) => `<div class="doc-row person-row"><span class="q-main"><b>${esc(x.name || x.email || 'Person')}</b><small>${esc(x.email || '')} · ${esc(ROLE_NAME[x.role] || x.role)}</small></span>${x.role !== 'owner' ? `<button type="button" class="btn ghost sm pp-del" data-email="${esc(x.email || '')}">Remove</button>` : ''}</div>`).join('')}</div>
+    <button type="button" class="btn" id="pp-add">${icon('plus')} Add an operative</button>
+    <p class="muted small">The operative opens the app's web address on their phone and taps Create account (and the email link) first. Then add them here by that email. Operatives see sites, drawings and doors, but never prices, quotes, the business pages or My files.</p>`;
+  $('#pp-add', box).onclick = async () => {
+    const r = await dialog({ title: 'Add an operative', body: '<label class="field"><span>Their email (the one they signed up with)</span><input name="email" type="email" required autocomplete="off"></label><label class="field"><span>Name</span><input name="name" autocomplete="off" placeholder="e.g. Nathan McGuinness"></label>', buttons: [{ label: 'Cancel', value: false }, { label: 'Add', value: true, kind: 'primary' }] });
+    if (r.value !== true || !r.data.email?.trim()) return;
+    try { await sync.setPerson(r.data.email.trim(), 'operative', r.data.name || ''); toast(`${r.data.name || r.data.email} added as an operative`); }
+    catch (err) { toast(err.message, 'error'); }
+    drawPeople();
+  };
+  $$('.pp-del', box).forEach((b) => (b.onclick = async () => {
+    if (!(await confirmBox('Remove this person?', `${esc(b.dataset.email)} will no longer be able to sync. Nothing they recorded is deleted.`))) return;
+    try { await sync.setPerson(b.dataset.email, 'none'); toast('Removed'); } catch (err) { toast(err.message, 'error'); }
+    drawPeople();
+  }));
 }
 let syncTimer = null;
 async function runSync(loud = false) {
@@ -2151,6 +2181,8 @@ async function runSync(loud = false) {
     await flushSave().catch(() => {});
     const r = await sync.syncNow((m) => bz?.update(m));
     bz?.done();
+    const role = (await sync.status()).role;
+    if (role !== myRole) { myRole = role; if (!r.got) render(); }
     if (r.got) {
       await loadLists();
       const editing = state.doorId || document.querySelector('.modal-wrap');
@@ -4239,10 +4271,14 @@ let libUnlocked = false;
 // Owner lock: with an Owner PIN set, prices, costs, totals and time on the
 // job are hidden until the PIN is entered. It locks again when the app is
 // closed or put in the background. With no PIN, everything shows.
-const priced = () => !lists?.libPin || libUnlocked;
+// Operatives (signed in with the operative role) never see prices or costs, PIN or not (owner, roadmap 3).
+let myRole = null;
+const isOperative = () => myRole === 'operative';
+const priced = () => !isOperative() && (!lists?.libPin || libUnlocked);
 // redraw: false when the caller opens another page straight after, so the
 // redraw of the current page can't land on top of the page being opened
 async function unlockOwner({ redraw = true } = {}) {
+  if (isOperative()) { toast('Prices and the business pages are for the owner only', 'error'); return false; }
   if (!lists.libPin) return true;
   const r = await dialog({
     title: 'Owner PIN',
@@ -4268,7 +4304,7 @@ async function pinHash(pin) {
 }
 
 async function renderLibrary() {
-  const locked = lists.libPin && !libUnlocked;
+  const locked = (lists.libPin && !libUnlocked) || isOperative(); // My files are the owner's own (roadmap 3)
   app.innerHTML = `
     <header class="bar">
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
@@ -6459,9 +6495,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.61.0';
+const VERSION_TAG = 'app v0.62.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Stock list (Tools › Stock list): items from your price list, how many you have, minimum levels and a low-stock warning';
+const WHATS_NEW = 'Operatives: add them in Settings › Online sync › People; they never see prices, quotes, business pages or My files';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -8942,6 +8978,7 @@ async function start() {
   window.addEventListener('fscf-toast', (e) => toast(e.detail));
   startVoice(); // voice notes, where Claude offers dictation
   startAutoSync();
+  sync.status().then((st) => { if (st.role !== myRole) { myRole = st.role; render(); } }).catch(() => {});
   // Inside the Claude app a published update can't announce itself while the app is open,
   // so tell the owner once, the first time the app opens on a new version.
   try {

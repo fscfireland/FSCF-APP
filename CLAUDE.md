@@ -297,6 +297,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   price list item, or own name/cost; qty, min, kept, notes). Add from price list (tick per category) or own item; −/+ per
   row; Low when qty ≤ min (min set by the owner, none by default); Tools tile on Home shows low count; costs and stock value
   only with prices unlocked (priced()).
+- v0.62.0 (roadmap 3): operatives. `myRole` (from sync.status) → `isOperative()`: priced() always false, unlockOwner refuses,
+  My files locked, business / pricing / quotes / customers views show "For the owner only". Owner's Settings › Online sync ›
+  People: list (GET app_users), Add an operative by email (rpc `set_person(email, role, name)`; the person must Create account
+  first), Remove (role 'none'). Database side: `supabase/operatives.sql` (= schema.sql section 7): set_person, quotes owner
+  only, settings rows quoteBook / bizMarks / bizNames / calSync / kind bookArchive owner only, My files (project_id
+  'library') owner only. OWNER MUST RUN supabase/operatives.sql in the SQL Editor. Known limit: lists (price list costs)
+  still syncs to operatives' devices (hidden on screen, not in the database) — split prices into an owner-only record later.
 - ROADMAP (owner, 29 Nov 2026, not started): TIMESHEETS with GPS.
   - Operatives: sign in and sign out only when physically on the site of the works (phone GPS checked against the site's
     location; site location from its Eircode / address or captured on the first visit; allowed distance to be agreed
