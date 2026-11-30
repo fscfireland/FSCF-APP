@@ -417,3 +417,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   module from the source document). Title line in the app (and the PDF name): "MODULE 21.1 – <subject> – REV <n>"; remove the
   page numbers from the list (they change as the manual is updated). Ask the owner which revision number to use if it is
   not in the document.
+  Also (owner): show the modules INSIDE the existing Training folder drop-down in My files (the folder section that opens and
+  closes), not in the separate "Training records" box above the folders. Remove that separate box.
