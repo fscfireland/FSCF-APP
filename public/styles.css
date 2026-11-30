@@ -1715,3 +1715,10 @@ a.lib-card { text-decoration: none; }
 .def-ph-btn { min-height: 36px; }
 .photo { position: relative; }
 .ph-def-tag { position: absolute; left: 3px; top: 3px; background: var(--st-fail); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 6px; }
+/* stock list (roadmap 2) */
+.stock-row { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.stock-row.is-low { border-color: var(--st-fail); }
+.stock-row .st-open { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: var(--ink); }
+.stock-row .st-open small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stock-row .stepper { flex: none; }
+.stock-row .st-qty { width: 52px; text-align: center; }

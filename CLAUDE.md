@@ -293,6 +293,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.60.0 (roadmap 1, 30 Nov 2026): a photo per fail item. Each defect card on a pin has Photo (camera) / Gallery; the photo
   is a normal door photo with `defectKey: 'd:<label>'` (`fillDefectPhotos`), tagged "Fail" in the door's photo strip. PDF
   report: door photos numbered (red number for fail item photos) and the defects table gets a Photo column with the numbers.
+- v0.61.0 (roadmap 2): Stock list (view `stock`, Tools page › Stock list): settings rows `stock-<uid>` (kind 'stock': matId →
+  price list item, or own name/cost; qty, min, kept, notes). Add from price list (tick per category) or own item; −/+ per
+  row; Low when qty ≤ min (min set by the owner, none by default); Tools tile on Home shows low count; costs and stock value
+  only with prices unlocked (priced()).
 - ROADMAP (owner, 29 Nov 2026, not started): TIMESHEETS with GPS.
   - Operatives: sign in and sign out only when physically on the site of the works (phone GPS checked against the site's
     location; site location from its Eircode / address or captured on the first visit; allowed distance to be agreed

@@ -339,6 +339,7 @@ async function render() {
     else if (state.view === 'customers') await renderCustomers();
     else if (state.view === 'hs') await renderHealthSafety();
     else if (state.view === 'tools') await renderTools();
+    else if (state.view === 'stock') await renderStock();
   } else if (state.view === 'plan') {
     await refreshPins();
   }
@@ -1589,7 +1590,7 @@ async function bookArchives() {
 // Hidden on a site, on a drawing and while a pin is open, so field work keeps
 // the whole screen. Business asks for the owner PIN.
 // Settings itself is the cog at the top of Home; the last tab is the defect list (owner, 26 Nov 2026)
-const TAB_OF = { projects: 'home', library: 'home', assistant: 'home', hs: 'home', tools: 'home', schedule: 'schedule', repairsAll: 'repairs', bizhub: 'business', customers: 'business', business: 'business', quotes: 'business', pricing: 'business', settings: 'defects' };
+const TAB_OF = { projects: 'home', library: 'home', assistant: 'home', hs: 'home', tools: 'home', stock: 'home', schedule: 'schedule', repairsAll: 'repairs', bizhub: 'business', customers: 'business', business: 'business', quotes: 'business', pricing: 'business', settings: 'defects' };
 const TABS = [
   ['home', 'Home', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', { view: 'projects' }],
   ['schedule', 'Schedule', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', { view: 'schedule' }],
@@ -1987,17 +1988,19 @@ const toolList = async () => (await db.all('settings')).filter((x) => x.kind ===
 async function toolsTile() {
   const tools = await toolList();
   const el = $('#my-tools-sub');
-  if (!el || !tools.length) return;
+  if (!el) return;
   const od = tools.filter((t) => toolStatus(t) === 'overdue').length;
   const live = tools.filter((t) => !t.retired).length;
-  el.textContent = od ? `${od} check${od === 1 ? '' : 's'} overdue` : `${live} tool${live === 1 ? '' : 's'}`;
-  el.classList.toggle('warn-text', !!od);
+  const low = (await stockList()).filter((x) => stockLow(x)).length;
+  el.textContent = [od && `${od} check${od === 1 ? '' : 's'} overdue`, low && `${low} low stock`].filter(Boolean).join(' · ') || `${live} tool${live === 1 ? '' : 's'}`;
+  el.classList.toggle('warn-text', !!(od || low));
 }
 const thumbUrls = [];
 const thumbUrl = (f) => { const u = URL.createObjectURL(f.thumb || f.blob); thumbUrls.push(u); return u; };
 async function renderTools() {
   thumbUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
   const tools = await toolList();
+  const lowStock = (await stockList()).filter((x) => stockLow(x)).length;
   const q = (state.q || '').toLowerCase();
   const shown = tools.filter((t) => !q || [t.name, t.ident, t.make, t.cat, t.kept].join(' ').toLowerCase().includes(q));
   const firstPhoto = {};
@@ -2008,7 +2011,7 @@ async function renderTools() {
       <div class="bar-title"><b>Tools</b><small>${(() => { const n = tools.filter((t) => !t.retired).length; return `${n} tool${n === 1 ? '' : 's'}`; })()} · photos, ID and checks</small></div>
     </header>
     <main class="page">
-      <div class="row-btns"><button type="button" class="btn primary" id="tool-add">${icon('plus')} Add tool</button></div>
+      <div class="row-btns"><button type="button" class="btn primary" id="tool-add">${icon('plus')} Add tool</button><button type="button" class="btn" id="go-stock">${icon('list')} Stock list${lowStock ? ` <span class="lad-pill lp-overdue">${lowStock} low</span>` : ''}</button></div>
       ${tools.length > 6 ? `<label class="field"><span>Search</span><input id="tool-q" value="${esc(state.q || '')}" placeholder="e.g. drill, gauge, van" autocomplete="off"></label>` : ''}
       <div class="tool-list">${shown.map((t) => { const st = toolStatus(t); const f = firstPhoto[t.id]; return `<button type="button" class="tool-row" data-id="${esc(t.id)}">
         <span class="tool-pic">${f ? `<img alt="" src="${thumbUrl(f)}">` : icon('camera')}</span>
@@ -2018,6 +2021,7 @@ async function renderTools() {
     </main>`;
   $('#back').onclick = back;
   $('#tool-add').onclick = async () => { await editTool(); renderTools(); };
+  $('#go-stock').onclick = () => go({ view: 'stock' });
   $('#tool-q')?.addEventListener('input', (e) => { state.q = e.target.value; clearTimeout(renderTools.t); renderTools.t = setTimeout(() => { renderTools().then(() => { const i = $('#tool-q'); i?.focus(); i?.setSelectionRange(i.value.length, i.value.length); }); }, 300); });
   $$('.tool-row').forEach((b) => (b.onclick = async () => { await editTool(tools.find((t) => t.id === b.dataset.id)); renderTools(); }));
 }
@@ -2164,6 +2168,86 @@ function startAutoSync() {
   setTimeout(() => runSync().catch(() => {}), 4000);
   syncTimer = setInterval(() => runSync().catch(() => {}), 5 * 60e3);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) runSync().catch(() => {}); });
+}
+
+// ---------- Stock list (roadmap 2, 30 Nov 2026): from the price list, quantity in stock, minimum level, low warning ----------
+// One settings row per stock item (kind 'stock'), so devices merge item by item. `matId` links to the price list
+// (lists.materials) for name, unit and cost; costs show only with prices unlocked (owner PIN, CLAUDE.md rule 4).
+// Minimum levels are the owner's own; the app sets none.
+const stockList = async () => (await db.all('settings')).filter((x) => x.kind === 'stock');
+const stockLow = (x) => Number(x.min) > 0 && (Number(x.qty) || 0) <= Number(x.min);
+const stockMat = (x) => (lists.materials || []).find((m) => m.id === x.matId) || null;
+const stockName = (x) => stockMat(x)?.name || x.name || 'Item';
+async function renderStock() {
+  const items = (await stockList()).sort((a, b) => stockLow(b) - stockLow(a) || stockName(a).localeCompare(stockName(b)));
+  const q = (state.sq || '').toLowerCase();
+  const shown = items.filter((x) => !q || [stockName(x), x.kept, stockMat(x)?.cat].join(' ').toLowerCase().includes(q));
+  const low = items.filter(stockLow).length;
+  const value = items.reduce((s, x) => s + (Number(x.qty) || 0) * (Number(stockMat(x)?.cost) || Number(x.cost) || 0), 0);
+  app.innerHTML = `
+    <header class="bar">
+      <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>Stock list</b><small>${items.length} item${items.length === 1 ? '' : 's'}${low ? ` · ${low} low` : ''}${priced() && value ? ` · stock value ${euro(value)}` : ''}</small></div>
+    </header>
+    <main class="page">
+      <div class="row-btns"><button type="button" class="btn primary" id="st-add">${icon('plus')} Add from price list</button><button type="button" class="btn" id="st-own">${icon('plus')} Add your own item</button></div>
+      ${items.length > 6 ? `<label class="field"><span>Search</span><input id="st-q" value="${esc(state.sq || '')}" placeholder="e.g. hinge, seal, van" autocomplete="off"></label>` : ''}
+      <div class="tool-list">${shown.map((x) => `<div class="stock-row ${stockLow(x) ? 'is-low' : ''}" data-id="${esc(x.id)}">
+        <button type="button" class="q-main st-open"><b>${esc(stockName(x))}</b><small>${esc([stockMat(x)?.cat, x.kept, Number(x.min) > 0 ? `min ${x.min}` : ''].filter(Boolean).join(' · '))}${priced() && (stockMat(x)?.cost || x.cost) ? ` · ${euro(stockMat(x)?.cost || x.cost)} each` : ''}</small></button>
+        ${stockLow(x) ? '<span class="lad-pill lp-overdue">Low</span>' : ''}
+        <span class="stepper"><button type="button" class="st-minus" aria-label="One fewer">−</button><input class="st-qty" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.qty ?? 0)}" aria-label="In stock"><button type="button" class="st-plus" aria-label="One more">+</button></span>
+      </div>`).join('') || `<p class="muted small">${items.length ? 'No items match.' : 'No stock yet. Add items from your price list, then set how many you have and the minimum you want to keep.'}</p>`}</div>
+      <p class="small muted">Items at or below their minimum show as Low, and the Tools tile on Home warns you. Minimum levels are your own${priced() ? '' : '. Prices show when you unlock with your PIN'}.</p>
+    </main>`;
+  $('#back').onclick = back;
+  $('#st-q')?.addEventListener('input', (e) => { state.sq = e.target.value; clearTimeout(renderStock.t); renderStock.t = setTimeout(() => renderStock().then(() => { const i = $('#st-q'); i?.focus(); i?.setSelectionRange(i.value.length, i.value.length); }), 300); });
+  const save = async (id, patch) => { const x = await db.get('settings', id); if (x) await db.put('settings', { ...x, ...patch }); };
+  $$('.stock-row').forEach((row) => {
+    const id = row.dataset.id;
+    const inp = $('.st-qty', row);
+    const set = async (v) => { inp.value = Math.max(0, v); await save(id, { qty: Math.max(0, v) }); clearTimeout(renderStock.r); renderStock.r = setTimeout(renderStock, 900); };
+    $('.st-minus', row).onclick = () => set((Number(inp.value) || 0) - 1);
+    $('.st-plus', row).onclick = () => set((Number(inp.value) || 0) + 1);
+    inp.onchange = () => set(Number(inp.value) || 0);
+    $('.st-open', row).onclick = async () => { await editStock(items.find((x) => x.id === id)); renderStock(); };
+  });
+  $('#st-add').onclick = async () => {
+    const have = new Set(items.map((x) => x.matId).filter(Boolean));
+    const mats = (lists.materials || []).filter((m) => !have.has(m.id));
+    if (!mats.length) return toast('Every price list item is already on the stock list. Use Add your own item.', 'error');
+    const cats = [...new Set(mats.map((m) => m.cat || 'Other'))];
+    const r = await dialog({
+      title: 'Add from price list',
+      body: `<p class="muted small">Tick the items you keep in stock.</p>${cats.map((c) => `<details class="ffold"><summary><b>${esc(c)}</b><span class="muted">${mats.filter((m) => (m.cat || 'Other') === c).length}</span></summary><div class="ffold-body">${mats.filter((m) => (m.cat || 'Other') === c).map((m) => `<label class="check-line"><input type="checkbox" name="m_${esc(m.id)}"> ${esc(m.name)}</label>`).join('')}</div></details>`).join('')}`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Add', value: true, kind: 'primary' }],
+    });
+    if (r.value !== true) return;
+    const picked = mats.filter((m) => r.data['m_' + m.id]);
+    for (const m of picked) await db.put('settings', { id: 'stock-' + db.uid(), kind: 'stock', matId: m.id, name: m.name, unit: m.unit || 'each', qty: 0, min: 0, kept: '' });
+    if (picked.length) toast(`${picked.length} item${picked.length === 1 ? '' : 's'} added. Set how many you have.`);
+    renderStock();
+  };
+  $('#st-own').onclick = async () => { await editStock(); renderStock(); };
+}
+async function editStock(x0 = null) {
+  const x = x0 || { qty: 0, min: 0 };
+  const m = x0 && stockMat(x0);
+  const r = await dialog({
+    title: x0 ? stockName(x0) : 'Add your own item',
+    body: `${m ? `<p class="small muted">From your price list${m.cat ? ` (${esc(m.cat)})` : ''}. Rename or reprice it in Settings › Products.</p>` : `<label class="field"><span>Item</span><input name="name" required value="${esc(x.name || '')}" placeholder="e.g. 4 mm drill bits" autocomplete="off"></label>`}
+      <div class="grid2">
+        <label class="field"><span>In stock</span><input name="qty" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.qty ?? 0)}"></label>
+        <label class="field"><span>Minimum to keep</span><input name="min" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.min ?? 0)}"></label>
+        <label class="field"><span>Kept at</span><input name="kept" value="${esc(x.kept || '')}" placeholder="e.g. Van" autocomplete="off"></label>
+        ${!m && priced() ? `<label class="field"><span>Cost each €</span><input name="cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.cost || '')}"></label>` : ''}
+      </div>
+      <label class="field"><span>Notes</span><input name="notes" value="${esc(x.notes || '')}" placeholder="e.g. supplier, order code"></label>`,
+    buttons: [...(x0 ? [{ label: 'Remove', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
+  });
+  if (r.value === 'del') { if (await confirmBox('Remove from stock list?', `Remove ${esc(stockName(x0))} from the stock list? The price list is not changed.`)) await db.remove('settings', x0.id); return; }
+  if (r.value !== true) return;
+  if (!m && !String(r.data.name || '').trim()) return toast('Name the item', 'error');
+  await db.put('settings', { ...x, id: x.id || 'stock-' + db.uid(), kind: 'stock', ...(m ? {} : { name: r.data.name.trim(), ...(priced() ? { cost: Number(r.data.cost) || 0 } : {}) }), qty: Math.max(0, Number(r.data.qty) || 0), min: Math.max(0, Number(r.data.min) || 0), kept: r.data.kept || '', notes: r.data.notes || '' });
 }
 
 // ---------- Customers ----------
@@ -6375,9 +6459,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.60.0';
+const VERSION_TAG = 'app v0.61.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'A photo for each fail item: Photo / Gallery under every defect on a pin, numbered in the PDF report beside the defect';
+const WHATS_NEW = 'Stock list (Tools › Stock list): items from your price list, how many you have, minimum levels and a low-stock warning';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

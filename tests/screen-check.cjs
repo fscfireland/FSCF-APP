@@ -74,6 +74,7 @@ const overflow = (p) => p.evaluate(() => {
       ['customers', { view: 'customers' }],
       ['health-safety', { view: 'hs' }],
       ['tools', { view: 'tools' }],
+      ['stock', { view: 'stock' }],
       ['business', { view: 'business' }],
       ['quotes', { view: 'quotes' }],
       ['pricing', { view: 'pricing' }],
@@ -99,6 +100,7 @@ const overflow = (p) => p.evaluate(() => {
       customers: ['.cu-row', '#cu-new'],
       'health-safety': ['.hs-tpl', '#lad-add'],
       tools: ['#tool-add'],
+      stock: ['#st-own'],
       'site-files': ['#file-newf'],
       'site-export': ['#pdf'],
     };
