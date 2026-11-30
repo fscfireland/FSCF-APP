@@ -22,12 +22,13 @@ import { doorMapURL } from './minimap.js';
 import { getPosition, geoError, gpsText, mapLink } from './geo.js';
 import { signaturePad } from './signature.js';
 import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
+import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf } from './timesheet.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { markupPhoto, plainThumb } from './photomark.js';
-import { TRAINING_MODULES, TRAINING_MANUAL, TRAINING_FOLDER, docUrl, pdfUrl } from './training.js';
+import { TRAINING_MODULES, TRAINING_MANUAL, TRAINING_FOLDER, MANUAL_PDF, MANUAL_CONTENTS, BUSINESS_PLAN, fileUrl, fileDownload, docUrl, pdfUrl } from './training.js';
 import { makeCode, allCustomers, customerLabel, emailList, gmailCompose, phoneList, telHref } from './customers.js';
 import { IRON_MAINT, DEFAULT_REMEDIAL_TEXT, remedialItems, remedialProgress, projectProgress } from './remedial.js';
 import { MK_COLORS, TOOLS, TEXT_SIZES, renderSvg, lineLengthPx, fmtLength } from './markup.js';
@@ -1761,7 +1762,11 @@ async function renderBizHub() {
 async function renderHealthSafety() {
   const projects = await db.all('projects');
   const { ladders, checks: lchecks } = await ladderData(true);
-  const signed = projects.flatMap((p) => Object.values(p.rams || {}).map((r) => ({ ...r, p }))).sort((a, b) => (b.startedAt || '').localeCompare(a.startedAt || ''));
+  const allSet = await db.all('settings');
+  const signed = projects.flatMap((p) => Object.values(p.rams || {}).map((r) => ({ ...r, p })))
+    .concat(allSet.filter((x) => x.kind === 'ramsDoc').map((r) => ({ ...r, p: {} })))
+    .sort((a, b) => (b.startedAt || '').localeCompare(a.startedAt || ''));
+  const asps = allSet.filter((x) => x.kind === 'aspSheet').sort((a, b) => (b.at || '').localeCompare(a.at || ''));
   app.innerHTML = `
     <header class="bar">
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
@@ -1772,12 +1777,17 @@ async function renderHealthSafety() {
       <div class="doc-list">${ladders.map((l) => { const st = ladderStatus(l, lchecks); return `<button type="button" class="doc-row lad-row" data-id="${esc(l.id)}"><span class="q-main"><b>${esc(l.ref)}</b><small>${esc([l.type === 'Other' ? l.typeOther : l.type, l.make].filter(Boolean).join(' · '))}${l.kept ? ` · ${esc(l.kept)}` : ''} · ${st.last ? `last ${esc(fmtDate(st.last.at.slice(0, 10)))}` : 'never checked'}${st.next && !['out', 'retired'].includes(st.st) ? ` · next ${esc(fmtDate(st.next))}` : ''}</small></span><span class="lad-pill lp-${st.st}">${esc(LAD_STATUS[st.st])}</span></button>`; }).join('') || '<p class="muted small">No ladders yet. Add each ladder once, then check it before use and at least every 7 days.</p>'}</div>
       <button type="button" class="btn" id="lad-add">${icon('plus')} Add ladder</button>
       <details class="type-note fold-note"><summary>Sources</summary><small class="muted keep-case">Ref: ${esc(LAD_REF)}. Records kept 5 years (Reg 119(4)(b)). ${esc(INTERVAL_REF)}. Every item on the check and in its PDF names its source, with a list of the documents at the end of the PDF.</small></details>
+      <h2 class="h2">Make a RAMS</h2>
+      <p class="small muted">A signed RAMS for any site or job, ready to send, without starting a visit. The Aspergillus sign-off sheet can go with it or on its own.</p>
+      <div class="hs-make"><button type="button" class="btn primary" id="hs-make">${icon('report')} Make a RAMS</button><button type="button" class="btn" id="hs-asp">${icon('shield')} Aspergillus sign-off sheet</button></div>
       <h2 class="h2">RAMS templates</h2>
       <p class="small muted">The generic part of every RAMS. Starting a visit fills in the site, customer, drawings and check, adds your notes, and asks for it to be read and signed.</p>
       ${Object.entries(TRADES).map(([t, tn]) => `<details class="ffold"><summary>${icon('shield')}<b>${esc(tn)}</b><span class="muted">${Object.keys(WORKS).length}</span></summary><div class="ffold-body"><div class="doc-list">${Object.entries(WORKS).map(([w, wn]) => `<button type="button" class="doc-row hs-tpl" data-t="${t}" data-w="${w}"><span class="q-main"><b>${esc(wn)}</b><small>${t === 'fd' ? 'From your own RAMS' : 'Industry standards in your format · review before first issue'}</small></span></button>`).join('')}</div></div></details>`).join('')}
       <label class="field"><span>Next RAMS number</span><input id="hs-next" type="number" inputmode="numeric" min="1" value="${esc(lists.ramsNext || 22)}"><small class="muted">Your last numbered RAMS in Drive is FSCF-RAMS-21 (Dunboyne). Change this if you've issued others since.</small></label>
       <h2 class="h2">Signed RAMS <span class="muted">${signed.length}</span></h2>
-      <div class="doc-list">${signed.map((r, i) => `<button type="button" class="doc-row hs-signed" data-i="${i}"><span class="q-main"><b>${esc(r.ref)} · ${esc(r.p.site || 'Site')}</b><small>${esc(WORKS[r.work] || '')} · ${esc(fmtDate((r.startedAt || '').slice(0, 10)))} · signed by ${esc(r.signers.map((x) => x.name).join(', '))}</small></span></button>`).join('') || '<p class="muted small">None yet. Start a visit on a drawing to make and sign the first one.</p>'}</div>
+      <div class="doc-list">${signed.map((r, i) => `<button type="button" class="doc-row hs-signed" data-i="${i}"><span class="q-main"><b>${esc(r.ref)} · ${esc(r.p.site || r.siteName || 'Site')}</b><small>${esc(WORKS[r.work] || '')} · ${esc(fmtDate((r.startedAt || '').slice(0, 10)))} · signed by ${esc(r.signers.map((x) => x.name).join(', '))}${r.aspId ? ' · with Aspergillus sheet' : ''}</small></span></button>`).join('') || '<p class="muted small">None yet. Tap Make a RAMS, or start a visit on a drawing.</p>'}</div>
+      <h2 class="h2">Aspergillus sign-off sheets <span class="muted">${asps.length}</span></h2>
+      <div class="doc-list">${asps.map((a, i) => `<button type="button" class="doc-row hs-aspdoc" data-i="${i}"><span class="q-main"><b>${esc(a.ref)} · ${esc(a.site || 'Site')}</b><small>${esc(a.date || '')}${a.ramsRef ? ' · with ' + esc(a.ramsRef) : ' · stand-alone'}</small></span></button>`).join('') || '<p class="muted small">None yet.</p>'}</div>
     </main>`;
   $('#back').onclick = back;
   $('#hs-next').onchange = (e) => saveLists({ ramsNext: Math.max(1, Number(e.target.value) || 22) });
@@ -1800,6 +1810,14 @@ async function renderHealthSafety() {
       const bz = busy('Making the sample RAMS…');
       try { const blob = await ramsPdf({ ...r, ref: 'SAMPLE', signers: [] }, await pdfLists()); bz.done(); await saveFile(`SAMPLE RAMS ${r.tradeName} ${r.workName}.pdf`, blob); } catch (err) { bz.done(); toast(err.message, 'error'); }
     }
+  }));
+  $('#hs-make').onclick = async () => { if (await makeRams()) renderHealthSafety(); };
+  $('#hs-asp').onclick = async () => { if (await aspSheet({})) renderHealthSafety(); };
+  $$('.hs-aspdoc').forEach((b) => (b.onclick = async () => {
+    const a = asps[+b.dataset.i];
+    const f = a.fileId && (await db.get('files', a.fileId));
+    if (f) openFile(f).catch((err) => toast(err.message, 'error'));
+    else toast('The PDF for this sheet is not on this device', 'error');
   }));
   $$('.hs-signed').forEach((b) => (b.onclick = async () => {
     const r = signed[+b.dataset.i];
@@ -3827,6 +3845,153 @@ async function ramsContext(project, plans, work, extra = {}) {
   });
 }
 function nextRamsRef() { return `FSCF-RAMS-${String(lists.ramsNext || 22).padStart(2, '0')}`; }
+
+// ---------- Aspergillus / infection control sign-off sheet (aspergillus.js; Business Plan 25.7, HPSC 2018) ----------
+// Stand-alone or with a RAMS. Saved as a settings row (kind 'aspSheet', syncs per record) + a PDF in the site's
+// Files › RAMS (or My files › RAMS when the job has no site in the app). Returns the record, or null.
+async function aspSheet({ project = null, site = '', ramsRef = '', date = '' } = {}) {
+  const ref = (ramsRef ? `${ramsRef}-ASP` : `FSCF-ASP-${new Date().toISOString().slice(0, 10)}`);
+  const choose = ([key, h, opts, note]) => `<fieldset class="asp-step"><legend>${esc(h)}</legend>${opts.map(([v, t]) => `<label class="check-line"><input type="radio" name="st_${key}" value="${v}" ${key === 'type' && v === 'A2' ? 'checked' : ''}> <span>${esc(t)}</span></label>`).join('')}${note ? `<small class="muted">${esc(note)}</small>` : ''}</fieldset>`;
+  const item = ([k, t]) => `<div class="asp-item"><span>${esc(t)}</span><span class="asp-ans">${['yes', 'no', 'na'].map((v) => `<label><input type="radio" name="it_${k}" value="${v}"><span>${v === 'na' ? 'N/A' : v === 'yes' ? 'Yes' : 'No'}</span></label>`).join('')}</span></div>`;
+  const r = await dialog({
+    title: 'Aspergillus sign-off sheet',
+    body: `<p class="small muted keep-case">${esc(ASP_INTRO)}</p>
+      <label class="field"><span>Reference</span><input name="ref" value="${esc(ref)}" autocomplete="off"></label>
+      <label class="field"><span>Site</span><input name="site" value="${esc(project?.site || site)}" autocomplete="off"></label>
+      <label class="field"><span>Ward / area</span><input name="ward" autocomplete="off"></label>
+      <label class="field"><span>Date</span><input name="date" type="date" value="${esc(date || today())}"></label>
+      <label class="field"><span>Nearest clinical area(s)</span><input name="near" autocomplete="off"></label>
+      <label class="field"><span>IPCT contact</span><input name="ipct" autocomplete="off"></label>
+      ${ASP_STEPS.map(choose).join('')}
+      ${ASP_ITEMS.map(([h, items]) => `<h3 class="h3">${esc(h)}</h3><div class="asp-items">${items.map(item).join('')}</div>`).join('')}
+      <label class="field"><span>Notes</span><textarea name="notes" rows="2"></textarea></label>
+      <label class="check-line"><input type="checkbox" name="ipctSign"> <span>The IPCT / Estates contact will countersign now on this phone</span></label>
+      <small class="muted keep-case">Source: ${esc(ASP_SOURCE)}.</small>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Sign', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true) return null;
+  const d = r.data;
+  const sig = await signaturePad({ title: 'Sign for FSCF Ireland', name: lists.inspector || 'Mark Crosby', saved: lists.signature });
+  if (!sig) return null;
+  const now = new Date().toISOString();
+  const signers = [{ name: sig.name, role: 'FSCF Ireland', at: now, sig: { data: sig.data, w: sig.w, h: sig.h } }];
+  if (d.ipctSign) {
+    const s2 = await signaturePad({ title: 'Countersign (IPCT / Estates)', name: d.ipct || '' });
+    if (s2) signers.push({ name: s2.name, role: 'IPCT / Estates', at: new Date().toISOString(), sig: { data: s2.data, w: s2.w, h: s2.h } });
+  }
+  const rec = {
+    id: 'asp-' + db.uid(), kind: 'aspSheet', at: now, ref: (d.ref || ref).trim(), projectId: project?.id || '', site: d.site || '', ward: d.ward || '',
+    date: d.date ? fmtDate(d.date) : '', near: d.near || '', ipct: d.ipct || '', ramsRef,
+    steps: Object.fromEntries(ASP_STEPS.map(([k]) => [k, d['st_' + k] || ''])),
+    items: Object.fromEntries(ASP_ITEMS.flatMap(([, it]) => it.map(([k]) => [k, d['it_' + k] || '']))), notes: d.notes || '', signers,
+  };
+  const bz = busy('Making the sheet…');
+  try {
+    const blob = await aspPdf(rec, await pdfLists());
+    const f = await addBlob(project?.id || LIB, blob, `${rec.ref} Aspergillus sign-off ${rec.site || ''}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' '), 'RAMS', { aspId: rec.id });
+    rec.fileId = f.id;
+    await db.put('settings', rec);
+    bz.done();
+    toast('Aspergillus sheet signed and saved in Files › RAMS');
+    if (await confirmBox('Open the sheet?', 'Open the PDF to check, print or send it.', 'Open', 'Not now')) openFile(f).catch(() => {});
+  } catch (err) { bz.done(); toast('Could not make the sheet: ' + err.message, 'error'); return null; }
+  return rec;
+}
+
+// ---------- Make a RAMS without starting a visit (owner, 30 Nov 2026: the templates must also generate real RAMS) ----------
+async function makeRams() {
+  const projects = (await db.all('projects')).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
+  let projId = projects[0]?.id || '';
+  let trade = 'fd'; let work = 'insp'; let kitId = 'fd6';
+  const kitsFor = (t) => kindIds().filter((k) => tradeOf({ inspType: k }) === t && (kitOf(k).questions || []).some((q) => q.text?.trim()));
+  const ctx = async (form) => {
+    const p = projects.find((x) => x.id === projId);
+    const plans = p ? (await db.projectPlans(p.id)).filter((x) => tradeOf(x) === trade && form.elements['d_' + x.id]?.checked) : [];
+    const extra = { trade, kit: kitOf(kitId) };
+    if (p) return ramsContext(p, plans.length ? plans : [{}], work, { ...extra, drawings: plans.map((x) => x.name || 'Drawing') });
+    return buildRams({ trade, work, kit: kitOf(kitId), site: form.elements.site?.value || '', address: form.elements.address?.value || '', client: form.elements.client?.value || '', visitPath: form.elements.site?.value || '', drawings: [], date: fmtDate(today()), dates: fmtDate(today()) });
+  };
+  const fill = async (form) => {
+    const p = projects.find((x) => x.id === projId);
+    $('#mr-other', form).hidden = !!p;
+    const plans = p ? (await db.projectPlans(p.id)).filter((x) => tradeOf(x) === trade) : [];
+    $('#mr-dwgs', form).innerHTML = plans.length ? `<legend>Drawings this RAMS covers</legend>${plans.map((x) => `<label class="check-line"><input type="checkbox" name="d_${x.id}" checked> <span>${esc(planSvcName(x))}</span></label>`).join('')}` : '';
+    const kits = work === 'insp' ? kitsFor(trade) : [];
+    if (!kits.includes(kitId)) kitId = kits.includes('fd6') ? 'fd6' : kits[0] || trade;
+    $('#mr-kit', form).innerHTML = kits.length > 1 ? `<label class="field"><span>Check type</span><select name="kit">${kits.map((k) => `<option value="${k}" ${k === kitId ? 'selected' : ''}>${esc(kitOf(k).name)}</option>`).join('')}</select></label>` : '';
+    const sel = form.elements.kit; if (sel) sel.onchange = () => { kitId = sel.value; prev(form); };
+    $$('#mr-dwgs input', form).forEach((x) => (x.onchange = () => prev(form)));
+    if (p) { form.elements.ae.value = p.ramsAE || form.elements.ae.value; form.elements.siteNotes.value = p.ramsSiteNotes || ''; }
+    prev(form);
+  };
+  const prev = async (form) => { const r = await ctx(form); $('#mr-prev', form).innerHTML = ramsHtml(r, esc); };
+  const r = await dialog({
+    title: 'Make a RAMS',
+    body: `<label class="field"><span>Site</span><select name="proj">${projects.map((p) => `<option value="${esc(p.id)}">${esc(p.site || p.client || 'Site')}</option>`).join('')}<option value="">A job not in the app…</option></select></label>
+      <div id="mr-other" hidden><label class="field"><span>Site name</span><input name="site" autocomplete="off"></label><label class="field"><span>Site address</span><input name="address" autocomplete="off"></label><label class="field"><span>Client</span><input name="client" autocomplete="off"></label></div>
+      <label class="field"><span>Trade</span><select name="trade">${Object.entries(TRADES).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
+      <fieldset class="seg3"><legend>What work?</legend>${Object.entries(WORKS).map(([k, l]) => `<label><input type="radio" name="work" value="${k}" ${k === work ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}</fieldset>
+      <div id="mr-kit"></div><fieldset class="rams-dwgs" id="mr-dwgs"></fieldset>
+      <label class="field"><span>RAMS reference</span><input name="ref" value="${esc(nextRamsRef())}" autocomplete="off"></label>
+      <label class="field"><span>Date(s) of works</span><input name="dates" value="${esc(fmtDate(today()))}" autocomplete="off"></label>
+      <label class="field"><span>Person(s) in charge / on site</span><input name="persons" value="${esc(lists.inspector || 'Mark Crosby')}" autocomplete="off"></label>
+      <label class="field"><span>Nearest A&amp;E hospital (name, address, phone)</span><input name="ae" autocomplete="off"></label>
+      <label class="field"><span>Site-specific notes</span><textarea name="siteNotes" rows="2"></textarea></label>
+      <label class="field"><span>Project notes</span><textarea name="visitNotes" rows="2"></textarea></label>
+      <label class="check-line"><input type="checkbox" name="asp"> <span><b>Add the Aspergillus sign-off sheet</b> (healthcare sites, dust-generating work)</span></label>
+      <details class="rams-read"><summary><b>Read the RAMS</b></summary><div id="mr-prev" class="rams-prev"></div></details>
+      <label class="check-line rams-ack"><input type="checkbox" name="read"> <span><b>I have read and understood this RAMS</b></span></label>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Sign and make', value: true, kind: 'primary' }],
+    onOpen: (form) => {
+      form.elements.proj.onchange = () => { projId = form.elements.proj.value; fill(form); };
+      form.elements.trade.onchange = () => { trade = form.elements.trade.value; fill(form); };
+      $$('[name=work]', form).forEach((x) => (x.onchange = () => { work = x.value; fill(form); }));
+      ['site', 'address', 'client'].forEach((n) => (form.elements[n].oninput = () => prev(form)));
+      fill(form);
+    },
+  });
+  if (r.value !== true) return false;
+  const d = r.data;
+  if (!d.read) { toast('Tick "I have read and understood this RAMS" first', 'error'); return false; }
+  const p = projects.find((x) => x.id === d.proj);
+  if (!p && !(d.site || '').trim()) { toast('Type the site name', 'error'); return false; }
+  const sig = await signaturePad({ title: 'Sign the RAMS', name: (d.persons || '').split(/[,/&]/)[0].trim() || lists.inspector || '', saved: lists.signature });
+  if (!sig) return false;
+  const now = new Date().toISOString();
+  const planIds = p ? (await db.projectPlans(p.id)).filter((x) => tradeOf(x) === d.trade && d['d_' + x.id]).map((x) => x.id) : [];
+  const rec = { id: db.uid(), ref: (d.ref || nextRamsRef()).trim(), work: d.work || 'insp', trade: d.trade || 'fd', kitId: d.kit || kitId, planIds, persons: d.persons || '', ae: d.ae || '', siteNotes: d.siteNotes || '', visitNotes: d.visitNotes || '', dates: d.dates || '', startedAt: now, standalone: true, signers: [{ name: sig.name || d.persons || '', role: 'Person in charge', at: now, sig: { data: sig.data, w: sig.w, h: sig.h } }] };
+  const m = /(\d+)\s*$/.exec(rec.ref);
+  if (m && Number(m[1]) >= (lists.ramsNext || 22)) await saveLists({ ramsNext: Number(m[1]) + 1 });
+  let fileId = '';
+  if (p) {
+    const p1 = await db.get('projects', p.id);
+    await db.put('projects', { ...p1, rams: { ...(p1.rams || {}), [rec.id]: rec }, ramsAE: rec.ae || p1.ramsAE, ramsSiteNotes: rec.siteNotes || p1.ramsSiteNotes });
+    await saveRamsPdf(p.id, rec.id);
+    fileId = (await db.get('projects', p.id)).rams[rec.id].fileId;
+  } else {
+    const bz = busy('Making the RAMS…');
+    try {
+      const rr = buildRams({ trade: rec.trade, work: rec.work, kit: kitOf(rec.kitId), site: d.site, address: d.address || '', client: d.client || '', visitPath: d.site, drawings: [], ref: rec.ref, persons: rec.persons, ae: rec.ae, siteNotes: rec.siteNotes, visitNotes: rec.visitNotes, signers: rec.signers, date: fmtDate(today()), dates: rec.dates });
+      const blob = await ramsPdf(rr, await pdfLists());
+      const f = await addBlob(LIB, blob, `${rec.ref} ${d.site} ${rr.workName} ${now.slice(0, 10)}.pdf`.replace(/[\\/:*?"<>|]+/g, ' '), 'RAMS', { ramsId: rec.id });
+      fileId = f.id;
+      await db.put('settings', { ...rec, id: 'ramsdoc-' + rec.id, kind: 'ramsDoc', siteName: d.site, address: d.address || '', client: d.client || '', fileId });
+      bz.done();
+    } catch (err) { bz.done(); toast('Could not make the RAMS: ' + err.message, 'error'); return false; }
+  }
+  toast(`RAMS ${rec.ref} signed and saved in Files › RAMS`);
+  if (d.asp) {
+    const a = await aspSheet({ project: p, site: p?.site || d.site, ramsRef: rec.ref });
+    if (a) {
+      if (p) { const p2 = await db.get('projects', p.id); await db.put('projects', { ...p2, rams: { ...p2.rams, [rec.id]: { ...p2.rams[rec.id], aspId: a.id } } }); }
+      else { const row = await db.get('settings', 'ramsdoc-' + rec.id); await db.put('settings', { ...row, aspId: a.id }); }
+    }
+  } else if (fileId) {
+    const f = await db.get('files', fileId);
+    if (f && (await confirmBox('Open the RAMS?', 'Open the PDF to check, print or send it.', 'Open', 'Not now'))) openFile(f).catch(() => {});
+  }
+  return true;
+}
 async function startVisit(project, plan, plans) {
   const p0 = await db.get('projects', project.id);
   const all = (plans?.length ? plans : await db.projectPlans(project.id)).filter((x) => x.id === plan.id || (!p0.services?.[planKey(x.id)] && !p0.closeouts?.[planKey(x.id)]));
@@ -3849,6 +4014,7 @@ async function startVisit(project, plan, plans) {
       <label class="field"><span>Site-specific notes (kept for this site)</span><textarea name="siteNotes" rows="3" placeholder="e.g. Sign in at main reception; boiler house keys from the porter">${esc(p0.ramsSiteNotes || '')}</textarea></label>
       <label class="field"><span>Project / visit notes</span><textarea name="visitNotes" rows="2" placeholder="e.g. Ward 3 only before 10am"></textarea></label>
       <details class="rams-read" open><summary><b>Read the RAMS</b> <span class="muted" id="rams-made"></span></summary><div id="rams-prev" class="rams-prev"></div></details>
+      <label class="check-line"><input type="checkbox" name="asp" ${sameTrade.some((x) => CLINICAL.includes(x.building)) ? 'checked' : ''}> <span><b>Add the Aspergillus sign-off sheet</b> (healthcare sites, dust-generating work)</span></label>
       <label class="check-line rams-ack"><input type="checkbox" name="read" required> <span><b>I have read and understood this RAMS</b> and will stop work and seek guidance if conditions change.</span></label>`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Sign and start', value: true, kind: 'primary' }],
     onOpen: (form) => {
@@ -3875,6 +4041,10 @@ async function startVisit(project, plan, plans) {
   if (m && Number(m[1]) >= (lists.ramsNext || 22)) await saveLists({ ramsNext: Number(m[1]) + 1 });
   await saveRamsPdf(project.id, ramsId);
   toast(`RAMS ${rec.ref} signed · visit started on ${picked.length} drawing${picked.length === 1 ? '' : 's'}`);
+  if (r.data.asp) {
+    const a = await aspSheet({ project: await db.get('projects', project.id), ramsRef: rec.ref });
+    if (a) { const p3 = await db.get('projects', project.id); await db.put('projects', { ...p3, rams: { ...p3.rams, [ramsId]: { ...p3.rams[ramsId], aspId: a.id } } }); }
+  }
   if (picked.some((x) => CLINICAL.includes(x.building))) setTimeout(() => handCheck(true).catch(() => {}), 1500);
   return true;
 }
@@ -3885,7 +4055,7 @@ async function saveRamsPdf(projectId, ramsId) {
     const rec = p.rams?.[ramsId];
     if (!rec) return;
     const plans = (await db.projectPlans(projectId)).filter((x) => rec.planIds.includes(x.id));
-    const r = await ramsContext(p, plans.length ? plans : [{}], rec.work, { ref: rec.ref, persons: rec.persons, ae: rec.ae, siteNotes: rec.siteNotes, visitNotes: rec.visitNotes, signers: rec.signers, date: fmtDate(rec.startedAt.slice(0, 10)), dates: fmtDate(rec.startedAt.slice(0, 10)) });
+    const r = await ramsContext(p, plans.length ? plans : [{}], rec.work, { ref: rec.ref, persons: rec.persons, ae: rec.ae, siteNotes: rec.siteNotes, visitNotes: rec.visitNotes, signers: rec.signers, date: fmtDate(rec.startedAt.slice(0, 10)), dates: rec.dates || fmtDate(rec.startedAt.slice(0, 10)), ...(rec.standalone ? { trade: rec.trade, kit: kitOf(rec.kitId || rec.trade), drawings: plans.map((x) => x.name || 'Drawing') } : {}) });
     const blob = await ramsPdf(r, await pdfLists());
     const name = `${rec.ref} ${p.site || 'Site'} ${r.workName} ${rec.startedAt.slice(0, 10)}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
     if (rec.fileId) { const f = await db.get('files', rec.fileId); if (f) await db.remove('files', rec.fileId); }
@@ -4551,10 +4721,15 @@ async function renderLibrary() {
     return;
   }
   const files = await projectFiles(LIB);
-  body.innerHTML = `<details class="trn"${lists.trnOpen ? ' open' : ''}><summary><b>${icon('file')} Training modules</b><span class="muted small">${TRAINING_MODULES.length} · in your Google Drive</span></summary>
-    <p class="muted small">Your own modules (Drive › 10 FSCF IRELAND DOCUMENT HUB › TRAINING MODULES). They open only when you are signed in to the FSCF Ireland Google account. PDF saves the current version.</p>
-    <div class="doc-list">${[TRAINING_MANUAL, ...TRAINING_MODULES].map(([n, t, id]) => `<div class="doc-row trn-row"><span class="q-main"><b>${/^\d/.test(n) ? 'Module ' + esc(n) : esc(n)}</b><small>${esc(t)}</small></span><a class="btn ghost sm" href="${esc(docUrl(id))}" target="_blank" rel="noopener">Open</a><a class="btn ghost sm" href="${esc(pdfUrl(id))}" target="_blank" rel="noopener">${icon('download')} PDF</a></div>`).join('')}</div>
-    <a class="btn sm" href="https://drive.google.com/drive/folders/${TRAINING_FOLDER}" target="_blank" rel="noopener">${icon('folder')} Open the Drive folder</a></details><div id="lib-files"></div>`;
+  const docOf = Object.fromEntries(TRAINING_MODULES.map(([n, , id]) => [n, id]));
+  body.innerHTML = `<details class="trn"${lists.trnOpen ? ' open' : ''}><summary><b>${icon('file')} Training modules</b><span class="muted small">${MANUAL_CONTENTS.length} · in your Google Drive</span></summary>
+    <p class="muted small">Your Fire Door Element Training Manual and business plan, kept in your Google Drive. They open only when you are signed in to the FSCF Ireland Google account.</p>
+    <div class="doc-list">
+      <div class="doc-row trn-row trn-main"><span class="q-main"><b>Training manual (all ${MANUAL_CONTENTS.length} modules)</b><small>Fire Door Element Training Manual (PDF in Drive)</small></span><a class="btn ghost sm" href="${esc(fileUrl(MANUAL_PDF))}" target="_blank" rel="noopener">Open</a><a class="btn ghost sm" href="${esc(fileDownload(MANUAL_PDF))}" target="_blank" rel="noopener">${icon('download')} PDF</a></div>
+      ${[BUSINESS_PLAN, TRAINING_MANUAL].map(([n, t, id]) => `<div class="doc-row trn-row"><span class="q-main"><b>${esc(n)}</b><small>${esc(t)}</small></span><a class="btn ghost sm" href="${esc(docUrl(id))}" target="_blank" rel="noopener">Open</a><a class="btn ghost sm" href="${esc(pdfUrl(id))}" target="_blank" rel="noopener">${icon('download')} PDF</a></div>`).join('')}
+      ${MANUAL_CONTENTS.map(([n, t, pg]) => `<div class="doc-row trn-row"><span class="q-main"><b>Module ${esc(n)}</b><small>${esc(t)} · manual page ${pg}</small></span>${docOf[n] ? `<a class="btn ghost sm" href="${esc(docUrl(docOf[n]))}" target="_blank" rel="noopener">Open</a><a class="btn ghost sm" href="${esc(pdfUrl(docOf[n]))}" target="_blank" rel="noopener">${icon('download')} PDF</a>` : `<a class="btn ghost sm" href="${esc(fileUrl(MANUAL_PDF))}" target="_blank" rel="noopener">Open p.${pg}</a>`}</div>`).join('')}
+    </div>
+    <a class="btn sm" href="https://drive.google.com/drive/folders/${TRAINING_FOLDER}" target="_blank" rel="noopener">${icon('folder')} Open the module folder in Drive</a></details><div id="lib-files"></div>`;
   $('.trn', body).ontoggle = (e) => { lists.trnOpen = e.target.open; };
   renderFilesTab($('#lib-files', body), libProject(), files, { lib: true, rerender: renderLibrary });
 }
@@ -6714,9 +6889,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.64.1';
+const VERSION_TAG = 'app v0.65.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Your FSCF logo is the home-screen icon; your 22 training modules are in My files (PIN); Customer portal has the web link to copy, email or share';
+const WHATS_NEW = 'Health & safety: Make a RAMS for any site, and the Aspergillus sign-off sheet (with a RAMS or on its own); training manual (37 modules) in My files; your logo is the home-screen icon';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

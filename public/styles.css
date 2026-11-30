@@ -1751,3 +1751,15 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .trn .trn-row .btn { flex: none; }
 .trn .trn-row { flex-wrap: wrap; }
 .trn .trn-row .q-main { flex: 1 1 150px; min-width: 0; }
+/* Make a RAMS + Aspergillus sign-off sheet (v0.65.0) */
+.hs-make { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.asp-step { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; display: grid; gap: 4px; }
+.asp-step legend { font-weight: 700; font-size: 13px; padding: 0 4px; }
+.asp-items { display: grid; gap: 6px; margin: 0 0 10px; }
+.asp-item { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.asp-ans { display: flex; gap: 6px; }
+.asp-ans label { flex: 1; }
+.asp-ans input { position: absolute; opacity: 0; }
+.asp-ans span { display: block; text-align: center; padding: 6px 0; border: 1px solid var(--line); border-radius: 8px; font-weight: 700; }
+.asp-ans input:checked + span { background: var(--brand); color: #fff; border-color: var(--brand); }
+.trn .trn-row small { overflow-wrap: anywhere; }

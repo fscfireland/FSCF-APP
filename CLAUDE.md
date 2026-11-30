@@ -396,3 +396,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   more modules (business plan rev 135+): add them. Drive backup on the web address: no Claude connector there, so 'outside' →
   `sendBackupToDrive`: backup File + phone share sheet (pick Drive) + a copy saved on the device.
   Netlify "powered by" badge / toolbar: Netlify site setting, not app code (see reply).
+- v0.65.0 (30 Nov 2026): Training modules = the owner's uploaded FSCF_Ireland_Fire_Door_Element_Training_Manual.pdf (Drive
+  1eTAOYeudxPFlWpwj0cfEx43cTPbuszv3, 37 modules 21.0–21.36 with pages, MANUAL_CONTENTS in training.js) + Business Plan rev 142
+  (Google Doc 1KOkm8i3q6XEcMiCWaJm3enXhk6Po5aHoko6DlMcdM74) + the 22 single-module Docs. Health & safety: **Make a RAMS**
+  (`makeRams`: any site or a job not in the app, trade / work / check type / drawings, signed, PDF to the site's Files › RAMS or
+  My files › RAMS; no visit started; rec.standalone with its own trade/kitId/dates; jobs not in the app = settings kind
+  'ramsDoc'). **Aspergillus sign-off sheet** (`src/aspergillus.js`, `aspSheet`): wording from Business Plan 25.7 + 4.15 (HPSC
+  National Guidelines for the Prevention of Nosocomial Aspergillosis 2018): job details, steps 1–3 (activity type, risk group,
+  class), 14 checks Yes/No/N/A, FSCF signature + optional IPCT/Estates countersign; settings kind 'aspSheet'; with a RAMS
+  (tick in Make a RAMS and Start visit, ticked by default on clinical drawings; ref <RAMS>-ASP) or stand-alone from H&S.
