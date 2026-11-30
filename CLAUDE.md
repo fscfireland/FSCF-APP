@@ -314,6 +314,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   6 s after opening): last week's PDF per person to My files › Timesheets, tracked per person in `lists.tsDoneBy`.
   Defaults (TS_NOTE, FSCF practice, to be confirmed): week starts Monday (lists.tsWeekStart), 200 m, breaks not deducted.
   OPEN QUESTIONS FOR THE OWNER: week start day, allowed distance, breaks, who receives the timesheets.
+- v0.64.0 (roadmap 5) CUSTOMER PORTAL live in the app: a signed-in user with role 'customer' only ever sees `renderPortal`
+  (render() short-circuits, tab bar hidden; Settings still reachable to sign out): their shared sites (rpc `portal_data`:
+  sites with customerCode = their app_users.customer_code AND portalShare true; doors with ref, location, type, status,
+  dates, defects label/remedial/art; files in Reports / Certificates / RAMS; NEVER materials or costs), site page with
+  pass/fail counts, reports to download (storage policy "customers read shared files"), doors with defects. Logs 'sign in',
+  'site viewed', 'download' to portal_activity. Owner: Business tab › Customer portal (view `portalAdmin`): customers with
+  access, Give a customer access (customer from the app's customer list + their email → set_person(email,'customer',name,
+  code)), Remove, activity log. Database: `supabase/portal.sql` (set_person with p_code, my_code, portal_data, storage
+  policy). OWNER MUST RUN supabase/operatives.sql THEN supabase/portal.sql. Customers don't sync. isOperative() is true for
+  customers too (no prices). Mock-up artifact U56NaRn8HZGxCxJA9M8zuo no longer linked from the app.
+- ROADMAP STATUS 30 Nov 2026: items 1–5 (fail item photos, stock, operatives, timesheets, portal) all built and published.
 - ROADMAP (owner, 29 Nov 2026, not started): TIMESHEETS with GPS.
   - Operatives: sign in and sign out only when physically on the site of the works (phone GPS checked against the site's
     location; site location from its Eircode / address or captured on the first visit; allowed distance to be agreed

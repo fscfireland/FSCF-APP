@@ -314,6 +314,9 @@ function registerHeadTexts() {
 // ---------- render ----------
 async function render() {
   document.body.classList.toggle('prices-locked', !priced());
+  // a customer only ever sees the portal (roadmap 5), redrawn on every change
+  document.body.classList.toggle('is-portal', myRole === 'customer' && state.view !== 'settings');
+  if (myRole === 'customer' && state.view !== 'settings') { mountedKey = null; updateTabBar(); await renderPortal(); return; }
   const key = viewKey(state);
   if (key !== mountedKey) {
     mountedKey = key;
@@ -346,6 +349,7 @@ async function render() {
     else if (state.view === 'tools') await renderTools();
     else if (state.view === 'stock') await renderStock();
     else if (state.view === 'time') await renderTimesheet();
+    else if (state.view === 'portalAdmin') await renderPortalAdmin();
   } else if (state.view === 'plan') {
     await refreshPins();
   }
@@ -1598,7 +1602,7 @@ async function bookArchives() {
 // Hidden on a site, on a drawing and while a pin is open, so field work keeps
 // the whole screen. Business asks for the owner PIN.
 // Settings itself is the cog at the top of Home; the last tab is the defect list (owner, 26 Nov 2026)
-const TAB_OF = { projects: 'home', library: 'home', assistant: 'home', hs: 'home', tools: 'home', stock: 'home', time: 'home', schedule: 'schedule', repairsAll: 'repairs', bizhub: 'business', customers: 'business', business: 'business', quotes: 'business', pricing: 'business', settings: 'defects' };
+const TAB_OF = { projects: 'home', library: 'home', assistant: 'home', hs: 'home', tools: 'home', stock: 'home', time: 'home', portalAdmin: 'business', schedule: 'schedule', repairsAll: 'repairs', bizhub: 'business', customers: 'business', business: 'business', quotes: 'business', pricing: 'business', settings: 'defects' };
 const TABS = [
   ['home', 'Home', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', { view: 'projects' }],
   ['schedule', 'Schedule', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', { view: 'schedule' }],
@@ -1734,7 +1738,7 @@ async function renderBizHub() {
   app.innerHTML = `${topBar('Business', priced() ? 'Owner only · never shown to the customer' : 'Owner only')}
     <main class="page">
       <button class="lib-card" id="bh-customers">${icon('list')}<span><b>Customers</b><small>${nCust} customer${nCust === 1 ? '' : 's'} · codes, contacts, sites</small></span>${icon('more')}</button>
-      <a class="lib-card" id="bh-portal" href="https://claude.ai/artifact/U56NaRn8HZGxCxJA9M8zuo" target="_blank" rel="noopener">${icon('shield')}<span><b>Customer portal</b><small>Not live yet · opens the mock-up</small></span>${icon('more')}</a>
+      <button type="button" class="lib-card" id="bh-portal">${icon('shield')}<span><b>Customer portal</b><small>Who can see which sites · sign-ins, views and downloads</small></span>${icon('more')}</button>
       ${priced() ? `
         <button class="lib-card" id="bh-business">${icon('sheet')}<span><b>Business</b><small>Invoices, customers, reminders</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-quotes">${icon('report')}<span><b>Quotes &amp; invoices</b><small>Make, send, add to workbook</small></span>${icon('more')}</button>
@@ -1743,6 +1747,7 @@ async function renderBizHub() {
       : `<section class="panel bh-lock"><p><b>Owner only</b></p><p class="small muted">Enter your PIN to open the Business page, Quotes &amp; invoices and the Pricing Hub.</p><button class="btn primary" id="bh-unlock">${icon('shield')} Unlock</button></section>`}
     </main>`;
   $('#bh-unlock')?.addEventListener('click', () => unlockOwner());
+  $('#bh-portal')?.addEventListener('click', () => go({ view: 'portalAdmin' }));
   $('#bh-customers')?.addEventListener('click', () => go({ view: 'customers' }));
   $('#bh-business')?.addEventListener('click', () => go({ view: 'business' }));
   $('#bh-quotes')?.addEventListener('click', () => go({ view: 'quotes' }));
@@ -2179,7 +2184,8 @@ async function drawPeople() {
 let syncTimer = null;
 async function runSync(loud = false) {
   if (!(await sync.signedIn())) return;
-  if (!(await sync.status()).role) return;
+  const role0 = (await sync.status()).role;
+  if (!role0 || role0 === 'customer') return; // customers use the portal, they don't sync
   const bz = loud ? busy('Syncing…') : null;
   try {
     await flushSave().catch(() => {});
@@ -2401,6 +2407,80 @@ async function autoTimesheets() {
   }
   if (made) await saveLists({ tsDoneBy: done });
   if (made) toast(`${made} timesheet${made === 1 ? '' : 's'} for last week saved in My files › Timesheets`);
+}
+
+// ---------- Customer portal (roadmap 5; supabase/portal.sql) ----------
+// A customer signs in on the web address and sees only their shared sites: doors, results, defects with their remedial
+// wording, and the reports / certificates / RAMS on those sites. Never prices. Every sign-in, view and download is logged.
+let portalCache = null;
+let portalLogged = false;
+async function renderPortal() {
+  const st = await sync.status();
+  app.innerHTML = `<header class="bar"><div class="brand"><span class="brand-mark">${icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland</b><small>Customer portal · ${esc(st.user?.email || '')}</small></div></div><span class="bar-btns"><button class="icon-btn" id="pt-out" aria-label="Sign out">${icon('close')}</button></span></header><main class="page" id="pt-main"><p class="muted">Loading your sites…</p></main>`;
+  $('#pt-out').onclick = async () => { if (await confirmBox('Sign out?', 'You can sign in again any time.')) { await sync.signOut(); myRole = null; portalCache = null; render(); } };
+  try {
+    portalCache = await sync.portalData();
+    if (!portalLogged) { portalLogged = true; sync.logActivity('sign in'); }
+  } catch (err) { $('#pt-main').innerHTML = `<p class="warn-text">Could not load your sites: ${esc(err.message)}</p>`; return; }
+  const sites = portalCache;
+  const site = sites.find((x) => x.id === state.ptSite);
+  const main = $('#pt-main');
+  const statusOf = (d) => (STATUSES.find((s) => s.id === (d.status || 'not_inspected')) || STATUSES[0]);
+  if (!site) {
+    main.innerHTML = `<h1 class="h1">Your sites <span class="muted">${sites.length}</span></h1>
+      <div class="doc-list">${sites.map((x) => { const n = (k) => x.doors.filter((d) => (d.status || 'not_inspected') === k).length; return `<button type="button" class="doc-row pt-site" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.site || 'Site')}</b><small>${esc(x.address || '')}</small><small>${x.doors.length} doors · ${n('pass')} pass · ${n('fail')} fail · ${x.files.length} report${x.files.length === 1 ? '' : 's'}</small></span>${icon('more')}</button>`; }).join('') || '<p class="muted">No sites are shared with you yet. FSCF Ireland will share them with you.</p>'}</div>`;
+    $$('.pt-site', main).forEach((b) => (b.onclick = () => go({ ...state, ptSite: b.dataset.id })));
+    return;
+  }
+  sync.logActivity('site viewed', { site: site.id, detail: site.site });
+  main.innerHTML = `<button type="button" class="btn ghost sm" id="pt-back">${icon('back')} All sites</button>
+    <h1 class="h1">${esc(site.site || 'Site')}</h1><p class="muted small">${esc(site.address || '')}</p>
+    <div class="ts-tot">${['pass', 'fail', 'not_inspected'].map((k) => `<span><b>${site.doors.filter((d) => (d.status || 'not_inspected') === k).length}</b><small>${esc(STATUSES.find((s) => s.id === k)?.label || k)}</small></span>`).join('')}</div>
+    <h2 class="h2">Reports &amp; certificates <span class="muted">${site.files.length}</span></h2>
+    <div class="doc-list">${site.files.map((f) => `<button type="button" class="doc-row pt-file" data-path="${esc(f.path || '')}" data-name="${esc(f.name || 'file')}" data-type="${esc(f.type || '')}"><span class="q-main"><b>${esc(f.name || 'File')}</b><small>${esc(f.folder || '')} · ${esc(fmtDate(String(f.date || '').slice(0, 10)))}</small></span>${icon('download')}</button>`).join('') || '<p class="muted small">No reports shared yet.</p>'}</div>
+    <h2 class="h2">Doors <span class="muted">${site.doors.length}</span></h2>
+    <div class="doc-list">${site.doors.map((d) => `<div class="doc-row pt-door"><span class="q-main"><b>${esc(d.ref || '')}${d.location ? ' · ' + esc(d.location) : ''}</b><small>${esc(d.doorType || '')}${d.inspectedOn ? ' · inspected ' + esc(fmtDate(d.inspectedOn)) : ''}${d.nextDue ? ' · next due ' + esc(fmtDate(d.nextDue)) : ''}</small>${(d.defects || []).map((x) => `<small class="pt-def"><b>${esc(x.label)}</b>${x.remedial ? ': ' + esc(x.remedial) : ''}</small>`).join('')}</span><span class="status-pill" style="--c:${statusOf(d).color}">${esc(statusOf(d).label)}</span></div>`).join('')}</div>
+    <p class="small muted">Defects show the remedial work recommended in the inspection report. Prices are not shown here: ask FSCF Ireland for a quote.</p>`;
+  $('#pt-back').onclick = () => go({ ...state, ptSite: '' });
+  $$('.pt-file', main).forEach((b) => (b.onclick = async () => {
+    if (!b.dataset.path) return toast('This file is not online yet', 'error');
+    const bz = busy('Opening…');
+    try { const blob = await sync.storageBlob(b.dataset.path); bz.done(); sync.logActivity('download', { site: site.id, detail: b.dataset.name }); await saveFile(b.dataset.name, blob); }
+    catch (err) { bz.done(); toast('Could not open: ' + err.message, 'error'); }
+  }));
+}
+// The owner's side: which customers have access, and what they looked at
+async function renderPortalAdmin() {
+  app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Customer portal</b><small>Access and activity</small></div></header><main class="page" id="pa-main"><p class="muted">Loading…</p></main>`;
+  $('#back').onclick = back;
+  const main = $('#pa-main');
+  const st = await sync.status();
+  if (st.role !== 'owner') { main.innerHTML = '<p class="muted">Sign in as the owner (Settings › Online sync) on the app\'s web address to manage the portal.</p>'; return; }
+  let ppl = []; let acts = [];
+  try { ppl = (await sync.people()).filter((x) => x.role === 'customer'); acts = await sync.activity(); }
+  catch (err) { main.innerHTML = `<p class="warn-text">${esc(err.message)}. If it mentions a missing function, run supabase/portal.sql in Supabase.</p>`; return; }
+  const custs = await customerList();
+  const projects = await db.all('projects');
+  const shared = (code) => projects.filter((p) => (p.customerCode || '').toUpperCase() === code && p.portalShare);
+  const nameOf = (uid) => { const x = ppl.find((p) => p.user_id === uid); return x ? (x.name || x.email) : 'Customer'; };
+  main.innerHTML = `
+    <h2 class="h2">Customers with access <span class="muted">${ppl.length}</span></h2>
+    <div class="doc-list">${ppl.map((x) => `<div class="doc-row"><span class="q-main"><b>${esc(x.name || x.email)}</b><small>${esc(x.email || '')} · ${esc(x.customer_code || '')} · ${shared((x.customer_code || '').toUpperCase()).length} shared site(s)</small></span><button type="button" class="btn ghost sm pa-del" data-email="${esc(x.email || '')}">Remove</button></div>`).join('') || '<p class="muted small">Nobody yet.</p>'}</div>
+    <button type="button" class="btn primary" id="pa-add">${icon('plus')} Give a customer access</button>
+    <p class="muted small">The customer opens the app's web address, taps Create account and clicks the email link. Then give them access here and tick "Share this site with the customer on the customer portal" in each site's details. They see doors, results, defects and the site's reports, certificates and RAMS, never prices.</p>
+    <h2 class="h2">Activity <span class="muted">${acts.length}</span></h2>
+    <div class="doc-list">${acts.map((a) => `<div class="doc-row"><span class="q-main"><b>${esc(nameOf(a.user_id))} · ${esc(a.action)}</b><small>${esc(new Date(a.at).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}${a.detail ? ' · ' + esc(a.detail) : ''}</small></span></div>`).join('') || '<p class="muted small">No activity yet.</p>'}</div>`;
+  $('#pa-add').onclick = async () => {
+    const r = await dialog({ title: 'Give a customer access', body: `<label class="field"><span>Customer</span><select name="code">${custs.map((c) => `<option value="${esc(c.code)}">${esc(customerLabel(c))}</option>`).join('')}</select></label><label class="field"><span>Their email (the one they signed up with)</span><input name="email" type="email" required autocomplete="off"></label><label class="field"><span>Name</span><input name="name" autocomplete="off"></label>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Give access', value: true, kind: 'primary' }] });
+    if (r.value !== true || !r.data.email?.trim()) return;
+    try { await sync.setPerson(r.data.email.trim(), 'customer', r.data.name || '', r.data.code); toast('Access given'); } catch (err) { toast(err.message, 'error'); }
+    renderPortalAdmin();
+  };
+  $$('.pa-del', main).forEach((b) => (b.onclick = async () => {
+    if (!(await confirmBox('Remove access?', `${esc(b.dataset.email)} will no longer see any sites.`))) return;
+    try { await sync.setPerson(b.dataset.email, 'none'); toast('Access removed'); } catch (err) { toast(err.message, 'error'); }
+    renderPortalAdmin();
+  }));
 }
 
 // ---------- Customers ----------
@@ -3424,7 +3504,7 @@ async function editProject(existing) {
       </div>
       <datalist id="pf-groups">${groupNames.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist>
       <label class="field"><span>Customer</span><select name="customerCode" id="pf-cust"><option value="">Not set</option>${custs.map((c) => `<option value="${esc(c.code)}" ${c.code === curCust ? 'selected' : ''}>${esc(customerLabel(c))}</option>`).join('')}<option value="__new">+ New customer…</option></select></label>
-      <label class="check-line"><input type="checkbox" name="portalShare" ${p.portalShare ? 'checked' : ''}> <span>Share this site with the customer on the customer portal (not live yet)</span></label>
+      <label class="check-line"><input type="checkbox" name="portalShare" ${p.portalShare ? 'checked' : ''}> <span>Share this site with the customer on the customer portal</span></label>
       <datalist id="pf-clients">${clientNames.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist>
       <label class="field"><span>Address</span><input name="address" id="pf-address" value="${esc(p.address)}" placeholder="Town, county / Eircode"></label>
       <div class="grid2">
@@ -4394,7 +4474,7 @@ let libUnlocked = false;
 // closed or put in the background. With no PIN, everything shows.
 // Operatives (signed in with the operative role) never see prices or costs, PIN or not (owner, roadmap 3).
 let myRole = null;
-const isOperative = () => myRole === 'operative';
+const isOperative = () => myRole === 'operative' || myRole === 'customer';
 const priced = () => !isOperative() && (!lists?.libPin || libUnlocked);
 // redraw: false when the caller opens another page straight after, so the
 // redraw of the current page can't land on top of the page being opened
@@ -4978,7 +5058,7 @@ let custCache = [];
 function siteCustLine(project) {
   const c = custCache.find((x) => x.code === (project.customerCode || '').toUpperCase());
   if (!c) return `<button type="button" class="site-cust is-empty" data-edit-site>${icon('list')} <span>No customer set for this site · tap to pick one</span></button>`;
-  return `<button type="button" class="site-cust" data-edit-site>${icon('list')} <span><span><b>${esc(c.code)}</b> · ${esc(c.company || c.name)}${c.company && c.name ? ' · ' + esc(c.name) : ''}</span><small>Shared with: ${project.portalShare ? esc(c.name || c.company) + (c.email ? '' : ' (add their email)') : 'nobody'} · portal not live yet</small></span></button>`;
+  return `<button type="button" class="site-cust" data-edit-site>${icon('list')} <span><span><b>${esc(c.code)}</b> · ${esc(c.company || c.name)}${c.company && c.name ? ' · ' + esc(c.name) : ''}</span><small>Shared with: ${project.portalShare ? esc(c.name || c.company) + (c.email ? '' : ' (add their email)') : 'nobody'}</small></span></button>`;
 }
 function renderPlansTab(body, project, plans, doors, active) {
   const n = {};
@@ -6616,9 +6696,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.63.0';
+const VERSION_TAG = 'app v0.64.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Timesheets: sign in / out on Home (operatives only on site, by GPS), weekly PDF with site work and admin time';
+const WHATS_NEW = 'Customer portal: customers sign in and see only their shared sites, doors, defects and reports (no prices); you see their activity';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

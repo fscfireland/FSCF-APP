@@ -1734,3 +1734,8 @@ a.lib-card { text-decoration: none; }
 .ts-tot small { font-size: 11px; color: var(--ink-2); }
 .ts-day .q-main small { display: block; }
 .ts-h { flex: none; font-weight: 700; }
+/* customer portal (roadmap 5) */
+.pt-door .q-main small { display: block; }
+.pt-def { color: var(--st-fail); }
+.pt-def b { color: inherit; }
+body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }

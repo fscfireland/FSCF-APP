@@ -107,9 +107,16 @@ export async function whoAmI() {
 export async function people() {
   return (await http('/rest/v1/app_users?select=user_id,role,name,email,customer_code&order=role')) || [];
 }
-export async function setPerson(email, role, name = '') {
-  return http('/rest/v1/rpc/set_person', { method: 'POST', body: { p_email: email, p_role: role, p_name: name } });
+export async function setPerson(email, role, name = '', code = '') {
+  return http('/rest/v1/rpc/set_person', { method: 'POST', body: { p_email: email, p_role: role, p_name: name, p_code: code || null } });
 }
+// ---------- customer portal (supabase/portal.sql) ----------
+export const portalData = async () => (await http('/rest/v1/rpc/portal_data', { method: 'POST', body: {} })) || [];
+export async function logActivity(action, { site = '', door = '', detail = '', code = '' } = {}) {
+  try { await http('/rest/v1/portal_activity', { method: 'POST', body: { action, site_id: site || null, door_id: door || null, detail: detail || null, customer_code: code || null }, headers: { Prefer: 'return=minimal' } }); } catch { /* the log never blocks the customer */ }
+}
+export const activity = async () => (await http('/rest/v1/portal_activity?select=*&order=at.desc&limit=300')) || [];
+export const storageBlob = (path) => download(path);
 export async function status() {
   const d = await device();
   return { user: d.session?.user || null, role: d.role || null, lastSync: d.lastSync || '', lastError: d.lastError || '' };
