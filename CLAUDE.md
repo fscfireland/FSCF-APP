@@ -435,3 +435,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.66.2: per-pin check already existed (pin header chip #sh-kind changes that pin only; drawing chip / menu sets new pins and
   offers "change all / keep"; the add-mode bar chip picks the type for the pins being placed). pickKind now says "this pin
   only" when opened from a pin on a drawing (opts.pin).
+- NETLIFY HOLD (owner, 30 Nov 2026: "yes"): Netlify free-plan credits at 75%; at 100% the site is paused for everyone until the
+  monthly renewal. Until the owner says otherwise, publish updates to the Claude artifact link only. Every commit pushed to
+  claude/fscf-fire-door-app-cirxvt MUST have "[skip netlify]" in its message (Netlify then skips the build, so no credits are
+  used, and the code is still saved). Only when the owner asks to update the web address: push one commit WITHOUT it.
