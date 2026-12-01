@@ -2333,9 +2333,7 @@ async function drawTimeBar() {
   const last = await lastTimeEvent(who);
   const inNow = last?.ev === 'in' && new Date(last.at).toDateString() === new Date().toDateString();
   el.innerHTML = `<span class="tb-state ${inNow ? 'is-in' : ''}">${icon('clock')}<span>${inNow ? `Since ${esc(new Date(last.at).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }))} · ${esc(catLabel(last))}` : 'Signed out'}</span></span>
-    ${inNow ? '<button type="button" class="btn sm" id="tb-switch">Switch</button>' : ''}
-    <button type="button" class="btn sm ${inNow ? '' : 'primary'}" id="tb-sign">${inNow ? 'Sign out' : 'Sign in'}</button>
-    <button type="button" class="btn ghost sm" id="tb-sheet">Timesheet</button>`;
+    <span class="tb-btns">${inNow ? '<button type="button" class="btn sm" id="tb-switch">Switch</button>' : ''}<button type="button" class="btn sm ${inNow ? '' : 'primary tb-wide'}" id="tb-sign">${inNow ? 'Sign out' : 'Sign in'}</button><button type="button" class="btn sm tb-wide" id="tb-sheet">Timesheet</button></span>`;
   $('#tb-sign', el).onclick = () => signInOut(inNow ? 'out' : 'in');
   $('#tb-switch', el)?.addEventListener('click', () => signInOut('in', { switching: true }));
   $('#tb-sheet', el).onclick = () => go({ view: 'time' });
@@ -7110,9 +7108,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.70.2';
+const VERSION_TAG = 'app v0.70.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Timesheets: everything for a day (times, activities, on-site work, breaks and the day total) is now listed under that day, on screen and in the PDF';
+const WHATS_NEW = 'Home: the Timesheet button now sits under Switch and Sign out, the same shape and as wide as the two together';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

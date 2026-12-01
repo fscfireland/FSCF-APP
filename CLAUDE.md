@@ -515,3 +515,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   activity · hours) and each on-site work session in time order, added time / leave, Break - h:mm, then a Day total line
   (signed · breaks · paid · leave · on site work). The right-hand number column on screen is gone; the PDF is a Time /
   Activity / Hours table with a heading row per day, then Week total and Time by activity tables. GUIDE_REV 3.
+- v0.70.3 (1 Dec 2026, owner): Home time bar buttons in a 2-column grid (.tb-btns): Switch | Sign out, and Timesheet under
+  them as wide as both (same .btn sm shape, no longer ghost); signed out: Sign in and Timesheet both full width.

@@ -1728,6 +1728,10 @@ a.lib-card { text-decoration: none; }
 .time-bar .tb-state span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .time-bar .tb-state.is-in { color: var(--st-pass); font-weight: 650; }
 .time-bar .tb-state .ico { width: 18px; height: 18px; flex: none; }
+/* Timesheet under Switch and Sign out, as wide as the two together (owner, 1 Dec 2026) */
+.time-bar .tb-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 0 0 auto; min-width: 190px; }
+.time-bar .tb-btns .btn { margin: 0; justify-content: center; }
+.time-bar .tb-btns .tb-wide { grid-column: 1 / -1; }
 .ts-tot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
 .ts-tot span { border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: var(--surface); text-align: center; }
 .ts-tot b { display: block; font-size: 18px; }
