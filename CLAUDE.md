@@ -510,3 +510,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - ROADMAP (owner, 1 Dec 2026, agreed): (10) INSPECTION-DUE REMINDERS FOR THE CLIENT: from each site / door nextDue, a
   reminder to the customer before the inspection falls due (e.g. 30 days ahead; timing to agree with the owner): Gmail
   draft for the owner to check and send (never sends by itself), plus a "Next inspection due" notice on the customer portal.
+- v0.70.2 (1 Dec 2026, owner: timesheet day had numbers off to the right, "2:.." with "break" under it): every day on the
+  Timesheet page and in the PDF is now one block with everything under the day heading: each stretch of time (time ·
+  activity · hours) and each on-site work session in time order, added time / leave, Break - h:mm, then a Day total line
+  (signed · breaks · paid · leave · on site work). The right-hand number column on screen is gone; the PDF is a Time /
+  Activity / Hours table with a heading row per day, then Week total and Time by activity tables. GUIDE_REV 3.

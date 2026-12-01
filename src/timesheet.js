@@ -108,7 +108,7 @@ export const hm = (ms) => { const m = Math.round(ms / 60000); return `${Math.flo
 const tm = (iso) => new Date(iso).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' });
 const WORK_NAME = { insp: 'Inspection', rem: 'Remedial repairs', inst: 'Replacement / install' };
 
-// the week as a PDF (FSCF title, one row per day, totals)
+// the week as a PDF (FSCF title, one block per day with everything under it, week totals)
 export async function timesheetPdf(sheet, { jsPDF, capsPdf }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   capsPdf(doc);
@@ -118,18 +118,39 @@ export async function timesheetPdf(sheet, { jsPDF, capsPdf }) {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
   const wk = `${sheet.from.toLocaleDateString('en-IE', { dateStyle: 'medium' })} – ${new Date(sheet.to.getTime() - 1).toLocaleDateString('en-IE', { dateStyle: 'medium' })}`;
   doc.text(`${sheet.who} · week ${wk}`, M, y); y += 6;
+  // one block per day: the day as a heading, then every stretch of time, service, break and the day's totals under it
+  const dur = (a, b) => hm(Math.max(0, Date.parse(b) - Date.parse(a)));
+  const body = [];
+  const dayHead = { fillColor: [244, 228, 216], fontStyle: 'bold', textColor: [35, 40, 45] };
+  for (const d of sheet.days) {
+    body.push([{ content: d.date.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'long' }), colSpan: 3, styles: dayHead }]);
+    const timed = [
+      ...d.spans.map((s) => [s.start, `${tm(s.start)}–${s.outEv || s.switched ? tm(s.end) : '(not signed out)'}`, catLabel(s.inEv), dur(s.start, s.end)]),
+      ...d.work.map((w) => [w.start, `${tm(w.start)}–${tm(w.end)}`, `On site work: ${w.site}${w.drawing ? ' › ' + w.drawing : ''} · ${WORK_NAME[w.work] || w.work}`, dur(w.start, w.end)]),
+    ].sort((a, b) => a[0].localeCompare(b[0])).map((r) => r.slice(1));
+    const rows = [
+      ...timed,
+      ...d.entries.map((e) => ['Added by hand', `${TS_CATS[e.cat] || 'Other'}${e.note ? ` – ${e.note}` : ''}`, hm((Number(e.mins) || 0) * 60000)]),
+    ];
+    if (d.brk) rows.push(['', 'Break', `- ${hm(d.brk)}`]);
+    if (!rows.length) { body.push(['', { content: 'Not signed in', styles: { textColor: [120, 120, 120] } }, '']); continue; }
+    body.push(...rows);
+    body.push(['', { content: `Day total: ${[d.signed ? `signed ${hm(d.signed)}` : '', d.brk ? `breaks ${hm(d.brk)}` : '', d.signed ? `paid ${hm(d.paid)}` : '', d.leave ? `leave ${hm(d.leave)}` : ''].filter(Boolean).join(' · ')}${d.svc ? ` · on site work ${hm(d.svc)}` : ''}`, styles: { fontStyle: 'bold' } }, { content: hm(d.paid + d.leave), styles: { fontStyle: 'bold' } }]);
+  }
   doc.autoTable({
     startY: y, margin: { left: M, right: M }, theme: 'grid',
-    head: [['Day', 'Time and activity', 'Work (site › drawing, type, time)', 'Signed', 'Breaks', 'Paid', 'Leave', 'On site work']],
-    body: sheet.days.map((d) => [
-      d.date.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' }),
-      [...d.spans.map((s) => `${tm(s.start)}–${s.outEv || s.switched ? tm(s.end) : '(not signed out)'}\n${catLabel(s.inEv)}`), ...d.entries.map((e) => `${TS_CATS[e.cat] || 'Other'} ${hm((Number(e.mins) || 0) * 60000)} (added)${e.note ? `\n${e.note}` : ''}`)].join('\n') || '-',
-      d.work.map((w) => `${w.site}${w.drawing ? ' › ' + w.drawing : ''} · ${WORK_NAME[w.work] || w.work} · ${tm(w.start)}–${tm(w.end)}`).join('\n') || '-',
-      hm(d.signed), hm(d.brk), hm(d.paid), hm(d.leave), hm(d.svc),
-    ]).concat([[{ content: 'Week total', colSpan: 3, styles: { fontStyle: 'bold', halign: 'right' } }, ...[sheet.signed, sheet.brk, sheet.paid, sheet.leave, sheet.svc].map((v) => ({ content: hm(v), styles: { fontStyle: 'bold' } }))]]),
-    styles: { fontSize: 8, cellPadding: 1.6, valign: 'top' },
+    head: [['Time', 'Activity', 'Hours']], body,
+    styles: { fontSize: 8.5, cellPadding: 1.6, valign: 'top' },
     headStyles: { fillColor: [35, 40, 45], textColor: 255 },
-    columnStyles: { 0: { cellWidth: 18 }, 1: { cellWidth: 42 }, 3: { cellWidth: 15 }, 4: { cellWidth: 15 }, 5: { cellWidth: 13 }, 6: { cellWidth: 13 }, 7: { cellWidth: 14 } },
+    columnStyles: { 0: { cellWidth: 30 }, 2: { cellWidth: 20, halign: 'right' } },
+  });
+  y = doc.lastAutoTable.finalY + 6;
+  if (y > 250) { doc.addPage(); y = 18; }
+  doc.autoTable({
+    startY: y, margin: { left: M, right: M }, theme: 'grid', tableWidth: 90,
+    head: [['Week total', 'Hours']],
+    body: [['Signed', hm(sheet.signed)], ['Breaks', hm(sheet.brk)], ['Paid', hm(sheet.paid)], ['Leave', hm(sheet.leave)], ['On site work', hm(sheet.svc)]].map((r, i) => (i === 2 ? r.map((c) => ({ content: c, styles: { fontStyle: 'bold' } })) : r)),
+    styles: { fontSize: 8.5, cellPadding: 1.4 }, headStyles: { fillColor: [35, 40, 45], textColor: 255 }, columnStyles: { 1: { cellWidth: 20, halign: 'right' } },
   });
   y = doc.lastAutoTable.finalY + 6;
   const catRows = Object.keys(TS_CATS).filter((k) => sheet.cats[k]).map((k) => [TS_CATS[k], hm(sheet.cats[k])]);

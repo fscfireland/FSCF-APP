@@ -2408,11 +2408,11 @@ async function renderTimesheet() {
       ${people.length > 1 ? `<label class="field"><span>Person</span><select id="ts-who">${people.map((p) => `<option ${p === who ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>` : ''}
       <div class="row-btns"><button type="button" class="btn sm" id="ts-prev">${icon('back')} Week before</button><button type="button" class="btn sm" id="ts-next">Week after</button><button type="button" class="btn sm" id="ts-add">${icon('plus')} Add time or leave</button><button type="button" class="btn sm primary" id="ts-pdf">${icon('report')} PDF</button>${isOperative() ? '' : `<button type="button" class="btn sm" id="ts-drive">${icon('cloud')} Save to Drive</button>`}</div>
       <div class="ts-tot"><span><b>${hm(sh.signed)}</b><small>Signed in</small></span><span><b>${hm(sh.brk)}</b><small>Breaks</small></span><span><b>${hm(sh.paid)}</b><small>Paid</small></span><span><b>${hm(sh.leave)}</b><small>Leave</small></span><span><b>${hm(sh.svc)}</b><small>On site work</small></span></div>
-      <div class="doc-list">${sh.days.map((d) => `<div class="doc-row ts-day"><span class="q-main"><b>${esc(d.date.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'short' }))}</b>
-        ${d.spans.map((s) => `<small>${new Date(s.start).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}–${s.outEv || s.switched ? new Date(s.end).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }) : 'not signed out'} · ${esc(catLabel(s.inEv))}</small>`).join('') || (d.entries.length ? '' : '<small>Not signed in</small>')}
-        ${d.entries.map((e) => `<small class="ts-entry">${esc(TS_CATS[e.cat] || 'Other')} ${hm((Number(e.mins) || 0) * 60000)} (added)${e.note ? ' · ' + esc(e.note) : ''} <button type="button" class="link-btn ts-del" data-id="${esc(e.id)}">Remove</button></small>`).join('')}
-        ${d.work.map((w) => `<small>${esc(w.site)}${w.drawing ? ' › ' + esc(w.drawing) : ''} · ${new Date(w.start).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}–${new Date(w.end).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}</small>`).join('')}</span>
-        <span class="ts-h">${hm(d.paid)}${d.brk ? `<small>${hm(d.signed)} − ${hm(d.brk)} break</small>` : ''}${d.leave ? `<small>+ ${hm(d.leave)} leave</small>` : ''}</span></div>`).join('')}</div>
+      <div class="doc-list">${sh.days.map((d) => { const t = (x) => new Date(x).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }); const dur = (a, b) => hm(Math.max(0, Date.parse(b) - Date.parse(a))); return `<div class="doc-row ts-day"><span class="q-main"><b>${esc(d.date.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'short' }))}</b>
+        ${[...d.spans.map((s) => [s.start, `<small>${t(s.start)}–${s.outEv || s.switched ? t(s.end) : 'not signed out'} · ${esc(catLabel(s.inEv))} · ${dur(s.start, s.end)}</small>`]), ...d.work.map((w) => [w.start, `<small>${t(w.start)}–${t(w.end)} · On site work: ${esc(w.site)}${w.drawing ? ' › ' + esc(w.drawing) : ''} · ${dur(w.start, w.end)}</small>`])].sort((a, b) => a[0].localeCompare(b[0])).map((r) => r[1]).join('') || (d.entries.length ? '' : '<small>Not signed in</small>')}
+        ${d.entries.map((e) => `<small class="ts-entry">${esc(TS_CATS[e.cat] || 'Other')} · ${hm((Number(e.mins) || 0) * 60000)} (added)${e.note ? ' · ' + esc(e.note) : ''} <button type="button" class="link-btn ts-del" data-id="${esc(e.id)}">Remove</button></small>`).join('')}
+        ${d.brk ? `<small>Break · − ${hm(d.brk)}</small>` : ''}
+        ${d.signed || d.leave ? `<small class="ts-daytot">Day total: ${[d.signed ? `Signed ${hm(d.signed)}` : '', d.brk ? `Breaks ${hm(d.brk)}` : '', d.signed ? `Paid ${hm(d.paid)}` : '', d.leave ? `Leave ${hm(d.leave)}` : ''].filter(Boolean).join(' · ')}${d.svc ? ` · On site work ${hm(d.svc)}` : ''}</small>` : ''}</span></div>`; }).join('')}</div>
       ${Object.keys(sh.cats).length ? `<h2 class="h2">Time by activity</h2><div class="doc-list ts-cats">${Object.keys(TS_CATS).filter((k) => sh.cats[k]).map((k) => `<div class="doc-row"><span class="q-main"><b>${esc(TS_CATS[k])}</b></span><span class="ts-h">${hm(sh.cats[k])}</span></div>`).join('')}</div>` : ''}
       <p class="small muted">Each stretch of time shows what it was: a job, admin, office, travel and so on (Sign in, then Switch when you change). On site work comes from the services you start on drawings. A PDF of each finished week is made automatically${isOperative() ? '' : ' and saved in My files › Timesheets and in Google Drive › 01 COMPANY &amp; ADMIN › TIMESHEETS (FROM THE APP)'}. ${esc(TS_NOTE)}</p>
     </main>`;
@@ -7110,9 +7110,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.70.1';
+const VERSION_TAG = 'app v0.70.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Directions: a Directions link on each site on Home, and the map pin at the top of every site';
+const WHATS_NEW = 'Timesheets: everything for a day (times, activities, on-site work, breaks and the day total) is now listed under that day, on screen and in the PDF';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

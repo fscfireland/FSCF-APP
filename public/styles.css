@@ -1733,6 +1733,7 @@ a.lib-card { text-decoration: none; }
 .ts-tot b { display: block; font-size: 18px; }
 .ts-tot small { font-size: 11px; color: var(--ink-2); }
 .ts-day .q-main small { display: block; }
+.ts-day .q-main .ts-daytot { font-weight: 700; color: var(--ink); margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
 .ts-h { flex: none; font-weight: 700; }
 /* customer portal (roadmap 5) */
 .pt-door .q-main small { display: block; }
