@@ -483,3 +483,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   the site has an address or saved location; opens Google Maps); the map pin at the top of a site now always shows (with no
   address it tells him to add one in the site details). GUIDE_REV 2. Roadmap (owner: "brilliant"): a map inside the app
   with all sites as pins (needs a Google Maps API key).
+- ROADMAP (owner, 1 Dec 2026, "when I have more usage"): (a) TECHNICAL LIBRARY in My files: pull as many technical references
+  from his Drive as possible (07 TECHNICAL REFERENCE 1uFXlubwDzyj3TAQjaB6tmxRMT9LAgjQZ first, then data-sheet folders, then
+  job folders), sorted by trade (fire doors, fire stopping, dampers, fire alarm, emergency lighting, regs & TGDs, safety data
+  sheets), duplicates once, search, Open / PDF, Refresh from Drive. (b) SAVE STRAIGHT INTO THE APP from the web: Android
+  share target (manifest share_target + service worker) so a downloaded / opened PDF can be shared to "FSCF Ireland" and
+  filed into the Technical library (installed web-address app only, not the Claude link). Today: download, then My files ›
+  Add files. (c) Map of all sites inside the app. (d) Gmail in the app (30 min Google sign-in set-up).
