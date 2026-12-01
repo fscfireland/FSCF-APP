@@ -561,6 +561,7 @@ async function renderProjects() {
   $$('#new-project, #new-project-2').forEach((b) => (b.onclick = () => newProjectMenu()));
   const demo = $('#demo');
   if (demo) demo.onclick = loadDemo;
+  $$('.pc-map').forEach((el) => (el.onclick = (e) => { e.stopPropagation(); window.open(el.dataset.map, '_blank', 'noopener'); }));
   $$('.project-card').forEach((el) => (el.onclick = () => go({ view: 'project', projectId: el.dataset.id, tab: 'plans' })));
   // site drop-down: the ▾ button opens every site (or those matching the search); tap one to open it
   const dd = $('#site-dd');
@@ -627,6 +628,7 @@ function projectCard(p, doors, coll = '', nLive = 0) {
         <div class="pc-title">${esc(p.site || 'Untitled site')}</div>
         <div class="pc-date">${esc(fmtDate(p.date))}</div>
       </div>
+      ${p.loc || (p.address || '').trim() ? `<span class="pc-map" role="link" tabindex="0" data-map="${esc(mapsDirections(p))}">${icon('pin')} Directions</span>` : ''}
       ${nLive ? `<div class="pc-live"><span class="live-dot" aria-hidden="true"></span>${nLive} live drawing${nLive === 1 ? '' : 's'}</div>` : ''}
       <div class="pc-sub">${esc([p.client, p.address].filter(Boolean).join(' · '))}</div>
       ${p.group || p.workType ? `<div class="pc-tags">${p.workType ? `<span class="pc-type">${esc(p.workType)}</span>` : ''}${p.group ? `<span class="pc-group">${icon('list')} ${esc(p.group)}</span>` : ''}</div>` : ''}
@@ -3804,7 +3806,7 @@ async function renderProject() {
     <header class="bar">
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
       <div class="bar-title"><b>${esc(project.site || 'Untitled site')}</b><small>${esc([project.client, fmtDate(project.date), freqText(project.frequency).toLowerCase()].filter(Boolean).join(' · '))}</small></div>
-      ${project.loc || (project.address || '').trim() ? `<a class="icon-btn" id="proj-map" href="${esc(mapsDirections(project))}" target="_blank" rel="noopener" aria-label="Directions in Google Maps" title="Directions in Google Maps">${icon('pin')}</a>` : ''}
+      ${project.loc || (project.address || '').trim() ? `<a class="icon-btn" id="proj-map" href="${esc(mapsDirections(project))}" target="_blank" rel="noopener" aria-label="Directions in Google Maps" title="Directions in Google Maps">${icon('pin')}</a>` : `<button type="button" class="icon-btn" id="proj-map-none" aria-label="Directions: add the site address first">${icon('pin')}</button>`}
       <button class="icon-btn" id="proj-edit" aria-label="Project details">${icon('more')}</button>
     </header>
     <nav class="tabs" role="tablist">
@@ -3815,6 +3817,7 @@ async function renderProject() {
   `;
   if (liveKeys(project).length) noteWeather(project.id);
   $('#back').onclick = back;
+  $('#proj-map-none')?.addEventListener('click', () => { toast("Add the site's address (or Eircode) in its details first: tap … at the top right"); });
   $('#proj-edit').onclick = () => editProject(project);
   $$('.tab').forEach((t) => (t.onclick = () => go({ ...state, tab: t.dataset.tab }, { replace: true })));
   const body = $('#tab-body');
@@ -7107,9 +7110,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.70.0';
+const VERSION_TAG = 'app v0.70.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'More space between buttons; App guide PDF (Settings); date on voice notes; Directions to a site in Google Maps (map pin at the top of a site)';
+const WHATS_NEW = 'Directions: a Directions link on each site on Home, and the map pin at the top of every site';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

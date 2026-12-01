@@ -4,7 +4,7 @@
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 
-export const GUIDE_REV = '1';
+export const GUIDE_REV = '2';
 export const GUIDE_DATE = '1 Dec 2026';
 
 export const GUIDE = [
@@ -39,11 +39,11 @@ export const GUIDE = [
         ['Other folders', 'Technical guidance, Ladder checks, Timesheets, Tool photos, Notes, RAMS and your own folders. Add files, New folder, Rename / order.'],
       ]],
     ]],
-    ['Site list and search', 'Every site. Search by site, client, area or type. Tap a site to open it.'],
+    ['Site list and search', 'Every site. Search by site, client, area or type. Tap a site to open it. Directions (on a site with an address) opens Google Maps.'],
   ]],
   ['A site', 'Opened from Home. Tabs across the top; the … button (top right) edits the site details.', [
     ['… (site details)', 'Name, client, address, customer, share on the customer portal, frequency of inspection, Delete.'],
-    ['Directions (map pin, top right)', 'Opens Google Maps with directions to the site (its saved location, or its address).'],
+    ['Directions (map pin, top right)', 'Opens Google Maps with directions to the site (its saved location, or its address). With no address yet, it asks you to add one in the site details.'],
     ['Plans tab', 'The drawings, in collections and sections. Add drawings (PDF or photo); each drawing\'s check type and building type; Start service on a drawing.', [
       ['A drawing', 'Tap Add and tap the drawing to drop a numbered pin (001, 002…). Tap a pin to open it. The check name in the Add bar picks the check for new pins.'],
       ['Start service', 'Starts a visit: choose Inspection / Remedial / Replacement, read and sign the RAMS (with the Aspergillus sheet if wanted). Work can be recorded once the RAMS is signed.'],

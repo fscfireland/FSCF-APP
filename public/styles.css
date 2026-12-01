@@ -1793,3 +1793,7 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .page > p.small, .page > p.muted { margin-top: 10px; margin-bottom: 10px; }
 .row-btns { gap: 10px; }
 .page > h2.h2 { margin-top: 22px; }
+/* Directions on each site card (v0.70.1) */
+.pc-map { display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 4px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); font-size: 11.5px; font-weight: 700; color: var(--accent); background: var(--surface); cursor: pointer; }
+.pc-map .ico { width: 14px; height: 14px; }
+.pc-map { justify-self: start; align-self: start; width: max-content; }

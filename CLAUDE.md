@@ -479,3 +479,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   changeable), shown in the PDF. (4) Google Maps: map-pin button at the top of a site (`mapsDirections`: saved location,
   else the address + Ireland) opens Google Maps directions. A full map of all sites inside the app = roadmap (needs a
   Google Maps API key, billed by Google; modest job).
+- v0.70.1 (1 Dec 2026, owner could not find the map button): each site card on Home has a "Directions" pill (.pc-map, when
+  the site has an address or saved location; opens Google Maps); the map pin at the top of a site now always shows (with no
+  address it tells him to add one in the site details). GUIDE_REV 2. Roadmap (owner: "brilliant"): a map inside the app
+  with all sites as pins (needs a Google Maps API key).
