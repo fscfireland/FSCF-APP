@@ -55,6 +55,8 @@ import { buildLedger, summarise, years as bizYears, businessXlsx, SOURCES as BIZ
 const reader = async () => { await loadScript('reader.js'); return window.FSCFReader; };
 const aiDoors = async (...a) => (await reader()).aiDoors(...a);
 const testKey = async (...a) => (await reader()).testKey(...a);
+const tidyNote = async (...a) => (await reader()).tidyNote(...a);
+import { notePdf } from './notes.js';
 import { BRAND_BANNER, BRAND_ROUND } from './brandlogo.js';
 import { LIB, DEFAULT_LIB_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
 import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
@@ -350,6 +352,8 @@ async function render() {
     else if (state.view === 'customers') await renderCustomers();
     else if (state.view === 'hs') await renderHealthSafety();
     else if (state.view === 'tools') await renderTools();
+    else if (state.view === 'notes') await renderNotes();
+    else if (state.view === 'note') await renderNote();
     else if (state.view === 'stock') await renderStock();
     else if (state.view === 'time') await renderTimesheet();
     else if (state.view === 'portalAdmin') await renderPortalAdmin();
@@ -470,6 +474,7 @@ async function renderProjects() {
         <button type="button" class="quick-btn qk-cont" id="qk-cont" ${lastSite ? '' : 'disabled'}><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg><span>Continue</span><small>${esc(contLabel || 'nothing yet')}</small></button>
         <button type="button" class="quick-btn" id="qk-new">${icon('plus')}<span>New site</span></button>
         <button type="button" class="quick-btn" id="qk-quote">${icon('report')}<span>Quote from report</span></button>
+        <button type="button" class="quick-btn" id="qk-note"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Voice notes</span></button>
       </div>
       <div class="today-strip" role="group" aria-label="Today">
         <button type="button" class="today-n ${nOver ? 'is-alert' : ''}" id="td-over"><b>${nOver}</b><small>Overdue</small></button>
@@ -527,6 +532,7 @@ async function renderProjects() {
   $('#td-week')?.addEventListener('click', () => go({ view: 'schedule', schedF: 'soon' }));
   $('#td-rep')?.addEventListener('click', () => go({ view: 'repairsAll' }));
   $('#qk-new')?.addEventListener('click', () => newProjectMenu());
+  $('#qk-note')?.addEventListener('click', () => go({ view: 'notes' }));
   $('#qk-quote')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) quoteFromReport(null); });
   $('#my-business')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) go({ view: 'business' }); });
   $('#my-quotes')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) go({ view: 'quotes' }); });
@@ -1605,7 +1611,7 @@ async function bookArchives() {
 // Hidden on a site, on a drawing and while a pin is open, so field work keeps
 // the whole screen. Business asks for the owner PIN.
 // Settings itself is the cog at the top of Home; the last tab is the defect list (owner, 26 Nov 2026)
-const TAB_OF = { projects: 'home', library: 'home', assistant: 'home', hs: 'home', tools: 'home', stock: 'home', time: 'home', portalAdmin: 'business', schedule: 'schedule', repairsAll: 'repairs', bizhub: 'business', customers: 'business', business: 'business', quotes: 'business', pricing: 'business', settings: 'defects' };
+const TAB_OF = { projects: 'home', library: 'home', notes: 'home', assistant: 'home', hs: 'home', tools: 'home', stock: 'home', time: 'home', portalAdmin: 'business', schedule: 'schedule', repairsAll: 'repairs', bizhub: 'business', customers: 'business', business: 'business', quotes: 'business', pricing: 'business', settings: 'defects' };
 const TABS = [
   ['home', 'Home', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', { view: 'projects' }],
   ['schedule', 'Schedule', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', { view: 'schedule' }],
@@ -2491,6 +2497,95 @@ async function timesheetsToDrive() {
     n++;
   }
   return n;
+}
+
+// ---------- Voice notes (owner, 1 Dec 2026, "like Plaud"): dictate, tidy with Claude, edit later, PDF (notes.js) ----------
+const noteRows = async () => (await db.all('settings')).filter((x) => x.kind === 'note').sort((a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || ''));
+async function renderNotes() {
+  const notes = await noteRows();
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Voice notes</b><small>Dictate · tidy · PDF</small></div></header>
+    <main class="page">
+      <button type="button" class="btn primary" id="nt-new">${icon('plus')} New voice note</button>
+      <p class="small muted">Tap the microphone in the note box and talk. Tidy up turns it into a clear note with headings and actions. You can open a note any time and add to it.</p>
+      <div class="doc-list">${notes.map((n) => `<button type="button" class="doc-row nt-row" data-id="${esc(n.id)}"><span class="q-main"><b>${esc(n.tidy?.title || n.title || 'Note')}</b><small>${esc(new Date(n.updatedAt || n.createdAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}${n.where ? ' · ' + esc(n.where) : ''}${n.tidy ? ' · tidied' : ''}</small></span>${icon('down')}</button>`).join('') || '<p class="muted small">No notes yet.</p>'}</div>
+    </main>`;
+  $('#back').onclick = back;
+  $('#nt-new').onclick = () => go({ view: 'note', noteId: '' });
+  $$('.nt-row').forEach((b) => (b.onclick = () => go({ view: 'note', noteId: b.dataset.id })));
+}
+async function renderNote() {
+  let note = state.noteId ? await db.get('settings', state.noteId) : null;
+  const projects = (await db.all('projects')).filter((p) => p.id !== LIB).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
+  const tidyHtml = (t) => t ? `<div class="nt-tidy">${t.summary ? `<p>${esc(t.summary)}</p>` : ''}${(t.sections || []).map((x) => `<h3 class="h3">${esc(x.heading)}</h3><ul>${(x.points || []).map((pt) => `<li>${esc(pt)}</li>`).join('')}</ul>`).join('')}${t.actions?.length ? `<h3 class="h3">Actions</h3><ul>${t.actions.map((a) => `<li>${esc(a.text)}${a.who ? ` <small>· ${esc(a.who)}</small>` : ''}${a.when ? ` <small>· ${esc(a.when)}</small>` : ''}</li>`).join('')}</ul>` : ''}</div>` : '';
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>${note ? 'Voice note' : 'New voice note'}</b><small id="nt-saved">${note ? 'Saved' : 'Not saved yet'}</small></div>${note ? `<span class="bar-btns"><button class="icon-btn" id="nt-del" aria-label="Delete note">${icon('trash')}</button></span>` : ''}</header>
+    <main class="page nt-page">
+      <label class="field"><span>Title</span><input id="nt-title" value="${esc(note?.title || '')}" placeholder="e.g. Kells site meeting" autocomplete="off"></label>
+      <label class="field"><span>Site (optional)</span><select id="nt-site"><option value="">Not for a site</option>${projects.map((p) => `<option value="${esc(p.id)}" ${note?.projectId === p.id ? 'selected' : ''}>${esc(p.site || p.client || 'Site')}</option>`).join('')}</select></label>
+      <label class="field"><span>Note <small class="muted">tap in the box, then the microphone, and talk</small></span><textarea id="nt-raw" rows="12" placeholder="Talk or type…">${esc(note?.raw || '')}</textarea></label>
+      <div class="row-btns nt-btns">
+        <button type="button" class="btn" id="nt-tidy">${icon('spark')} Tidy up</button>
+        <button type="button" class="btn primary" id="nt-pdf">${icon('report')} PDF</button>
+      </div>
+      <p class="cost-note">${icon('spark')} <span><b>Tidy up uses Claude: cost will be charged to your account.</b> It only re-arranges what you said; nothing is added. ${lists.aiKey ? '' : 'Set up the key in Settings › Drawing reader first.'}</span></p>
+      ${note?.tidy ? `<h2 class="h2">Tidied note${note.tidyStale ? ' <small class="warn-text">(added to since: tap Tidy up again)</small>' : ''}</h2>${tidyHtml(note.tidy)}` : ''}
+      ${note?.versions?.length ? `<details class="nt-vers"><summary class="muted small">Earlier versions (${note.versions.length})</summary>${note.versions.slice().reverse().map((v) => `<div class="nt-ver"><small class="muted">${esc(new Date(v.at).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}</small><p class="small">${esc(v.raw || '')}</p></div>`).join('')}</details>` : ''}
+    </main>`;
+  $('#back').onclick = async () => { await save(); back(); };
+  let timer = null;
+  const save = async (extra = {}) => {
+    clearTimeout(timer);
+    const title = $('#nt-title')?.value.trim() || ''; const raw = $('#nt-raw')?.value || ''; const pid = $('#nt-site')?.value || '';
+    if (!note && !title && !raw.trim()) return null;
+    const p = projects.find((x) => x.id === pid);
+    const now = new Date().toISOString();
+    if (!note) note = { id: 'note-' + db.uid(), kind: 'note', createdAt: now, versions: [] };
+    const changed = (note.raw || '') !== raw;
+    // keep what the note said before each change (one version per hour of editing)
+    let versions = note.versions || [];
+    if (changed && note.raw && (!versions.length || Date.parse(now) - Date.parse(versions[versions.length - 1].at) > 36e5)) versions = [...versions, { at: note.updatedAt || note.createdAt, raw: note.raw, tidy: note.tidy || null }].slice(-30);
+    note = await db.put('settings', { ...note, title, raw, projectId: pid, where: p ? p.site || '' : '', versions, tidyStale: note.tidy && changed ? true : note.tidyStale, ...extra });
+    if (state.noteId !== note.id) state.noteId = note.id;
+    const sv = $('#nt-saved'); if (sv) sv.textContent = 'Saved';
+    return note;
+  };
+  ['#nt-title', '#nt-raw'].forEach((q) => $(q).addEventListener('input', () => { $('#nt-saved').textContent = 'Saving…'; clearTimeout(timer); timer = setTimeout(save, 800); }));
+  $('#nt-site').onchange = () => save();
+  $('#nt-del')?.addEventListener('click', async () => {
+    if (!(await confirmBox('Delete this note?', 'The note and its earlier versions are deleted. PDFs already made stay in Files.'))) return;
+    await db.remove('settings', note.id); back();
+  });
+  $('#nt-tidy').onclick = async () => {
+    const n = await save();
+    if (!n?.raw?.trim()) return toast('Say or type the note first', 'error');
+    if (!lists.aiKey) return noKeyDialog();
+    const bz = busy('Tidying the note…');
+    try {
+      const t = await tidyNote(lists.aiKey, n.raw, n.where ? `Site: ${n.where}` : '');
+      const { cost, ...tidy } = t;
+      await save({ tidy, tidyStale: false, tidyAt: new Date().toISOString(), title: n.title || tidy.title || '' });
+      bz.done();
+      toast(priced() ? `Tidied (cost about $${cost.toFixed(3)})` : 'Tidied');
+      renderNote();
+    } catch (err) { bz.done(); toast('Could not tidy the note: ' + (err.message || err), 'error'); }
+  };
+  $('#nt-pdf').onclick = async () => {
+    const n = await save();
+    if (!n) return toast('Say or type the note first', 'error');
+    const bz = busy('Making the PDF…');
+    try {
+      const blob = await notePdf(n);
+      const name = `Note ${(n.tidy?.title || n.title || 'note').replace(/[\\/:*?"<>|]+/g, '-')} ${new Date().toISOString().slice(0, 10)}.pdf`;
+      if (n.fileId) { const old = await db.get('files', n.fileId); if (old) await db.remove('files', n.fileId); }
+      const f = await addBlob(n.projectId || LIB, blob, name, 'Notes', { noteId: n.id });
+      await save({ fileId: f.id });
+      bz.done();
+      toast(`PDF saved in ${n.projectId ? 'the site\'s' : 'My'} Files › Notes`);
+      openFile(f).catch(() => {});
+    } catch (err) { bz.done(); toast(err.message, 'error'); }
+  };
+  if (!note) setTimeout(() => $('#nt-raw')?.focus(), 100);
 }
 
 // ---------- Customer portal (roadmap 5; supabase/portal.sql) ----------
@@ -7003,9 +7098,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.68.0';
+const VERSION_TAG = 'app v0.69.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Timesheets: sign in to a job or to admin, office, travel, meetings, vehicle maintenance and more; Switch during the day; add annual leave, sick leave and public holidays';
+const WHATS_NEW = 'Voice notes (Home): dictate a note, tidy it into headings and actions, add to it later, and make a PDF';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

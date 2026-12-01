@@ -38,9 +38,41 @@ function drawBtn(state) {
   btn.title = on ? 'Stop voice note' : 'Speak a note';
 }
 
+// On the app's own web address (outside Claude) Chrome's built-in speech recognition does the same job (owner, 1 Dec 2026:
+// voice notes everywhere). Same shape as Claude's dictation: start / stop / active / onFinal / onPartial / onState.
+function browserDictation() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  let rec = null; let on = false; let want = false;
+  const fin = []; const par = []; const st = [];
+  const emit = (arr, v) => arr.forEach((f) => { try { f(v); } catch { /* listener */ } });
+  const make = () => {
+    rec = new SR();
+    rec.lang = 'en-IE'; rec.continuous = true; rec.interimResults = true;
+    rec.onstart = () => { on = true; emit(st, { state: 'listening' }); };
+    rec.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) emit(fin, { text: ' ' + r[0].transcript.trim() }); else interim += r[0].transcript;
+      }
+      emit(par, { text: interim });
+    };
+    rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { want = false; emit(st, { state: 'idle', reason: 'not_granted' }); } };
+    // Chrome stops after a pause: carry on while the user has not pressed stop
+    rec.onend = () => { on = false; if (want) { try { rec.start(); return; } catch { /* stopped */ } } emit(st, { state: 'idle' }); };
+  };
+  return {
+    active: () => on || want,
+    start: async () => { want = true; make(); rec.start(); },
+    stop: async () => { want = false; try { rec.stop(); } catch { /* not running */ } },
+    onFinal: (f) => fin.push(f), onPartial: (f) => par.push(f), onState: (f) => st.push(f),
+  };
+}
+
 export async function startVoice() {
-  if (!window.claude?.use) return;
-  try { dict = await window.claude.use('dictation'); } catch { dict = null; }
+  if (window.claude?.use) { try { dict = await window.claude.use('dictation'); } catch { dict = null; } }
+  if (!dict) dict = browserDictation();
   if (!dict) return;
 
   btn = document.createElement('button');

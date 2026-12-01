@@ -227,3 +227,34 @@ export async function chatTurn(apiKey, { system, tools, messages }) {
     messages: msgs,
   });
 }
+
+// ---------- Voice notes: tidy a dictated note (owner, 1 Dec 2026, "like Plaud") ----------
+// Turns rough dictation into a clear note. Only re-arranges what was said: nothing is added that the speaker did not say.
+const NOTE_SCHEMA = {
+  type: 'object',
+  properties: {
+    title: { type: 'string', description: 'Short title for the note (max 8 words).' },
+    summary: { type: 'string', description: 'Two or three plain sentences: what the note is about.' },
+    sections: { type: 'array', items: { type: 'object', properties: { heading: { type: 'string' }, points: { type: 'array', items: { type: 'string' } } }, required: ['heading', 'points'], additionalProperties: false } },
+    actions: { type: 'array', description: 'Things to do that were said, with who and when if said.', items: { type: 'object', properties: { text: { type: 'string' }, who: { type: 'string' }, when: { type: 'string' } }, required: ['text', 'who', 'when'], additionalProperties: false } },
+  },
+  required: ['title', 'summary', 'sections', 'actions'],
+  additionalProperties: false,
+};
+export async function tidyNote(apiKey, raw, context = '') {
+  const api = client(apiKey);
+  const res = await api.beta.messages.create({
+    model: AI_MODEL,
+    max_tokens: 8000,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    system: 'You tidy dictated work notes for FSCF Ireland (fire door inspection, remedial repairs, replacements and fire stopping in Ireland). Fix the speech-to-text mistakes, remove repeats and filler words, and arrange what was said under clear headings with short bullet points, plus a list of actions. Keep every fact, number, name, door reference, room, date and measurement exactly as said. Never add facts, advice, standards or clause numbers that were not said. Irish and British spelling.',
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: NOTE_SCHEMA } },
+    messages: [{ role: 'user', content: `${context ? `Context: ${context}\n\n` : ''}Dictated note:\n${raw}` }],
+  });
+  if (res.stop_reason === 'refusal') throw new Error('Claude declined to tidy this note.');
+  const t = res.content.find((b) => b.type === 'text');
+  const out = JSON.parse(t?.text || '{}');
+  const cost = (res.usage?.input_tokens || 0) * PRICE_IN + (res.usage?.output_tokens || 0) * PRICE_OUT;
+  return { ...out, cost };
+}

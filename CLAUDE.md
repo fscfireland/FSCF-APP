@@ -457,3 +457,16 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   types (TS_LEAVE) count as Leave, not work; other entries count as signed time. Day + PDF show each span's activity; totals
   Signed / Breaks / Paid / Leave / On site work; "Time by activity" table on screen and in the PDF. Operatives still sign in
   on site only (jobs); owner signs in to anything from anywhere.
+- v0.69.0 (1 Dec 2026, owner: a note-taking / voice note button "like Plaud", dictated, tidied into a legible PDF, editable
+  later): Home shortcut "Voice notes" → view `notes` (list) / `note` (editor). Notes are settings rows kind 'note' (sync per
+  record): title, raw (dictation/typing), projectId + where (optional site), tidy {title, summary, sections[{heading,
+  points}], actions[{text, who, when}]}, tidyStale (added to since the tidy-up), versions [{at, raw, tidy}] (one per hour
+  of editing, last 30), fileId. Autosave while typing. "Tidy up" = tidyNote() in drawingai.js (reader.js, owner's API key,
+  NOTE_SCHEMA, effort low; system prompt: re-arrange only, never add facts / standards / clause numbers) with the "Cost
+  will be charged to your account" note (amount only when priced()). PDF = notes.js notePdf (FSCF heading, summary,
+  sections, actions table, "As dictated" text, "Tidied by Claude… check it" line) → site's Files › Notes or My files › Notes,
+  replaced on each new PDF. Dictation: voice.js now falls back to Chrome's speech recognition (en-IE, keeps listening
+  through pauses) when Claude's dictation is not there, so the mic also works on the web address.
+- GMAIL IN THE APP: owner said "wait for gmail 30 min job" (1 Dec 2026): not started. Plan offered: per customer / site their
+  recent emails (Gmail connector search inside the Claude app), Save to site (email / attachments), Reply as draft (never
+  sends). On the web address it needs a Google sign-in (OAuth client) the owner sets up (~30 min).
