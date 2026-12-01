@@ -57,6 +57,7 @@ const aiDoors = async (...a) => (await reader()).aiDoors(...a);
 const testKey = async (...a) => (await reader()).testKey(...a);
 const tidyNote = async (...a) => (await reader()).tidyNote(...a);
 import { notePdf } from './notes.js';
+import { guidePdf, GUIDE_REV } from './guide.js';
 import { BRAND_BANNER, BRAND_ROUND } from './brandlogo.js';
 import { LIB, DEFAULT_LIB_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
 import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
@@ -2500,6 +2501,11 @@ async function timesheetsToDrive() {
 }
 
 // ---------- Voice notes (owner, 1 Dec 2026, "like Plaud"): dictate, tidy with Claude, edit later, PDF (notes.js) ----------
+// Google Maps directions to a site: its saved location, else its address (owner, 1 Dec 2026)
+function mapsDirections(p) {
+  const dest = p.loc ? `${p.loc.lat},${p.loc.lng}` : `${(p.address || '').trim() || p.site}, Ireland`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
+}
 const noteRows = async () => (await db.all('settings')).filter((x) => x.kind === 'note').sort((a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || ''));
 async function renderNotes() {
   const notes = await noteRows();
@@ -2522,6 +2528,7 @@ async function renderNote() {
     <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>${note ? 'Voice note' : 'New voice note'}</b><small id="nt-saved">${note ? 'Saved' : 'Not saved yet'}</small></div>${note ? `<span class="bar-btns"><button class="icon-btn" id="nt-del" aria-label="Delete note">${icon('trash')}</button></span>` : ''}</header>
     <main class="page nt-page">
       <label class="field"><span>Title</span><input id="nt-title" value="${esc(note?.title || '')}" placeholder="e.g. Kells site meeting" autocomplete="off"></label>
+      <label class="field"><span>Date of the note</span><input id="nt-date" type="date" value="${esc(note?.date || (note?.createdAt || new Date().toISOString()).slice(0, 10))}"></label>
       <label class="field"><span>Site (optional)</span><select id="nt-site"><option value="">Not for a site</option>${projects.map((p) => `<option value="${esc(p.id)}" ${note?.projectId === p.id ? 'selected' : ''}>${esc(p.site || p.client || 'Site')}</option>`).join('')}</select></label>
       <label class="field"><span>Note <small class="muted">tap in the box, then the microphone, and talk</small></span><textarea id="nt-raw" rows="12" placeholder="Talk or type…">${esc(note?.raw || '')}</textarea></label>
       <div class="row-btns nt-btns">
@@ -2536,7 +2543,7 @@ async function renderNote() {
   let timer = null;
   const save = async (extra = {}) => {
     clearTimeout(timer);
-    const title = $('#nt-title')?.value.trim() || ''; const raw = $('#nt-raw')?.value || ''; const pid = $('#nt-site')?.value || '';
+    const title = $('#nt-title')?.value.trim() || ''; const raw = $('#nt-raw')?.value || ''; const pid = $('#nt-site')?.value || ''; const date = $('#nt-date')?.value || '';
     if (!note && !title && !raw.trim()) return null;
     const p = projects.find((x) => x.id === pid);
     const now = new Date().toISOString();
@@ -2545,13 +2552,14 @@ async function renderNote() {
     // keep what the note said before each change (one version per hour of editing)
     let versions = note.versions || [];
     if (changed && note.raw && (!versions.length || Date.parse(now) - Date.parse(versions[versions.length - 1].at) > 36e5)) versions = [...versions, { at: note.updatedAt || note.createdAt, raw: note.raw, tidy: note.tidy || null }].slice(-30);
-    note = await db.put('settings', { ...note, title, raw, projectId: pid, where: p ? p.site || '' : '', versions, tidyStale: note.tidy && changed ? true : note.tidyStale, ...extra });
+    note = await db.put('settings', { ...note, title, raw, date, projectId: pid, where: p ? p.site || '' : '', versions, tidyStale: note.tidy && changed ? true : note.tidyStale, ...extra });
     if (state.noteId !== note.id) state.noteId = note.id;
     const sv = $('#nt-saved'); if (sv) sv.textContent = 'Saved';
     return note;
   };
   ['#nt-title', '#nt-raw'].forEach((q) => $(q).addEventListener('input', () => { $('#nt-saved').textContent = 'Saving…'; clearTimeout(timer); timer = setTimeout(save, 800); }));
   $('#nt-site').onchange = () => save();
+  $('#nt-date').onchange = () => save();
   $('#nt-del')?.addEventListener('click', async () => {
     if (!(await confirmBox('Delete this note?', 'The note and its earlier versions are deleted. PDFs already made stay in Files.'))) return;
     await db.remove('settings', note.id); back();
@@ -3796,6 +3804,7 @@ async function renderProject() {
     <header class="bar">
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
       <div class="bar-title"><b>${esc(project.site || 'Untitled site')}</b><small>${esc([project.client, fmtDate(project.date), freqText(project.frequency).toLowerCase()].filter(Boolean).join(' · '))}</small></div>
+      ${project.loc || (project.address || '').trim() ? `<a class="icon-btn" id="proj-map" href="${esc(mapsDirections(project))}" target="_blank" rel="noopener" aria-label="Directions in Google Maps" title="Directions in Google Maps">${icon('pin')}</a>` : ''}
       <button class="icon-btn" id="proj-edit" aria-label="Project details">${icon('more')}</button>
     </header>
     <nav class="tabs" role="tablist">
@@ -7098,9 +7107,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.69.0';
+const VERSION_TAG = 'app v0.70.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Voice notes (Home): dictate a note, tidy it into headings and actions, add to it later, and make a PDF';
+const WHATS_NEW = 'More space between buttons; App guide PDF (Settings); date on voice notes; Directions to a site in Google Maps (map pin at the top of a site)';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -8890,6 +8899,8 @@ async function renderSettings() {
       <section class="panel" id="s-fields"></section>
       <div class="set-group"><h2>Online sync</h2></div>
       <section class="panel" id="s-sync"><p class="muted small">Loading…</p></section>
+      <div class="set-group"><h2>App guide</h2></div>
+      <section class="panel"><p class="small">What each button does, screen by screen (rev ${esc(GUIDE_REV)}). It grows as the app grows.</p><div class="row-btns"><button class="btn primary" id="s-guide">${icon('report')} App guide (PDF)</button></div></section>
       <div class="set-group"><h2>Backup</h2></div>
       <section class="panel">
         <h2 class="h2">Backup &amp; restore</h2>
@@ -9318,6 +9329,10 @@ async function renderSettings() {
       drawDefs();
     }
   };
+  $('#s-guide')?.addEventListener('click', async () => {
+    const bz = busy('Making the guide…');
+    try { const blob = await guidePdf(); bz.done(); await saveFile(`FSCF Ireland app guide rev ${GUIDE_REV}.pdf`, blob); } catch (err) { bz.done(); toast(err.message, 'error'); }
+  });
   $('#s-backup-drive').onclick = () => backupEverythingToDrive(projects);
   $('#s-autobk').onchange = async (e) => {
     await saveLists({ autoBackup: e.target.checked });

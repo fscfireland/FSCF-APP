@@ -1,0 +1,128 @@
+// The app's instructions (owner, 1 Dec 2026): what each button does, with the screens below it as tiers, made into a PDF
+// from Settings › App guide. Built to be added to: every new feature adds its entry here (GUIDE_REV goes up by one).
+// Each entry: [button or screen, what it does, [entries below it]].
+import { loadJsPdf } from './report.js';
+import { capsPdf } from './caps.js';
+
+export const GUIDE_REV = '1';
+export const GUIDE_DATE = '1 Dec 2026';
+
+export const GUIDE = [
+  ['Home', 'The first screen. Your sites, shortcuts and the day at a glance.', [
+    ['Settings (cog, top right)', 'Your company details, logo, checklists, defect lists, prices, the drawing reader key, online sync and backups. See Settings below.'],
+    ['Date and time', 'Small clock beside the cog.'],
+    ['Time bar: Sign in / Switch / Sign out / Timesheet', 'Sign in and say what you are doing (a job or admin, office, travel, meetings and so on). Switch when you change activity; Sign out at the end of the day. Timesheet opens your week.', [
+      ['Timesheet', 'Your week: each stretch of time and what it was, breaks (15 min off a day over 4½ hours, 30 min more over 6 hours), paid hours, leave and on-site work. Week before / Week after, Add time or leave, PDF, Save to Drive. A PDF of each finished week is saved in My files › Timesheets and in Google Drive automatically.'],
+    ]],
+    ['Back up (when shown)', 'Saves everything to Google Drive › 16 FSCF IRELAND APP BACKUPS. On the web address your phone asks which app: pick Drive.'],
+    ['Continue', 'Opens the last pin you were working on.'],
+    ['New site', 'Starts a new site (project): name, client, address, customer, work type.'],
+    ['Quote from report', 'Owner PIN. Makes a quote from a site\'s inspection results.'],
+    ['Voice notes', 'Dictate notes, tidy them, make a PDF.', [
+      ['New voice note', 'Title, date (filled in for you), site (optional), then tap in the note box and the microphone and talk.'],
+      ['Tidy up', 'Claude turns the dictation into a summary, headings, bullet points and actions. Cost is charged to your Claude account. Nothing is added that you did not say.'],
+      ['PDF', 'FSCF-headed PDF of the note, saved in the site\'s Files › Notes (or My files › Notes) and opened.'],
+      ['Opening a note later', 'Add to it by talking or typing; it saves as you go. Earlier versions are kept at the bottom.'],
+    ]],
+    ['Today strip', 'Overdue, Due this week and Repair items open. Tap one to go straight to that list.'],
+    ['Tiles: Ask Claude, Health & safety, Tools, My files', 'See each below.', [
+      ['Ask Claude', 'Ask questions about your sites and doors in plain words.'],
+      ['Health & safety', 'Ladder checks, Make a RAMS, the Aspergillus sign-off sheet, RAMS templates and every signed RAMS.', [
+        ['Ladder checks', 'Each ladder with its status. Add ladder, then check it (FSCF Form 129, every item referenced). PDF saved in My files › Ladder checks.'],
+        ['Make a RAMS', 'A signed RAMS for any site, or a job not in the app, without starting a visit. Tick to add the Aspergillus sheet.'],
+        ['Aspergillus sign-off sheet', 'Infection control checklist for healthcare sites (Business Plan 25.7, HPSC 2018), signed by you and optionally the IPCT / Estates.'],
+        ['RAMS templates', 'The standard wording for each trade and type of work, with a sample PDF.'],
+      ]],
+      ['Tools', 'Your tool log with photos and check dates; Stock list for materials with minimum levels.'],
+      ['My files', 'Owner PIN. Your own private files in folders.', [
+        ['Training', 'Your 37 training modules, one PDF each (Rev 142), plus Update training modules for a new revision of the manual.'],
+        ['Other folders', 'Technical guidance, Ladder checks, Timesheets, Tool photos, Notes, RAMS and your own folders. Add files, New folder, Rename / order.'],
+      ]],
+    ]],
+    ['Site list and search', 'Every site. Search by site, client, area or type. Tap a site to open it.'],
+  ]],
+  ['A site', 'Opened from Home. Tabs across the top; the … button (top right) edits the site details.', [
+    ['… (site details)', 'Name, client, address, customer, share on the customer portal, frequency of inspection, Delete.'],
+    ['Directions (map pin, top right)', 'Opens Google Maps with directions to the site (its saved location, or its address).'],
+    ['Plans tab', 'The drawings, in collections and sections. Add drawings (PDF or photo); each drawing\'s check type and building type; Start service on a drawing.', [
+      ['A drawing', 'Tap Add and tap the drawing to drop a numbered pin (001, 002…). Tap a pin to open it. The check name in the Add bar picks the check for new pins.'],
+      ['Start service', 'Starts a visit: choose Inspection / Remedial / Replacement, read and sign the RAMS (with the Aspergillus sheet if wanted). Work can be recorded once the RAMS is signed.'],
+      ['End service', 'End-of-service questions, then the report and the Excel file are made.'],
+    ]],
+    ['Doors tab', 'Every door on the site as a list, with search. Import from Excel, Template, and Add door (no drawing), which asks which check the door gets.'],
+    ['Repairs tab', 'Remedial and replacement work, kept separate from inspections, with its own photos and sheet.'],
+    ['Files tab', 'The site\'s documents in folders: Reports, Certificates, RAMS, Notes and more.'],
+    ['Export tab', 'The inspection report PDF, Excel, production list for the joinery and other exports.'],
+  ]],
+  ['A pin (door)', 'Opened by tapping a pin or a door in the list. Jump bar under the picture: Info, Replacement, Inspection, Photos, Defects, Recommendations, Signs, Materials, Notes & dates, History.', [
+    ['Check name (under the pin number)', 'Changes the check for this pin only. The drawing and other pins keep theirs.'],
+    ['Info', 'Location, door type (e.g. E30Sa (FD30S)), leaf / swing, access (none / code / swipe), and the result.'],
+    ['Inspection', 'The check\'s questions: Pass / Fail / N/A, notes, All pass / All fail. On a door with no drawing, Change check sits here.'],
+    ['Photos', 'Photo, Video, Gallery.'],
+    ['Defects', 'Each fail item with its remedial and references, and a photo per fail item.'],
+    ['Prev / Done / Next', 'Moves between pins on the same drawing.'],
+  ]],
+  ['Schedule tab', 'Doors due for inspection by site and drawing: overdue, next 30 days, upcoming.'],
+  ['Repairs tab', 'All open repair items across your sites; tap one to go to that site\'s Repairs.'],
+  ['Business tab', 'Owner PIN. The business side.', [
+    ['Business page', 'Invoices overdue / unpaid / paid, totals by month, customers, sites, work types, costs, quote win rate, reminders.'],
+    ['Pricing Hub', 'Your workbook and price lists; Fail item costs.'],
+    ['Quotes & invoices', 'Make quotes and invoices; add them to your workbook.'],
+    ['Customers', 'Your customer list with codes, contacts and emails.'],
+    ['Customer portal', 'Give a customer access to their sites, copy or email the web link, see what they looked at.'],
+  ]],
+  ['Defects tab', 'Opens Settings › Defect list: the fail items for each check, their remedial wording, references and costs.'],
+  ['Settings', 'Opened with the cog on Home.', [
+    ['Inspection checks', 'Pick a check type, then edit its questions, item types, defects and prices.'],
+    ['You and your company', 'Your name, signature, company details and logo.'],
+    ['Lists used on every project', 'Materials, risks, categories, work types and other lists.'],
+    ['Drawing reader', 'Your Claude key for reading drawings and tidying voice notes. Cost is charged to your account.'],
+    ['Fields', 'Replacement fields and extra fields on a door.'],
+    ['Online sync', 'Sign in so your phone, tablet and laptop share the same data. People: add operatives.'],
+    ['Backup', 'Back up to Google Drive, save a backup file, Restore from file.'],
+    ['App guide', 'This guide as a PDF.'],
+  ]],
+];
+
+const INK = [30, 30, 30]; const ORANGE = [194, 103, 44]; const GREY = [100, 100, 100];
+
+export async function guidePdf() {
+  const JsPDF = await loadJsPdf();
+  const doc = new JsPDF({ unit: 'mm', format: 'a4' });
+  capsPdf(doc);
+  const W = 210; const M = 16; const CW = W - 2 * M; const BOTTOM = 280;
+  let y = 20;
+  const font = (s, z, c = INK) => { doc.setFont('helvetica', s); doc.setFontSize(z); doc.setTextColor(...c); };
+  const need = (h) => { if (y + h > BOTTOM) { doc.addPage(); y = 20; } };
+  font('bold', 20, ORANGE); doc.text('FSCF IRELAND', M, y); y += 7;
+  font('bold', 14, INK); doc.text('App guide: what each button does', M, y); y += 6;
+  font('normal', 8.6, GREY); doc.text(`Rev ${GUIDE_REV} · ${GUIDE_DATE} · each screen is shown with the buttons on it, and what opens below them`, M, y); y += 4;
+  doc.setDrawColor(...ORANGE); doc.setLineWidth(0.6); doc.line(M, y, W - M, y); y += 8;
+  // tier 0 = a main screen (copper heading), deeper tiers are indented with a marker
+  const walk = (entries, tier) => {
+    for (const [name, what, kids] of entries) {
+      const ind = Math.min(tier, 4) * 6;
+      if (tier === 0) {
+        need(18); y += 2;
+        font('bold', 13, ORANGE); doc.text(name, M, y); y += 5.5;
+        font('normal', 9.6, INK); for (const ln of doc.splitTextToSize(what, CW)) { need(5); doc.text(ln, M, y); y += 4.4; }
+        y += 2;
+      } else {
+        const marker = ['', '•', '›', '-', '·'][Math.min(tier, 4)];
+        font('bold', 10, INK);
+        const nameLines = doc.splitTextToSize(name, CW - ind - 5);
+        font('normal', 9.2, INK);
+        const whatLines = doc.splitTextToSize(what, CW - ind - 5);
+        need(nameLines.length * 4.6 + whatLines.length * 4.2 + 2);
+        font('bold', 10, tier === 1 ? ORANGE : INK); doc.text(marker, M + ind - 4 + 4, y);
+        nameLines.forEach((ln, k) => doc.text(ln, M + ind + 4, y + k * 4.6)); y += nameLines.length * 4.6;
+        font('normal', 9.2, INK); whatLines.forEach((ln, k) => doc.text(ln, M + ind + 4, y + k * 4.2)); y += whatLines.length * 4.2 + 2.2;
+      }
+      if (kids?.length) walk(kids, tier + 1);
+    }
+  };
+  walk(GUIDE, 0);
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND · APP GUIDE REV ${GUIDE_REV} · PAGE ${i} OF ${n}`, W / 2, 291, { align: 'center' }); }
+  return doc.output('blob');
+}

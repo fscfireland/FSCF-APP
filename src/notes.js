@@ -22,7 +22,7 @@ export async function notePdf(note) {
   font('normal', 8.4, GREY); doc.text('Fire Door Inspection · Remedial Repair · Fire Stopping · Installation', M, y); y += 5;
   doc.setDrawColor(...ORANGE); doc.setLineWidth(0.6); doc.line(M, y, W - M, y); y += 8;
   para(T?.title || note.title || 'Note', 15, INK, 'bold');
-  const meta = [`Note made ${new Date(note.createdAt || Date.now()).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })}`, note.updatedAt && note.updatedAt !== note.createdAt ? `updated ${new Date(note.updatedAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })}` : '', note.where || ''].filter(Boolean).join(' · ');
+  const meta = [note.date ? `Date ${new Date(note.date + 'T12:00:00').toLocaleDateString('en-IE', { dateStyle: 'medium' })}` : '', `Note made ${new Date(note.createdAt || Date.now()).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })}`, note.updatedAt && note.updatedAt !== note.createdAt ? `updated ${new Date(note.updatedAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })}` : '', note.where || ''].filter(Boolean).join(' · ');
   para(meta, 8.6, GREY);
   y += 2;
   if (T) {

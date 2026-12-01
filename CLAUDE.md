@@ -470,3 +470,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - GMAIL IN THE APP: owner said "wait for gmail 30 min job" (1 Dec 2026): not started. Plan offered: per customer / site their
   recent emails (Gmail connector search inside the Claude app), Save to site (email / attachments), Reply as draft (never
   sends). On the web address it needs a Google sign-in (OAuth client) the owner sets up (~30 min).
+- v0.70.0 (1 Dec 2026, owner): (1) more space between rows of buttons and the boxes above them everywhere (CSS block "more
+  breathing room" at the end of styles.css: .field margin-bottom 12px, .row-btns / page buttons 14px top and bottom,
+  cost notes, headings). (2) APP GUIDE: `src/guide.js` = GUIDE tree [button, what it does, [buttons below]] for every main
+  screen (Home and its shortcuts / tiles, a site and its tabs, a pin, Schedule, Repairs, Business, Defects, Settings) →
+  `guidePdf()` (tiers indented with • › - ·), Settings › App guide (PDF). RULE: every new feature adds its entry to GUIDE
+  and GUIDE_REV goes up by one. (3) Voice notes have a "Date of the note" (note.date, filled with the day it was taken,
+  changeable), shown in the PDF. (4) Google Maps: map-pin button at the top of a site (`mapsDirections`: saved location,
+  else the address + Ireland) opens Google Maps directions. A full map of all sites inside the app = roadmap (needs a
+  Google Maps API key, billed by Google; modest job).
