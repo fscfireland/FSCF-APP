@@ -507,3 +507,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   with words + photo → arrives in the app as a job on that door / site (notify the owner; portal shows its status). (9) QUOTE
   APPROVAL on the portal: the customer opens a quote (customer price only, never costs / margins), accepts or declines with a
   signature, name and date; the quote is marked accepted in the app (and the workbook when added).
+- ROADMAP (owner, 1 Dec 2026, agreed): (10) INSPECTION-DUE REMINDERS FOR THE CLIENT: from each site / door nextDue, a
+  reminder to the customer before the inspection falls due (e.g. 30 days ahead; timing to agree with the owner): Gmail
+  draft for the owner to check and send (never sends by itself), plus a "Next inspection due" notice on the customer portal.
