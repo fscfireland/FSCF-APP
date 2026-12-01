@@ -503,3 +503,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   certificate / data sheet (from the Technical library), label number, pass / fail on inspection, register PDF / Excel for
   the customer; every item referenced (rule 1). (2) DOOR LOGBOOK: one page per door with its whole history (inspections,
   repairs, replacements, photos, certificates, dates), PDF per door or per site; also on the customer portal.
+- ROADMAP (owner, 1 Dec 2026, agreed): (8) CUSTOMER FAULT REPORTING on the portal: "Report a fault" on a door (or the site)
+  with words + photo → arrives in the app as a job on that door / site (notify the owner; portal shows its status). (9) QUOTE
+  APPROVAL on the portal: the customer opens a quote (customer price only, never costs / margins), accepts or declines with a
+  signature, name and date; the quote is marked accepted in the app (and the workbook when added).
