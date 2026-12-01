@@ -2249,10 +2249,48 @@ const stockList = async () => (await db.all('settings')).filter((x) => x.kind ==
 const stockLow = (x) => Number(x.min) > 0 && (Number(x.qty) || 0) <= Number(x.min);
 const stockMat = (x) => (lists.materials || []).find((m) => m.id === x.matId) || null;
 const stockName = (x) => stockMat(x)?.name || x.name || 'Item';
+// Suppliers (owner, 1 Dec 2026: preferred and other supplier per stock item, with address, main contact and phone).
+// One settings row per supplier (kind 'supplier'), so devices merge supplier by supplier.
+const supplierList = async () => (await db.all('settings')).filter((x) => x.kind === 'supplier').sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+const TEL_SVG = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-3 2a11 11 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>';
+// a supplier's details as a small card: name, main contact, address, phone (tap to ring; also copied)
+const supplierCard = (sp, label = '') => sp ? `<div class="sup-card">${label ? `<small class="muted">${esc(label)}</small>` : ''}<b>${esc(sp.name || 'Supplier')}</b>
+  ${sp.contact ? `<span>Main contact: ${esc(sp.contact)}</span>` : ''}${sp.address ? `<span>${esc(sp.address).replace(/\n/g, ', ')}</span>` : ''}
+  ${phoneList(sp.phone).length ? `<div class="cu-mails cu-tels">${phoneList(sp.phone).map((n) => `<a class="cu-mail cu-tel" href="${esc(telHref(n))}" data-n="${esc(n)}">${TEL_SVG}<span>${esc(n)}</span></a>`).join('')}</div>` : ''}
+  ${sp.email ? `<a class="sup-mail" href="${esc(gmailCompose([sp.email]))}" target="_blank" rel="noopener">${esc(sp.email)}</a>` : ''}</div>` : '';
+const wireTel = (root) => $$('.cu-tel', root).forEach((a) => a.addEventListener('click', () => {
+  try { navigator.clipboard?.writeText(a.dataset.n).then(() => toast(`${a.dataset.n} copied: if the dialler didn't open, paste it there`), () => {}); } catch { /* copying is a back-up only */ }
+}));
+async function editSupplier(sp0 = null) {
+  const sp = sp0 || {};
+  const r = await dialog({
+    title: sp0 ? sp0.name || 'Supplier' : 'New supplier',
+    body: `<label class="field"><span>Supplier</span><input name="name" required value="${esc(sp.name || '')}" placeholder="e.g. Ironmongery Direct" autocomplete="off"></label>
+      <label class="field"><span>Main contact</span><input name="contact" value="${esc(sp.contact || '')}" placeholder="e.g. John Murphy" autocomplete="off"></label>
+      <label class="field"><span>Phone number</span><input name="phone" type="tel" value="${esc(sp.phone || '')}" placeholder="e.g. 01 234 5678, 087 123 4567" autocomplete="off"></label>
+      <label class="field"><span>Address</span><textarea name="address" rows="3" placeholder="Street, town, county, Eircode">${esc(sp.address || '')}</textarea></label>
+      <label class="field"><span>Email (optional)</span><input name="email" type="email" value="${esc(sp.email || '')}" autocomplete="off"></label>
+      <label class="field"><span>Notes (optional)</span><input name="notes" value="${esc(sp.notes || '')}" placeholder="e.g. account number, opening hours" autocomplete="off"></label>`,
+    buttons: [...(sp0 ? [{ label: 'Delete', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
+  });
+  if (r.value === 'del') {
+    const used = (await stockList()).filter((x) => x.supplierId === sp0.id || x.supplier2Id === sp0.id);
+    if (!(await confirmBox('Delete supplier?', `Delete ${esc(sp0.name || 'this supplier')}?${used.length ? ` It is the supplier on ${used.length} stock item${used.length === 1 ? '' : 's'}; they will show no supplier.` : ''}`, 'Delete', true))) return null;
+    for (const x of used) await db.put('settings', { ...x, ...(x.supplierId === sp0.id ? { supplierId: '' } : {}), ...(x.supplier2Id === sp0.id ? { supplier2Id: '' } : {}) });
+    await db.remove('settings', sp0.id); return null;
+  }
+  if (r.value !== true) return null;
+  const name = String(r.data.name || '').trim();
+  if (!name) { toast('Name the supplier', 'error'); return null; }
+  const rec = { ...sp, id: sp.id || 'supplier-' + db.uid(), kind: 'supplier', name, contact: r.data.contact.trim(), phone: r.data.phone.trim(), address: r.data.address.trim(), email: r.data.email.trim(), notes: r.data.notes.trim() };
+  await db.put('settings', rec);
+  return rec;
+}
 async function renderStock() {
+  const sups = await supplierList(); const supOf = Object.fromEntries(sups.map((x) => [x.id, x]));
   const items = (await stockList()).sort((a, b) => stockLow(b) - stockLow(a) || stockName(a).localeCompare(stockName(b)));
   const q = (state.sq || '').toLowerCase();
-  const shown = items.filter((x) => !q || [stockName(x), x.kept, stockMat(x)?.cat].join(' ').toLowerCase().includes(q));
+  const shown = items.filter((x) => !q || [stockName(x), x.kept, stockMat(x)?.cat, supOf[x.supplierId]?.name, supOf[x.supplier2Id]?.name].join(' ').toLowerCase().includes(q));
   const low = items.filter(stockLow).length;
   const value = items.reduce((s, x) => s + (Number(x.qty) || 0) * (Number(stockMat(x)?.cost) || Number(x.cost) || 0), 0);
   app.innerHTML = `
@@ -2267,10 +2305,18 @@ async function renderStock() {
         <button type="button" class="q-main st-open"><b>${esc(stockName(x))}</b><small>${esc([stockMat(x)?.cat, x.kept, Number(x.min) > 0 ? `min ${x.min}` : ''].filter(Boolean).join(' · '))}${priced() && (stockMat(x)?.cost || x.cost) ? ` · ${euro(stockMat(x)?.cost || x.cost)} each` : ''}</small></button>
         ${stockLow(x) ? '<span class="lad-pill lp-overdue">Low</span>' : ''}
         <span class="stepper"><button type="button" class="st-minus" aria-label="One fewer">−</button><input class="st-qty" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.qty ?? 0)}" aria-label="In stock"><button type="button" class="st-plus" aria-label="One more">+</button></span>
+        ${supOf[x.supplierId] ? `<small class="st-sup">Supplier: ${esc(supOf[x.supplierId].name)}${phoneList(supOf[x.supplierId].phone)[0] ? ` · ${esc(phoneList(supOf[x.supplierId].phone)[0])}` : ''}</small>` : ''}
       </div>`).join('') || `<p class="muted small">${items.length ? 'No items match.' : 'No stock yet. Add items from your price list, then set how many you have and the minimum you want to keep.'}</p>`}</div>
       <p class="small muted">Items at or below their minimum show as Low, and the Tools tile on Home warns you. Minimum levels are your own${priced() ? '' : '. Prices show when you unlock with your PIN'}.</p>
+      <details class="panel fold-d sup-fold" ${state.supOpen ? 'open' : ''}><summary class="h2">Suppliers <span class="muted">${sups.length}</span></summary>
+        <div class="tool-list">${sups.map((sp) => `<button type="button" class="sup-row" data-id="${esc(sp.id)}"><b>${esc(sp.name)}</b><small>${esc([sp.contact, phoneList(sp.phone)[0] || sp.phone, `${items.filter((x) => x.supplierId === sp.id).length} preferred · ${items.filter((x) => x.supplier2Id === sp.id).length} other`].filter(Boolean).join(' · '))}</small></button>`).join('') || '<p class="muted small">No suppliers yet. Add one here, or from a stock item.</p>'}</div>
+        <div class="row-btns"><button type="button" class="btn" id="sup-add">${icon('plus')} Add supplier</button></div>
+      </details>
     </main>`;
   $('#back').onclick = back;
+  $('.sup-fold')?.addEventListener('toggle', (e) => { state.supOpen = e.target.open; });
+  $('#sup-add').onclick = async () => { if (await editSupplier()) toast('Supplier added'); renderStock(); };
+  $$('.sup-row').forEach((b) => (b.onclick = async () => { await editSupplier(supOf[b.dataset.id]); renderStock(); }));
   $('#st-q')?.addEventListener('input', (e) => { state.sq = e.target.value; clearTimeout(renderStock.t); renderStock.t = setTimeout(() => renderStock().then(() => { const i = $('#st-q'); i?.focus(); i?.setSelectionRange(i.value.length, i.value.length); }), 300); });
   const save = async (id, patch) => { const x = await db.get('settings', id); if (x) await db.put('settings', { ...x, ...patch }); };
   $$('.stock-row').forEach((row) => {
@@ -2303,7 +2349,14 @@ async function renderStock() {
 async function editStock(x0 = null) {
   const x = x0 || { qty: 0, min: 0 };
   const m = x0 && stockMat(x0);
+  const sups = await supplierList(); const supOf = Object.fromEntries(sups.map((s2) => [s2.id, s2]));
+  const supSel = (name, cur) => `<select name="${name}" class="st-supsel"><option value="">None</option>${sups.map((s2) => `<option value="${esc(s2.id)}" ${s2.id === cur ? 'selected' : ''}>${esc(s2.name)}</option>`).join('')}<option value="__new">+ New supplier…</option></select>`;
   const r = await dialog({
+    onOpen: (form) => {
+      const show = () => { for (const [n, box] of [['supplierId', '#st-sup1'], ['supplier2Id', '#st-sup2']]) { const el = $(box, form); el.innerHTML = supplierCard(supOf[form.elements[n].value]); wireTel(el); } };
+      $$('.st-supsel', form).forEach((sel) => sel.addEventListener('change', show));
+      show();
+    },
     title: x0 ? stockName(x0) : 'Add your own item',
     body: `${m ? `<p class="small muted">From your price list${m.cat ? ` (${esc(m.cat)})` : ''}. Rename or reprice it in Settings › Products.</p>` : `<label class="field"><span>Item</span><input name="name" required value="${esc(x.name || '')}" placeholder="e.g. 4 mm drill bits" autocomplete="off"></label>`}
       <div class="grid2">
@@ -2312,13 +2365,18 @@ async function editStock(x0 = null) {
         <label class="field"><span>Kept at</span><input name="kept" value="${esc(x.kept || '')}" placeholder="e.g. Van" autocomplete="off"></label>
         ${!m && priced() ? `<label class="field"><span>Cost each €</span><input name="cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.cost || '')}"></label>` : ''}
       </div>
-      <label class="field"><span>Notes</span><input name="notes" value="${esc(x.notes || '')}" placeholder="e.g. supplier, order code"></label>`,
+      <label class="field"><span>Preferred supplier</span>${supSel('supplierId', x.supplierId)}</label><div id="st-sup1"></div>
+      <label class="field"><span>Other supplier</span>${supSel('supplier2Id', x.supplier2Id)}</label><div id="st-sup2"></div>
+      <label class="field"><span>Notes</span><input name="notes" value="${esc(x.notes || '')}" placeholder="e.g. order code"></label>`,
     buttons: [...(x0 ? [{ label: 'Remove', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
   });
   if (r.value === 'del') { if (await confirmBox('Remove from stock list?', `Remove ${esc(stockName(x0))} from the stock list? The price list is not changed.`)) await db.remove('settings', x0.id); return; }
   if (r.value !== true) return;
   if (!m && !String(r.data.name || '').trim()) return toast('Name the item', 'error');
-  await db.put('settings', { ...x, id: x.id || 'stock-' + db.uid(), kind: 'stock', ...(m ? {} : { name: r.data.name.trim(), ...(priced() ? { cost: Number(r.data.cost) || 0 } : {}) }), qty: Math.max(0, Number(r.data.qty) || 0), min: Math.max(0, Number(r.data.min) || 0), kept: r.data.kept || '', notes: r.data.notes || '' });
+  // "+ New supplier…" picked: add the supplier now, then put it on the item
+  const supPick = async (v) => (v === '__new' ? (await editSupplier())?.id || '' : v || '');
+  const supplierId = await supPick(r.data.supplierId); const supplier2Id = await supPick(r.data.supplier2Id);
+  await db.put('settings', { ...x, id: x.id || 'stock-' + db.uid(), kind: 'stock', ...(m ? {} : { name: r.data.name.trim(), ...(priced() ? { cost: Number(r.data.cost) || 0 } : {}) }), qty: Math.max(0, Number(r.data.qty) || 0), min: Math.max(0, Number(r.data.min) || 0), kept: r.data.kept || '', supplierId, supplier2Id: supplier2Id === supplierId ? '' : supplier2Id, notes: r.data.notes || '' });
 }
 
 // ---------- GPS timesheets (roadmap 4): see timesheet.js ----------
@@ -7108,9 +7166,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.70.3';
+const VERSION_TAG = 'app v0.71.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Home: the Timesheet button now sits under Switch and Sign out, the same shape and as wide as the two together';
+const WHATS_NEW = 'Stock list: suppliers with address, main contact and phone; each item has a preferred and an other supplier';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

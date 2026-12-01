@@ -1722,6 +1722,15 @@ a.lib-card { text-decoration: none; }
 .stock-row .st-open small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stock-row .stepper { flex: none; }
 .stock-row .st-qty { width: 52px; text-align: center; }
+/* suppliers (v0.71.0) */
+.stock-row { flex-wrap: wrap; }
+.stock-row .st-sup { flex: 1 0 100%; color: var(--accent); font-size: 12px; overflow-wrap: anywhere; margin-top: -2px; }
+.sup-fold { margin-top: 14px; }
+.sup-row { display: block; width: 100%; text-align: left; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); min-width: 0; }
+.sup-row small { display: block; color: var(--ink-2); overflow-wrap: anywhere; }
+.sup-card { display: grid; gap: 4px; margin: -4px 0 12px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2, var(--surface)); min-width: 0; overflow-wrap: anywhere; }
+.sup-card .cu-mails { margin-top: 2px; }
+.sup-mail { color: var(--accent); font-weight: 600; overflow-wrap: anywhere; }
 /* timesheets (roadmap 4) */
 .time-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -6px 0 14px; }
 .time-bar .tb-state { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 140px; min-width: 0; font-size: 13px; color: var(--ink-2); }

@@ -4,7 +4,7 @@
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 
-export const GUIDE_REV = '3';
+export const GUIDE_REV = '4';
 export const GUIDE_DATE = '1 Dec 2026';
 
 export const GUIDE = [
@@ -33,7 +33,7 @@ export const GUIDE = [
         ['Aspergillus sign-off sheet', 'Infection control checklist for healthcare sites (Business Plan 25.7, HPSC 2018), signed by you and optionally the IPCT / Estates.'],
         ['RAMS templates', 'The standard wording for each trade and type of work, with a sample PDF.'],
       ]],
-      ['Tools', 'Your tool log with photos and check dates; Stock list for materials with minimum levels.'],
+      ['Tools', 'Your tool log with photos and check dates; Stock list for materials with minimum levels, each with a preferred and an other supplier; Suppliers (at the bottom of the Stock list) hold each supplier’s address, main contact and phone.'],
       ['My files', 'Owner PIN. Your own private files in folders.', [
         ['Training', 'Your 37 training modules, one PDF each (Rev 142), plus Update training modules for a new revision of the manual.'],
         ['Other folders', 'Technical guidance, Ladder checks, Timesheets, Tool photos, Notes, RAMS and your own folders. Add files, New folder, Rename / order.'],

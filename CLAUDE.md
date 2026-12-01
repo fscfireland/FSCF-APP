@@ -517,3 +517,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Activity / Hours table with a heading row per day, then Week total and Time by activity tables. GUIDE_REV 3.
 - v0.70.3 (1 Dec 2026, owner): Home time bar buttons in a 2-column grid (.tb-btns): Switch | Sign out, and Timesheet under
   them as wide as both (same .btn sm shape, no longer ghost); signed out: Sign in and Timesheet both full width.
+- v0.71.0 (1 Dec 2026, owner: "stock list should have preferred supplier and other supplier with address and main contact
+  and phone number"): Suppliers = settings rows `supplier-<uid>` (kind 'supplier': name, contact, phone, address, email,
+  notes; merge per record). Stock item dialog: Preferred supplier + Other supplier drop-downs (None / suppliers / "+ New
+  supplier…" which opens editSupplier after Save), each showing the supplier card (contact, address, phone as tel links that
+  also copy, email → Gmail compose); stock rows store supplierId / supplier2Id; the row shows "Supplier: name · phone" on its
+  own full-width line. Stock page › Suppliers fold (bottom): list with counts, Add supplier, tap to edit / Delete (clears it
+  from stock items). Search also matches supplier names. GUIDE_REV 4.
