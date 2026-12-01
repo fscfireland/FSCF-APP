@@ -498,3 +498,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   separate reader (phones only read NFC / HF); possible later via a reader in keyboard mode typing the tag ID into the app.
   Other ideas offered (not yet agreed): fire stopping penetration register, parts + certificates per door, door logbook PDF,
   customer fault reporting and quote approval on the portal, inspection-due reminders.
+- ROADMAP (owner, 1 Dec 2026, agreed): (1) FIRE STOPPING PENETRATION REGISTER: penetrations pinned on drawings like doors,
+  each with before / after photos, service type and size, wall / floor rating, product + tested system used with its
+  certificate / data sheet (from the Technical library), label number, pass / fail on inspection, register PDF / Excel for
+  the customer; every item referenced (rule 1). (2) DOOR LOGBOOK: one page per door with its whole history (inspections,
+  repairs, replacements, photos, certificates, dates), PDF per door or per site; also on the customer portal.
