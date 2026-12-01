@@ -490,3 +490,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   share target (manifest share_target + service worker) so a downloaded / opened PDF can be shared to "FSCF Ireland" and
   filed into the Technical library (installed web-address app only, not the Claude link). Today: download, then My files ›
   Add files. (c) Map of all sites inside the app. (d) Gmail in the app (30 min Google sign-in set-up).
+- ROADMAP (owner, 1 Dec 2026): DOOR TAGS. (1) QR labels: "Print door labels" per drawing / site → PDF (A4 sticker sheets or
+  Brother-type label printer): FSCF logo, door number, site · location, rating, QR = web-address link to the door; in-app
+  Scan button (camera, BarcodeDetector on Android Chrome) opens the door; customers scanning go via the portal sign-in (shared
+  sites only, no prices). Label position: not over the door certification label (FSCF practice, source to be confirmed).
+  (2) NFC stickers (optional): app writes the door link with Web NFC (Android Chrome); tap to open. (3) UHF RFID: needs a
+  separate reader (phones only read NFC / HF); possible later via a reader in keyboard mode typing the tag ID into the app.
+  Other ideas offered (not yet agreed): fire stopping penetration register, parts + certificates per door, door logbook PDF,
+  customer fault reporting and quote approval on the portal, inspection-due reminders.
