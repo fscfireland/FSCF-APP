@@ -534,3 +534,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   show "Edited (was 07:45–08:30, Travel)" / "Added by hand"; PDF footnote explains. GUIDE_REV 5.
   ROADMAP (owner, 2 Dec 2026): let OPERATIVES edit their own timesheet times too (same marks, owner sees every change; also
   needs the database rule for settings rows kind 'time' to allow them to update their own rows).
+- ROADMAP (owner, 2 Dec 2026, "I don't want it yet"): GOOGLE CALENDAR + GOOGLE TASKS. Today: Business › Reminders adds events
+  to Google Calendar (connector, inside the Claude app only) or a .ics file. Possible next: (1) Calendar both ways inside the
+  Claude app: the Google Calendar connector also has list_events / search_events / delete_event, so the Schedule could show his
+  calendar and booked visits could be added / moved. (2) Google Tasks: no Claude connector exists (checked the registry 2 Dec
+  2026); possible only through a Google sign-in on the web address (Google Tasks API + Calendar API, same ~30 min OAuth set-up
+  as Gmail in the app). agenda.js TASKS ids are ready for it.
