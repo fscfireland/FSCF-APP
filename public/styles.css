@@ -1791,6 +1791,9 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .ts-tot { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
 /* timesheet activities (v0.68.0) */
 .ts-entry .link-btn { margin-left: 6px; font-size: 11px; }
+.ts-span .link-btn { margin-left: 6px; font-size: 12px; }
+.ts-day .q-main .ts-orig { color: var(--accent); font-size: 11px; margin-top: -1px; }
+.ts-addspan { font-size: 12px; }
 .ts-cats .doc-row { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 12px; }
 #time-bar { flex-wrap: wrap; }
 /* voice notes (v0.69.0) */

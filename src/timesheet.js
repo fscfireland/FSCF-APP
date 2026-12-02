@@ -46,20 +46,37 @@ export function weekStartOf(date, weekStart = TS_DEFAULTS.weekStart) {
 }
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 
-// pair sign-ins with sign-outs (an open sign-in counts to now, or to the end of its day for past days)
+// pair sign-ins with sign-outs (an open sign-in counts to now, or to the end of its day for past days).
+// Events the owner deleted by hand are kept with `void` (for the record) and skipped here. Each span knows the event
+// that ended it (`endEv`: its sign-out, or the next sign-in when it ended with a Switch), so it can be edited.
 function spans(events, now) {
   const out = [];
   let open = null;
-  for (const e of [...events].filter((x) => x.ev === 'in' || x.ev === 'out').sort((a, b) => a.at.localeCompare(b.at))) {
-    if (e.ev === 'in') { if (open && day0(open.at).getTime() === day0(e.at).getTime()) out.push({ start: open.at, end: e.at, inEv: open, outEv: null, switched: true }); else if (open) out.push({ start: open.at, end: open.at, inEv: open, outEv: null }); open = e; }
-    else if (e.ev === 'out' && open) { out.push({ start: open.at, end: e.at, inEv: open, outEv: e }); open = null; }
+  for (const e of [...events].filter((x) => !x.void && (x.ev === 'in' || x.ev === 'out')).sort((a, b) => a.at.localeCompare(b.at))) {
+    if (e.ev === 'in') { if (open && day0(open.at).getTime() === day0(e.at).getTime()) out.push({ start: open.at, end: e.at, inEv: open, outEv: null, endEv: e, switched: true }); else if (open) out.push({ start: open.at, end: open.at, inEv: open, outEv: null }); open = e; }
+    else if (e.ev === 'out' && open) { out.push({ start: open.at, end: e.at, inEv: open, outEv: e, endEv: e }); open = null; }
   }
   if (open) {
     const eod = addDays(day0(open.at), 1).getTime() - 1;
     out.push({ start: open.at, end: new Date(Math.min(now, eod)).toISOString(), inEv: open, outEv: null, open: true });
   }
+  for (const s of out) s.orig = spanOrig(s);
   return out;
 }
+// changed by hand? Then what was recorded before the first change (owner, 2 Dec 2026: edits stay on the record)
+function spanOrig(s) {
+  if (s.inEv?.added) return { added: true };
+  const a = s.inEv?.edits?.[0]?.before;
+  let b = s.endEv?.edits?.[0]?.before;
+  if (b && b.at === s.endEv.at) b = null; // only its type changed (a deleted activity after it), not its time
+  const endAdded = !!s.endEv?.added;
+  if (!a && !b && !endAdded) return null;
+  const was = a || s.inEv;
+  return { start: a ? a.at : s.inEv.at, end: b ? b.at : endAdded ? null : s.endEv?.at || null, label: catLabel(was) };
+}
+export const tsTime = (iso) => new Date(iso).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' });
+// "Edited (was 08:30–13:00, Travel)" / "Added by hand"
+export const origNote = (o) => (!o ? '' : o.added ? 'Added by hand' : `Edited (was ${tsTime(o.start)}–${o.end ? tsTime(o.end) : 'not signed out'}, ${o.label})`);
 
 // one person's week: days with sign-in spans, service sessions and totals (ms)
 export function weekSheet({ who, events, projects, plans, from, mine = () => true, now = Date.now() }) {
@@ -125,7 +142,7 @@ export async function timesheetPdf(sheet, { jsPDF, capsPdf }) {
   for (const d of sheet.days) {
     body.push([{ content: d.date.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'long' }), colSpan: 3, styles: dayHead }]);
     const timed = [
-      ...d.spans.map((s) => [s.start, `${tm(s.start)}–${s.outEv || s.switched ? tm(s.end) : '(not signed out)'}`, catLabel(s.inEv), dur(s.start, s.end)]),
+      ...d.spans.map((s) => [s.start, `${tm(s.start)}–${s.outEv || s.switched ? tm(s.end) : '(not signed out)'}`, `${catLabel(s.inEv)}${s.orig ? `\n${origNote(s.orig)}` : ''}`, dur(s.start, s.end)]),
       ...d.work.map((w) => [w.start, `${tm(w.start)}–${tm(w.end)}`, `On site work: ${w.site}${w.drawing ? ' › ' + w.drawing : ''} · ${WORK_NAME[w.work] || w.work}`, dur(w.start, w.end)]),
     ].sort((a, b) => a[0].localeCompare(b[0])).map((r) => r.slice(1));
     const rows = [
@@ -160,6 +177,6 @@ export async function timesheetPdf(sheet, { jsPDF, capsPdf }) {
     y = doc.lastAutoTable.finalY + 6;
   }
   doc.setFontSize(8); doc.setTextColor(90, 90, 90);
-  for (const ln of doc.splitTextToSize(`Signed = signed in to signed out, plus time added by hand. Paid = signed minus breaks. Leave = annual leave, sick leave and public holidays added by hand. On site work = time on services started in the FSCF Ireland app (from each service's own work sessions). ${TS_NOTE}`, 182)) { doc.text(ln, M, y); y += 3.8; }
+  for (const ln of doc.splitTextToSize(`Signed = signed in to signed out, plus time added by hand. Paid = signed minus breaks. Leave = annual leave, sick leave and public holidays added by hand. On site work = time on services started in the FSCF Ireland app (from each service's own work sessions). Lines marked Edited or Added by hand were changed by hand in the app; Edited shows what was recorded first. ${TS_NOTE}`, 182)) { doc.text(ln, M, y); y += 3.8; }
   return doc.output('blob');
 }

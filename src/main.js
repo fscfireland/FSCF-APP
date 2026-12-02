@@ -25,7 +25,7 @@ import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
-import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf } from './timesheet.js';
+import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { markupPhoto, plainThumb } from './photomark.js';
 import { MODULES, TRAINING_REV, TRAINING_DRIVE_FOLDER, moduleTitle, fileUrl, fileDownload } from './training.js';
@@ -2383,7 +2383,7 @@ async function editStock(x0 = null) {
 // who this device's person is: the signed-in email, else the inspector name on Settings
 async function whoAmINow() { return (await sync.status()).user?.email || lists.inspector || 'Owner'; }
 const timeRows = async () => (await db.all('settings')).filter((x) => x.kind === 'time');
-async function lastTimeEvent(who) { return (await timeRows()).filter((e) => e.who === who && (e.ev === 'in' || e.ev === 'out')).sort((a, b) => b.at.localeCompare(a.at))[0] || null; }
+async function lastTimeEvent(who) { return (await timeRows()).filter((e) => e.who === who && !e.void && (e.ev === 'in' || e.ev === 'out')).sort((a, b) => b.at.localeCompare(a.at))[0] || null; }
 async function drawTimeBar() {
   const el = $('#time-bar');
   if (!el) return;
@@ -2441,6 +2441,82 @@ async function signInOut(ev, { switching = false } = {}) {
   toast(ev === 'out' ? 'Signed out' : `${switching ? 'Switched to' : 'Signed in'}: ${catNow === 'job' ? site?.site || 'job' : TS_CATS[catNow]}`);
   drawTimeBar().catch(() => {});
 }
+// ---------- Timesheet: the owner changes times by hand (owner, 2 Dec 2026: "only me for now") ----------
+// Edit a stretch of time (start, end, what it was for), add a missed sign in and out, or delete one. Nothing is thrown
+// away: each changed event keeps `edits [{at, by, before}]`, deleted ones are kept with `void`, added ones have `added`,
+// and the timesheet shows "Edited (was …)" / "Added by hand" on screen and in the PDF.
+async function editSpan(who, day, sp) {
+  if (isOperative()) return false;
+  const me = await whoAmINow();
+  const hhmm = (iso) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const at = (v) => { const [h, m] = String(v || '').split(':').map(Number); if (!(h >= 0 && h < 24 && m >= 0 && m < 60)) return null; const d = new Date(day.date); d.setHours(h, m, 0, 0); return d.toISOString(); };
+  const projects = (await db.all('projects')).filter((p) => p.id !== LIB).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
+  const other = Object.entries(TS_CATS).filter(([k]) => k !== 'job' && !TS_LEAVE.includes(k));
+  const cur = sp ? (catOf(sp.inEv) === 'job' && sp.inEv.projectId ? sp.inEv.projectId : `cat:${catOf(sp.inEv)}`) : 'cat:admin';
+  const isToday = new Date(day.date).toDateString() === new Date().toDateString();
+  const endKnown = sp && (sp.outEv || sp.switched);
+  const r = await dialog({
+    title: sp ? 'Change this time' : 'Add sign in and out',
+    body: `<p class="small muted">${esc(day.date.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'long' }))}${sp?.switched ? '. It ended when you switched, so a new end time also moves the start of the next activity.' : ''}</p>
+      <div class="grid2">
+        <label class="field"><span>Start</span><input name="start" type="time" required value="${sp ? hhmm(sp.start) : '08:00'}"></label>
+        <label class="field"><span>End</span><input name="end" type="time" value="${sp ? (endKnown ? hhmm(sp.end) : '') : '17:00'}"></label>
+      </div>
+      ${sp && !endKnown ? `<p class="small muted">Not signed out${isToday ? ': leave End empty if you are still on it' : ''}. Type an end time to sign out then.</p>` : ''}
+      <label class="field"><span>What was the time for?</span><select name="what">
+        <optgroup label="Other time">${other.map(([k, l]) => `<option value="cat:${k}" ${cur === 'cat:' + k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>
+        <optgroup label="Jobs (sites)">${projects.map((p) => `<option value="${esc(p.id)}" ${cur === p.id ? 'selected' : ''}>${esc(p.site || 'Site')}</option>`).join('')}</optgroup>
+      </select></label>
+      ${sp?.orig ? `<p class="small muted">${esc(origNote(sp.orig))}</p>` : ''}
+      <p class="small muted">Changes are marked on the timesheet and its PDF, with what was recorded first.</p>`,
+    buttons: [...(sp ? [{ label: 'Delete', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: sp ? 'Save' : 'Add', value: true, kind: 'primary' }],
+  });
+  if (!r.value) return false;
+  const now = new Date().toISOString();
+  const snap = (e) => ({ ev: e.ev, at: e.at, cat: e.cat || '', projectId: e.projectId || '', site: e.site || '' });
+  const change = (e, patch) => db.put('settings', { ...e, ...patch, edits: [...(e.edits || []), { at: now, by: me, before: snap(e) }] });
+  // this person's live sign ins / outs, in time order
+  const evs = (await timeRows()).filter((e) => e.who === who && !e.void && (e.ev === 'in' || e.ev === 'out')).sort((a, b) => a.at.localeCompare(b.at));
+  if (r.value === 'del') {
+    if (!(await confirmBox('Delete this time?', 'It comes off the timesheet. A record of it is kept.', 'Delete'))) return false;
+    const i = evs.findIndex((e) => e.id === sp.inEv.id); const prev = evs[i - 1];
+    // the activity before ran into this one (Switch): it now ends here instead of running on
+    if (prev && prev.ev === 'in' && new Date(prev.at).toDateString() === new Date(sp.inEv.at).toDateString()) await change(sp.inEv, { ev: 'out' });
+    else await change(sp.inEv, { void: true });
+    if (sp.outEv) await change(sp.outEv, { void: true });
+    toast('Deleted'); return true;
+  }
+  const start = at(r.data.start); const end = r.data.end ? at(r.data.end) : null;
+  if (!start) { toast('Type the start time', 'error'); return false; }
+  if (!end && !(sp && !endKnown)) { toast('Type the end time', 'error'); return false; }
+  if (end && end <= start) { toast('The end must be after the start', 'error'); return false; }
+  const what = r.data.what || '';
+  const site = what.startsWith('cat:') ? null : projects.find((p) => p.id === what);
+  const tag = { cat: site ? 'job' : what.slice(4) || 'admin', projectId: site?.id || '', site: site?.site || '' };
+  if (!sp) {
+    // a missed sign in and out: must not overlap time already on that day
+    const clash = day.spans.find((x) => start < x.end && end > x.start);
+    if (clash) { toast(`That overlaps ${new Date(clash.start).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}–${new Date(clash.end).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}. Edit that one instead.`, 'error'); return false; }
+    const role = evs[0]?.role || 'owner';
+    await db.put('settings', { id: 'time-' + db.uid(), kind: 'time', who, role, ev: 'in', at: start, ...tag, gps: null, added: true, addedBy: me, addedAt: now });
+    await db.put('settings', { id: 'time-' + db.uid(), kind: 'time', who, role, ev: 'out', at: end, cat: '', projectId: '', site: '', gps: null, added: true, addedBy: me, addedAt: now });
+    toast('Added'); return true;
+  }
+  // keep the order of the day: the new start can't go before the event before it, nor the end past the event after it
+  const iIn = evs.findIndex((e) => e.id === sp.inEv.id); const prev = evs[iIn - 1];
+  const iEnd = sp.endEv ? evs.findIndex((e) => e.id === sp.endEv.id) : iIn; const next = evs[iEnd + 1];
+  const tm2 = (iso) => new Date(iso).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' });
+  if (prev && (prev.ev === 'in' ? start <= prev.at : start < prev.at)) { toast(`The start can't be before ${tm2(prev.at)} (the time before it). Change that one first.`, 'error'); return false; }
+  if (end && next && end > next.at) { toast(`The end can't be after ${tm2(next.at)} (the next time). Change that one first.`, 'error'); return false; }
+  if (end && sp.switched && next && end >= next.at) { toast(`The end must be before ${tm2(next.at)}.`, 'error'); return false; }
+  const inPatch = {};
+  if (start !== sp.inEv.at) inPatch.at = start;
+  if (tag.cat !== catOf(sp.inEv) || tag.projectId !== (sp.inEv.projectId || '')) Object.assign(inPatch, tag);
+  if (Object.keys(inPatch).length) await change(sp.inEv, inPatch);
+  if (end && sp.endEv && end !== sp.endEv.at) await change(sp.endEv, { at: end });
+  if (end && !sp.endEv) await db.put('settings', { id: 'time-' + db.uid(), kind: 'time', who, role: sp.inEv.role || 'owner', ev: 'out', at: end, cat: '', projectId: '', site: '', gps: null, added: true, addedBy: me, addedAt: now });
+  toast('Saved'); return true;
+}
 const weekLabel = (from) => `${from.toLocaleDateString('en-IE', { day: 'numeric', month: 'short' })} – ${new Date(from.getTime() + 6 * 864e5).toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' })}`;
 async function sheetFor(who, from) {
   const me = await whoAmINow();
@@ -2455,6 +2531,7 @@ async function renderTimesheet() {
   const who = people.includes(state.tsWho) ? state.tsWho : me;
   const from = state.tsFrom ? new Date(state.tsFrom) : weekStartOf(new Date(), Number(lists.tsWeekStart ?? TS_DEFAULTS.weekStart));
   const sh = await sheetFor(who, from);
+  const canEdit = !isOperative(); // owner only for now (owner, 2 Dec 2026; operatives on the roadmap)
   app.innerHTML = `
     <header class="bar">
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
@@ -2464,13 +2541,14 @@ async function renderTimesheet() {
       ${people.length > 1 ? `<label class="field"><span>Person</span><select id="ts-who">${people.map((p) => `<option ${p === who ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>` : ''}
       <div class="row-btns"><button type="button" class="btn sm" id="ts-prev">${icon('back')} Week before</button><button type="button" class="btn sm" id="ts-next">Week after</button><button type="button" class="btn sm" id="ts-add">${icon('plus')} Add time or leave</button><button type="button" class="btn sm primary" id="ts-pdf">${icon('report')} PDF</button>${isOperative() ? '' : `<button type="button" class="btn sm" id="ts-drive">${icon('cloud')} Save to Drive</button>`}</div>
       <div class="ts-tot"><span><b>${hm(sh.signed)}</b><small>Signed in</small></span><span><b>${hm(sh.brk)}</b><small>Breaks</small></span><span><b>${hm(sh.paid)}</b><small>Paid</small></span><span><b>${hm(sh.leave)}</b><small>Leave</small></span><span><b>${hm(sh.svc)}</b><small>On site work</small></span></div>
-      <div class="doc-list">${sh.days.map((d) => { const t = (x) => new Date(x).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }); const dur = (a, b) => hm(Math.max(0, Date.parse(b) - Date.parse(a))); return `<div class="doc-row ts-day"><span class="q-main"><b>${esc(d.date.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'short' }))}</b>
-        ${[...d.spans.map((s) => [s.start, `<small>${t(s.start)}–${s.outEv || s.switched ? t(s.end) : 'not signed out'} · ${esc(catLabel(s.inEv))} · ${dur(s.start, s.end)}</small>`]), ...d.work.map((w) => [w.start, `<small>${t(w.start)}–${t(w.end)} · On site work: ${esc(w.site)}${w.drawing ? ' › ' + esc(w.drawing) : ''} · ${dur(w.start, w.end)}</small>`])].sort((a, b) => a[0].localeCompare(b[0])).map((r) => r[1]).join('') || (d.entries.length ? '' : '<small>Not signed in</small>')}
+      <div class="doc-list">${sh.days.map((d, di) => { const t = (x) => new Date(x).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }); const dur = (a, b) => hm(Math.max(0, Date.parse(b) - Date.parse(a))); return `<div class="doc-row ts-day"><span class="q-main"><b>${esc(d.date.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'short' }))}</b>
+        ${[...d.spans.map((s, si) => [s.start, `<small class="ts-span">${t(s.start)}–${s.outEv || s.switched ? t(s.end) : 'not signed out'} · ${esc(catLabel(s.inEv))} · ${dur(s.start, s.end)}${canEdit ? ` <button type="button" class="link-btn ts-edit" data-d="${di}" data-s="${si}">Edit</button>` : ''}</small>${s.orig ? `<small class="ts-orig">${esc(origNote(s.orig))}</small>` : ''}`]), ...d.work.map((w) => [w.start, `<small>${t(w.start)}–${t(w.end)} · On site work: ${esc(w.site)}${w.drawing ? ' › ' + esc(w.drawing) : ''} · ${dur(w.start, w.end)}</small>`])].sort((a, b) => a[0].localeCompare(b[0])).map((r) => r[1]).join('') || (d.entries.length ? '' : '<small>Not signed in</small>')}
         ${d.entries.map((e) => `<small class="ts-entry">${esc(TS_CATS[e.cat] || 'Other')} · ${hm((Number(e.mins) || 0) * 60000)} (added)${e.note ? ' · ' + esc(e.note) : ''} <button type="button" class="link-btn ts-del" data-id="${esc(e.id)}">Remove</button></small>`).join('')}
         ${d.brk ? `<small>Break · − ${hm(d.brk)}</small>` : ''}
+        ${canEdit ? `<small><button type="button" class="link-btn ts-addspan" data-d="${di}">+ Add sign in and out</button></small>` : ''}
         ${d.signed || d.leave ? `<small class="ts-daytot">Day total: ${[d.signed ? `Signed ${hm(d.signed)}` : '', d.brk ? `Breaks ${hm(d.brk)}` : '', d.signed ? `Paid ${hm(d.paid)}` : '', d.leave ? `Leave ${hm(d.leave)}` : ''].filter(Boolean).join(' · ')}${d.svc ? ` · On site work ${hm(d.svc)}` : ''}</small>` : ''}</span></div>`; }).join('')}</div>
       ${Object.keys(sh.cats).length ? `<h2 class="h2">Time by activity</h2><div class="doc-list ts-cats">${Object.keys(TS_CATS).filter((k) => sh.cats[k]).map((k) => `<div class="doc-row"><span class="q-main"><b>${esc(TS_CATS[k])}</b></span><span class="ts-h">${hm(sh.cats[k])}</span></div>`).join('')}</div>` : ''}
-      <p class="small muted">Each stretch of time shows what it was: a job, admin, office, travel and so on (Sign in, then Switch when you change). On site work comes from the services you start on drawings. A PDF of each finished week is made automatically${isOperative() ? '' : ' and saved in My files › Timesheets and in Google Drive › 01 COMPANY &amp; ADMIN › TIMESHEETS (FROM THE APP)'}. ${esc(TS_NOTE)}</p>
+      <p class="small muted">Each stretch of time shows what it was: a job, admin, office, travel and so on (Sign in, then Switch when you change).${canEdit ? ' Edit changes the times or what the time was for; anything changed by hand is marked, with what was recorded first.' : ''} On site work comes from the services you start on drawings. A PDF of each finished week is made automatically${isOperative() ? '' : ' and saved in My files › Timesheets and in Google Drive › 01 COMPANY &amp; ADMIN › TIMESHEETS (FROM THE APP)'}. ${esc(TS_NOTE)}</p>
     </main>`;
   $('#back').onclick = back;
   $('#ts-who')?.addEventListener('change', (e) => { state.tsWho = e.target.value; renderTimesheet(); });
@@ -2494,6 +2572,8 @@ async function renderTimesheet() {
     toast(`${TS_CATS[r.data.cat]} added`);
     renderTimesheet();
   };
+  $$('.ts-edit').forEach((b) => (b.onclick = async () => { if (await editSpan(who, sh.days[+b.dataset.d], sh.days[+b.dataset.d].spans[+b.dataset.s])) renderTimesheet(); }));
+  $$('.ts-addspan').forEach((b) => (b.onclick = async () => { if (await editSpan(who, sh.days[+b.dataset.d], null)) renderTimesheet(); }));
   $$('.ts-del').forEach((b) => (b.onclick = async () => {
     if (!(await confirmBox('Remove this time?', 'It comes off the timesheet.', 'Remove'))) return;
     await db.remove('settings', b.dataset.id);
@@ -7166,9 +7246,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.71.0';
+const VERSION_TAG = 'app v0.72.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Stock list: suppliers with address, main contact and phone; each item has a preferred and an other supplier';
+const WHATS_NEW = 'Timesheet: Edit any time (start, end, job or activity), add a missed sign in and out, or delete one; changes are marked with what was recorded first';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

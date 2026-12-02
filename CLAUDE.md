@@ -524,3 +524,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   also copy, email → Gmail compose); stock rows store supplierId / supplier2Id; the row shows "Supplier: name · phone" on its
   own full-width line. Stock page › Suppliers fold (bottom): list with counts, Add supplier, tap to edit / Delete (clears it
   from stock items). Search also matches supplier names. GUIDE_REV 4.
+- v0.72.0 (2 Dec 2026, owner: "am I able to change the times and locations on my timesheet manually?" → "only me for now"):
+  `editSpan` in main.js, owner only (!isOperative()). Timesheet: Edit on every time line (start, end, what it was for: other
+  time or a site; Delete) and "+ Add sign in and out" per day (a missed pair, refused if it overlaps). Nothing is lost:
+  changed events keep `edits [{at, by, before {ev, at, cat, projectId, site}}]`, deleted ones `void: true` (skipped by
+  spans() and lastTimeEvent), added ones `added`, `addedBy`. Deleting a stretch that the previous activity switched into turns
+  its sign-in into a sign-out (so the previous one doesn't run on). A new end on a switched stretch moves the next one's start.
+  Order is kept (start not before the previous event, end not after the next). Spans carry `endEv` and `orig`; screen + PDF
+  show "Edited (was 07:45–08:30, Travel)" / "Added by hand"; PDF footnote explains. GUIDE_REV 5.
+  ROADMAP (owner, 2 Dec 2026): let OPERATIVES edit their own timesheet times too (same marks, owner sees every change; also
+  needs the database rule for settings rows kind 'time' to allow them to update their own rows).
