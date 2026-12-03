@@ -577,5 +577,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - ROADMAP (owner, 3 Dec 2026): USEFUL LINKS page for the owner and operatives: website links sorted by group (trade bodies
   e.g. BWF / BWF-Certifire, ASDMA; certification schemes; product / manufacturer sites and data sheets; guidance and regs:
   HSA, TGDs, NSAI, BM TRADA), each with a name, short note and group; owner adds / edits / removes (operatives see and open
-  only); search; opens in the browser. Stored as settings rows so they sync to every device and operative. Could sit in
-  Health & safety / My files or as a Home tile; links can also be attached to a check question or defect as its reference.
+  only); search; opens in the browser. Stored as settings rows so they sync to every device and operative. PLACE (owner):
+  a small tile or button on the Home screen. Links can also be attached to a check question or defect as its reference.
