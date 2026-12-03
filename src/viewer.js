@@ -132,6 +132,7 @@ export class PlanViewer {
       this.stage.classList.add('is-moving');
       this.stage.style.transform = `translate3d(${this.tx}px, ${this.ty}px, 0) scale(${this.s})`;
       this.stage.style.setProperty('--inv', String(1 / this.s));
+      this.onView?.(); // e.g. markups that keep the same size on screen at every zoom
       clearTimeout(this.settle);
       this.settle = setTimeout(() => {
         if (this.pointers.size) return this._apply();
@@ -139,6 +140,11 @@ export class PlanViewer {
         this.stage.style.transform = `translate(${this.tx}px, ${this.ty}px) scale(${this.s})`;
       }, 180);
     });
+  }
+
+  // a point on the drawing (fractions 0–1) → pixels inside the viewer box
+  toScreen(x, y) {
+    return { x: this.tx + x * this.w * this.s, y: this.ty + y * this.h * this.s };
   }
 
   _local(e) {

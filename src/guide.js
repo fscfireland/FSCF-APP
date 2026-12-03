@@ -4,7 +4,7 @@
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 
-export const GUIDE_REV = '6';
+export const GUIDE_REV = '7';
 export const GUIDE_DATE = '3 Dec 2026';
 
 export const GUIDE = [
@@ -46,6 +46,7 @@ export const GUIDE = [
     ['Directions (map pin, top right)', 'Opens Google Maps with directions to the site (its saved location, or its address). With no address yet, it asks you to add one in the site details.'],
     ['Plans tab', 'The drawings, in collections and sections. Add drawings (PDF or photo); each drawing\'s check type and building type; Start service on a drawing.', [
       ['A drawing', 'Tap Add and tap the drawing to drop a numbered pin (001, 002…). Tap a pin to open it. The check name in the Add bar picks the check for new pins.'],
+      ['Markup › Measure', 'Drag along something you know the length of (a door opening, grid line or printed dimension). A magnifier above your finger shows the exact point. Move either end point onto the right spot, type the real length in the bar at the top and tap Set. Every line you drag after that shows its real length; move any line by its end points.'],
       ['Start service', 'Starts a visit: choose Inspection / Remedial / Replacement, read and sign the RAMS (with the Aspergillus sheet if wanted). Work can be recorded once the RAMS is signed.'],
       ['End service', 'End-of-service questions, then the report and the Excel file are made.'],
     ]],

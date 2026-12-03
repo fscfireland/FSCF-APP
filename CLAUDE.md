@@ -551,3 +551,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   NETLIFY HOLD still applies to every later commit.
 - 3 Dec 2026 (owner, after the one Netlify update): "OK PAUSE UPDATES UNTIL I SAY AGAIN" → NO more web-address (Netlify)
   updates: every pushed commit keeps "[skip netlify]" until the owner says to update the web address again.
+- v0.73.0 (3 Dec 2026, owner: measuring box too big, can't see what you measure against; wants a point you move to another
+  point, then the real length, "like Fieldwire"): measure lines/labels/ticks are a fixed small size on screen at any zoom
+  (renderSvg opts.k = 1/viewer.s, viewer.onView redraws on zoom; PDFs unchanged); label sits beside the line; draggable end
+  points (`.mk-end`, ring + cross hair) on every measure line while Measure is on (or the selected one in Select) and on the
+  line just drawn; dragging moves the point from where it was grabbed; magnifier (`showLoupe`, 3× zoom, above the finger)
+  while drawing or dragging; markup panel smaller and slides away while a finger is down (`mkBusy`); Start service pill
+  hidden and pins faded (.mk-on) while marking up; the scale pop-up replaced by a slim top bar (`scaleBar`: Real length,
+  mm/m, Set, ✕; line panned into the top half above the keyboard; end points still movable while it is open, mk.asking
+  blocks new lines). Guide keeps `realM`; moving the guide's ends keeps its real length and updates plan.scale; Reset /
+  Change scale use the bar. GUIDE_REV 7.

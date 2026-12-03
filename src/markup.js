@@ -66,7 +66,9 @@ function centroid(pts) {
 }
 
 // ---------- shared geometry (used by both the screen and the PDF) ----------
-function shapes(plan, mk) {
+// k (screen only) = drawing pixels per screen pixel: measure lines then keep the same small size at every zoom, like
+// Fieldwire's dimension lines, instead of growing with the drawing and covering what is being measured
+function shapes(plan, mk, k = 0) {
   const W = plan.width;
   const H = plan.height;
   const P = (p) => [p[0] * W, p[1] * H];
@@ -100,9 +102,15 @@ function shapes(plan, mk) {
       out.lines.push([a, b]);
       // end ticks, square to the line
       const ang = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2;
-      const T = big * 0.006;
+      const T = k ? 7 * k : big * 0.006;
       for (const e of [a, b]) out.lines.push([[e[0] - T * Math.cos(ang), e[1] - T * Math.sin(ang)], [e[0] + T * Math.cos(ang), e[1] + T * Math.sin(ang)]]);
-      label(measureText(plan, mk), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+      if (k) {
+        // on screen: a small label beside the line (not on it), on the upper side
+        let ox = Math.cos(ang) * 15 * k;
+        let oy = Math.sin(ang) * 15 * k;
+        if (oy > 0) { ox = -ox; oy = -oy; }
+        label(measureText(plan, mk), [(a[0] + b[0]) / 2 + ox, (a[1] + b[1]) / 2 + oy], 12 * k);
+      } else label(measureText(plan, mk), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
       break;
     }
     case 'text': {
@@ -120,12 +128,14 @@ function shapes(plan, mk) {
 }
 
 // ---------- screen (SVG) ----------
-export function renderSvg(svg, plan, markups, selectedId, draft) {
+// opts.k = drawing pixels per screen pixel; opts.handles = [{ id, pts }]: end points that can be dragged (measuring)
+export function renderSvg(svg, plan, markups, selectedId, draft, opts = {}) {
   const big = Math.max(plan.width, plan.height);
+  const k = opts.k || 0;
   const parts = [];
   const all = draft ? [...markups, { ...draft, id: '__draft' }] : markups;
   for (const mk of all) {
-    const sh = shapes(plan, mk);
+    const sh = shapes(plan, mk, mk.type === 'measure' ? k : 0);
     const c = mk.color || MK_COLORS[0];
     const sel = mk.id === selectedId;
     const g = [];
@@ -138,9 +148,10 @@ export function renderSvg(svg, plan, markups, selectedId, draft) {
       const p0 = [mk.pts[0][0] * plan.width, mk.pts[0][1] * plan.height];
       g.push(`<circle cx="${p0[0]}" cy="${p0[1]}" r="${big * 0.006}" fill="${c}"/>`);
     }
+    const sw = mk.type === 'measure' && k ? 2 : 3;
     for (const [a, b] of sh.lines) {
       g.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="transparent" stroke-width="22" vector-effect="non-scaling-stroke" class="mk-hit"/>`);
-      g.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`);
+      g.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`);
     }
     for (const pts of sh.paths) {
       const d = 'M' + pts.map((p) => p.join(',')).join(' L');
@@ -158,6 +169,21 @@ export function renderSvg(svg, plan, markups, selectedId, draft) {
       g.push(`<text x="${lb.x}" y="${lb.y + lb.size * 0.35}" font-size="${lb.size}" text-anchor="middle" fill="#15212c" font-family="Helvetica, Arial, sans-serif" font-weight="700">${esc(lb.text)}</text>`);
     }
     parts.push(`<g data-mk="${esc(mk.id)}" class="mk${sel ? ' is-sel' : ''}">${g.join('')}</g>`);
+  }
+  // draggable end points: a small ring with a cross hair, so the exact point stays visible
+  if (k) {
+    for (const hd of opts.handles || []) {
+      hd.pts.forEach((p, i) => {
+        const x = p[0] * plan.width;
+        const y = p[1] * plan.height;
+        const r = 9 * k;
+        parts.push(`<g class="mk-end" data-end-id="${esc(hd.id)}" data-end="${i}">
+          <circle cx="${x}" cy="${y}" r="${22 * k}" fill="transparent"/>
+          <circle cx="${x}" cy="${y}" r="${r}" fill="rgba(255,255,255,0.35)" stroke="${hd.color || '#1565c0'}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+          <line x1="${x - r * 1.6}" y1="${y}" x2="${x + r * 1.6}" y2="${y}" stroke="${hd.color || '#1565c0'}" stroke-width="1" vector-effect="non-scaling-stroke"/>
+          <line x1="${x}" y1="${y - r * 1.6}" x2="${x}" y2="${y + r * 1.6}" stroke="${hd.color || '#1565c0'}" stroke-width="1" vector-effect="non-scaling-stroke"/></g>`);
+      });
+    }
   }
   svg.innerHTML = parts.join('');
 }

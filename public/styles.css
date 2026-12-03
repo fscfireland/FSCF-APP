@@ -1814,3 +1814,36 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .pc-map { display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 4px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); font-size: 11.5px; font-weight: 700; color: var(--accent); background: var(--surface); cursor: pointer; }
 .pc-map .ico { width: 14px; height: 14px; }
 .pc-map { justify-self: start; align-self: start; width: max-content; }
+
+/* measuring (owner, 3 Dec 2026): small panel, slim scale bar, end points and a magnifier so the drawing stays visible */
+.mk-panel { gap: 4px; padding: 6px max(8px, var(--safe-r)) calc(6px + var(--safe-b)) max(8px, var(--safe-l)); transition: transform .15s ease, opacity .15s ease; }
+.mk-panel.is-busy { transform: translateY(100%); opacity: 0; pointer-events: none; }
+.mk-tool { padding: 4px 0; font-size: 9.5px; }
+.mk-tool .ico { width: 19px; height: 19px; }
+.mk-tool span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-colors { flex-wrap: nowrap; overflow-x: auto; gap: 4px; }
+.mk-color { width: 24px; height: 24px; flex: none; border-width: 2px; }
+.mk-ctx { font-size: 12px; flex-wrap: nowrap; }
+.mk-ctx > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.plan-screen:has(.mk-panel:not([hidden])) .zoom-ctl { bottom: calc(132px + var(--safe-b)); }
+.mode-banner.mk-hint span { font-size: 11.5px; }
+.mode-banner.mk-hint { gap: 0; font-size: 11.5px; padding: 5px 12px; min-height: 0; opacity: .92; }
+.mode-banner.mk-scalebar { width: auto; grid-template-columns: minmax(0, 1fr); top: calc(var(--safe-t) + 62px); transform: none; white-space: normal; display: grid; gap: 3px; padding: 6px 8px; font-size: 12px; left: 6px; right: 6px; max-width: none; border-radius: 12px; }
+.mk-scalebar .sb-form { display: flex; align-items: center; gap: 5px; margin: 0; }
+.mk-scalebar .sb-lbl { flex: 1; min-width: 0; line-height: 1.15; font-size: 12px; }
+.mk-scalebar input { width: 74px; flex: none; padding: 5px 6px; font-size: 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.mk-scalebar select { flex: none; padding: 5px 2px; font-size: 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.mk-scalebar .btn.sm { padding: 6px 10px; min-height: 0; }
+.mk-scalebar .sb-tip { opacity: .8; font-size: 10.5px; }
+.mk-layer.is-editing .mk-end { pointer-events: all; cursor: grab; }
+.mk-on .pin { opacity: .18; pointer-events: none; }
+.mk-loupe { position: absolute; left: 0; top: 0; z-index: 14; width: 130px; height: 130px; border-radius: 50%; overflow: hidden; pointer-events: none;
+  background: #fff; border: 3px solid var(--brand, #23282d); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.mk-loupe .lp-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.mk-loupe .lp-stage img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mk-loupe .lp-mk { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mk-loupe .lp-mk .mk-end { display: none; }
+.mk-loupe .lp-x::before, .mk-loupe .lp-x::after { content: ''; position: absolute; background: #c2672c; }
+.mk-loupe .lp-x::before { left: 64px; top: 30px; width: 2px; height: 70px; }
+.mk-loupe .lp-x::after { top: 64px; left: 30px; height: 2px; width: 70px; }
+.plan-screen:has(.mk-panel:not([hidden])) .plan-svc-pill { display: none; }

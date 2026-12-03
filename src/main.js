@@ -6367,6 +6367,8 @@ async function renderPlan() {
       setMode(null);
     },
   });
+  // measure lines, labels and end points keep the same size on screen at every zoom
+  viewer.onView = () => { if (mk.on || (curPlan?.markups || []).some((m) => m.type === 'measure')) drawMarkups(); };
   await viewer.load(plan.blob, plan.width, plan.height);
   curPlan = plan;
   mk.on = false;
@@ -6554,14 +6556,58 @@ async function importDoors(project, file, coll) {
 
 // ---------- Markup tools ----------
 let curPlan = null;
-const mk = { on: false, tool: 'line', color: MK_COLORS[0], selected: null, draft: null, size: 'M' };
+const mk = { on: false, tool: 'line', color: MK_COLORS[0], selected: null, draft: null, drag: null, size: 'M' };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const P = (p) => [clamp01(p.x), clamp01(p.y)];
 
 function drawMarkups() {
   if (!viewer || !curPlan) return;
-  renderSvg(viewer.markLayer, curPlan, curPlan.markups || [], mk.selected, mk.draft);
+  let list = curPlan.markups || [];
+  if (mk.drag && mk.drag.id !== '__draft') list = list.map((m) => (m.id === mk.drag.id ? { ...m, pts: mk.drag.pts } : m));
+  // end points you can drag: every measure line while measuring (or selecting), and the line just drawn
+  const handles = [];
+  if (mk.on && (mk.tool === 'measure' || mk.tool === 'select')) {
+    for (const m of list) if (m.type === 'measure' && (mk.tool === 'measure' || m.id === mk.selected)) handles.push({ id: m.id, pts: m.pts, color: m.color });
+    if (mk.draft?.type === 'measure' && mk.draft.pts.length === 2) handles.push({ id: '__draft', pts: mk.draft.pts, color: mk.draft.color });
+  }
+  renderSvg(viewer.markLayer, curPlan, list, mk.selected, mk.draft, { k: 1 / (viewer.s || 1), handles });
 }
+
+// Magnifier above the finger while drawing or moving a measure point (the finger hides the drawing underneath)
+function showLoupe(pt) {
+  const host = viewer?.el;
+  if (!host || !viewer.url) return;
+  let lp = host.querySelector('.mk-loupe');
+  if (!lp) {
+    lp = document.createElement('div');
+    lp.className = 'mk-loupe';
+    lp.innerHTML = '<div class="lp-stage"><img alt=""><svg class="lp-mk" preserveAspectRatio="none"></svg></div><i class="lp-x"></i>';
+    host.append(lp);
+  }
+  const img = lp.querySelector('img');
+  if (img.getAttribute('src') !== viewer.url) img.src = viewer.url;
+  const st = lp.querySelector('.lp-stage');
+  st.style.width = viewer.w + 'px';
+  st.style.height = viewer.h + 'px';
+  const svg = lp.querySelector('svg');
+  svg.setAttribute('viewBox', `0 0 ${viewer.w} ${viewer.h}`);
+  svg.innerHTML = viewer.markLayer.innerHTML;
+  const R = 65; // half the loupe size
+  const L = Math.min(viewer.s * 3, viewer.maxScale * 1.5); // 3 × the current zoom
+  st.style.transform = `translate(${R - pt[0] * viewer.w * L}px, ${R - pt[1] * viewer.h * L}px) scale(${L})`;
+  const sp = viewer.toScreen(pt[0], pt[1]);
+  const box = host.getBoundingClientRect();
+  let top = sp.y - 2 * R - 70;
+  if (top < 6) top = sp.y + 60;
+  const left = Math.max(6, Math.min(box.width - 2 * R - 6, sp.x - R));
+  lp.style.transform = `translate(${left}px, ${top}px)`;
+  lp.hidden = false;
+}
+function hideLoupe() {
+  const lp = viewer?.el?.querySelector('.mk-loupe');
+  if (lp) lp.hidden = true;
+}
+const mkBusy = (on) => $('#mk-panel')?.classList.toggle('is-busy', on);
 
 async function savePlanMarkups(patch, label = 'Markup changed') {
   if (!undoing) {
@@ -6822,7 +6868,7 @@ const TOOL_HINT = {
   text: 'Tap to place a text bubble, or drag from the item to where the bubble goes',
   rect: 'Drag to shade a box',
   area: 'Tap each corner of the area, then tap the first corner or Finish',
-  measure: 'Drag along something you know the length of',
+  measure: 'First line sets the scale: drag along something you know the length of',
 };
 
 function setMarkup(on) {
@@ -6833,6 +6879,8 @@ function setMarkup(on) {
   $('.plan-toolbar').hidden = on;
   $('#mk-panel').hidden = !on;
   viewer.markLayer.classList.toggle('is-editing', on);
+  viewer.el.classList.toggle('mk-on', on); // pins fade so the drawing underneath can be seen
+  if (!on) { hideLoupe(); $('#banner')?.classList.remove('mk-hint', 'mk-scalebar'); }
   viewer.drawHandler = on ? markupHandler : null;
   drawMarkups();
   if (on) drawMarkupPanel();
@@ -6854,8 +6902,7 @@ function drawMarkupPanel() {
     context = `<div class="mk-row mk-ctx"><span>${mk.draft.pts.length} corner${mk.draft.pts.length > 1 ? 's' : ''}</span>
       <button class="btn sm" id="mk-area-done" ${mk.draft.pts.length < 3 ? 'disabled' : ''}>Finish area</button></div>`;
   } else if (mk.tool === 'measure') {
-    context = `<div class="mk-row mk-ctx"><span>${curPlan.scale ? 'Scale set from your guide line' : 'First line sets the scale: you type its real length'}</span>
-      ${curPlan.scale ? '<button class="btn sm" id="mk-rescale">Reset scale</button>' : ''}</div>`;
+    context = curPlan.scale ? `<div class="mk-row mk-ctx"><span>Scale set from the guide line</span><button class="btn sm" id="mk-rescale">Reset scale</button></div>` : '';
   } else if (mk.tool === 'text') {
     context = `<div class="mk-row mk-ctx"><span>Text size</span>${Object.keys(TEXT_SIZES).map((k) => `<button class="btn sm mk-size ${mk.size === k ? 'is-on' : ''}" data-s="${k}">${k}</button>`).join('')}</div>`;
   }
@@ -6870,8 +6917,11 @@ function drawMarkupPanel() {
       <button class="btn primary sm" id="mk-done">Done</button>
     </div>`;
   const banner = $('#banner');
-  banner.hidden = false;
-  banner.innerHTML = `<span>${esc(TOOL_HINT[mk.tool])}</span>`;
+  if (!banner.classList.contains('mk-scalebar')) {
+    banner.hidden = false;
+    banner.classList.add('mk-hint');
+    banner.innerHTML = `<span>${esc(mk.tool === 'measure' && curPlan.scale ? 'Drag to measure. Move a line by its end points' : TOOL_HINT[mk.tool])}</span>`;
+  }
   $$('.mk-tool', panel).forEach((b) => (b.onclick = () => {
     mk.tool = b.dataset.t;
     mk.selected = null;
@@ -6909,8 +6959,9 @@ function drawMarkupPanel() {
   $('#mk-rescale')?.addEventListener('click', async () => {
     const guide = (curPlan.markups || []).find((m) => m.guide);
     if (guide && sel?.id === guide.id) {
-      const scale = await askScale(guide.pts);
-      if (scale) await savePlanMarkups({ scale });
+      const metres = await scaleBar(guide.pts, guideReal(guide));
+      const px = lineLengthPx(curPlan, guide.pts[0], guide.pts[1]);
+      if (metres && px) await savePlanMarkups({ scale: metres / px, markups: curPlan.markups.map((m) => (m.id === guide.id ? { ...m, realM: metres } : m)) }, 'Scale changed');
     } else {
       await savePlanMarkups({ scale: null, markups: (curPlan.markups || []).map((m) => ({ ...m, guide: false })) });
       toast('Scale cleared. Your next measure line sets it again.');
@@ -6940,6 +6991,42 @@ async function askText(text = '', size = mk.size) {
   return { text: r.data.text.trim(), size: r.data.size };
 }
 
+// Slim bar at the top of the drawing (owner, 3 Dec 2026: the pop-up covered the line): the line and its end points stay in
+// view and can still be moved while the real length is typed. Resolves to metres, or null when cancelled.
+function scaleBar(pts, current = null) {
+  // bring the line into the top half of the screen, above the phone's keyboard
+  const box = viewer.el.getBoundingClientRect();
+  const mid = viewer.toScreen((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2);
+  if (mid.y > box.height * 0.42) { viewer.ty -= mid.y - box.height * 0.3; viewer._apply(); }
+  mk.asking = true;
+  return new Promise((resolve) => {
+    const banner = $('#banner');
+    banner.hidden = false;
+    banner.classList.add('mk-scalebar');
+    banner.innerHTML = `<form class="sb-form" autocomplete="off"><span class="sb-lbl">Real length</span>
+      <input id="sb-len" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 926" value="${current ? esc(String(Math.round(current * 1000))) : ''}" aria-label="Real length">
+      <select id="sb-unit" aria-label="Unit"><option value="mm">mm</option><option value="m">m</option></select>
+      <button type="submit" class="btn primary sm">Set</button><button type="button" class="btn sm" id="sb-x" aria-label="Cancel">${icon('close')}</button></form>
+      <small class="sb-tip">Move the end points onto a door opening, grid line or printed dimension first</small>`;
+    const done = (v) => {
+      mk.asking = false;
+      banner.classList.remove('mk-scalebar');
+      drawMarkupPanel(); // puts the normal hint back
+      resolve(v);
+    };
+    const f = banner.querySelector('form');
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const len = Number($('#sb-len').value);
+      if (!(len > 0)) return $('#sb-len').focus();
+      $('#sb-len').blur();
+      done($('#sb-unit').value === 'mm' ? len / 1000 : len);
+    };
+    $('#sb-x').onclick = () => done(null);
+    setTimeout(() => $('#sb-len')?.focus(), 250);
+  });
+}
+
 async function askScale(pts) {
   const px = lineLengthPx(curPlan, pts[0], pts[1]);
   const r = await dialog({
@@ -6963,6 +7050,20 @@ async function askScale(pts) {
 const markupHandler = {
   down(p, target) {
     const pt = P(p);
+    // grab an end point of a measure line and move it (the point moves with the finger, from where it was grabbed)
+    const end = target?.closest?.('[data-end-id]');
+    if (end) {
+      const id = end.dataset.endId;
+      const i = Number(end.dataset.end);
+      const m = id === '__draft' ? mk.draft : (curPlan.markups || []).find((x) => x.id === id);
+      if (m) {
+        mk.drag = { id, i, pts: m.pts.map((q) => [...q]), start: pt, from: [...m.pts[i]] };
+        mkBusy(true);
+        showLoupe(m.pts[i]);
+        return;
+      }
+    }
+    if (mk.asking) return; // the scale bar is open: only the end points of that line move
     if (mk.tool === 'select') {
       const id = target?.closest?.('[data-mk]')?.dataset.mk || null;
       mk.selected = id && id !== '__draft' ? id : null;
@@ -6978,7 +7079,18 @@ const markupHandler = {
   },
   move(p) {
     const pt = P(p);
+    if (mk.drag) {
+      const g = mk.drag;
+      const np = [clamp01(g.from[0] + pt[0] - g.start[0]), clamp01(g.from[1] + pt[1] - g.start[1])];
+      g.pts[g.i] = np;
+      if (g.id === '__draft') mk.draft.pts[g.i] = np;
+      drawMarkups();
+      return showLoupe(np);
+    }
+    if (mk.asking) return;
     const d = mk.draft;
+    if (d && mk.tool !== 'select' && mk.tool !== 'area') mkBusy(true);
+    if (d && mk.tool === 'measure') showLoupe(pt);
     if (!d || mk.tool === 'select' || mk.tool === 'area') return;
     if (mk.tool === 'pen') {
       const last = d.pts[d.pts.length - 1];
@@ -6990,6 +7102,24 @@ const markupHandler = {
   },
   async up(p) {
     const pt = P(p);
+    mkBusy(false);
+    hideLoupe();
+    if (mk.drag) {
+      const g = mk.drag;
+      mk.drag = null;
+      if (g.id === '__draft') return drawMarkups();
+      const m = (curPlan.markups || []).find((x) => x.id === g.id);
+      if (!m) return drawMarkups();
+      const patch = { markups: curPlan.markups.map((x) => (x.id === g.id ? { ...x, pts: g.pts, ...(x.guide ? { realM: guideReal(x) } : {}) } : x)) };
+      // moving the guide keeps its real length, so the scale follows it
+      if (m.guide && curPlan.scale) {
+        const px = lineLengthPx(curPlan, g.pts[0], g.pts[1]);
+        if (px) patch.scale = guideReal(m) / px;
+      }
+      await savePlanMarkups(patch, 'Measurement moved');
+      return drawMarkupPanel();
+    }
+    if (mk.asking) return;
     const d = mk.draft;
     const screenLen = (a, b) => Math.hypot((b[0] - a[0]) * curPlan.width, (b[1] - a[1]) * curPlan.height) * viewer.s;
     if (mk.tool === 'select') return;
@@ -7015,14 +7145,16 @@ const markupHandler = {
     d.pts[1] = pt;
     if (screenLen(d.pts[0], d.pts[1]) < 10) return drawMarkups(); // too short: treat as a stray tap
     if (mk.tool === 'measure' && !curPlan.scale) {
+      mk.draft = d; // stays on the drawing with its end points while the real length is typed
       drawMarkups();
-      mk.draft = d; // keep it visible while asking
-      drawMarkups();
-      const scale = await askScale(d.pts);
+      const metres = await scaleBar(d.pts);
+      const pts = mk.draft?.pts || d.pts; // the end points may have been moved meanwhile
       mk.draft = null;
-      if (scale) {
-        await savePlanMarkups({ scale });
-        await addMarkup({ type: 'measure', pts: d.pts, guide: true });
+      const px = lineLengthPx(curPlan, pts[0], pts[1]);
+      if (metres && px) {
+        await savePlanMarkups({ scale: metres / px });
+        await addMarkup({ type: 'measure', pts, guide: true, realM: metres });
+        toast(`Scale set: this line is ${fmtLength(metres)}`);
       }
       drawMarkupPanel();
       return drawMarkups();
@@ -7030,10 +7162,18 @@ const markupHandler = {
     await addMarkup({ type: mk.tool, pts: d.pts });
   },
   cancel() {
-    if (mk.tool !== 'area') mk.draft = null;
+    mkBusy(false);
+    hideLoupe();
+    if (mk.asking && !mk.drag) return drawMarkups();
+    if (mk.drag) {
+      if (mk.drag.id === '__draft') mk.draft.pts[mk.drag.i] = mk.drag.from;
+      mk.drag = null;
+    } else if (mk.tool !== 'area') mk.draft = null;
     drawMarkups();
   },
 };
+// the guide line's real length (older guides only stored the scale)
+const guideReal = (m) => m.realM || (curPlan.scale ? curPlan.scale * lineLengthPx(curPlan, m.pts[0], m.pts[1]) : 0);
 
 function setMode(m, doorId = null) {
   mode = m;
@@ -7042,6 +7182,7 @@ function setMode(m, doorId = null) {
   const banner = $('#banner');
   const add = $('#add-door');
   if (!banner) return;
+  banner.classList.remove('mk-hint', 'mk-scalebar');
   if (m === 'add') {
     banner.hidden = false;
     banner.innerHTML = `<span>Tap to add</span><button type="button" class="kind-chip kind-pick ${kcls(planKind)}" id="add-kind" aria-label="New pin type: ${esc(kitOf(planKind).name)}. Tap to change">${esc(kitOf(planKind).name)} ${icon('down')}</button><button class="btn sm" id="cancel-mode">Cancel</button>`;
@@ -7246,9 +7387,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.72.1';
+const VERSION_TAG = 'app v0.73.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New site › From a saved site file (.json): load a site that was sent to you, with its drawings and pins';
+const WHATS_NEW = 'Measuring on a drawing: small lines with end points you can drag, a magnifier under your finger, and a slim scale bar that keeps the line in view';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
