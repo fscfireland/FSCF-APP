@@ -6323,6 +6323,12 @@ function renderExportTab(body, project, plans, allDoors) {
 let mode = null; // null | 'add' | 'move'
 // The fire alarm zone last entered on a plan, so neighbouring doors get it too
 const lastZone = { planId: '', no: '', name: '' };
+// Zone drop-down on a pin (owner, 3 Dec 2026): the site's zones as "4 · EAST WING", plus a new one
+function zoneOpts(zones, cur) {
+  const list = [...zones];
+  if (cur && !list.some(([n]) => n === String(cur))) list.push([String(cur), '']);
+  return `<option value="">–</option>${list.map(([n, nm]) => `<option value="${esc(n)}" ${n === String(cur || '') ? 'selected' : ''}>${esc(n)}${nm && n !== String(cur || '') ? ' · ' + esc(nm) : ''}</option>`).join('')}<option value="__new">+ New zone…</option>`;
+}
 const lastCategory = { planId: '', value: '' }; // new pins on a drawing get the last category used there
 const restMemo = new Map(); // door id → the questions a "Rest" toggle filled, so it can be undone
 let planColl = ''; // collection of the plan on screen
@@ -7430,9 +7436,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.75.4';
+const VERSION_TAG = 'app v0.75.5';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Inspection questions: the number sits in front of the question (1:), and Pass / Fail / N/A spread across the full width';
+const WHATS_NEW = 'Fire alarm zone on a pin: a proper drop-down of the site’s zones; picking one fills in its name; + New zone adds one; changing a zone name updates the list';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -7476,7 +7482,7 @@ async function drawSheet(door) {
 
       <div class="info-grid">
         <label class="field"><span>Pin ref</span><input id="f-ref" data-k="ref" value="${esc(door.ref)}" placeholder="001" autocomplete="off" inputmode="numeric"></label>
-        <label class="field"><span>Zone no.</span><input id="f-zone" data-k="zoneNo" value="${esc(door.zoneNo)}" placeholder="4" autocomplete="off" list="zone-nos"></label>
+        <label class="field"><span>Zone no.</span><select id="f-zone" aria-label="Fire alarm zone number">${zoneOpts(zones, door.zoneNo)}</select></label>
         <label class="field leaf-f" ${kitOf(kindNow).base === 'fd' ? '' : 'hidden'}><span>Leaf / swing</span>
           <select id="f-leaf" data-k="leaf">${[...LEAF_CONFIGS, ...(door.leaf && !LEAF_CONFIGS.includes(door.leaf) ? [door.leaf] : [])].map((t) => `<option value="${esc(t)}" ${t === (door.leaf || '') ? 'selected' : ''}>${esc(t || 'Select…')}</option>`).join('')}</select>
         </label>
@@ -8582,23 +8588,50 @@ async function drawSheet(door) {
     await flushSave();
     placeDoor(door);
   });
-  // learn new zones: a number and name typed on a door join the project's list
-  const learnZone = async () => {
-    const no = ($('#f-zone')?.value || '').trim();
-    const name = ($('#f-zname')?.value || '').trim();
-    if (!no || !name) return;
+  // zones: a number and name on a door join the site's list; a name changed on a door updates the list (owner, 3 Dec 2026)
+  const saveZone = async (no, name) => {
+    no = String(no || '').trim(); name = String(name || '').trim();
+    if (!no) return;
     const p = await db.get('projects', door.projectId);
     const zones = [...(p.zones || [])];
     const i = zones.findIndex((z) => String(z.no) === no);
-    if (i >= 0 && zones[i].name) return; // keep the list's name
-    if (i >= 0) zones[i] = { no, name };
+    if (i >= 0 && (zones[i].name || '') === name) return;
+    if (i >= 0 && !name) return; // a blank name never wipes the list's name
+    if (i >= 0) zones[i] = { ...zones[i], no, name };
     else zones.push({ no, name });
-    zones.sort((a, b) => String(a.no).localeCompare(String(b.no), undefined, { numeric: true }));
+    zones.sort((x, y) => String(x.no).localeCompare(String(y.no), undefined, { numeric: true }));
     await db.put('projects', { ...p, zones });
     zoneMap.set(no, name);
   };
-  $('#f-zone')?.addEventListener('change', learnZone);
-  $('#f-zname')?.addEventListener('change', learnZone);
+  const redrawZones = () => {
+    const sel = $('#f-zone');
+    if (sel) sel.innerHTML = zoneOpts([...zoneMap.entries()].sort((x, y) => x[0].localeCompare(y[0], undefined, { numeric: true })), current.zoneNo);
+  };
+  $('#f-zone')?.addEventListener('change', async (e) => {
+    const sel = e.target;
+    let no = sel.value;
+    let name = '';
+    if (no === '__new') {
+      const r = await dialog({
+        title: 'New fire alarm zone',
+        body: `<label class="field"><span>Zone number</span><input name="no" inputmode="numeric" autocomplete="off" required></label>
+          <label class="field"><span>Zone name</span><input name="name" autocomplete="off" placeholder="e.g. East wing ground floor"></label>`,
+        buttons: [{ label: 'Cancel', value: false }, { label: 'Add zone', value: true, kind: 'primary' }],
+      });
+      no = r.value ? String(r.data.no || '').trim().replace(/^zone\s*/i, '') : '';
+      if (!no) { sel.value = current.zoneNo || ''; return; }
+      name = String(r.data.name || '').trim() || zoneMap.get(no) || '';
+      await saveZone(no, name);
+    } else {
+      name = no ? zoneMap.get(no) || '' : '';
+    }
+    $('#f-zname').value = name;
+    queue({ zoneNo: no, zoneName: name });
+    current.zoneNo = no;
+    redrawZones();
+    Object.assign(lastZone, { planId: door.planId, no, name });
+  });
+  $('#f-zname')?.addEventListener('change', () => { saveZone(current.zoneNo || $('#f-zone')?.value, $('#f-zname').value).then(redrawZones); });
   $('#sh-dup').onclick = () => duplicateDoor(current);
   $('#sh-copyto').onclick = () => duplicateDoor(current, { other: true });
   $('#f-iron')?.addEventListener('change', (e) => queue({ ironMaint: e.target.checked }));

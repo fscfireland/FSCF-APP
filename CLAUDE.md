@@ -631,3 +631,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   that already have them, shown as an extra option on that pin only. Plain DADD kept (owner did not ask to remove it).
 - v0.75.4 (3 Dec 2026, owner): pin inspection questions show the number in front of the text ("1: …", coloured by the
   answer, `.q-no-in`) instead of the round number column; Pass / Fail / N/A span the full width (thirds) on phones.
+- v0.75.5 (3 Dec 2026, owner: zone number "didn't drop anything", zone name wouldn't follow): Zone no. on a pin is a real
+  <select id="f-zone"> (`zoneOpts`): the site's zones as "4 · NAME" (the chosen one shows just its number so it fits),
+  "–" and "+ New zone…" (dialog: number + name, saved to project.zones). Picking a zone always fills its name (blank if
+  none). Editing the zone name updates the site's zone list for that number (`saveZone`; a blank name never wipes it).
+  The old datalist (no drop-down on Android) is gone.
