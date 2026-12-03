@@ -5,7 +5,7 @@
 import { replacementLine, mfssLine } from './fields.js';
 import { capsPdf } from './caps.js';
 import * as db from './db.js';
-import { STATUSES, statusById, doorActions, materialsTotal, euro, questionsFor, useScheme, isInspected, statusesInUse, matLabel, zoneText, riskText, signText } from './defaults.js';
+import { STATUSES, statusById, doorActions, materialsTotal, euro, questionsFor, useScheme, isInspected, statusesInUse, matLabel, zoneText, riskText, signText, DOOR_TYPE_NOTES, LEAF_KEY, fdStatusNote } from './defaults.js';
 import { loadScript, saveFile, safeName, compressImage } from './files.js';
 import { isVideo, fmtDuration } from './media.js';
 import { photoInView } from './history.js';
@@ -644,7 +644,7 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
 
     // details + plan close-up side by side
     const detailRows = [
-      ['Door type', d.doorType], ['Leaf configuration', d.leaf], ['Replacement', replacementLine(d)], ['Architrave survey', mfssLine(d)], ['Fire alarm zone', zoneText(d)], ['Risk rating', riskText(d)], ['Category', d.category], ['Location (GPS)', d.gps ? gpsText(d.gps) : ''],
+      ['Door type', d.doorType], ['Leaf configuration', d.leaf], ['Fire door status', d.fdStatus], ['Replacement', replacementLine(d)], ['Architrave survey', mfssLine(d)], ['Fire alarm zone', zoneText(d)], ['Risk rating', riskText(d)], ['Category', d.category], ['Location (GPS)', d.gps ? gpsText(d.gps) : ''],
       ['Inspected on', fmtDate(d.inspectedOn)], ['Inspected by', d.inspectedBy], ['Next inspection due', fmtDate(d.nextDue)],
     ].filter((r) => r[1]);
     const cropW = 70;
@@ -666,6 +666,13 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
       font('bold', 10, C.ink);
       text(v, M + 36, y + 4);
       y += 6.5;
+    }
+    // what the door type, fire door status and leaf letters mean (kept off the pin screen, shown here for the client)
+    const notes = [DOOR_TYPE_NOTES.find(([re]) => re.test(d.doorType || ''))?.[1], fdStatusNote(d.fdStatus), d.leaf ? 'Leaf / swing key: ' + LEAF_KEY : ''].filter(Boolean);
+    for (const n of notes) {
+      font('normal', 7.8, C.muted);
+      for (const ln of doc.splitTextToSize(n, leftW)) { text(ln, M, y + 3); y += 3.6; }
+      y += 1.4;
     }
     // earlier and later inspections of this door
     const stored = await db.get('doors', d.id);

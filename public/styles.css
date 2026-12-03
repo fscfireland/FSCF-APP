@@ -1847,3 +1847,13 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .mk-loupe .lp-x::before { left: 64px; top: 30px; width: 2px; height: 70px; }
 .mk-loupe .lp-x::after { top: 64px; left: 30px; height: 2px; width: 70px; }
 .plan-screen:has(.mk-panel:not([hidden])) .plan-svc-pill { display: none; }
+
+/* Important sites (fire icon, v0.74.0) */
+.pc-right { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.pc-fire { display: inline-grid; place-items: center; width: 34px; height: 34px; margin: -6px -6px -6px 0; border-radius: 50%; color: var(--ink-3, #9aa0a6); opacity: .45; cursor: pointer; }
+.pc-fire .ico { width: 20px; height: 20px; }
+.pc-fire.is-on { color: #e8590c; opacity: 1; }
+.pgroup-hot .pgroup-head { color: #e8590c; }
+.pgroup-hot .pgroup-head .ico { color: #e8590c; transform: none; }
+.pgroup-head.is-static { cursor: default; }
+.site-dd-row .flame { width: 14px; height: 14px; color: #e8590c; vertical-align: -2px; margin-right: 4px; }

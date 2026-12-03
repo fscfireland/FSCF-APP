@@ -364,6 +364,20 @@ export const DOOR_TYPE_NOTES = [
   [/unknown/i, 'Unknown: no evidence of a fire rating could be found (not a BS 8214 category). Treat as unconfirmed until evidence is provided, or assess as notional or nominal.'],
   [/sa4/i, 'Sa4 (BS 8214:2026, 8.4): smoke control classified to BS EN 13501-2, tested to BS EN 1634-3 with a threshold sealing system, so the bottom of the door is sealed too (e.g. a drop seal). The classification is only valid with its formal BS EN 13501-2 classification report.'],
 ];
+// Fire door status (owner, 3 Dec 2026: drop-down in the Replacement section). Nominal / notional: BS 8214:2026,
+// clause 15. Evidenced / certificated: FDIS inspection sheet "FD Status" (Certified, Evidenced, Nominal) – owner's
+// Drive, FDIS INSPECTION SHEET 2020524 REV 3.XLSX. Wording of evidenced / certificated: FSCF practice, source to be confirmed.
+export const FD_STATUSES = [
+  ['Nominal', 'Nominal (BS 8214:2026, clause 15): no fire resistance test evidence and not notional; only counted after a risk assessment.'],
+  ['Notional', 'Notional (BS 8214:2026, clause 15): an existing door that met the fire door requirements when installed but may not meet today\'s standards.'],
+  ['Evidenced', 'Evidenced: test evidence (test report, assessment or manufacturer\'s data) shows the doorset as installed meets its rating (FDIS inspection sheet, FD Status).'],
+  ['Certificated', 'Certificated: third-party certified doorset, e.g. label or plug from a certification scheme matched to its certificate (FDIS inspection sheet, FD Status).'],
+];
+export const fdStatusNote = (v) => FD_STATUSES.find(([k]) => k === v)?.[1] || '';
+// final exit door types bring their own checklist: panic EN 1125 / emergency EN 179
+export const exitKindOf = (t) => (/final exit.*panic/i.test(t || '') ? 'fdpanic' : /final exit.*emergency/i.test(t || '') ? 'fdemerg' : null);
+// leaf / swing abbreviations, explained on the PDF report (owner, 3 Dec 2026: off the screen, on the report)
+export const LEAF_KEY = 'SA = single action, DA = double action, SD = single door, DD = double door, RH / LH = right / left hand, BL = big leaf (unequal pair).';
 // Group the door types for the picker
 export function doorTypeGroup(t) {
   if (/^E\s?I?\s?\d|^FD\s?\d/i.test(t)) return 'Fire rated (European, FD in brackets)';

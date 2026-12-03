@@ -4,7 +4,7 @@
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 
-export const GUIDE_REV = '7';
+export const GUIDE_REV = '8';
 export const GUIDE_DATE = '3 Dec 2026';
 
 export const GUIDE = [
@@ -40,6 +40,7 @@ export const GUIDE = [
       ]],
     ]],
     ['Site list and search', 'Every site. Search by site, client, area or type. Tap a site to open it. Directions (on a site with an address) opens Google Maps.'],
+    ['Fire icon (on each site card)', 'Marks the site as important: it moves to the Important list at the top of Home and stays there whatever its group or client. Tap it again to unmark.'],
   ]],
   ['A site', 'Opened from Home. Tabs across the top; the … button (top right) edits the site details.', [
     ['… (site details)', 'Name, client, address, customer, share on the customer portal, frequency of inspection, Delete.'],
@@ -57,8 +58,11 @@ export const GUIDE = [
   ]],
   ['A pin (door)', 'Opened by tapping a pin or a door in the list. Jump bar under the picture: Info, Replacement, Inspection, Photos, Defects, Recommendations, Signs, Materials, Notes & dates, History.', [
     ['Check name (under the pin number)', 'Changes the check for this pin only. The drawing and other pins keep theirs.'],
-    ['Info', 'Location, door type (e.g. E30Sa (FD30S)), leaf / swing, access (none / code / swipe), and the result.'],
+    ['Info', 'Location, door type (e.g. E30Sa (FD30S)), leaf / swing, fire alarm zone, access (none / code / swipe). What the door type and leaf letters mean is printed on the PDF report for the client.'],
+    ['Replacement', 'Replacement drop-down and its fields, and Fire door status: Nominal, Notional, Evidenced or Certificated (shown on the report).'],
+    ['Result, category and risk (above History)', 'Not inspected / Pass / Fail and the other results, the Category and the Risk rating.'],
     ['Inspection', 'The check\'s questions: Pass / Fail / N/A, notes, All pass / All fail. On a door with no drawing, Change check sits here.'],
+    ['Final exits', 'A door typed Final exit – emergency gets the EN 179 checklist, Final exit – panic the EN 1125 checklist (Gen App Regs 2007 Regs 11–12, DHF guide). On a drawing set to another check, tap the check name under the pin number to change it.'],
     ['Photos', 'Photo, Video, Gallery.'],
     ['Defects', 'Each fail item with its remedial and references, and a photo per fail item.'],
     ['Prev / Done / Next', 'Moves between pins on the same drawing.'],

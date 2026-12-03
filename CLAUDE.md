@@ -586,3 +586,25 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   filled on the phone, signed, saved as a PDF in the site's Files › Forms, can be offered at Start / End service, and syncs
   per record. Builds on what exists: the end-of-service questions (closeout.js) could become the first form template, and
   check types (kits) stay for per-door inspections.
+- v0.74.0 / v0.75.0 (3 Dec 2026, owner): (1) IMPORTANT SITES: fire icon on every Home site card (`.pc-fire`, project
+  `important`); important sites are listed first under "Important" whatever their group / client, and first in the site
+  drop-down. (2) Pin sheet: the result buttons (Not inspected / Pass / Fail…), Category and Risk rating moved down into
+  "Result, category and risk" (`#sj-result`) just above History (jump bar button Result). (3) Fire door status drop-down in
+  the Replacement section (`door.fdStatus`: Nominal / Notional / Evidenced / Certificated, FD_STATUSES in defaults.js;
+  nominal / notional = BS 8214:2026 cl. 15; evidenced / certificated = FDIS inspection sheet "FD Status", Drive
+  FDIS INSPECTION SHEET 2020524 REV 3.XLSX 1k_-xNrsQGacjBRbmxGZ-sMfOlHkjB1tA; wording FSCF practice, to be confirmed); on the
+  PDF report as a row with its note. (4) "What do these mean?" (leaf letters) and the Sa4 note are off the pin screen; the
+  PDF report prints, under each door's details, the door type note (incl. Sa4), the fire door status note and the leaf key
+  (LEAF_KEY). (5) EN 179 / EN 1125: the fdemerg (24 checks) and fdpanic (26 checks) checklists exist (Gen App Regs 2007
+  Regs 11–12, DHF guide); a door typed Final exit on a check with NO questions (e.g. plain Fire doors since the 8-point
+  check was removed) now uses its exit checklist (`kindOfDoor` + `exitKindOf`); a saved empty question list never hides a
+  shipped checklist's questions. Doors on the HSE 6-point check keep it (tap the check name to change).
+- FORMS examples found in Drive (3 Dec 2026, owner asked): FDIS check list = FDIS SCHEME CHECKS.DOCX
+  (1Zx0dm2tU9DKyrXPoq-hsp9lqOihvoPPj; 25 sections, 86 checks: frame, door, glazing, glazing installation, lockset, panic set,
+  closer, floor spring, hold-back, hinges, fire seals, smoke seals, bottom seals, letterplate, handle, push plate, kick plate,
+  bolt, hardware intumescent, ATG, astragal, edge protector, door function, other detail, wall interface) and the FDIS report
+  sheet with the same criteria (1NifBIijRM1RYu1GPGoLt_pracaBj8SYz); FDIS survey sheet REV 3 (above: primary / secondary
+  survey, components, R.N. 1–23 repair numbers). No post-install checklist found in Drive; nearest = FSCF Fire Door Handover
+  Booklet - Template (Google Doc 1HLHak9CgDl-6WxFhi-XEqFk7URd7M7MRgEbcWrBDiVI: project details, declaration, door schedule,
+  product documents, photo record before/during/after, RAMS used, aftercare) and the Corlurgan install declaration
+  (1DxK8czJoa-RxM_mf4RNN-RFoQelKX-1CrXG2u1PEQKU). Asked the owner where the post-install sheet is.

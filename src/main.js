@@ -4,7 +4,7 @@ import * as db from './db.js';
 import {
   STATUSES, statusById, DEFAULT_DOOR_TYPES, DEFAULT_DEFECTS, LEAF_CONFIGS, DEFAULT_ACTIONS, DEFAULT_QUESTIONS, OLD_8_POINT_IDS, setDefectCosts, defectCostSummary, DEFAULT_MATERIALS,
   ANSWERS, doorActions, materialsTotal, labourTotal, euro, questionsFor, drawDemoPlan, SCHEMES, DEFAULT_SCHEME, useScheme,
-  setCustomSchemes, allSchemes, schemeById, OPTIONAL_STATUSES, statusesInUse, matLabel, zoneText, MATERIALS_VERSION, OLD_DOOR_TYPES, DOOR_TYPES_VERSION, DOOR_TYPE_NOTES, doorTypeGroup,
+  setCustomSchemes, allSchemes, schemeById, OPTIONAL_STATUSES, statusesInUse, matLabel, zoneText, MATERIALS_VERSION, OLD_DOOR_TYPES, DOOR_TYPES_VERSION, DOOR_TYPE_NOTES, doorTypeGroup, FD_STATUSES, fdStatusNote, exitKindOf,
   DEFAULT_RISKS, NO_RISK, parseZones, zonesToText, DEFAULT_CATEGORIES, DEFAULT_WORK_TYPES, isInspected,
   DEFAULT_SIGNS, SIGN_FACES, signsNeeded, MAT_CATEGORIES, matCat, defectCat, QUESTION_DEFECT, defaultProductsFor, fillDefectProducts, uncostedFails, costAllFails, DEFAULT_KITS, KIND_IDS, kindForWork, DEFAULT_TEMPLATES,
 } from './defaults.js';
@@ -111,7 +111,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), state: () => state, customers: () => customerList(), db };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), state: () => state, customers: () => customerList(), db, pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -230,7 +230,7 @@ function kitOf(kind) {
     const extra = (t.extraDefects || []).map(([label, remedial]) => ({ label, remedial }));
     return {
       ...b, ...t, ...own, id: kind, base: t.base || 'fd',
-      questions: own.questions || t.questions || b.questions,
+      questions: (own.questions?.length ? own.questions : null) || t.questions || b.questions,
       defects: own.defects || (extra.length ? [...b.defects, ...extra.filter((x) => !b.defects.some((y) => y.label === x.label))] : b.defects),
       doorTypes: own.doorTypes || t.doorTypes || b.doorTypes,
     };
@@ -240,6 +240,8 @@ function kitOf(kind) {
   }
   return { id: kind, base: kind, ...DEFAULT_KITS[kind], ...(lists.kits?.[kind] || {}) };
 }
+// door type note on the pin: Sa4 is left off the screen (owner, 3 Dec 2026); the PDF report keeps every note
+const screenTypeNote = (t) => (/sa4/i.test(t || '') ? '' : DOOR_TYPE_NOTES.find(([re]) => re.test(t || ''))?.[1] || '');
 const kcls = (k) => 'k-' + (kitOf(k).base || k);
 const kq = () => kitOf(kindNow).questions || [];
 const kd = () => kitOf(kindNow).defects || [];
@@ -249,7 +251,13 @@ async function saveKit(patch, kind = kindNow) {
   return saveLists({ kits: { ...(lists.kits || {}), [kind]: { ...(lists.kits?.[kind] || {}), ...patch } } });
 }
 const kindOfPlan = (plan) => plan?.inspType || 'fd';
-const kindOfDoor = (d, plan) => d?.kind || plan?.inspType || 'fd';
+const kindOfDoor = (d, plan) => {
+  const k = d?.kind || plan?.inspType || 'fd';
+  // a final exit (EN 179 / EN 1125) on a check with no questions gets its own exit checklist (owner, 3 Dec 2026)
+  const x = exitKindOf(d?.doorType);
+  if (x && x !== k && DEFAULT_TEMPLATES[x] && !(kitOf(k).questions || []).length) return x;
+  return k;
+};
 // Questions that start as N/A on every door once it is looked at, whatever the other answers or the result,
 // and are changed by hand only where known (owner, 27 Nov 2026). HSE 6-point check Q1 "Have any noted faults in
 // the fire register been addressed?": FSCF can't know whether earlier remedial repairs were carried out, so N/A
@@ -437,14 +445,21 @@ async function renderProjects() {
     (!q || [p.site, p.client, p.address, p.group, p.workType].join(' ').toLowerCase().includes(q)));
   const keyOf = (p) => (groupBy === 'group' ? p.group : groupBy === 'type' ? p.workType : groupBy === 'client' ? p.client : '') || '';
   const emptyName = { group: 'No group', type: 'Type not set', client: 'No client' }[groupBy] || '';
+  // Important sites (owner, 3 Dec 2026): marked with the fire icon, always listed first, whatever their group or client
+  const hot = shown.filter((p) => p.important).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
   const sections = new Map();
   for (const p of shown) {
+    if (p.important) continue;
     const k = groupBy === 'none' ? '' : keyOf(p);
     (sections.get(k) || sections.set(k, []).get(k)).push(p);
   }
   const ordered = [...sections.entries()].sort((a, b) => (a[0] === '') - (b[0] === '') || a[0].localeCompare(b[0]));
   const closed = new Set(state.closedGroups || []);
-  const groupedHtml = !projects.length ? '' : !shown.length ? '<p class="muted pad">No projects match.</p>' : ordered.map(([k, list]) => groupBy === 'none'
+  const hotHtml = hot.length ? `<section class="pgroup pgroup-hot">
+        <div class="pgroup-head is-static">${FLAME}<b>Important</b><span class="muted">${hot.length}</span></div>
+        <div class="project-list">${hot.map((p) => projectCard(p, byProject[p.id] || [], collOf[p.id], liveN[p.id] || 0)).join('')}</div>
+      </section>` : '';
+  const groupedHtml = !projects.length ? '' : !shown.length ? '<p class="muted pad">No projects match.</p>' : hotHtml + ordered.map(([k, list]) => groupBy === 'none'
     ? `<div class="project-list">${list.map((p) => projectCard(p, byProject[p.id] || [], collOf[p.id], liveN[p.id] || 0)).join('')}</div>`
     : `<section class="pgroup ${closed.has(groupBy + ':' + k) ? 'is-closed' : ''}" data-k="${esc(groupBy + ':' + k)}">
         <button class="pgroup-head" aria-expanded="${!closed.has(groupBy + ':' + k)}">${icon('down')}<b>${esc(k || emptyName)}</b><span class="muted">${list.length}</span></button>
@@ -495,8 +510,8 @@ async function renderProjects() {
         <div class="site-pick">
           <label class="search">${icon('search')}<input id="proj-q" type="search" placeholder="Search site, client, area or type…" value="${esc(state.projQ || '')}" autocomplete="off"><button type="button" class="icon-btn sm site-dd-btn" id="proj-dd" aria-label="Show all sites" aria-expanded="${state.siteDd ? 'true' : 'false'}">${icon('down')}</button></label>
           <div class="site-dd" id="site-dd" ${state.siteDd ? '' : 'hidden'}>${(() => {
-            const list = [...shown].sort((a, b) => (a.site || '').localeCompare(b.site || ''));
-            return list.length ? list.map((p) => `<button type="button" class="site-dd-row" data-id="${p.id}"><b>${esc(p.site || 'Untitled site')}</b><small>${esc([p.client, p.group, p.workType].filter(Boolean).join(' · '))}</small></button>`).join('') : '<p class="muted small pad">No sites match.</p>';
+            const list = [...shown].sort((a, b) => (!!b.important - !!a.important) || (a.site || '').localeCompare(b.site || ''));
+            return list.length ? list.map((p) => `<button type="button" class="site-dd-row" data-id="${p.id}"><b>${p.important ? FLAME : ''}${esc(p.site || 'Untitled site')}</b><small>${esc([p.client, p.group, p.workType].filter(Boolean).join(' · '))}</small></button>`).join('') : '<p class="muted small pad">No sites match.</p>';
           })()}</div>
         </div>
       </div>` : ''}
@@ -562,6 +577,14 @@ async function renderProjects() {
   const demo = $('#demo');
   if (demo) demo.onclick = loadDemo;
   $$('.pc-map').forEach((el) => (el.onclick = (e) => { e.stopPropagation(); window.open(el.dataset.map, '_blank', 'noopener'); }));
+  $$('.pc-fire').forEach((el) => (el.onclick = async (e) => {
+    e.stopPropagation();
+    const p = await db.get('projects', el.dataset.fire);
+    if (!p) return;
+    await db.put('projects', { ...p, important: !p.important });
+    toast(p.important ? 'No longer marked important' : 'Marked important: it stays at the top of Home');
+    refresh();
+  }));
   $$('.project-card').forEach((el) => (el.onclick = () => go({ view: 'project', projectId: el.dataset.id, tab: 'plans' })));
   // site drop-down: the ▾ button opens every site (or those matching the search); tap one to open it
   const dd = $('#site-dd');
@@ -618,6 +641,7 @@ function countStatuses(doors) {
   return c;
 }
 
+const FLAME = '<svg class="ico flame" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.6 3.2-1.2 5-2.7 6.6C7.8 10.2 6 12 6 15a6 6 0 0 0 12 0c0-2.6-1.3-4.6-2.6-6-.2 1.6-.9 2.8-2.1 3.4.5-3.4-.3-7.3-1.3-10.4z"/></svg>';
 function projectCard(p, doors, coll = '', nLive = 0) {
   const scheme = useScheme(p);
   const c = countStatuses(doors);
@@ -626,7 +650,7 @@ function projectCard(p, doors, coll = '', nLive = 0) {
     <button class="project-card ${nLive ? 'is-live' : ''}" data-id="${p.id}">
       <div class="pc-top">
         <div class="pc-title">${esc(p.site || 'Untitled site')}</div>
-        <div class="pc-date">${esc(fmtDate(p.date))}</div>
+        <span class="pc-right"><span class="pc-date">${esc(fmtDate(p.date))}</span><span class="pc-fire ${p.important ? 'is-on' : ''}" role="button" tabindex="0" data-fire="${p.id}" aria-pressed="${p.important ? 'true' : 'false'}" aria-label="${p.important ? 'Important site: tap to unmark' : 'Mark as an important site (keeps it at the top)'}">${FLAME}</span></span>
       </div>
       ${p.loc || (p.address || '').trim() ? `<span class="pc-map" role="link" tabindex="0" data-map="${esc(mapsDirections(p))}">${icon('pin')} Directions</span>` : ''}
       ${nLive ? `<div class="pc-live"><span class="live-dot" aria-hidden="true"></span>${nLive} live drawing${nLive === 1 ? '' : 's'}</div>` : ''}
@@ -7387,9 +7411,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.73.0';
+const VERSION_TAG = 'app v0.75.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Measuring on a drawing: small lines with end points you can drag, a magnifier under your finger, and a slim scale bar that keeps the line in view';
+const WHATS_NEW = 'Important sites (fire icon) stay at the top of Home; Fire door status drop-down in Replacement; Result, category and risk moved down above History; final exits (EN 179 / EN 1125) always get their checks';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -7424,12 +7448,8 @@ async function drawSheet(door) {
     </header>
     <div class="sheet-body">
       ${door.planId ? `<button type="button" class="door-map" id="door-map" aria-label="Show on the drawing"><img alt="Where this door is on ${esc(plan?.name || 'the drawing')}" id="door-map-img"><span>${icon('plan')} ${esc(plan?.name || 'Drawing')} · tap to view</span></button>` : ''}
-      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to">${[['sj-info', 'Info'], ['rep-block', 'Replacement'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['sj-defs', 'Defects', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Materials'], ['sj-dates', 'Notes & dates'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
-      <fieldset class="status-set" id="sj-info" aria-label="Status">
-        ${STATUSES.filter((st) => !autoRes || !['pass', 'fail'].includes(st.id)).map((st) => `<label class="status-opt" style="--c:${st.color}"><input type="radio" name="status" value="${st.id}" ${st.id === (door.status || 'not_inspected') ? 'checked' : ''}><span>${st.label}</span></label>`).join('')}
-      </fieldset>
-      ${autoRes ? '<p class="auto-res" id="auto-res"></p>' : ''}
-      <div class="dup-row">
+      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to">${[['sj-info', 'Info'], ['rep-block', 'Replacement'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['sj-defs', 'Defects', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Materials'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
+      <div class="dup-row" id="sj-info">
         <button type="button" class="btn" id="sh-dup" title="Duplicate this pin here">${icon('plus')} Duplicate</button>
         <button type="button" class="btn" id="sh-copyto" title="Copy this pin to another drawing">${icon('plan')} Copy to…</button>
         <button type="button" class="btn" id="sh-copyfrom" title="Copy details from another pin">${icon('sheet')} Copy from…</button>
@@ -7444,11 +7464,10 @@ async function drawSheet(door) {
             const opt = (t) => `<option ${t === door.doorType ? 'selected' : ''}>${esc(t)}</option>`;
             return groups.length < 2 ? types.map(opt).join('') : groups.map((g) => `<optgroup label="${esc(g)}">${types.filter((t) => doorTypeGroup(t) === g).map(opt).join('')}</optgroup>`).join('');
           })()}</select>
-          <small class="muted type-note" id="f-type-note">${esc(DOOR_TYPE_NOTES.find(([re]) => re.test(door.doorType || ''))?.[1] || '')}</small>
+          <small class="muted type-note" id="f-type-note">${esc(screenTypeNote(door.doorType))}</small>
         </label>
         <label class="field" ${kitOf(kindNow).base === 'fd' ? '' : 'hidden'}><span>Leaf / swing</span>
           <select id="f-leaf" data-k="leaf">${LEAF_CONFIGS.map((t) => `<option value="${esc(t)}" ${t === (door.leaf || '') ? 'selected' : ''}>${esc(t || 'Select…')}</option>`).join('')}</select>
-          <details class="type-note fold-note"><summary>What do these mean?</summary><small class="muted">SA = single action, DA = double action, SD = single door, DD = double door, RH / LH = right / left hand, BL = big leaf (unequal pair).</small></details>
         </label>
         <label class="field"><span>Fire alarm zone no.</span><input id="f-zone" data-k="zoneNo" value="${esc(door.zoneNo)}" placeholder="e.g. 4" autocomplete="off" list="zone-nos"></label>
         <label class="field"><span>Fire alarm zone name</span><input id="f-zname" data-k="zoneName" value="${esc(door.zoneName)}" placeholder="e.g. East wing ground floor" autocomplete="off" list="zone-names"></label>
@@ -7457,18 +7476,15 @@ async function drawSheet(door) {
           <div class="acc-chips" role="radiogroup" aria-label="Access">${[['', 'None'], ['code', 'Code'], ['swipe', 'Swipe']].map(([v, n]) => `<label class="acc-chip"><input type="radio" name="f-access" data-k="access" value="${v}" ${v === (door.access || '') ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
           <input id="f-acode" data-k="accessCode" value="${esc(door.accessCode || '')}" placeholder="Door code" autocomplete="off" inputmode="text" ${door.access === 'code' ? '' : 'hidden'}>
         </div>
-      <label class="field"><span class="field-head">Category <button type="button" class="link-btn" id="cat-edit">Edit list</button></span>
-        <select id="f-cat" data-k="category">${['', ...new Set([...(lists.categories || DEFAULT_CATEGORIES), door.category].filter(Boolean))].map((c) => `<option value="${esc(c)}" ${c === (door.category || '') ? 'selected' : ''}>${esc(c || 'No category')}</option>`).join('')}<option value="__new">+ Add new category…</option></select>
-      </label>
-      <label class="field"><span>Risk rating</span>
-        <select id="f-risk" data-k="risk">${['', ...new Set([...(lists.risks || DEFAULT_RISKS), door.risk].filter(Boolean))].map((r) => `<option value="${esc(r)}" ${r === (door.risk || '') ? 'selected' : ''}>${esc(r || NO_RISK)}</option>`).join('')}</select>
-      </label>
       <datalist id="zone-nos">${zones.map(([n, nm]) => `<option value="${esc(n)}">${esc(nm)}</option>`).join('')}</datalist>
       <datalist id="zone-names">${[...new Set(zones.map(([, nm]) => nm).filter(Boolean))].map((nm) => `<option value="${esc(nm)}"></option>`).join('')}</datalist>
 
       <section class="block rep-block" id="rep-block">
         <label class="field"><span>Replacement</span>
           <select id="f-repl">${REPLACEMENTS.map(([v, l]) => `<option value="${v}" ${v === (door.replacement || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+        ${kitOf(kindNow).base === 'fd' ? `<label class="field"><span>Fire door status</span>
+          <select id="f-fds" data-k="fdStatus">${['', ...FD_STATUSES.map(([v]) => v)].map((v) => `<option value="${esc(v)}" ${v === (door.fdStatus || '') ? 'selected' : ''}>${esc(v || 'Select…')}</option>`).join('')}</select>
+          <small class="muted" id="f-fds-note">${esc(fdStatusNote(door.fdStatus))}</small></label>` : ''}
         <div id="rep-switches"></div>
         <div id="rep-fields"></div>
       </section>
@@ -7537,6 +7553,20 @@ async function drawSheet(door) {
         <label class="field"><span>Next inspection due</span><input type="date" id="f-due" data-k="nextDue" value="${esc(door.nextDue || (freq && door.inspectedOn ? addMonths(door.inspectedOn, freq) : ''))}">${freq ? `<small class="muted">Auto: ${esc(freqText(freq).toLowerCase())} from the inspection date</small>` : ''}</label>
       </div>
       ${lists.gps !== false ? '<p class="gps-line" id="gps-line"></p>' : ''}
+
+      <section class="block res-block" id="sj-result">
+        <div class="block-head"><h3>Result, category and risk</h3></div>
+      <fieldset class="status-set" aria-label="Status">
+        ${STATUSES.filter((st) => !autoRes || !['pass', 'fail'].includes(st.id)).map((st) => `<label class="status-opt" style="--c:${st.color}"><input type="radio" name="status" value="${st.id}" ${st.id === (door.status || 'not_inspected') ? 'checked' : ''}><span>${st.label}</span></label>`).join('')}
+      </fieldset>
+      ${autoRes ? '<p class="auto-res" id="auto-res"></p>' : ''}
+      <label class="field"><span class="field-head">Category <button type="button" class="link-btn" id="cat-edit">Edit list</button></span>
+        <select id="f-cat" data-k="category">${['', ...new Set([...(lists.categories || DEFAULT_CATEGORIES), door.category].filter(Boolean))].map((c) => `<option value="${esc(c)}" ${c === (door.category || '') ? 'selected' : ''}>${esc(c || 'No category')}</option>`).join('')}<option value="__new">+ Add new category…</option></select>
+      </label>
+      <label class="field"><span>Risk rating</span>
+        <select id="f-risk" data-k="risk">${['', ...new Set([...(lists.risks || DEFAULT_RISKS), door.risk].filter(Boolean))].map((r) => `<option value="${esc(r)}" ${r === (door.risk || '') ? 'selected' : ''}>${esc(r || NO_RISK)}</option>`).join('')}</select>
+      </label>
+      </section>
 
       <section class="block" id="sj-hist">
         <div class="block-head"><h3>History</h3>
@@ -7699,7 +7729,7 @@ async function drawSheet(door) {
   $('#sh-close').onclick = () => back();
   // A final exit door type brings its own checklist (panic EN 1125 / emergency EN 179)
   const switchForType = async (type) => {
-    const k = /final exit.*panic/i.test(type) ? 'fdpanic' : /final exit.*emergency/i.test(type) ? 'fdemerg' : null;
+    const k = exitKindOf(type);
     if (!k || k === kindNow || !kindIds().includes(k)) return;
     if ((current.status || 'not_inspected') !== 'not_inspected' || Object.keys(current.checks || {}).length) {
       if (!(await confirmBox('Switch to the final exit checklist?', `This is now a ${type.toLowerCase()} door. Switch pin ${door.pinNo} to the "${kitOf(k).name}" checklist? Answers already given are kept on the record.`, 'Switch checklist', false))) return;
@@ -7775,7 +7805,8 @@ async function drawSheet(door) {
       }
       if (inp.value === '__new') return; // handled by the "Add new category" dialog
       queue({ [inp.dataset.k]: inp.value });
-      if (inp.dataset.k === 'doorType' && $('#f-type-note')) $('#f-type-note').textContent = DOOR_TYPE_NOTES.find(([re]) => re.test(inp.value))?.[1] || '';
+      if (inp.dataset.k === 'fdStatus' && $('#f-fds-note')) $('#f-fds-note').textContent = fdStatusNote(inp.value);
+      if (inp.dataset.k === 'doorType' && $('#f-type-note')) $('#f-type-note').textContent = screenTypeNote(inp.value);
       if (inp.dataset.k === 'doorType') switchForType(inp.value);
       if (inp.dataset.k === 'ref') $('#sh-title').textContent = inp.value || K.item + ' ' + door.pinNo;
       if (inp.dataset.k === 'location' && $('#sh-loc')) $('#sh-loc').textContent = inp.value.trim() ? ' · ' + inp.value.trim() : '';
