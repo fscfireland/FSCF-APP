@@ -544,3 +544,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   backup file (private/FSCF_backup_DUNBOYNE_TEST_RUN_2026-12-03.json, gitignored; script in the session scratchpad): clean
   markup drawing, 18 pins at the report's pin positions (read from the PDF's vector pins), names as in the report, kind fd6
   on every pin incl. final exits, ratings / leaf / zones (3 LIBRARY SECTION, 5 REHAB CARE RESOURCE CENTRE), no answers.
+- v0.72.1 (3 Dec 2026, owner: "no option when I want to add a site to upload that kind of document"): New site menu has
+  "From a saved site file (.json)" (data-np sitefile, no accept filter so Android doesn't grey out .json) → `importSiteFile`
+  = restoreBackup merge (nothing newer overwritten) then opens the site. GUIDE_REV 6.

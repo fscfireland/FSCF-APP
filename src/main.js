@@ -7246,9 +7246,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.72.0';
+const VERSION_TAG = 'app v0.72.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Timesheet: Edit any time (start, end, job or activity), add a missed sign in and out, or delete one; changes are marked with what was recorded first';
+const WHATS_NEW = 'New site › From a saved site file (.json): load a site that was sent to you, with its drawings and pins';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -9651,6 +9651,7 @@ async function newProjectMenu() {
       <label class="np-opt">${icon('plan')}<span><b>From a drawing, auto-pinned</b><small>PDF or picture from your files, Drive or downloads. Pins are placed at the door symbols automatically. Scanned drawings and photos use the drawing reader: cost will be charged to your account</small></span><input type="file" data-np="drawing" accept="application/pdf,.pdf,image/*" hidden></label>
       <label class="np-opt">${icon('camera')}<span><b>From a photo of a drawing, auto-pinned</b><small>Take a photo of a paper drawing now. Auto-pinning a photo uses the drawing reader: cost will be charged to your account</small></span><input type="file" data-np="photo" accept="image/*" capture="environment" hidden></label>
       <label class="np-opt">${icon('upload')}<span><b>From an inspection report (PDF)</b><small>A PDF report with numbered tasks: doors, rooms, ratings, zones and recommendations come across</small></span><input type="file" data-np="fieldwire" accept="application/pdf,.pdf" hidden></label>
+      <label class="np-opt">${icon('download')}<span><b>From a saved site file (.json)</b><small>A site sent to you or saved from this app (FSCF_backup_….json): drawings, pins and details come in. Nothing on this device is overwritten</small></span><input type="file" data-np="sitefile" hidden></label>
     </div>`,
     buttons: [{ label: 'Cancel', value: false }],
     onOpen: (form) => {
@@ -9668,7 +9669,27 @@ async function newProjectMenu() {
   if (picked.kind === 'blank') return editProject();
   if (picked.kind === 'fieldwire') return importFieldwire(picked.file);
   if (picked.kind === 'manual') return importFromDrawing(picked.file, { manual: true });
+  if (picked.kind === 'sitefile') return importSiteFile(picked.file);
   return importFromDrawing(picked.file);
+}
+
+// New site from a saved site / backup file (owner, 3 Dec 2026): the same merge as Settings › Restore from file, then
+// opens the site that came in. No accept filter: Android greys out .json files under some file pickers.
+async function importSiteFile(file) {
+  const b = busy('Loading the site…');
+  try {
+    let first = null;
+    try { first = JSON.parse(await file.text())?.projects?.find((x) => !x.deleted)?.id || null; } catch { throw new Error('That file is not an FSCF Ireland site or backup file (.json). Pick the file again.'); }
+    const n = await restoreBackup(file);
+    await loadLists();
+    b.done();
+    toast(n ? `${n} site(s) added. Anything newer on this device was kept.` : 'This device already has that site (same or newer copy).');
+    if (first && (await db.get('projects', first))) return go({ view: 'project', projectId: first });
+    refresh();
+  } catch (err) {
+    b.done();
+    toast(err.message, 'error');
+  }
 }
 
 // On the web address (outside Claude) the app can't upload to Drive itself: make the backup file, then hand it to the

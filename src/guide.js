@@ -4,8 +4,8 @@
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 
-export const GUIDE_REV = '5';
-export const GUIDE_DATE = '1 Dec 2026';
+export const GUIDE_REV = '6';
+export const GUIDE_DATE = '3 Dec 2026';
 
 export const GUIDE = [
   ['Home', 'The first screen. Your sites, shortcuts and the day at a glance.', [
@@ -16,7 +16,7 @@ export const GUIDE = [
     ]],
     ['Back up (when shown)', 'Saves everything to Google Drive › 16 FSCF IRELAND APP BACKUPS. On the web address your phone asks which app: pick Drive.'],
     ['Continue', 'Opens the last pin you were working on.'],
-    ['New site', 'Starts a new site (project): name, client, address, customer, work type.'],
+    ['New site', 'Starts a new site (project): blank, from a drawing, from an inspection report (PDF), or from a saved site file (.json) sent to you.'],
     ['Quote from report', 'Owner PIN. Makes a quote from a site\'s inspection results.'],
     ['Voice notes', 'Dictate notes, tidy them, make a PDF.', [
       ['New voice note', 'Title, date (filled in for you), site (optional), then tap in the note box and the microphone and talk.'],
