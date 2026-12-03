@@ -561,3 +561,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   mm/m, Set, ✕; line panned into the top half above the keyboard; end points still movable while it is open, mk.asking
   blocks new lines). Guide keeps `realM`; moving the guide's ends keeps its real length and updates plan.scale; Reset /
   Change scale use the bar. GUIDE_REV 7.
+- ROADMAP (owner, 3 Dec 2026): LINE THICKNESS for markups (line, arrow, pen, box / area outline, measure): a thickness
+  choice in the markup panel (e.g. thin / medium / thick) beside the colours, stored per markup, used on screen and in PDFs.
