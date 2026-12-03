@@ -608,3 +608,15 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Booklet - Template (Google Doc 1HLHak9CgDl-6WxFhi-XEqFk7URd7M7MRgEbcWrBDiVI: project details, declaration, door schedule,
   product documents, photo record before/during/after, RAMS used, aftercare) and the Corlurgan install declaration
   (1DxK8czJoa-RxM_mf4RNN-RFoQelKX-1CrXG2u1PEQKU). Asked the owner where the post-install sheet is.
+- v0.75.1 (3 Dec 2026, owner): a door on the EN 179 / EN 1125 check always has a location starting "Final exit (emergency) – "
+  / "Final exit (panic) – " (EXIT_PREFIX, `withExitPrefix` in main.js): put on in db.beforePut('doors') (every save path,
+  uses kindOfDoor so a Final exit door type counts too), shown at once on the pin and put back if deleted while typing; an
+  older "Final exit – …" start is replaced, not doubled. The operative types the place after it.
+- ROADMAP (owner, 3 Dec 2026): FDIS 86-CHECK INSPECTION as a check type (or the first Forms template): the 25 sections /
+  86 checks of FDIS SCHEME CHECKS.DOCX (Drive 1Zx0dm2tU9DKyrXPoq-hsp9lqOihvoPPj), cited "(FDIS inspection criteria, n.n)",
+  with the FD status and R.N. 1–23 repair numbers from FDIS INSPECTION SHEET 2020524 REV 3.XLSX.
+- ONBOARDING (owner asked 3 Dec 2026): Drive has "MASTERFIRE - FIRE DOOR INSPECTOR ONBOARDING PROGRAMME" (docx
+  1gx2DR1-3Umx9axP0GIAzlDAp3CvMUbzB; Masterfire's own document: week 1 day by day, weeks 2–13 site shadowing + FDIS diploma
+  module reviews, months 3–6 independence and 6-month review; Day 4 lists "Post Install Sheets" and "Sign Off Criteria").
+  Also FSCF's own 3.2 H&S INDUCTION.DOCX (1skam_N8ZkIbDyho8KsdV_StXDvaYpKMJ) and 4.1 INFORMATION AND TRAINING INDUCTION ON
+  SITE.DOC (11xdQU4GF-KZSxNTRAW6ji2_lgiopebGs). Not built into the app yet; asked the owner what he wants from it.

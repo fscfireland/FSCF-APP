@@ -251,6 +251,15 @@ async function saveKit(patch, kind = kindNow) {
   return saveLists({ kits: { ...(lists.kits || {}), [kind]: { ...(lists.kits?.[kind] || {}), ...patch } } });
 }
 const kindOfPlan = (plan) => plan?.inspType || 'fd';
+// Final exit doors: the location always starts with the check's name, then the operative types the place
+// (owner, 3 Dec 2026), e.g. "Final exit (emergency) – back corridor". An older "Final exit…" start is replaced.
+const EXIT_PREFIX = { fdemerg: 'Final exit (emergency) – ', fdpanic: 'Final exit (panic) – ' };
+function withExitPrefix(loc, kind) {
+  const pre = EXIT_PREFIX[kind];
+  if (!pre) return loc;
+  const rest = String(loc || '').replace(/^\s*final exit\b\s*(\(?\s*(emergency|panic)\s*\)?)?\s*[–\-:·]?\s*/i, '');
+  return pre + rest;
+}
 const kindOfDoor = (d, plan) => {
   const k = d?.kind || plan?.inspType || 'fd';
   // a final exit (EN 179 / EN 1125) on a check with no questions gets its own exit checklist (owner, 3 Dec 2026)
@@ -276,7 +285,12 @@ function naDefaultsFor(d, kind) {
   for (const id of missing) next[id] = { ...next[id], text: (kitOf(kind).questions || []).find((q) => q.id === id)?.text || next[id]?.text || '', answer: 'na' };
   return { ...d, checks: next };
 }
-db.beforePut('doors', async (d) => naDefaultsFor(d, d.kind || (d.planId && (await db.get('plans', d.planId))?.inspType) || 'fd'));
+db.beforePut('doors', async (d) => {
+  const plan = d.planId ? await db.get('plans', d.planId) : null;
+  const ek = kindOfDoor(d, plan);
+  if (EXIT_PREFIX[ek] && (d.location || '') !== withExitPrefix(d.location, ek)) d = { ...d, location: withExitPrefix(d.location, ek) };
+  return naDefaultsFor(d, d.kind || plan?.inspType || 'fd');
+});
 // Every fail item recorded anywhere joins its checklist's defect list
 // (Settings › Defect list), so it can be given a cost (owner, 26 Nov 2026).
 async function addToDefectList(items, kind = kindNow) {
@@ -7411,9 +7425,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.75.0';
+const VERSION_TAG = 'app v0.75.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Important sites (fire icon) stay at the top of Home; Fire door status drop-down in Replacement; Result, category and risk moved down above History; final exits (EN 179 / EN 1125) always get their checks';
+const WHATS_NEW = 'Final exit doors: the location now starts with Final exit (emergency) or Final exit (panic) by itself; just type the place after it';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -7443,7 +7457,7 @@ async function drawSheet(door) {
     <div class="sheet-grip" aria-hidden="true"></div>
     <header class="sheet-head">
       <span class="pin-badge lg ${s.id === 'not_inspected' ? 'is-hollow' : ''}" id="sh-badge" style="--pin:${s.color}">${door.pinNo}</span>
-      <div class="sheet-title"><b><span id="sh-title">${esc(door.ref || K.item + ' ' + door.pinNo)}</span><span class="sh-loc" id="sh-loc">${door.location ? ' · ' + esc(door.location) : ''}</span></b><small><button type="button" class="kind-chip kind-pick ${kcls(kindNow)}" id="sh-kind" aria-label="Inspection type: ${esc(K.name)}. Tap to change">${esc(K.name)} ${icon('down')}</button><span class="sh-plan">${esc(plan?.name || '')}</span><span id="saved" class="saved">Saved</span></small></div>
+      <div class="sheet-title"><b><span id="sh-title">${esc(door.ref || K.item + ' ' + door.pinNo)}</span><span class="sh-loc" id="sh-loc">${withExitPrefix(door.location, kindNow) ? ' · ' + esc(withExitPrefix(door.location, kindNow)) : ''}</span></b><small><button type="button" class="kind-chip kind-pick ${kcls(kindNow)}" id="sh-kind" aria-label="Inspection type: ${esc(K.name)}. Tap to change">${esc(K.name)} ${icon('down')}</button><span class="sh-plan">${esc(plan?.name || '')}</span><span id="saved" class="saved">Saved</span></small></div>
       <button class="icon-btn" id="sh-close" aria-label="Close">${icon('close')}</button>
     </header>
     <div class="sheet-body">
@@ -7457,7 +7471,7 @@ async function drawSheet(door) {
 
       <div class="grid2">
         <label class="field"><span>Pin ref / ID</span><input id="f-ref" data-k="ref" value="${esc(door.ref)}" placeholder="e.g. 001" autocomplete="off"></label>
-        <label class="field"><span>Location / room</span><input id="f-location" data-k="location" value="${esc(door.location)}" placeholder="e.g. Bedroom 4" autocomplete="off"></label>
+        <label class="field"><span>Location / room</span><input id="f-location" data-k="location" value="${esc(withExitPrefix(door.location, kindNow))}" placeholder="e.g. Bedroom 4" autocomplete="off"></label>
         <label class="field"><span>${esc(K.item)} type</span>
           <select id="f-type" data-k="doorType"><option value="">Select…</option>${(() => {
             const groups = [...new Set(types.map(doorTypeGroup))];
@@ -7727,6 +7741,7 @@ async function drawSheet(door) {
   };
 
   $('#sh-close').onclick = () => back();
+  if (EXIT_PREFIX[kindNow] && withExitPrefix(door.location, kindNow) !== (door.location || '')) queue({ location: withExitPrefix(door.location, kindNow) }); // final exit name start
   // A final exit door type brings its own checklist (panic EN 1125 / emergency EN 179)
   const switchForType = async (type) => {
     const k = exitKindOf(type);
@@ -7809,6 +7824,13 @@ async function drawSheet(door) {
       if (inp.dataset.k === 'doorType' && $('#f-type-note')) $('#f-type-note').textContent = screenTypeNote(inp.value);
       if (inp.dataset.k === 'doorType') switchForType(inp.value);
       if (inp.dataset.k === 'ref') $('#sh-title').textContent = inp.value || K.item + ' ' + door.pinNo;
+      if (inp.dataset.k === 'location' && EXIT_PREFIX[kindNow] && inp.value !== withExitPrefix(inp.value, kindNow)) {
+        const at = inp.selectionStart;
+        const v = withExitPrefix(inp.value, kindNow);
+        inp.value = v;
+        queue({ location: v });
+        try { const c = Math.max(at, EXIT_PREFIX[kindNow].length); inp.setSelectionRange(c, c); } catch {}
+      }
       if (inp.dataset.k === 'location' && $('#sh-loc')) $('#sh-loc').textContent = inp.value.trim() ? ' · ' + inp.value.trim() : '';
       if (inp.dataset.k === 'zoneNo' || inp.dataset.k === 'zoneName') {
         // a zone number from the project's zone list fills in its name
