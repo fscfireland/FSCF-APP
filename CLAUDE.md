@@ -563,3 +563,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Change scale use the bar. GUIDE_REV 7.
 - ROADMAP (owner, 3 Dec 2026): LINE THICKNESS for markups (line, arrow, pen, box / area outline, measure): a thickness
   choice in the markup panel (e.g. thin / medium / thick) beside the colours, stored per markup, used on screen and in PDFs.
+- ROADMAP (owner, 3 Dec 2026): (1) MEASURE AROUND WALLS: once the scale is set, a "walk" measure (polyline): tap each
+  corner along the walls, running total shown as you go, each leg and the total length labelled, end points draggable like
+  straight measure lines; Finish like the Area tool. (2) SYMBOLS / ICONS on drawings (markup stamps): 30 min and 60 min
+  fire-resistance circles, fire extinguisher, smoke detector, heat detector, fire damper, emergency light (strip / bulkhead
+  and circular / downlight); tap to place, drag to move, colour + size, shown on screen and in PDFs, with a count per symbol
+  (legend / schedule). Symbol shapes to follow a published standard (e.g. BS 1635 fire safety drawing symbols, I.S. 3218 /
+  I.S. 3217 for alarm and emergency lighting) — source to be confirmed with the owner (rule 1).
