@@ -2,7 +2,7 @@
 
 import * as db from './db.js';
 import {
-  STATUSES, statusById, DEFAULT_DOOR_TYPES, DEFAULT_DEFECTS, LEAF_CONFIGS, DEFAULT_ACTIONS, DEFAULT_QUESTIONS, OLD_8_POINT_IDS, setDefectCosts, defectCostSummary, DEFAULT_MATERIALS,
+  STATUSES, statusById, DEFAULT_DOOR_TYPES, DEFAULT_DEFECTS, LEAF_CONFIGS, OLD_LEAF, DEFAULT_ACTIONS, DEFAULT_QUESTIONS, OLD_8_POINT_IDS, setDefectCosts, defectCostSummary, DEFAULT_MATERIALS,
   ANSWERS, doorActions, materialsTotal, labourTotal, euro, questionsFor, drawDemoPlan, SCHEMES, DEFAULT_SCHEME, useScheme,
   setCustomSchemes, allSchemes, schemeById, OPTIONAL_STATUSES, statusesInUse, matLabel, zoneText, MATERIALS_VERSION, OLD_DOOR_TYPES, DOOR_TYPES_VERSION, DOOR_TYPE_NOTES, doorTypeGroup, FD_STATUSES, fdStatusNote, exitKindOf,
   DEFAULT_RISKS, NO_RISK, parseZones, zonesToText, DEFAULT_CATEGORIES, DEFAULT_WORK_TYPES, isInspected,
@@ -195,6 +195,11 @@ async function loadLists() {
       if (lists.libFolders?.length && !lists.libFolders.includes('Training')) await saveLists({ libFolders: [lists.libFolders[0], 'Training', ...lists.libFolders.slice(1)] });
     } catch (err) { console.error(err); }
     await saveLists({ fwWord1: true });
+  }
+  if (!lists.leafEp1) {
+    // "SADD Equal pair" is now "SADD EP" (owner, 3 Dec 2026)
+    try { for (const d of await db.all('doors')) if (OLD_LEAF[d.leaf]) await db.put('doors', { ...d, leaf: OLD_LEAF[d.leaf] }); } catch (err) { console.error(err); }
+    await saveLists({ leafEp1: true });
   }
   if (!lists.naSweep1) {
     try { for (const d of await db.all('doors')) { const k = d.kind || (await db.get('plans', d.planId))?.inspType; if (NA_DEFAULT[k] && naDefaultsFor(d, k) !== d) await db.put('doors', d); } } catch (err) { console.error(err); }
@@ -7425,9 +7430,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.75.2';
+const VERSION_TAG = 'app v0.75.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Pin page: pin ref, zone no., door type and leaf side by side (less scrolling); Replacement now sits below Photos & videos';
+const WHATS_NEW = 'Leaf / swing list: SASD RH / LH, DASD, DADD, DADD EP, DADD UP, SADD BLRH / BLLH, SADD EP (EP = equal pair, UP = unequal pair)';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -7473,7 +7478,7 @@ async function drawSheet(door) {
         <label class="field"><span>Pin ref</span><input id="f-ref" data-k="ref" value="${esc(door.ref)}" placeholder="001" autocomplete="off" inputmode="numeric"></label>
         <label class="field"><span>Zone no.</span><input id="f-zone" data-k="zoneNo" value="${esc(door.zoneNo)}" placeholder="4" autocomplete="off" list="zone-nos"></label>
         <label class="field leaf-f" ${kitOf(kindNow).base === 'fd' ? '' : 'hidden'}><span>Leaf / swing</span>
-          <select id="f-leaf" data-k="leaf">${LEAF_CONFIGS.map((t) => `<option value="${esc(t)}" ${t === (door.leaf || '') ? 'selected' : ''}>${esc(t || 'Select…')}</option>`).join('')}</select>
+          <select id="f-leaf" data-k="leaf">${[...LEAF_CONFIGS, ...(door.leaf && !LEAF_CONFIGS.includes(door.leaf) ? [door.leaf] : [])].map((t) => `<option value="${esc(t)}" ${t === (door.leaf || '') ? 'selected' : ''}>${esc(t || 'Select…')}</option>`).join('')}</select>
         </label>
         <label class="field wide"><span>Location / room</span><input id="f-location" data-k="location" value="${esc(withExitPrefix(door.location, kindNow))}" placeholder="e.g. Bedroom 4" autocomplete="off"></label>
         <label class="field wide"><span>${esc(K.item)} type</span>

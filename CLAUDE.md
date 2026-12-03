@@ -62,7 +62,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - Pin refs / IDs are always numeric: 001, 002, 003… Never letters.
 - Door types use the European classification first with FD in brackets: `E30Sa (FD30S)`.
   Final exits are not fire doors and have their own checklists (EN 1125 panic / EN 179 emergency).
-- Leaf / swing options include SASD RH, SASD LH, DADD, SADD BLRH, SADD BLLH and SADD Equal pair.
+- Leaf / swing options (owner, 3 Dec 2026): SASD RH, SASD LH, DASD, DADD, DADD EP, DADD UP, SADD BLRH, SADD BLLH, SADD EP
+  (EP = equal pair, UP = unequal pair). Single / double leaf, leaf and a half and the fanlight options were removed.
 
 ### 4. Money
 - Margins and FSCF cost prices never appear to the customer.
@@ -624,3 +625,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Leaf / swing (2 cols) on one row; Location, door type and fire alarm zone name full width (long text stays big). The
   Replacement block (with Fire door status) moved below Photos & videos; jump bar order Info, Inspection, Photos,
   Replacement, … GUIDE_REV 10.
+- v0.75.3 (3 Dec 2026, owner): leaf / swing list = SASD RH, SASD LH, DASD, DADD, DADD EP, DADD UP, SADD BLRH, SADD BLLH,
+  SADD EP (EP = equal pair, UP = unequal pair; LEAF_KEY on the report says so). "SADD Equal pair" on saved doors renamed
+  SADD EP once (OLD_LEAF, flag leafEp1); removed options (single / double leaf, leaf and a half, with fanlight) stay on doors
+  that already have them, shown as an extra option on that pin only. Plain DADD kept (owner did not ask to remove it).

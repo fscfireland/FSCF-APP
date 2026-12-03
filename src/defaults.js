@@ -377,7 +377,7 @@ export const fdStatusNote = (v) => FD_STATUSES.find(([k]) => k === v)?.[1] || ''
 // final exit door types bring their own checklist: panic EN 1125 / emergency EN 179
 export const exitKindOf = (t) => (/final exit.*panic/i.test(t || '') ? 'fdpanic' : /final exit.*emergency/i.test(t || '') ? 'fdemerg' : null);
 // leaf / swing abbreviations, explained on the PDF report (owner, 3 Dec 2026: off the screen, on the report)
-export const LEAF_KEY = 'SA = single action, DA = double action, SD = single door, DD = double door, RH / LH = right / left hand, BL = big leaf (unequal pair).';
+export const LEAF_KEY = 'SA = single action, DA = double action, SD = single door, DD = double door, RH / LH = right / left hand, BL = big leaf (unequal pair), EP = equal pair, UP = unequal pair.';
 // Group the door types for the picker
 export function doorTypeGroup(t) {
   if (/^E\s?I?\s?\d|^FD\s?\d/i.test(t)) return 'Fire rated (European, FD in brackets)';
@@ -395,7 +395,10 @@ export const OLD_DOOR_TYPES = {
 };
 export const DOOR_TYPES_VERSION = 5;
 
-export const LEAF_CONFIGS = ['', 'SASD RH', 'SASD LH', 'DADD', 'SADD BLRH', 'SADD BLLH', 'SADD Equal pair', 'Single leaf', 'Double leaf', 'Leaf and a half', 'Single with fanlight', 'Double with fanlight'];
+// Leaf / swing (owner, 3 Dec 2026): EP = equal pair, UP = unequal pair; DASD, DADD EP and DADD UP added; Single leaf, Double leaf,
+// Leaf and a half, Single / Double with fanlight removed (doors that already have one keep it, shown as an extra option)
+export const LEAF_CONFIGS = ['', 'SASD RH', 'SASD LH', 'DASD', 'DADD', 'DADD EP', 'DADD UP', 'SADD BLRH', 'SADD BLLH', 'SADD EP'];
+export const OLD_LEAF = { 'SADD Equal pair': 'SADD EP' };
 
 // Each defect has a suggested remedial action that pre-fills the door record
 // and the pricing sheet. Edit these in Settings to match your own wording.
