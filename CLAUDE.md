@@ -579,3 +579,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   HSA, TGDs, NSAI, BM TRADA), each with a name, short note and group; owner adds / edits / removes (operatives see and open
   only); search; opens in the browser. Stored as settings rows so they sync to every device and operative. PLACE (owner):
   a small tile or button on the Home screen. Links can also be attached to a check question or defect as its reference.
+- ROADMAP (owner, 3 Dec 2026): FORMS (like Fieldwire's forms section; never say "Fieldwire" on screen). Owner builds form
+  templates (Settings or a Forms page): sections and items of type Yes / No / N/A, Pass / Fail, text, number (with unit),
+  date, drop-down, tick list, photo, signature; each item with its reference (rule 1). Examples: end of service form,
+  post-install checklist, handover, permit / site induction. A form is added to a site (or a drawing / a door / a visit),
+  filled on the phone, signed, saved as a PDF in the site's Files › Forms, can be offered at Start / End service, and syncs
+  per record. Builds on what exists: the end-of-service questions (closeout.js) could become the first form template, and
+  check types (kits) stay for per-door inspections.
