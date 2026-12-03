@@ -570,3 +570,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   and circular / downlight); tap to place, drag to move, colour + size, shown on screen and in PDFs, with a count per symbol
   (legend / schedule). Symbol shapes to follow a published standard (e.g. BS 1635 fire safety drawing symbols, I.S. 3218 /
   I.S. 3217 for alarm and emergency lighting) — source to be confirmed with the owner (rule 1).
+- ROADMAP (owner, 3 Dec 2026): AREAS once the scale is set. Already in the app: Markup › Area (tap corners, Finish) and Box
+  show m² from the scale. To add: draggable corner points and the magnifier on Area / Box (like measure lines), small
+  fixed-size m² label, perimeter (m) shown with the area, optional name per area (e.g. "Corridor ceiling"), areas listed with
+  their m² in the report.
