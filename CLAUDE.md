@@ -620,3 +620,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   module reviews, months 3–6 independence and 6-month review; Day 4 lists "Post Install Sheets" and "Sign Off Criteria").
   Also FSCF's own 3.2 H&S INDUCTION.DOCX (1skam_N8ZkIbDyho8KsdV_StXDvaYpKMJ) and 4.1 INFORMATION AND TRAINING INDUCTION ON
   SITE.DOC (11xdQU4GF-KZSxNTRAW6ji2_lgiopebGs). Not built into the app yet; asked the owner what he wants from it.
+- v0.75.2 (3 Dec 2026, owner: less scrolling on a pin): Info fields in `.info-grid` (4 columns): Pin ref | Zone no. |
+  Leaf / swing (2 cols) on one row; Location, door type and fire alarm zone name full width (long text stays big). The
+  Replacement block (with Fire door status) moved below Photos & videos; jump bar order Info, Inspection, Photos,
+  Replacement, … GUIDE_REV 10.

@@ -1857,3 +1857,14 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .pgroup-hot .pgroup-head .ico { color: #e8590c; transform: none; }
 .pgroup-head.is-static { cursor: default; }
 .site-dd-row .flame { width: 14px; height: 14px; color: #e8590c; vertical-align: -2px; margin-right: 4px; }
+
+/* Pin info: short fields side by side, long ones full width (owner, 3 Dec 2026: less scrolling) */
+.info-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 8px; align-items: start; }
+.info-grid .field { margin: 0; min-width: 0; }
+.info-grid .field.leaf-f { grid-column: span 2; }
+.info-grid .field.wide { grid-column: 1 / -1; }
+.info-grid .field > span { font-size: 12px; margin-bottom: 3px; }
+.info-grid input, .info-grid select { min-width: 0; width: 100%; padding-top: 8px; padding-bottom: 8px; min-height: 42px; }
+.info-grid select { text-overflow: ellipsis; }
+.sheet-body .acc-field { margin-top: 10px; }
+.info-grid #f-ref, .info-grid #f-zone { padding-left: 10px; padding-right: 8px; }

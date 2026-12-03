@@ -7425,9 +7425,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.75.1';
+const VERSION_TAG = 'app v0.75.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Final exit doors: the location now starts with Final exit (emergency) or Final exit (panic) by itself; just type the place after it';
+const WHATS_NEW = 'Pin page: pin ref, zone no., door type and leaf side by side (less scrolling); Replacement now sits below Photos & videos';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -7462,17 +7462,21 @@ async function drawSheet(door) {
     </header>
     <div class="sheet-body">
       ${door.planId ? `<button type="button" class="door-map" id="door-map" aria-label="Show on the drawing"><img alt="Where this door is on ${esc(plan?.name || 'the drawing')}" id="door-map-img"><span>${icon('plan')} ${esc(plan?.name || 'Drawing')} · tap to view</span></button>` : ''}
-      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to">${[['sj-info', 'Info'], ['rep-block', 'Replacement'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['sj-defs', 'Defects', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Materials'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
+      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to">${[['sj-info', 'Info'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['rep-block', 'Replacement'], ['sj-defs', 'Defects', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Materials'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
       <div class="dup-row" id="sj-info">
         <button type="button" class="btn" id="sh-dup" title="Duplicate this pin here">${icon('plus')} Duplicate</button>
         <button type="button" class="btn" id="sh-copyto" title="Copy this pin to another drawing">${icon('plan')} Copy to…</button>
         <button type="button" class="btn" id="sh-copyfrom" title="Copy details from another pin">${icon('sheet')} Copy from…</button>
       </div>
 
-      <div class="grid2">
-        <label class="field"><span>Pin ref / ID</span><input id="f-ref" data-k="ref" value="${esc(door.ref)}" placeholder="e.g. 001" autocomplete="off"></label>
-        <label class="field"><span>Location / room</span><input id="f-location" data-k="location" value="${esc(withExitPrefix(door.location, kindNow))}" placeholder="e.g. Bedroom 4" autocomplete="off"></label>
-        <label class="field"><span>${esc(K.item)} type</span>
+      <div class="info-grid">
+        <label class="field"><span>Pin ref</span><input id="f-ref" data-k="ref" value="${esc(door.ref)}" placeholder="001" autocomplete="off" inputmode="numeric"></label>
+        <label class="field"><span>Zone no.</span><input id="f-zone" data-k="zoneNo" value="${esc(door.zoneNo)}" placeholder="4" autocomplete="off" list="zone-nos"></label>
+        <label class="field leaf-f" ${kitOf(kindNow).base === 'fd' ? '' : 'hidden'}><span>Leaf / swing</span>
+          <select id="f-leaf" data-k="leaf">${LEAF_CONFIGS.map((t) => `<option value="${esc(t)}" ${t === (door.leaf || '') ? 'selected' : ''}>${esc(t || 'Select…')}</option>`).join('')}</select>
+        </label>
+        <label class="field wide"><span>Location / room</span><input id="f-location" data-k="location" value="${esc(withExitPrefix(door.location, kindNow))}" placeholder="e.g. Bedroom 4" autocomplete="off"></label>
+        <label class="field wide"><span>${esc(K.item)} type</span>
           <select id="f-type" data-k="doorType"><option value="">Select…</option>${(() => {
             const groups = [...new Set(types.map(doorTypeGroup))];
             const opt = (t) => `<option ${t === door.doorType ? 'selected' : ''}>${esc(t)}</option>`;
@@ -7480,11 +7484,7 @@ async function drawSheet(door) {
           })()}</select>
           <small class="muted type-note" id="f-type-note">${esc(screenTypeNote(door.doorType))}</small>
         </label>
-        <label class="field" ${kitOf(kindNow).base === 'fd' ? '' : 'hidden'}><span>Leaf / swing</span>
-          <select id="f-leaf" data-k="leaf">${LEAF_CONFIGS.map((t) => `<option value="${esc(t)}" ${t === (door.leaf || '') ? 'selected' : ''}>${esc(t || 'Select…')}</option>`).join('')}</select>
-        </label>
-        <label class="field"><span>Fire alarm zone no.</span><input id="f-zone" data-k="zoneNo" value="${esc(door.zoneNo)}" placeholder="e.g. 4" autocomplete="off" list="zone-nos"></label>
-        <label class="field"><span>Fire alarm zone name</span><input id="f-zname" data-k="zoneName" value="${esc(door.zoneName)}" placeholder="e.g. East wing ground floor" autocomplete="off" list="zone-names"></label>
+        <label class="field wide"><span>Fire alarm zone name</span><input id="f-zname" data-k="zoneName" value="${esc(door.zoneName)}" placeholder="e.g. East wing ground floor" autocomplete="off" list="zone-names"></label>
       </div>
       <div class="field acc-field"><span>Access (door code / swipe)</span>
           <div class="acc-chips" role="radiogroup" aria-label="Access">${[['', 'None'], ['code', 'Code'], ['swipe', 'Swipe']].map(([v, n]) => `<label class="acc-chip"><input type="radio" name="f-access" data-k="access" value="${v}" ${v === (door.access || '') ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
@@ -7493,15 +7493,6 @@ async function drawSheet(door) {
       <datalist id="zone-nos">${zones.map(([n, nm]) => `<option value="${esc(n)}">${esc(nm)}</option>`).join('')}</datalist>
       <datalist id="zone-names">${[...new Set(zones.map(([, nm]) => nm).filter(Boolean))].map((nm) => `<option value="${esc(nm)}"></option>`).join('')}</datalist>
 
-      <section class="block rep-block" id="rep-block">
-        <label class="field"><span>Replacement</span>
-          <select id="f-repl">${REPLACEMENTS.map(([v, l]) => `<option value="${v}" ${v === (door.replacement || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-        ${kitOf(kindNow).base === 'fd' ? `<label class="field"><span>Fire door status</span>
-          <select id="f-fds" data-k="fdStatus">${['', ...FD_STATUSES.map(([v]) => v)].map((v) => `<option value="${esc(v)}" ${v === (door.fdStatus || '') ? 'selected' : ''}>${esc(v || 'Select…')}</option>`).join('')}</select>
-          <small class="muted" id="f-fds-note">${esc(fdStatusNote(door.fdStatus))}</small></label>` : ''}
-        <div id="rep-switches"></div>
-        <div id="rep-fields"></div>
-      </section>
 
       <section class="block" id="sj-insp">
         <div class="block-head"><h3>Inspection questions <span class="muted" id="q-n"></span></h3>
@@ -7528,6 +7519,16 @@ async function drawSheet(door) {
           </div>
         </div>
         <div class="photo-strip" id="photos"></div>
+      </section>
+
+      <section class="block rep-block" id="rep-block">
+        <label class="field"><span>Replacement</span>
+          <select id="f-repl">${REPLACEMENTS.map(([v, l]) => `<option value="${v}" ${v === (door.replacement || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+        ${kitOf(kindNow).base === 'fd' ? `<label class="field"><span>Fire door status</span>
+          <select id="f-fds" data-k="fdStatus">${['', ...FD_STATUSES.map(([v]) => v)].map((v) => `<option value="${esc(v)}" ${v === (door.fdStatus || '') ? 'selected' : ''}>${esc(v || 'Select…')}</option>`).join('')}</select>
+          <small class="muted" id="f-fds-note">${esc(fdStatusNote(door.fdStatus))}</small></label>` : ''}
+        <div id="rep-switches"></div>
+        <div id="rep-fields"></div>
       </section>
 
       <section class="block" id="sj-defs">
