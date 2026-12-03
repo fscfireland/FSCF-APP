@@ -540,3 +540,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   calendar and booked visits could be added / moved. (2) Google Tasks: no Claude connector exists (checked the registry 2 Dec
   2026); possible only through a Google sign-in on the web address (Google Tasks API + Calendar API, same ~30 min OAuth set-up
   as Gmail in the app). agenda.js TASKS ids are ready for it.
+- 3 Dec 2026 (owner: test run): Dunboyne Health Centre site rebuilt from the 03/12/2026 inspection report as a restorable
+  backup file (private/FSCF_backup_DUNBOYNE_TEST_RUN_2026-12-03.json, gitignored; script in the session scratchpad): clean
+  markup drawing, 18 pins at the report's pin positions (read from the PDF's vector pins), names as in the report, kind fd6
+  on every pin incl. final exits, ratings / leaf / zones (3 LIBRARY SECTION, 5 REHAB CARE RESOURCE CENTRE), no answers.
