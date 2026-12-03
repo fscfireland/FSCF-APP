@@ -547,3 +547,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.72.1 (3 Dec 2026, owner: "no option when I want to add a site to upload that kind of document"): New site menu has
   "From a saved site file (.json)" (data-np sitefile, no accept filter so Android doesn't grey out .json) → `importSiteFile`
   = restoreBackup merge (nothing newer overwritten) then opens the site. GUIDE_REV 6.
+- 3 Dec 2026: owner said "do 1 update to netlify": one commit pushed WITHOUT [skip netlify] (web address gets v0.72.1).
+  NETLIFY HOLD still applies to every later commit.
