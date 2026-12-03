@@ -549,3 +549,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   = restoreBackup merge (nothing newer overwritten) then opens the site. GUIDE_REV 6.
 - 3 Dec 2026: owner said "do 1 update to netlify": one commit pushed WITHOUT [skip netlify] (web address gets v0.72.1).
   NETLIFY HOLD still applies to every later commit.
+- 3 Dec 2026 (owner, after the one Netlify update): "OK PAUSE UPDATES UNTIL I SAY AGAIN" → NO more web-address (Netlify)
+  updates: every pushed commit keeps "[skip netlify]" until the owner says to update the web address again.
