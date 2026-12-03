@@ -574,3 +574,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   show m² from the scale. To add: draggable corner points and the magnifier on Area / Box (like measure lines), small
   fixed-size m² label, perimeter (m) shown with the area, optional name per area (e.g. "Corridor ceiling"), areas listed with
   their m² in the report.
+- ROADMAP (owner, 3 Dec 2026): USEFUL LINKS page for the owner and operatives: website links sorted by group (trade bodies
+  e.g. BWF / BWF-Certifire, ASDMA; certification schemes; product / manufacturer sites and data sheets; guidance and regs:
+  HSA, TGDs, NSAI, BM TRADA), each with a name, short note and group; owner adds / edits / removes (operatives see and open
+  only); search; opens in the browser. Stored as settings rows so they sync to every device and operative. Could sit in
+  Health & safety / My files or as a Home tile; links can also be attached to a check question or defect as its reference.
