@@ -7430,9 +7430,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.75.3';
+const VERSION_TAG = 'app v0.75.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Leaf / swing list: SASD RH / LH, DASD, DADD, DADD EP, DADD UP, SADD BLRH / BLLH, SADD EP (EP = equal pair, UP = unequal pair)';
+const WHATS_NEW = 'Inspection questions: the number sits in front of the question (1:), and Pass / Fail / N/A spread across the full width';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -8147,7 +8147,7 @@ async function drawSheet(door) {
         const open = note || openNotes.has(q.id);
         return `
         <div class="q-row ${a ? 'is-' + a : ''}" data-id="${esc(q.id)}">
-          <span class="q-text"><span class="q-no">${i + 1}</span><span class="q-label">${esc(q.text)}${isNaDefault(q.id) ? ` <small class="muted q-nadef">${esc(NA_NOTE)}</small>` : ''}${q.removed ? ` <small class="muted">(${q.hidden ? 'hidden question' : 'removed from list'})</small>` : ''}</span>
+          <span class="q-text"><span class="q-label"><b class="q-no-in">${i + 1}:</b> ${esc(q.text)}${isNaDefault(q.id) ? ` <small class="muted q-nadef">${esc(NA_NOTE)}</small>` : ''}${q.removed ? ` <small class="muted">(${q.hidden ? 'hidden question' : 'removed from list'})</small>` : ''}</span>
             <button type="button" class="q-note-btn ${note ? 'has-note' : ''}" aria-label="${note ? 'Edit note' : 'Add a note'}" aria-expanded="${!!open}">${icon('pencil')}<span>${note ? 'Note' : 'Note'}</span></button></span>
           <span class="q-ans" role="group" aria-label="Answer">
             ${ANSWERS.map((x) => `<button type="button" class="q-btn q-${x.id}" data-a="${x.id}" aria-pressed="${a === x.id}">${x.label}</button>`).join('')}

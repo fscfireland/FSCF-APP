@@ -629,3 +629,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   SADD EP (EP = equal pair, UP = unequal pair; LEAF_KEY on the report says so). "SADD Equal pair" on saved doors renamed
   SADD EP once (OLD_LEAF, flag leafEp1); removed options (single / double leaf, leaf and a half, with fanlight) stay on doors
   that already have them, shown as an extra option on that pin only. Plain DADD kept (owner did not ask to remove it).
+- v0.75.4 (3 Dec 2026, owner): pin inspection questions show the number in front of the text ("1: …", coloured by the
+  answer, `.q-no-in`) instead of the round number column; Pass / Fail / N/A span the full width (thirds) on phones.

@@ -1868,3 +1868,11 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .info-grid select { text-overflow: ellipsis; }
 .sheet-body .acc-field { margin-top: 10px; }
 .info-grid #f-ref, .info-grid #f-zone { padding-left: 10px; padding-right: 8px; }
+
+/* Questions (owner, 3 Dec 2026): number in front of the text ("1:"), no left column; answers across the full width */
+.q-no-in { font-weight: 750; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.q-row.is-pass .q-no-in { color: var(--st-pass); }
+.q-row.is-fail .q-no-in { color: var(--st-fail); }
+.q-row.is-na .q-no-in { color: var(--st-na); }
+#questions .q-ans { padding-left: 0; }
+#questions .q-text { gap: 6px; }
