@@ -616,7 +616,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   86 checks of FDIS SCHEME CHECKS.DOCX (Drive 1Zx0dm2tU9DKyrXPoq-hsp9lqOihvoPPj), cited "(FDIS inspection criteria, n.n)",
   with the FD status and R.N. 1–23 repair numbers from FDIS INSPECTION SHEET 2020524 REV 3.XLSX.
 - ONBOARDING (owner asked 3 Dec 2026): Drive has "MASTERFIRE - FIRE DOOR INSPECTOR ONBOARDING PROGRAMME" (docx
-  1gx2DR1-3Umx9axP0GIAzlDAp3CvMUbzB; Masterfire's own document: week 1 day by day, weeks 2–13 site shadowing + FDIS diploma
+  1gx2DR1-3Umx9axP0GIAzlDAp3CvMUbzB; written BY THE OWNER for Masterfire, so his own work and usable as the model for an FSCF version: week 1 day by day, weeks 2–13 site shadowing + FDIS diploma
   module reviews, months 3–6 independence and 6-month review; Day 4 lists "Post Install Sheets" and "Sign Off Criteria").
   Also FSCF's own 3.2 H&S INDUCTION.DOCX (1skam_N8ZkIbDyho8KsdV_StXDvaYpKMJ) and 4.1 INFORMATION AND TRAINING INDUCTION ON
   SITE.DOC (11xdQU4GF-KZSxNTRAW6ji2_lgiopebGs). Not built into the app yet; asked the owner what he wants from it.
