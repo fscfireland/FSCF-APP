@@ -652,3 +652,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   tool photos, saved to My files › Stock photos), shown as a small thumbnail on the stock row and larger in the item dialog;
   tap to view full size. Syncs per record like tool photos (photos[] = file ids). Could also show in the "stock used on a
   job" picker so operatives pick the right item.
+- ROADMAP (owner, 5 Dec 2026): CHANGE SUPPLIER INFO. Today suppliers are edited at Stock page › Suppliers (tap a supplier).
+  To add: an Edit button on the supplier card inside a stock item's dialog (change contact / phone / address / email there),
+  and keep the old details when changed ("Previous details", like customers' history [{at, changed, before}]).
