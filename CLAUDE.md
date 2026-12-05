@@ -655,3 +655,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - ROADMAP (owner, 5 Dec 2026): CHANGE SUPPLIER INFO. Today suppliers are edited at Stock page › Suppliers (tap a supplier).
   To add: an Edit button on the supplier card inside a stock item's dialog (change contact / phone / address / email there),
   and keep the old details when changed ("Previous details", like customers' history [{at, changed, before}]).
+- ROADMAP (owner, 5 Dec 2026): CLEAR OPENING CALCULATOR. Owner says an earlier project (not this repo; grep found nothing
+  here; look in his artifacts / Drive before building) had a clear opening calculator. Add it to the app (Tools page or
+  a pin), and on any door marked for Replacement use its sizes (Replacement fields: frame / leaf width, stop, hinge side,
+  door thickness, ironmongery projection) to work out the CLEAR OPENING WIDTH AT 90° automatically, shown on the pin and in
+  the production list / report, with a warning when below the required minimum. Definition and minimums from TGD M
+  (effective clear width, measured with the door open at 90°) — clause / table numbers to be checked against TGD M in
+  Drive before use (rule 1); any allowance the app assumes (e.g. handle projection) marked FSCF practice until sourced.
