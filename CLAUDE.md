@@ -638,3 +638,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   The old datalist (no drop-down on Android) is gone.
 - ROADMAP (owner, 5 Dec 2026): the owner PIN lock / unlock on Home (`#owner-lock`, "Locked / Unlocked") should become a
   much smaller toggle switch (on / off slider style, which he likes) so it takes up less room in the top bar.
+- ROADMAP (owner, 5 Dec 2026): (1) OPEN A PIN AT INSPECTION: once a pin has had its first inspection (inspectedOn / any
+  answer / history), opening it on later services scrolls straight to the Inspection section; Info stays one tap away on
+  the jump bar. (2) Owner says the FA zone is "not currently drop down": the drop-down is in v0.75.5 on the Claude link;
+  the web address (Netlify, paused) still has the old box. Check which one he is using and that he has reopened the app.
