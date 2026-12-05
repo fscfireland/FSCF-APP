@@ -670,3 +670,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   unlocked, so an operative / customer copy never shows money) and Tools list PDF (name, ID / serial, make, category, where
   kept, check type, last check, next due, status, retired); FSCF heading and date, Ref line for checks (Gen App Regs 2007,
   Reg 30), saved to My files › Stock / Tools and openable / shareable.
+- ROADMAP (owner, 5 Dec 2026): TOOL VALUES. Each tool gets two owner-entered figures: "Replacement cost (new)" (what it
+  would cost to buy new today) and "Second-hand value (estimate)", plus the date they were last updated. Tools page shows
+  totals (all tools new / second-hand, retired tools left out); both on the Tools list PDF. Owner PIN only (priced(),
+  rule 4), never shown to operatives. Figures are the owner's own estimates (no source needed beyond "owner's estimate,
+  <date>"); useful for insurance / theft claims.
