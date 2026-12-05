@@ -648,3 +648,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   pick from the app's stock list (takes the quantity off stock, logs site, door, date, who) OR add an item not in stock
   (bought in / supplier direct; name, qty, optional cost, supplier) that does not touch stock. Usage list per site (and on
   the remedial / pricing sheet where relevant), costs only with prices unlocked (rule 4); merges per record across devices.
+- ROADMAP (owner, 5 Dec 2026): STOCK ITEM PHOTO. Each stock item can have a photo (Take photo / Gallery, compressed like
+  tool photos, saved to My files › Stock photos), shown as a small thumbnail on the stock row and larger in the item dialog;
+  tap to view full size. Syncs per record like tool photos (photos[] = file ids). Could also show in the "stock used on a
+  job" picker so operatives pick the right item.
