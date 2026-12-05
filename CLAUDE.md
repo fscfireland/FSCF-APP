@@ -642,3 +642,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   answer / history), opening it on later services scrolls straight to the Inspection section; Info stays one tap away on
   the jump bar. (2) Owner says the FA zone is "not currently drop down": the drop-down is in v0.75.5 on the Claude link;
   the web address (Netlify, paused) still has the old box. Check which one he is using and that he has reopened the app.
+- ROADMAP (owner, 5 Dec 2026): STOCK. (1) Low stock warning: already exists (Low tag when qty ≤ the owner's minimum; Home
+  Tools tile shows the low count) — to add: a clearer warning (e.g. banner on Home / Stock page, optional reorder list or
+  Gmail draft to the preferred supplier). (2) STOCK USED ON A PROJECT: on a site / visit / door, record materials used:
+  pick from the app's stock list (takes the quantity off stock, logs site, door, date, who) OR add an item not in stock
+  (bought in / supplier direct; name, qty, optional cost, supplier) that does not touch stock. Usage list per site (and on
+  the remedial / pricing sheet where relevant), costs only with prices unlocked (rule 4); merges per record across devices.
