@@ -662,3 +662,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   the production list / report, with a warning when below the required minimum. Definition and minimums from TGD M
   (effective clear width, measured with the door open at 90°) — clause / table numbers to be checked against TGD M in
   Drive before use (rule 1); any allowance the app assumes (e.g. handle projection) marked FSCF practice until sourced.
+- ROADMAP (owner, 5 Dec 2026): STOCK + TOOLS. (1) UNIT COST per stock item: editable on every item (today only own items
+  carry a cost; price-list items use the price list's material cost), with qty × unit cost = line value and the stock total;
+  owner PIN only (priced(), rule 4), never on operatives' phones. (2) CODE per stock item: an item / product code (FSCF code
+  and / or the supplier's product code), shown on the row, searchable, used on reorder lists and PDFs. (3) PRINTABLE PDFs:
+  Stock list PDF (code, item, category, qty, minimum, Low flag, preferred supplier; unit cost + value only when prices are
+  unlocked, so an operative / customer copy never shows money) and Tools list PDF (name, ID / serial, make, category, where
+  kept, check type, last check, next due, status, retired); FSCF heading and date, Ref line for checks (Gen App Regs 2007,
+  Reg 30), saved to My files › Stock / Tools and openable / shareable.
