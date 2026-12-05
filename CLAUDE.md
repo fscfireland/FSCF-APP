@@ -636,3 +636,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   "–" and "+ New zone…" (dialog: number + name, saved to project.zones). Picking a zone always fills its name (blank if
   none). Editing the zone name updates the site's zone list for that number (`saveZone`; a blank name never wipes it).
   The old datalist (no drop-down on Android) is gone.
+- ROADMAP (owner, 5 Dec 2026): the owner PIN lock / unlock on Home (`#owner-lock`, "Locked / Unlocked") should become a
+  much smaller toggle switch (on / off slider style, which he likes) so it takes up less room in the top bar.
