@@ -1876,3 +1876,34 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .q-row.is-na .q-no-in { color: var(--st-na); }
 #questions .q-ans { padding-left: 0; }
 #questions .q-text { gap: 6px; }
+
+/* owner lock as a small on / off switch (owner, 5 Dec 2026) */
+.lock-sw { position: relative; width: 44px; height: 24px; border-radius: 12px; border: 1px solid var(--line); background: var(--line); padding: 0; cursor: pointer; flex: none; transition: background .15s; }
+.lock-sw .lock-knob { position: absolute; top: 1px; left: 1px; width: 20px; height: 20px; border-radius: 50%; background: var(--card, #fff); display: grid; place-items: center; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s; color: var(--ink-2); }
+.lock-sw .lock-knob .ico { width: 12px; height: 12px; }
+.lock-sw.is-open { background: var(--st-noaccess); border-color: var(--st-noaccess); }
+.lock-sw.is-open .lock-knob { left: 21px; color: var(--st-noaccess); }
+
+/* batch 1 (6 Dec 2026): stock warning, reorder list, used on jobs, stock photos */
+.st-warn { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; margin: 0 0 12px; border: 1px solid var(--st-fail); border-radius: 12px; background: color-mix(in srgb, var(--st-fail) 10%, var(--surface)); color: var(--ink); }
+.st-warn > span { flex: 1; min-width: 140px; display: grid; }
+.st-warn small { color: var(--ink-2); }
+.st-pic { width: 40px; height: 40px; }
+.st-code { font-size: 11px; font-weight: 700; color: var(--accent); margin-right: 4px; }
+.reo-grp { padding: 8px 0; border-bottom: 1px solid var(--line); display: grid; gap: 6px; justify-items: start; }
+.reo-list { margin: 0; padding-left: 18px; font-size: 14px; }
+.use-list { display: grid; gap: 6px; margin-top: 10px; }
+.use-row { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.use-row > span { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.use-row small { color: var(--ink-2); }
+.tool-tot { margin: 0 0 10px; }
+.stock-row .st-open small { white-space: normal; }
+.stock-row .st-low { display: inline-block; margin-top: 4px; }
+@media (max-width: 380px) {
+  .lock-sw { width: 34px; height: 20px; border-radius: 10px; }
+  .lock-sw .lock-knob { width: 16px; height: 16px; }
+  .lock-sw .lock-knob .ico { width: 11px; height: 11px; }
+  .lock-sw.is-open .lock-knob { left: 15px; }
+  .brand-txt b { font-size: 13.5px; letter-spacing: -.2px; }
+}
+.brand-txt b { display: block; overflow: hidden; text-overflow: ellipsis; }

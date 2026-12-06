@@ -4,7 +4,7 @@
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 
-export const GUIDE_REV = '10';
+export const GUIDE_REV = '11';
 export const GUIDE_DATE = '3 Dec 2026';
 
 export const GUIDE = [
@@ -33,7 +33,11 @@ export const GUIDE = [
         ['Aspergillus sign-off sheet', 'Infection control checklist for healthcare sites (Business Plan 25.7, HPSC 2018), signed by you and optionally the IPCT / Estates.'],
         ['RAMS templates', 'The standard wording for each trade and type of work, with a sample PDF.'],
       ]],
-      ['Tools', 'Your tool log with photos and check dates; Stock list for materials with minimum levels, each with a preferred and an other supplier; Suppliers (at the bottom of the Stock list) hold each supplier’s address, main contact and phone.'],
+      ['Tools & stock', 'Your tool log with photos, check dates and (owner PIN) replacement-new and second-hand values; Tools PDF.', [
+        ['Stock list', 'Materials with item code, quantity, minimum and (owner PIN) unit cost; a photo per item; red banner when items are low with a Reorder list (email draft per supplier); Stock PDF.'],
+        ['Used on jobs', 'Record stock used on a site: from stock (takes it off the stock count) or bought in (stock not touched); Undo puts it back.'],
+        ['Suppliers', 'Address, main contact and phone; edit from the stock item too; old details kept under Previous details.'],
+      ]],
       ['My files', 'Owner PIN. Your own private files in folders.', [
         ['Training', 'Your 37 training modules, one PDF each (Rev 142), plus Update training modules for a new revision of the manual.'],
         ['Other folders', 'Technical guidance, Ladder checks, Timesheets, Tool photos, Notes, RAMS and your own folders. Add files, New folder, Rename / order.'],

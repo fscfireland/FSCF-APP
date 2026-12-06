@@ -678,3 +678,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - ROADMAP (owner, 6 Dec 2026): rename the Home tile "Tools" to "Tools & stock" (it already opens Tools with the Stock list
   inside and shows the low-stock count); keep the tile the same size (shorter wording if it wraps on the Galaxy S9+), and
   update the GUIDE entry.
+- ROADMAP (owner, 6 Dec 2026): THREE "HOW TO USE THE APP" PDFs in My files (folder e.g. App guides): a very simple tiered
+  guide for (1) the OWNER, (2) an OPERATIVE user, (3) the CLIENT (customer portal). Each lists only what that person can
+  see / do (operatives: no prices, business, My files; client: portal only). Rebuilt and replaced automatically every time a
+  feature is added or removed (with GUIDE_REV, from the GUIDE tree in src/guide.js, tagged by audience).
+- ROADMAP (owner, 6 Dec 2026): the "Not in Google Drive" backup warning at the top of Home is too big. Replace it with a
+  very small backup tile / icon (tap = back up now), coloured by the last Drive backup: GREEN = backed up (within 1 day),
+  ORANGE = 2 days, RED = 3 days or more / never.
