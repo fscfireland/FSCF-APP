@@ -685,3 +685,23 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - ROADMAP (owner, 6 Dec 2026): the "Not in Google Drive" backup warning at the top of Home is too big. Replace it with a
   very small backup tile / icon (tap = back up now), coloured by the last Drive backup: GREEN = backed up (within 1 day),
   ORANGE = 2 days, RED = 3 days or more / never.
+- v0.76.0 (6 Dec 2026, BATCH 1 done; owner: "leave the stock I have unchanged but add the other features"): Home lock =
+  small slider switch (`.lock-sw`, 24×14 with a bigger invisible tap area; owner: half size, it hit the date). A pin that
+  has been inspected opens scrolled to Inspection (`wasInspected`, once per opening, `openedAt`). Home tile "Tools & stock".
+  Tools: replacement-new / second-hand values + valuesAt (priced() only), totals line, Tools PDF (`src/listpdf.js` toolsPdf,
+  My files › Tools). Stock: item code, unit cost on every item (priced()), photos[] (My files › Stock photos), red low banner
+  with Reorder list (low items by preferred supplier, Gmail compose draft per supplier, never sends), Stock PDF (stockPdf,
+  My files › Stock; money only when priced()), Used on jobs fold: settings rows kind 'stockUse' {projectId, site, date, at,
+  who, qty, stockId?, name, code, unit, cost (priced only), supplier, fromStock}; from stock takes qty off, bought in does
+  not; Undo puts it back. Supplier: Edit supplier on the card inside the stock item; changes kept in history [{at, changed,
+  before}] shown as Previous details (SUP_FIELDS). GUIDE_REV 11.
+  Fire exit signage (owner): EN 1125 / EN 179 checklists: OPERATING SIGN ("Push bar / Push pad to open", TGD B 2024 (2026
+  reprint) para 1.9.12 quoted by the owner: signage per Annex A of I.S. EN 1125 and I.S. EN ISO 7010; EN 179: "Push pad /
+  Turn right / Turn left to open", I.S. EN 179 clause to be confirmed), FIRE EXIT SIGN (Reg 12(g); I.S. EN ISO 7010), KEEP
+  CLEAR SIGN (I.S. EN ISO 7010; source to be confirmed), each with its own defect + remedial; I.S. 3217 (emergency lighting)
+  removed from the exit sign remedial; saved copies of these checklists updated once (flag exitSign1).
+- ROADMAP (owner, 6 Dec 2026): USED ON JOBS by JOB NUMBER: job drop-down A-040 to A-150, then B-001 to B-200, grouped in
+  fold-outs of 25 (e.g. B-001 – B-024) to cut scrolling; inside each job a tick box, a stock item drop-down and a quantity
+  drop-down. (Ask how job numbers relate to sites / quotes before building.)
+- ROADMAP (owner, 6 Dec 2026): My files › Technical guidance: one section per Technical Guidance Document (TGD A, B, C, D…).
+- ROADMAP (owner, 6 Dec 2026): MOVE FILES between sections / folders of Files (site Files and My files).

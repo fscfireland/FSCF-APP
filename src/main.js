@@ -197,6 +197,25 @@ async function loadLists() {
     } catch (err) { console.error(err); }
     await saveLists({ fwWord1: true });
   }
+  if (!lists.exitSign1) {
+    // fire exit signage checks (owner, 6 Dec 2026): saved copies of the EN 1125 / EN 179 checklists get the new sign
+    // wording and defects; the old I.S. 3217 (emergency lighting) reference is taken off the exit sign remedial
+    try {
+      const kits = { ...(lists.kits || {}) }; let changed = false;
+      for (const kind of ['fdpanic', 'fdemerg']) {
+        const own = kits[kind]; const t = templateOf(kind);
+        if (!own || !t) continue;
+        const rules = [[/push bar to open/i, /^OPERATING SIGN/], [/^operating sign fitted/i, /^OPERATING SIGN/], [/^fire exit sign at the right/i, /^FIRE EXIT SIGN/], [/fire exit keep clear" sign on/i, /^KEEP CLEAR SIGN/]];
+        const pick = (txt) => { const r = rules.find(([re]) => re.test(txt)); return r && t.questions.find((q) => r[1].test(q.text)); };
+        const qs = own.questions?.map((q) => { const n = !/^[A-Z ]+:/.test(q.text || '') && pick(q.text || ''); return n ? { ...q, text: n.text, defect: n.defect || q.defect } : q; });
+        const extra = (t.extraDefects || []).map(([label, remedial]) => ({ label, remedial }));
+        const defs = own.defects && [...own.defects.map((d) => (/I\.S\. 3217/.test(d.remedial || '') ? { ...d, remedial: d.remedial.replace('I.S. 3217 / ISO 7010', 'I.S. EN ISO 7010').replace('correct exit signage', 'correct fire exit signage') } : d)), ...extra.filter((x) => !own.defects.some((y) => y.label === x.label))];
+        kits[kind] = { ...own, ...(qs ? { questions: qs } : {}), ...(defs ? { defects: defs } : {}) }; changed = true;
+      }
+      if (changed) await saveLists({ kits });
+    } catch (err) { console.error(err); }
+    await saveLists({ exitSign1: true });
+  }
   if (!lists.leafEp1) {
     // "SADD Equal pair" is now "SADD EP" (owner, 3 Dec 2026)
     try { for (const d of await db.all('doors')) if (OLD_LEAF[d.leaf]) await db.put('doors', { ...d, leaf: OLD_LEAF[d.leaf] }); } catch (err) { console.error(err); }
@@ -7590,7 +7609,7 @@ function showAppError(err, where = '') {
 }
 const VERSION_TAG = 'app v0.76.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Tools & stock: small lock switch; pins open at Inspection; stock photos, codes, unit costs, low-stock reorder list, stock used on jobs; edit suppliers from the item; Stock and Tools PDFs; tool values (owner PIN)';
+const WHATS_NEW = 'Smaller lock switch; pins open at Inspection; Tools & stock: stock photos, codes, unit costs, reorder list, stock used on jobs, Stock and Tools PDFs, tool values; fire exit sign checks (push bar / push pad / turn to open, keep clear)';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

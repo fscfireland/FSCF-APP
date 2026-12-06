@@ -1878,7 +1878,7 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 #questions .q-text { gap: 6px; }
 
 /* owner lock as a small on / off switch (owner, 5 Dec 2026) */
-.lock-sw { position: relative; width: 44px; height: 24px; border-radius: 12px; border: 1px solid var(--line); background: var(--line); padding: 0; cursor: pointer; flex: none; transition: background .15s; }
+.lock-sw { position: relative; width: 30px; height: 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--line); padding: 0; cursor: pointer; flex: none; transition: background .15s; }
 .lock-sw .lock-knob { position: absolute; top: 1px; left: 1px; width: 20px; height: 20px; border-radius: 50%; background: var(--card, #fff); display: grid; place-items: center; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s; color: var(--ink-2); }
 .lock-sw .lock-knob .ico { width: 12px; height: 12px; }
 .lock-sw.is-open { background: var(--st-noaccess); border-color: var(--st-noaccess); }
@@ -1899,11 +1899,11 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .tool-tot { margin: 0 0 10px; }
 .stock-row .st-open small { white-space: normal; }
 .stock-row .st-low { display: inline-block; margin-top: 4px; }
-@media (max-width: 380px) {
-  .lock-sw { width: 34px; height: 20px; border-radius: 10px; }
-  .lock-sw .lock-knob { width: 16px; height: 16px; }
-  .lock-sw .lock-knob .ico { width: 11px; height: 11px; }
-  .lock-sw.is-open .lock-knob { left: 15px; }
-  .brand-txt b { font-size: 13.5px; letter-spacing: -.2px; }
-}
+@media (max-width: 380px) { .brand-txt b { font-size: 13.5px; letter-spacing: -.2px; } }
+/* owner, 6 Dec 2026: lock switch half the size; a bigger invisible area keeps it easy to tap */
+.lock-sw { width: 24px; height: 14px; border-radius: 7px; margin: 0 4px; }
+.lock-sw::after { content: ''; position: absolute; inset: -10px -6px; }
+.lock-sw .lock-knob { top: 1px; left: 1px; width: 10px; height: 10px; }
+.lock-sw .lock-knob .ico { display: none; }
+.lock-sw.is-open .lock-knob { left: 11px; }
 .brand-txt b { display: block; overflow: hidden; text-overflow: ellipsis; }
