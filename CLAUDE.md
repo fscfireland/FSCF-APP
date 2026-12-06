@@ -656,7 +656,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   To add: an Edit button on the supplier card inside a stock item's dialog (change contact / phone / address / email there),
   and keep the old details when changed ("Previous details", like customers' history [{at, changed, before}]).
 - ROADMAP (owner, 5 Dec 2026): CLEAR OPENING CALCULATOR. Owner says an earlier project (not this repo; grep found nothing
-  here; look in his artifacts / Drive before building) had a clear opening calculator. Add it to the app (Tools page or
+  here) had a clear opening calculator: FOUND = the owner's artifact "Clear Opening Calculator" https://claude.ai/artifact/4wDSpeg4ZARfBURQ4pr4Ce (28 Oct 2026; read it with Artifact action read and reuse its method). Add it to the app (Tools page or
   a pin), and on any door marked for Replacement use its sizes (Replacement fields: frame / leaf width, stop, hinge side,
   door thickness, ironmongery projection) to work out the CLEAR OPENING WIDTH AT 90° automatically, shown on the pin and in
   the production list / report, with a warning when below the required minimum. Definition and minimums from TGD M
