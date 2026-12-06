@@ -370,6 +370,14 @@ async function render() {
   // a customer only ever sees the portal (roadmap 5), redrawn on every change
   document.body.classList.toggle('is-portal', myRole === 'customer' && state.view !== 'settings');
   if (myRole === 'customer' && state.view !== 'settings') { mountedKey = null; updateTabBar(); await renderPortal(); return; }
+  // owner, 6 Dec 2026 (tested the portal with a private email and saw the home screen): a signed-in account that is not
+  // staff never sees the app, and on the web address a device with no work of its own opens on a sign-in page
+  if (!myRole && state.view !== 'settings') {
+    const st = await sync.status();
+    if (st.role) myRole = st.role;
+    if (myRole === 'customer') { document.body.classList.add('is-portal'); mountedKey = null; updateTabBar(); await renderPortal(); return; }
+    if (!myRole && (st.user || await needsGate())) { document.body.classList.add('is-portal'); mountedKey = null; updateTabBar(); await renderGate(st); return; }
+  }
   const key = viewKey(state);
   if (key !== mountedKey) {
     mountedKey = key;
@@ -2274,6 +2282,7 @@ async function drawSyncPanel() {
       await saveLists({ syncEmail: email });
       bz.done();
       toast(role ? `Signed in as ${ROLE_NAME[role]}` : 'Signed in, but this account has no access yet');
+      if (role === 'customer' || !role) { mountedKey = null; state = { view: 'projects' }; render(); return; }
       if (role) await runSync(true);
     } catch (err) { bz.done(); toast('Sign in failed: ' + err.message, 'error'); }
     drawSyncPanel();
@@ -3008,6 +3017,49 @@ async function renderNote() {
 // wording, and the reports / certificates / RAMS on those sites. Never prices. Every sign-in, view and download is logged.
 let portalCache = null;
 let portalLogged = false;
+// ---------- sign-in page (web address) and "no access yet" page ----------
+let staffSkip = false; // "open the app without signing in" for this visit (staff setting up a new device)
+async function needsGate() {
+  if (staffSkip || window.claude || !/^https?:$/.test(location.protocol) || /localhost|127\.0\.0\.1/.test(location.hostname) && !/[?&]gate=1/.test(location.search)) return false;
+  return !(await db.all('projects')).length;
+}
+async function renderGate(st) {
+  const signed = !!st.user;
+  app.innerHTML = `<header class="bar"><div class="brand"><span class="brand-mark">${icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland</b><small>${signed ? esc(st.user.email || '') : 'Sign in'}</small></div></div></header>
+    <main class="page gate-page">${signed ? `
+      <div class="panel"><h2 class="h2">Your account is not set up yet</h2>
+        <p>You are signed in as <b class="keep-case">${esc(st.user.email || '')}</b>, but FSCF Ireland has not given this account access yet.</p>
+        <p class="muted small">If you are a customer, FSCF Ireland will share your sites with you and you will see them here the next time you open this page. Nothing else is shown until then.</p>
+        <div class="row-btns"><button type="button" class="btn primary" id="gt-again">Check again</button><button type="button" class="btn" id="gt-out">Sign out</button></div></div>` : `
+      <div class="panel"><h2 class="h2">Sign in</h2>
+        <label class="field"><span>Email</span><input id="gt-email" type="email" autocomplete="username" value="${esc(lists.syncEmail || '')}"></label>
+        <label class="field"><span>Password</span><input id="gt-pass" type="password" autocomplete="current-password"></label>
+        <div class="row-btns"><button type="button" class="btn primary" id="gt-in">Sign in</button><button type="button" class="btn" id="gt-new">Create account</button></div>
+        <p class="muted small">First time: tap Create account, open the confirmation email and tap the link in it, then come back and sign in.</p></div>
+      <button type="button" class="btn ghost sm" id="gt-skip">FSCF staff: open the app without signing in</button>`}
+    </main>`;
+  const done = async (role) => { myRole = role || null; document.body.classList.remove('is-portal'); mountedKey = null; if (role && role !== 'customer') { await runSync(true).catch(() => {}); } render(); };
+  $('#gt-again')?.addEventListener('click', async () => { const bz = busy('Checking…'); try { const role = await sync.whoAmI(); bz.done(); if (!role) toast('No access yet'); done(role); } catch (err) { bz.done(); toast(err.message, 'error'); } });
+  $('#gt-out')?.addEventListener('click', async () => { await sync.signOut(); myRole = null; portalCache = null; render(); });
+  $('#gt-skip')?.addEventListener('click', () => { staffSkip = true; document.body.classList.remove('is-portal'); mountedKey = null; render(); });
+  $('#gt-in')?.addEventListener('click', async () => {
+    const email = $('#gt-email').value.trim(); const pass = $('#gt-pass').value;
+    if (!email || !pass) return toast('Enter your email and password', 'error');
+    const bz = busy('Signing in…');
+    try { const role = await sync.signIn(email, pass); await saveLists({ syncEmail: email }); bz.done(); done(role); }
+    catch (err) { bz.done(); toast('Sign in failed: ' + err.message, 'error'); }
+  });
+  $('#gt-new')?.addEventListener('click', async () => {
+    const email = $('#gt-email').value.trim(); const pass = $('#gt-pass').value;
+    if (!email || pass.length < 8) return toast('Enter your email and a password of at least 8 characters', 'error');
+    const bz = busy('Creating the account…');
+    try {
+      const role = await sync.signUp(email, pass); await saveLists({ syncEmail: email }); bz.done();
+      if (role === null && !(await sync.signedIn())) await dialog({ title: 'Check your email', body: `<p>A confirmation link has been sent to <b class="keep-case">${esc(email)}</b>. Tap the link in it, then come back here and tap <b>Sign in</b>.</p>`, buttons: [{ label: 'OK', value: true, kind: 'primary' }] });
+      else done(role);
+    } catch (err) { bz.done(); toast('Could not create the account: ' + err.message, 'error'); }
+  });
+}
 async function renderPortal() {
   const st = await sync.status();
   app.innerHTML = `<header class="bar"><div class="brand"><span class="brand-mark">${icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland</b><small>Customer portal · ${esc(st.user?.email || '')}</small></div></div><span class="bar-btns"><button class="icon-btn" id="pt-out" aria-label="Sign out">${icon('close')}</button></span></header><main class="page" id="pt-main"><p class="muted">Loading your sites…</p></main>`;
@@ -3069,7 +3121,7 @@ async function renderPortalAdmin() {
     <h2 class="h2">Customers with access <span class="muted">${ppl.length}</span></h2>
     <div class="pa-link"><span class="muted small">The app's web address (send this to the customer):</span><a href="${esc(webAddr)}" target="_blank" rel="noopener" class="keep-case">${esc(webAddr)}</a>
       <div class="pa-link-btns"><button type="button" class="btn sm" id="pa-copy">${icon('copy')} Copy link</button><a class="btn sm" id="pa-mail" href="${esc(gmailCompose('', INVITE_SU, inviteBody('')))}" target="_blank" rel="noopener">${icon('mail')} Email invite</a>${navigator.share ? `<button type="button" class="btn sm" id="pa-share">${icon('share')} Share</button>` : ''}</div></div>
-    <div class="doc-list">${ppl.map((x) => `<div class="doc-row"><span class="q-main"><b>${esc(x.name || x.email)}</b><small>${esc(x.email || '')} · ${esc(x.customer_code || '')} · ${shared((x.customer_code || '').toUpperCase()).length} shared site(s)</small></span><a class="btn ghost sm" href="${esc(gmailCompose(x.email || '', INVITE_SU, inviteBody(x.name || '')))}" target="_blank" rel="noopener">Invite</a><button type="button" class="btn ghost sm pa-del" data-email="${esc(x.email || '')}">Remove</button></div>`).join('') || '<p class="muted small">Nobody yet.</p>'}</div>
+    <div class="doc-list">${ppl.map((x) => `<div class="doc-row"><span class="q-main"><b>${esc(x.name || x.email)}</b><small><a class="keep-case" href="${esc(gmailCompose(x.email || ''))}" target="_blank" rel="noopener">${esc(x.email || '')}</a> · ${esc(x.customer_code || '')} · ${shared((x.customer_code || '').toUpperCase()).length} shared site(s)</small></span><a class="btn ghost sm" href="${esc(gmailCompose(x.email || '', INVITE_SU, inviteBody(x.name || '')))}" target="_blank" rel="noopener">Invite</a><button type="button" class="btn ghost sm pa-del" data-email="${esc(x.email || '')}">Remove</button></div>`).join('') || '<p class="muted small">Nobody yet.</p>'}</div>
     <button type="button" class="btn primary" id="pa-add">${icon('plus')} Give a customer access</button>
     <p class="muted small">The customer opens the app's web address, taps Create account and clicks the email link. Then give them access here and tick "Share this site with the customer on the customer portal" in each site's details. They see doors, results, defects and the site's reports, certificates and RAMS, never prices.</p>
     <h2 class="h2">Activity <span class="muted">${acts.length}</span></h2>
@@ -7663,9 +7715,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.76.1';
+const VERSION_TAG = 'app v0.76.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Tools: Kept at is a drop-down (Shed, Van, Office, Site with job number A-001… and site name, Other) and moves are remembered; stock items have an FSCF Ireland Ltd code and a supplier code; reorder emails list both codes and the quantity to order';
+const WHATS_NEW = 'Customer portal: a customer or an account without access never sees the app, only a sign-in page or their own sites; customer emails on the portal page are links';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

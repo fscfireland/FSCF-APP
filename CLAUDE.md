@@ -715,3 +715,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   `supCode` = supplier code (row, search, Stock PDF columns). Reorder list: table per preferred supplier (FSCF code, supplier
   code, item, Order qty box starting at min − qty, at least 1); the Gmail draft body is a text table with both codes and the
   quantity to order. GUIDE_REV 12. The roadmap "Used on jobs by job number" should use the same A-/B- job numbers.
+- v0.76.2 (6 Dec 2026, owner tested the portal with his private email and saw his home screen): render() now never shows
+  the app to a signed-in account without a staff role: role 'customer' → portal; no role → `renderGate` "Your account is not
+  set up yet" (Check again / Sign out). On the web address a device with no sites of its own and nobody signed in opens on a
+  sign-in page (`needsGate`; Sign in / Create account; "FSCF staff: open the app without signing in" = `staffSkip` for that
+  visit; never inside Claude; localhost only with ?gate=1). Signing in from Settings as a customer / no-role account leaves
+  Settings at once. Local data on a shared device is hidden, not deleted. Portal admin: each customer's email is a Gmail link.
+  The fix only reaches the web address with a Netlify update (owner to say).

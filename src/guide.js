@@ -4,7 +4,7 @@
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 
-export const GUIDE_REV = '12';
+export const GUIDE_REV = '13';
 export const GUIDE_DATE = '3 Dec 2026';
 
 export const GUIDE = [
@@ -78,7 +78,7 @@ export const GUIDE = [
     ['Pricing Hub', 'Your workbook and price lists; Fail item costs.'],
     ['Quotes & invoices', 'Make quotes and invoices; add them to your workbook.'],
     ['Customers', 'Your customer list with codes, contacts and emails.'],
-    ['Customer portal', 'Give a customer access to their sites, copy or email the web link, see what they looked at.'],
+    ['Customer portal', 'Give a customer access to their sites, copy or email the web link, see what they looked at. A customer signing in sees only their shared sites; an account not given access sees only "not set up yet"; on the web address a new device opens on a sign-in page.'],
   ]],
   ['Defects tab', 'Opens Settings › Defect list: the fail items for each check, their remedial wording, references and costs.'],
   ['Settings', 'Opened with the cog on Home.', [
