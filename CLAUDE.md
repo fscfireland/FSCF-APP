@@ -675,3 +675,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   totals (all tools new / second-hand, retired tools left out); both on the Tools list PDF. Owner PIN only (priced(),
   rule 4), never shown to operatives. Figures are the owner's own estimates (no source needed beyond "owner's estimate,
   <date>"); useful for insurance / theft claims.
+- ROADMAP (owner, 6 Dec 2026): rename the Home tile "Tools" to "Tools & stock" (it already opens Tools with the Stock list
+  inside and shows the low-stock count); keep the tile the same size (shorter wording if it wraps on the Galaxy S9+), and
+  update the GUIDE entry.
