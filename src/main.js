@@ -2140,6 +2140,36 @@ async function renderTools() {
   $('#tool-q')?.addEventListener('input', (e) => { state.q = e.target.value; clearTimeout(renderTools.t); renderTools.t = setTimeout(() => { renderTools().then(() => { const i = $('#tool-q'); i?.focus(); i?.setSelectionRange(i.value.length, i.value.length); }); }, 300); });
   $$('.tool-row').forEach((b) => (b.onclick = async () => { await editTool(tools.find((t) => t.id === b.dataset.id)); renderTools(); }));
 }
+// Where a tool is kept (owner, 6 Dec 2026): Shed / Van / Office / a site, or other. A site is its job number (A-001…
+// in 2026, B-001… in 2027, the same as the quote numbers in the owner's workbook) plus the site name typed in.
+const LOC_TYPES = ['Shed', 'Van', 'Office', 'Site', 'Other'];
+const jobLetter = (y = new Date().getFullYear()) => String.fromCharCode(65 + Math.max(0, y - 2026));
+const locOf = (t) => {
+  if (t.keptType) return { type: t.keptType, job: t.keptJob || '', site: t.keptSite || '', other: t.keptType === 'Other' ? t.kept || '' : '' };
+  const k = (t.kept || '').trim(); const hit = LOC_TYPES.find((x) => x !== 'Site' && x !== 'Other' && x.toLowerCase() === k.toLowerCase());
+  return hit ? { type: hit } : k ? { type: 'Other', other: k } : { type: '' };
+};
+const locField = (t) => {
+  const l = locOf(t); const [jl, jn] = (l.job || '').split('-');
+  const letters = [...new Set(['A', 'B', jobLetter(), jl].filter(Boolean))].sort();
+  return `<label class="field"><span>Kept at</span><select name="keptType" class="loc-type"><option value="">Not set</option>${LOC_TYPES.map((x) => `<option ${l.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+    <div class="loc-site info-grid" ${l.type === 'Site' ? '' : 'hidden'}>
+      <label class="field"><span>Job</span><select name="jobL">${letters.map((x) => `<option ${(jl || jobLetter()) === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+      <label class="field"><span>Number</span><select name="jobN"><option value="">–</option>${Array.from({ length: 200 }, (_, i) => String(i + 1).padStart(3, '0')).map((n) => `<option ${jn === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="field" style="grid-column: span 2"><span>Site name</span><input name="keptSite" value="${esc(l.site || '')}" autocomplete="off"></label>
+    </div>
+    <label class="field loc-other" ${l.type === 'Other' ? '' : 'hidden'}><span>Where</span><input name="keptOther" value="${esc(l.other || '')}" autocomplete="off"></label>
+    ${(t.keptLog || []).length ? `<p class="small muted">Moved: ${t.keptLog.slice(0, 3).map((m) => `${esc(fmtDate(m.at))} from ${esc(m.from || 'not set')}`).join(' · ')}</p>` : ''}`;
+};
+const locWire = (f) => { const sel = f.querySelector('.loc-type'); const sh = () => { f.querySelector('.loc-site').hidden = sel.value !== 'Site'; f.querySelector('.loc-other').hidden = sel.value !== 'Other'; }; sel.onchange = sh; sh(); };
+const locRead = (d, t) => {
+  const type = d.keptType || ''; const job = type === 'Site' && d.jobN ? `${d.jobL}-${d.jobN}` : '';
+  const site = type === 'Site' ? (d.keptSite || '').trim() : '';
+  const kept = type === 'Site' ? ['Site', job, site].filter(Boolean).join(' ').replace(/^Site (\S+) /, 'Site $1 · ') : type === 'Other' ? (d.keptOther || '').trim() : type;
+  const out = { kept, keptType: type, keptJob: job, keptSite: site };
+  if ((t.kept || '') !== kept && t.id) out.keptLog = [{ at: today(), from: t.kept || '' }, ...(t.keptLog || [])].slice(0, 30);
+  return out;
+};
 async function editTool(t0 = null) {
   const t = t0 || { cat: 'Power tool', check: 'None', photos: [] };
   let photos = [...(t.photos || [])];
@@ -2173,7 +2203,7 @@ async function editTool(t0 = null) {
         <label class="field"><span>ID / serial no.</span><input name="ident" value="${esc(t.ident || '')}" autocomplete="off"></label>
         <label class="field"><span>Make / model</span><input name="make" value="${esc(t.make || '')}" autocomplete="off"></label>
         <label class="field"><span>Category</span><select name="cat">${TOOL_CATS.map((c) => `<option ${c === t.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
-        <label class="field"><span>Kept at</span><input name="kept" value="${esc(t.kept || '')}" placeholder="e.g. Van" autocomplete="off"></label>
+        ${locField(t)}
         <label class="field"><span>Check</span><select name="check">${TOOL_CHECKS.map((c) => `<option ${c === t.check ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
         <label class="field"><span>Every (months)</span><input name="every" type="number" inputmode="numeric" min="1" value="${esc(t.every || '')}" placeholder="from the manufacturer"></label>
         <label class="field"><span>Last checked</span><input name="lastCheck" type="date" value="${esc(t.lastCheck || '')}"></label>
@@ -2188,7 +2218,7 @@ async function editTool(t0 = null) {
       <p class="small muted keep-case">Ref: Gen App Regs 2007, Reg 30: work equipment inspected, results recorded and kept 5 years. Set the check and interval from the tool's manufacturer instructions.</p>`,
     buttons: [...(t0 ? [{ label: 'Delete', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
     onOpen: (f) => {
-      drawPics(f);
+      drawPics(f); locWire(f);
       f.querySelector('#tool-cam').onchange = (e) => { addPics(f, [...e.target.files]); e.target.value = ''; };
       f.querySelector('#tool-gal').onchange = (e) => { addPics(f, [...e.target.files]); e.target.value = ''; };
     },
@@ -2207,7 +2237,7 @@ async function editTool(t0 = null) {
   // tool values: owner PIN only; kept as they were when prices are locked (owner, 5 Dec 2026)
   const vals = priced() ? { newValue: Number(d.newValue) || '', usedValue: Number(d.usedValue) || '' } : {};
   if (priced() && (String(vals.newValue) !== String(t.newValue ?? '') || String(vals.usedValue) !== String(t.usedValue ?? ''))) vals.valuesAt = today();
-  await db.put('settings', { ...t, ...vals, id: t.id || 'tool-' + db.uid(), kind: 'tool', name: d.name.trim(), ident: d.ident || '', make: d.make || '', cat: d.cat, kept: d.kept || '', check: d.check, every: Number(d.every) || '', lastCheck: d.lastCheck || '', bought: d.bought || '', notes: d.notes || '', retired: !!d.retired, photos });
+  await db.put('settings', { ...t, ...vals, id: t.id || 'tool-' + db.uid(), kind: 'tool', name: d.name.trim(), ident: d.ident || '', make: d.make || '', cat: d.cat, ...locRead(d, t), check: d.check, every: Number(d.every) || '', lastCheck: d.lastCheck || '', bought: d.bought || '', notes: d.notes || '', retired: !!d.retired, photos });
   toast(t0 ? 'Tool saved' : 'Tool added');
 }
 
@@ -2378,15 +2408,40 @@ async function editSupplier(sp0 = null) {
 async function reorderList(low, supOf) {
   const groups = {};
   for (const x of low) (groups[x.supplierId && supOf[x.supplierId] ? x.supplierId : ''] ||= []).push(x);
-  const line = (x) => `${x.code ? x.code + ' ' : ''}${stockName(x)}: in stock ${Number(x.qty) || 0}${stockMat(x)?.unit ? ' ' + stockMat(x).unit : ''}, minimum ${x.min}`;
+  const unit = (x) => stockMat(x)?.unit || x.unit || '';
+  // quantity to order: starts at what brings the item back up to its minimum (at least 1); the owner can change it
+  const need = (x) => Math.max(1, (Number(x.min) || 0) - (Number(x.qty) || 0));
+  // email body: a table with the FSCF Ireland Ltd code, the supplier's code and the quantity (owner, 6 Dec 2026)
+  const mailBody = (sp, xs, qty) => {
+    const rows = xs.map((x) => [x.code || '-', x.supCode || '-', stockName(x), `${qty[x.id]}${unit(x) && unit(x) !== 'each' ? ' ' + unit(x) : ''}`]);
+    const head = ['FSCF Ireland Ltd code', 'Supplier code', 'Item', 'Qty to order'];
+    const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => String(r[i]).length)));
+    const fmt = (r) => r.map((c, i) => String(c).padEnd(w[i])).join(' | ');
+    const rule = w.map((n) => '-'.repeat(n)).join('-|-');
+    return `Hi${sp.contact ? ' ' + sp.contact.split(' ')[0] : ''},\n\nPlease supply the following:\n\n${fmt(head)}\n${rule}\n${rows.map(fmt).join('\n')}\n\nThanks,\nFSCF Ireland Ltd`;
+  };
   const body = Object.entries(groups).map(([sid, xs]) => {
     const sp = supOf[sid];
-    const mail = sp?.email ? gmailCompose([sp.email], 'Order from FSCF Ireland', `Hi${sp.contact ? ' ' + sp.contact.split(' ')[0] : ''},\n\nPlease supply:\n${xs.map((x) => '- ' + (x.code ? x.code + ' ' : '') + stockName(x) + ': qty ').join('\n')}\n\nThanks,\nFSCF Ireland`) : '';
-    return `<div class="reo-grp"><b>${esc(sp ? sp.name : 'No preferred supplier')}</b>
-      <ul class="reo-list">${xs.map((x) => `<li>${esc(line(x))}</li>`).join('')}</ul>
-      ${mail ? `<a class="btn sm" href="${esc(mail)}" target="_blank" rel="noopener">${icon('mail')} Email order (draft)</a>` : sp ? '<small class="muted">No email saved for this supplier.</small>' : ''}</div>`;
+    return `<div class="reo-grp" data-sid="${esc(sid)}"><b>${esc(sp ? sp.name : 'No preferred supplier')}</b>
+      <div class="reo-tbl"><table><thead><tr><th>FSCF code</th><th>Supplier code</th><th>Item</th><th>Order</th></tr></thead><tbody>
+      ${xs.map((x) => `<tr><td>${esc(x.code || '–')}</td><td>${esc(x.supCode || '–')}</td><td>${esc(stockName(x))}<small>in stock ${Number(x.qty) || 0} · min ${esc(x.min)}</small></td><td><input class="reo-q" data-id="${esc(x.id)}" type="number" min="0" step="any" inputmode="decimal" value="${need(x)}"></td></tr>`).join('')}
+      </tbody></table></div>
+      ${sp?.email ? `<a class="btn sm reo-mail" href="#" target="_blank" rel="noopener">${icon('mail')} Email order (draft)</a>` : sp ? '<small class="muted">No email saved for this supplier.</small>' : ''}</div>`;
   }).join('');
-  await dialog({ title: `Reorder list · ${low.length}`, body: body + '<p class="small muted">Low = at or below the minimum you set. The email opens as a new message for you to fill in the quantities and send.</p>', buttons: [{ label: 'Close', value: true, kind: 'primary' }] });
+  await dialog({
+    title: `Reorder list · ${low.length}`,
+    body: body + '<p class="small muted">Low = at or below the minimum you set. Order starts at what brings each item back to its minimum: change it as needed. The email opens as a new message with a table of both codes and the quantities, for you to check and send.</p>',
+    buttons: [{ label: 'Close', value: true, kind: 'primary' }],
+    onOpen: (f) => {
+      const upd = () => $$('.reo-grp', f).forEach((g) => {
+        const a = $('.reo-mail', g); const sp = supOf[g.dataset.sid]; if (!a || !sp) return;
+        const qty = Object.fromEntries($$('.reo-q', g).map((i) => [i.dataset.id, i.value || '0']));
+        const xs = groups[g.dataset.sid].filter((x) => Number(qty[x.id]) > 0);
+        a.href = gmailCompose([sp.email], 'Order from FSCF Ireland Ltd', mailBody(sp, xs, qty));
+      });
+      $$('.reo-q', f).forEach((i) => i.addEventListener('input', upd)); upd();
+    },
+  });
 }
 // Stock used on a job (owner, 5 Dec 2026): settings rows kind 'stockUse' (merge per record across devices).
 // From stock: the quantity comes off the stock item. Bought in / supplier direct: stock is not touched.
@@ -2441,7 +2496,7 @@ async function renderStock() {
   const sups = await supplierList(); const supOf = Object.fromEntries(sups.map((x) => [x.id, x]));
   const items = (await stockList()).sort((a, b) => stockLow(b) - stockLow(a) || stockName(a).localeCompare(stockName(b)));
   const q = (state.sq || '').toLowerCase();
-  const shown = items.filter((x) => !q || [stockName(x), x.code, x.kept, stockMat(x)?.cat, supOf[x.supplierId]?.name, supOf[x.supplier2Id]?.name].join(' ').toLowerCase().includes(q));
+  const shown = items.filter((x) => !q || [stockName(x), x.code, x.supCode, x.kept, stockMat(x)?.cat, supOf[x.supplierId]?.name, supOf[x.supplier2Id]?.name].join(' ').toLowerCase().includes(q));
   const low = items.filter(stockLow).length;
   thumbUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
   const pic = {}; for (const x of shown) if (x.photos?.[0]) pic[x.id] = await db.get('files', x.photos[0]);
@@ -2458,7 +2513,7 @@ async function renderStock() {
       ${low ? `<div class="st-warn">${icon('shield')}<span><b>${low} item${low === 1 ? '' : 's'} low</b><small>at or below the minimum you keep</small></span><button type="button" class="btn sm primary" id="st-reorder">Reorder list</button></div>` : ''}
       <div class="tool-list">${shown.map((x) => `<div class="stock-row ${stockLow(x) ? 'is-low' : ''} ${pic[x.id] ? 'has-pic' : ''}" data-id="${esc(x.id)}">
         ${pic[x.id] ? `<span class="tool-pic st-pic"><img alt="" src="${thumbUrl(pic[x.id])}"></span>` : ''}
-        <button type="button" class="q-main st-open"><b>${x.code ? `<span class="st-code">${esc(x.code)}</span> ` : ''}${esc(stockName(x))}</b><small>${esc([stockMat(x)?.cat, x.kept, Number(x.min) > 0 ? `min ${x.min}` : ''].filter(Boolean).join(' · '))}${priced() && stockCost(x) ? ` · ${euro(stockCost(x))} each · ${euro((Number(x.qty) || 0) * stockCost(x))}` : ''}</small>${stockLow(x) ? '<span class="lad-pill lp-overdue st-low">Low</span>' : ''}</button>
+        <button type="button" class="q-main st-open"><b>${x.code || x.supCode ? `<span class="st-code">${esc([x.code, x.supCode && 'SUP ' + x.supCode].filter(Boolean).join(' · '))}</span> ` : ''}${esc(stockName(x))}</b><small>${esc([stockMat(x)?.cat, x.kept, Number(x.min) > 0 ? `min ${x.min}` : ''].filter(Boolean).join(' · '))}${priced() && stockCost(x) ? ` · ${euro(stockCost(x))} each · ${euro((Number(x.qty) || 0) * stockCost(x))}` : ''}</small>${stockLow(x) ? '<span class="lad-pill lp-overdue st-low">Low</span>' : ''}</button>
         <span class="stepper"><button type="button" class="st-minus" aria-label="One fewer">−</button><input class="st-qty" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.qty ?? 0)}" aria-label="In stock"><button type="button" class="st-plus" aria-label="One more">+</button></span>
         ${supOf[x.supplierId] ? `<small class="st-sup">Supplier: ${esc(supOf[x.supplierId].name)}${phoneList(supOf[x.supplierId].phone)[0] ? ` · ${esc(phoneList(supOf[x.supplierId].phone)[0])}` : ''}</small>` : ''}
       </div>`).join('') || `<p class="muted small">${items.length ? 'No items match.' : 'No stock yet. Add items from your price list, then set how many you have and the minimum you want to keep.'}</p>`}</div>
@@ -2511,7 +2566,7 @@ async function renderStock() {
   $('#st-pdf').onclick = async () => {
     const bz = busy('Making the stock list…');
     try {
-      const rows = items.map((x) => ({ code: x.code, name: stockName(x), cat: stockMat(x)?.cat, kept: x.kept, qty: x.qty, unit: stockMat(x)?.unit || x.unit, min: x.min, low: stockLow(x), supplier: supOf[x.supplierId]?.name || '', cost: stockCost(x) }));
+      const rows = items.map((x) => ({ code: x.code, supCode: x.supCode, name: stockName(x), cat: stockMat(x)?.cat, kept: x.kept, qty: x.qty, unit: stockMat(x)?.unit || x.unit, min: x.min, low: stockLow(x), supplier: supOf[x.supplierId]?.name || '', cost: stockCost(x) }));
       const blob = await stockPdf(rows, { priced: priced() });
       const f = await addBlob(LIB, blob, `FSCF Stock list ${today()}.pdf`, 'Stock');
       bz.done(); await openFile(f).catch(() => {}); toast('Stock list saved in My files › Stock');
@@ -2573,7 +2628,8 @@ async function editStock(x0 = null) {
         <label class="field"><span>In stock</span><input name="qty" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.qty ?? 0)}"></label>
         <label class="field"><span>Minimum to keep</span><input name="min" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.min ?? 0)}"></label>
         <label class="field"><span>Kept at</span><input name="kept" value="${esc(x.kept || '')}" placeholder="e.g. Van" autocomplete="off"></label>
-        <label class="field"><span>Item code</span><input name="code" value="${esc(x.code || '')}" placeholder="yours or the supplier's" autocomplete="off"></label>
+        <label class="field"><span>FSCF Ireland Ltd item code</span><input name="code" value="${esc(x.code || '')}" autocomplete="off"></label>
+        <label class="field"><span>Supplier code</span><input name="supCode" value="${esc(x.supCode || '')}" placeholder="the preferred supplier's product code" autocomplete="off"></label>
         ${priced() ? `<label class="field"><span>Unit cost €</span><input name="cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.cost || (m && m.cost) || '')}"></label>` : ''}
       </div>
       <label class="field"><span>Preferred supplier</span>${supSel('supplierId', x.supplierId)}</label><div id="st-sup1"></div>
@@ -2589,7 +2645,7 @@ async function editStock(x0 = null) {
   // "+ New supplier…" picked: add the supplier now, then put it on the item
   const supPick = async (v) => (v === '__new' ? (await editSupplier())?.id || '' : v || '');
   const supplierId = await supPick(r.data.supplierId); const supplier2Id = await supPick(r.data.supplier2Id);
-  await db.put('settings', { ...x, id: x.id || 'stock-' + db.uid(), kind: 'stock', ...(m ? {} : { name: r.data.name.trim() }), ...(priced() ? { cost: Number(r.data.cost) || 0 } : {}), code: (r.data.code || '').trim(), photos, qty: Math.max(0, Number(r.data.qty) || 0), min: Math.max(0, Number(r.data.min) || 0), kept: r.data.kept || '', supplierId, supplier2Id: supplier2Id === supplierId ? '' : supplier2Id, notes: r.data.notes || '' });
+  await db.put('settings', { ...x, id: x.id || 'stock-' + db.uid(), kind: 'stock', ...(m ? {} : { name: r.data.name.trim() }), ...(priced() ? { cost: Number(r.data.cost) || 0 } : {}), code: (r.data.code || '').trim(), supCode: (r.data.supCode || '').trim(), photos, qty: Math.max(0, Number(r.data.qty) || 0), min: Math.max(0, Number(r.data.min) || 0), kept: r.data.kept || '', supplierId, supplier2Id: supplier2Id === supplierId ? '' : supplier2Id, notes: r.data.notes || '' });
 }
 
 // ---------- GPS timesheets (roadmap 4): see timesheet.js ----------
@@ -7607,9 +7663,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.76.0';
+const VERSION_TAG = 'app v0.76.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Smaller lock switch; pins open at Inspection; Tools & stock: stock photos, codes, unit costs, reorder list, stock used on jobs, Stock and Tools PDFs, tool values; fire exit sign checks (push bar / push pad / turn to open, keep clear)';
+const WHATS_NEW = 'Tools: Kept at is a drop-down (Shed, Van, Office, Site with job number A-001… and site name, Other) and moves are remembered; stock items have an FSCF Ireland Ltd code and a supplier code; reorder emails list both codes and the quantity to order';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

@@ -1907,3 +1907,10 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .lock-sw .lock-knob .ico { display: none; }
 .lock-sw.is-open .lock-knob { left: 11px; }
 .brand-txt b { display: block; overflow: hidden; text-overflow: ellipsis; }
+/* reorder table (6 Dec 2026) */
+.reo-tbl { width: 100%; overflow-x: auto; }
+.reo-tbl table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.reo-tbl th, .reo-tbl td { border-bottom: 1px solid var(--line); padding: 4px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.reo-tbl td small { display: block; color: var(--ink-2); }
+.reo-q { width: 60px; }
+.st-code { display: block; }

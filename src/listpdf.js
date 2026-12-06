@@ -36,12 +36,12 @@ function foot(doc, note) {
 // rows: [{ code, name, cat, kept, qty, unit, min, low, supplier, cost }]
 export async function stockPdf(rows, { priced = false } = {}) {
   const doc = await start('STOCK LIST', `Printed ${fmt(new Date())} · ${rows.length} item${rows.length === 1 ? '' : 's'} · ${rows.filter((r) => r.low).length} low`);
-  const head = ['Code', 'Item', 'Category', 'Kept at', 'In stock', 'Minimum', 'Low', 'Preferred supplier', ...(priced ? ['Unit cost', 'Value'] : [])];
-  const body = rows.map((r) => [r.code || '', r.name, r.cat || '', r.kept || '', `${r.qty ?? 0}${r.unit && r.unit !== 'each' ? ' ' + r.unit : ''}`, Number(r.min) > 0 ? String(r.min) : '', r.low ? 'LOW' : '', r.supplier || '',
+  const head = ['FSCF code', 'Supplier code', 'Item', 'Category', 'Kept at', 'In stock', 'Minimum', 'Low', 'Preferred supplier', ...(priced ? ['Unit cost', 'Value'] : [])];
+  const body = rows.map((r) => [r.code || '', r.supCode || '', r.name, r.cat || '', r.kept || '', `${r.qty ?? 0}${r.unit && r.unit !== 'each' ? ' ' + r.unit : ''}`, Number(r.min) > 0 ? String(r.min) : '', r.low ? 'LOW' : '', r.supplier || '',
     ...(priced ? [r.cost ? euro(r.cost) : '', r.cost ? euro((Number(r.qty) || 0) * r.cost) : ''] : [])]);
-  if (priced) body.push(['', 'Total stock value', '', '', '', '', '', '', '', euro(rows.reduce((s, r) => s + (Number(r.qty) || 0) * (Number(r.cost) || 0), 0))]);
-  table(doc, head, body, 32, { didParseCell: (d) => { if (d.section === 'body' && d.column.index === 6 && d.cell.raw === 'LOW') { d.cell.styles.textColor = [190, 30, 30]; d.cell.styles.fontStyle = 'bold'; } } });
-  foot(doc, 'Minimum levels are set by FSCF Ireland. Low = in stock at or below the minimum.');
+  if (priced) body.push(['', '', 'Total stock value', '', '', '', '', '', '', '', euro(rows.reduce((s, r) => s + (Number(r.qty) || 0) * (Number(r.cost) || 0), 0))]);
+  table(doc, head, body, 32, { didParseCell: (d) => { if (d.section === 'body' && d.column.index === 7 && d.cell.raw === 'LOW') { d.cell.styles.textColor = [190, 30, 30]; d.cell.styles.fontStyle = 'bold'; } } });
+  foot(doc, 'Minimum levels are set by FSCF Ireland Ltd. Low = in stock at or below the minimum.');
   return doc.output('blob');
 }
 

@@ -4,7 +4,7 @@
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 
-export const GUIDE_REV = '11';
+export const GUIDE_REV = '12';
 export const GUIDE_DATE = '3 Dec 2026';
 
 export const GUIDE = [
@@ -33,8 +33,8 @@ export const GUIDE = [
         ['Aspergillus sign-off sheet', 'Infection control checklist for healthcare sites (Business Plan 25.7, HPSC 2018), signed by you and optionally the IPCT / Estates.'],
         ['RAMS templates', 'The standard wording for each trade and type of work, with a sample PDF.'],
       ]],
-      ['Tools & stock', 'Your tool log with photos, check dates and (owner PIN) replacement-new and second-hand values; Tools PDF.', [
-        ['Stock list', 'Materials with item code, quantity, minimum and (owner PIN) unit cost; a photo per item; red banner when items are low with a Reorder list (email draft per supplier); Stock PDF.'],
+      ['Tools & stock', 'Your tool log with photos, where each tool is kept (Shed, Van, Office, a site by job number A-001… and site name, or Other; moves are remembered), check dates and (owner PIN) replacement-new and second-hand values; Tools PDF.', [
+        ['Stock list', 'Materials with FSCF Ireland Ltd item code and supplier code, quantity, minimum and (owner PIN) unit cost; a photo per item; red banner when items are low with a Reorder list (quantity to order per item; email draft per supplier with a table of both codes and quantities); Stock PDF.'],
         ['Used on jobs', 'Record stock used on a site: from stock (takes it off the stock count) or bought in (stock not touched); Undo puts it back.'],
         ['Suppliers', 'Address, main contact and phone; edit from the stock item too; old details kept under Previous details.'],
       ]],

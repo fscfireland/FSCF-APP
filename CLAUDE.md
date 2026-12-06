@@ -707,3 +707,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - ROADMAP (owner, 6 Dec 2026): MOVE FILES between sections / folders of Files (site Files and My files).
 - 6 Dec 2026: batch 1 (v0.76.0) published to the Claude link and ONE Netlify update pushed (owner asked for one at the end
   of batch 1). NETLIFY HOLD applies again: every later pushed commit keeps "[skip netlify]" until the owner says otherwise.
+- v0.76.1 (6 Dec 2026, owner): JOB NUMBERS = the owner's quote numbers in his invoices & quotes workbook: A-001… in 2026,
+  B-001… in 2027 (letter = year − 2026 + A, `jobLetter`). Tools: Kept at = drop-down (LOC_TYPES Shed / Van / Office / Site /
+  Other; `locField`, `locWire`, `locRead`): Site = job letter + number 001–200 drop-downs + site name free text; stored kept
+  ("Site A-045 · NAME"), keptType, keptJob, keptSite; old free-text kept values map to Shed/Van/Office or Other; every change
+  of place logged in keptLog [{at, from}] (shown as "Moved: …"). Stock: two codes, `code` = FSCF Ireland Ltd item code and
+  `supCode` = supplier code (row, search, Stock PDF columns). Reorder list: table per preferred supplier (FSCF code, supplier
+  code, item, Order qty box starting at min − qty, at least 1); the Gmail draft body is a text table with both codes and the
+  quantity to order. GUIDE_REV 12. The roadmap "Used on jobs by job number" should use the same A-/B- job numbers.
