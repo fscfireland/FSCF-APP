@@ -705,3 +705,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   drop-down. (Ask how job numbers relate to sites / quotes before building.)
 - ROADMAP (owner, 6 Dec 2026): My files › Technical guidance: one section per Technical Guidance Document (TGD A, B, C, D…).
 - ROADMAP (owner, 6 Dec 2026): MOVE FILES between sections / folders of Files (site Files and My files).
+- 6 Dec 2026: batch 1 (v0.76.0) published to the Claude link and ONE Netlify update pushed (owner asked for one at the end
+  of batch 1). NETLIFY HOLD applies again: every later pushed commit keeps "[skip netlify]" until the owner says otherwise.
