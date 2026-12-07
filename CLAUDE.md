@@ -741,3 +741,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (sendToProject). (4) Markup line thickness: LINE_W in markup.js (S 0.55 / M 1 / L 2 × stroke; arrow head scales), `mk.lw`
   stored per markup (`lw`), Thin / Medium / Thick button (#mk-lw) beside the colours cycles it (changes the selected markup too);
   screen and PDF. On the S9+ the colour dots scroll sideways so Done stays on screen. GUIDE_REV 14.
+- v0.77.1 (7 Dec 2026, owner: top bar too crowded): the price lock (`#owner-lock`, now a `.quick-btn.qk-lock` tile with the
+  slide switch inside, "Locked · prices hidden" / "Unlocked · prices shown", only when a PIN is set) and the backup light
+  (`#home-backup`, `.quick-btn.qk-bk`, coloured cloud + "today / yesterday / n days ago / not yet") are Home tiles beside
+  Voice notes (second row of the 3-column shortcuts). Top bar = logo, name, Rev + tagline, date / time, cog. GUIDE_REV 15.

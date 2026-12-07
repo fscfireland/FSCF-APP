@@ -517,16 +517,6 @@ async function renderProjects() {
     <header class="bar">
       <div class="brand"><span class="brand-mark ${lists.logoRound || lists.logoBanner ? 'has-logo' : ''}">${lists.logoRound || lists.logoBanner ? `<img alt="" src="${(lists.logoRound || lists.logoBanner).data}">` : icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland</b><small><span class="rev-chip" title="App version: close and reopen the app to get the latest">Rev ${esc(VERSION_TAG.replace(/^app v/, ''))}</span> Fire safety compliance &amp; facilities</small></div></div>
       <span class="bar-btns">
-        ${lists.libPin ? `<button type="button" class="lock-sw ${priced() ? 'is-open' : ''}" id="owner-lock" role="switch" aria-checked="${priced() ? 'true' : 'false'}" aria-label="${priced() ? 'Prices unlocked: tap to lock' : 'Prices locked: tap to unlock'}" title="${priced() ? 'Unlocked' : 'Locked'}"><span class="lock-knob">${icon('shield')}</span></button>` : ''}
-        ${(() => {
-          // owner, 6 Dec 2026: a small backup light instead of the big warning: green = backed up today / yesterday,
-          // orange = 2 days, red = 3 days or more / never (tap = back up now)
-          const driveAt = lists.lastDriveAt || (lists.driveBackupFolder ? lists.lastBackupAt : '');
-          const days = driveAt ? Math.floor((Date.now() - Date.parse(driveAt)) / 864e5) : null;
-          const tone = days === null || days >= 3 ? 'red' : days === 2 ? 'amber' : 'green';
-          const said = days === null ? 'Not backed up to Google Drive yet' : days === 0 ? 'Backed up to Google Drive today' : days === 1 ? 'Backed up to Google Drive yesterday' : `Not backed up to Google Drive for ${days} days`;
-          return `<button type="button" class="bk-dot bk-${tone}" id="home-backup" aria-label="${esc(said)}: tap to back up now" title="${esc(said)}">${icon('cloud')}</button>`;
-        })()}
         <span class="bar-clock" id="bar-clock" aria-label="Date and time">${clockText()}</span>
         <button class="icon-btn" id="settings" aria-label="Settings">${icon('gear')}</button>
       </span>
@@ -541,6 +531,16 @@ async function renderProjects() {
         <button type="button" class="quick-btn" id="qk-new">${icon('plus')}<span>New site</span></button>
         <button type="button" class="quick-btn" id="qk-quote">${icon('report')}<span>Quote from report</span></button>
         <button type="button" class="quick-btn" id="qk-note"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Voice notes</span></button>
+        ${(() => {
+          // owner, 7 Dec 2026: the price lock and the backup light are tiles beside Voice notes (the top bar was crowded)
+          const driveAt = lists.lastDriveAt || (lists.driveBackupFolder ? lists.lastBackupAt : '');
+          const days = driveAt ? Math.floor((Date.now() - Date.parse(driveAt)) / 864e5) : null;
+          const tone = days === null || days >= 3 ? 'red' : days === 2 ? 'amber' : 'green';
+          const when = days === null ? 'not yet' : days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+          const said = days === null ? 'Not backed up to Google Drive yet' : `Backed up to Google Drive ${when}`;
+          const lock = lists.libPin ? `<button type="button" class="quick-btn qk-lock ${priced() ? 'is-open' : ''}" id="owner-lock" role="switch" aria-checked="${priced() ? 'true' : 'false'}" aria-label="${priced() ? 'Prices unlocked: tap to lock' : 'Prices locked: tap to unlock'}"><span class="lock-sw ${priced() ? 'is-open' : ''}" aria-hidden="true"><span class="lock-knob"></span></span><span>${priced() ? 'Unlocked' : 'Locked'}</span><small>${priced() ? 'prices shown' : 'prices hidden'}</small></button>` : '';
+          return `${lock}<button type="button" class="quick-btn qk-bk bk-${tone}" id="home-backup" aria-label="${esc(said)}: tap to back up now"><span class="bk-dot bk-${tone}" aria-hidden="true">${icon('cloud')}</span><span>Backup</span><small>${esc(when)}</small></button>`;
+        })()}
       </div>
       <div class="today-strip" role="group" aria-label="Today">
         <button type="button" class="today-n ${nOver ? 'is-alert' : ''}" id="td-over"><b>${nOver}</b><small>Overdue</small></button>
@@ -7774,9 +7774,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.77.0';
+const VERSION_TAG = 'app v0.77.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Small backup light at the top of Home (green / orange / red); Technical guidance has a section per TGD; Move button on every file; line thickness (thin / medium / thick) for markups';
+const WHATS_NEW = 'The price lock and the backup light are now tiles beside Voice notes, so the top bar only has the name, revision, date and time';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
