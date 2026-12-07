@@ -724,3 +724,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   The fix only reaches the web address with a Netlify update (owner to say).
 - 7 Dec 2026: owner said "Yes" to one Netlify update for the v0.76.2 portal / no-access fix (web address). NETLIFY HOLD applies
   again to every later commit: keep "[skip netlify]" until the owner says otherwise.
+- ROADMAP (owner, 7 Dec 2026, FSCF IRELAND BECOMES A LIMITED COMPANY FROM JAN 2027): (1) WEEKLY TIMESHEETS AUTO-EMAILED to
+  the owner AND his accountant (accountant's email to ask). The app itself never sends email (Gmail drafts only) and can't
+  run in the background, so options: (a) Gmail draft with the PDF made automatically, owner taps Send; (b) real automatic
+  sending, e.g. a scheduled task / server job using the Gmail connector's send_message — owner must confirm he wants mail
+  sent without checking it first. Which week the PDF covers = Monday–Sunday (TS week start). (2) SATURDAY REMINDER every
+  week if the timesheet is not filled in (e.g. days with no sign-in / time / leave): in-app notice when the app is opened on
+  Saturday (always possible) and, for a reminder while the app is closed, a phone notification (web push on the installed
+  web-address app, or a scheduled email / calendar reminder). Agree with the owner what counts as "not filled in".
