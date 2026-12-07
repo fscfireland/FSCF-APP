@@ -33,7 +33,7 @@ import { MODULES, TRAINING_REV, TRAINING_DRIVE_FOLDER, moduleTitle, fileUrl, fil
 import { splitModules } from './trainsplit.js';
 import { makeCode, allCustomers, customerLabel, emailList, gmailCompose, phoneList, telHref } from './customers.js';
 import { IRON_MAINT, DEFAULT_REMEDIAL_TEXT, remedialItems, remedialProgress, projectProgress } from './remedial.js';
-import { MK_COLORS, TOOLS, TEXT_SIZES, renderSvg, lineLengthPx, fmtLength } from './markup.js';
+import { MK_COLORS, TOOLS, TEXT_SIZES, LINE_W, renderSvg, lineLengthPx, fmtLength } from './markup.js';
 import { isVideo, videoInfo, fmtDuration, fmtSize, cleanLink } from './media.js';
 import { saveDoor, logEvent, setActor, snapshotOf, tagPhotosForSnapshot, photoInView, addMonths, FREQUENCIES, freqText } from './history.js';
 import { emptyFilter, isFiltered, applyFilter, filterOptions, describeFilter } from './filters.js';
@@ -518,6 +518,15 @@ async function renderProjects() {
       <div class="brand"><span class="brand-mark ${lists.logoRound || lists.logoBanner ? 'has-logo' : ''}">${lists.logoRound || lists.logoBanner ? `<img alt="" src="${(lists.logoRound || lists.logoBanner).data}">` : icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland</b><small><span class="rev-chip" title="App version: close and reopen the app to get the latest">Rev ${esc(VERSION_TAG.replace(/^app v/, ''))}</span> Fire safety compliance &amp; facilities</small></div></div>
       <span class="bar-btns">
         ${lists.libPin ? `<button type="button" class="lock-sw ${priced() ? 'is-open' : ''}" id="owner-lock" role="switch" aria-checked="${priced() ? 'true' : 'false'}" aria-label="${priced() ? 'Prices unlocked: tap to lock' : 'Prices locked: tap to unlock'}" title="${priced() ? 'Unlocked' : 'Locked'}"><span class="lock-knob">${icon('shield')}</span></button>` : ''}
+        ${(() => {
+          // owner, 6 Dec 2026: a small backup light instead of the big warning: green = backed up today / yesterday,
+          // orange = 2 days, red = 3 days or more / never (tap = back up now)
+          const driveAt = lists.lastDriveAt || (lists.driveBackupFolder ? lists.lastBackupAt : '');
+          const days = driveAt ? Math.floor((Date.now() - Date.parse(driveAt)) / 864e5) : null;
+          const tone = days === null || days >= 3 ? 'red' : days === 2 ? 'amber' : 'green';
+          const said = days === null ? 'Not backed up to Google Drive yet' : days === 0 ? 'Backed up to Google Drive today' : days === 1 ? 'Backed up to Google Drive yesterday' : `Not backed up to Google Drive for ${days} days`;
+          return `<button type="button" class="bk-dot bk-${tone}" id="home-backup" aria-label="${esc(said)}: tap to back up now" title="${esc(said)}">${icon('cloud')}</button>`;
+        })()}
         <span class="bar-clock" id="bar-clock" aria-label="Date and time">${clockText()}</span>
         <button class="icon-btn" id="settings" aria-label="Settings">${icon('gear')}</button>
       </span>
@@ -525,13 +534,7 @@ async function renderProjects() {
     <main class="page">
       ${(() => {
         if (!projects.length) return `<div class="offline-note">${icon('check')} Saved on this device — works with no signal</div>`;
-        const driveAt = lists.lastDriveAt || (lists.driveBackupFolder ? lists.lastBackupAt : '');
-        const last = driveAt ? Date.parse(driveAt) : 0;
-        const days = last ? Math.floor((Date.now() - last) / 864e5) : null;
-        if (days !== null && days < 2) return `<div class="offline-note">${icon('check')} <span>Backed up to Google Drive ${days ? 'yesterday' : 'today'}${lists.autoBackup ? ' · daily backup on' : ''}</span> <button class="link-btn" id="home-backup">Back up now</button></div>`;
-        const fileDays = lists.lastFileAt ? Math.floor((Date.now() - Date.parse(lists.lastFileAt)) / 864e5) : null;
-        const sub = fileDays !== null && fileDays < 2 ? `Backup file saved on this phone ${fileDays ? 'yesterday' : 'today'}: it is only in Drive if you put it there` : lists.autoBackup ? 'Daily backup is on: it runs while the app is open' : 'Back up once: daily backup then runs by itself';
-        return `<div class="backup-warn bk-line">${icon('shield')}<span><b>${last ? `Not in Google Drive for ${days} days` : 'Not in Google Drive yet'}</b><small>${sub}</small></span><button class="btn sm primary" id="home-backup">Back up</button></div>`;
+        return '';
       })()}
       <div class="quick-row" aria-label="Shortcuts">
         <button type="button" class="quick-btn qk-cont" id="qk-cont" ${lastSite ? '' : 'disabled'}><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg><span>Continue</span><small>${esc(contLabel || 'nothing yet')}</small></button>
@@ -5054,6 +5057,23 @@ function fillThumbs(root, files) {
   }
 }
 
+// Technical guidance: one section per Technical Guidance Document (owner, 6 Dec 2026). Titles of the TGDs to the
+// Building Regulations (Ireland), Parts A to M (there is no Part I).
+const TGD_PARTS = [['A', 'Structure'], ['B', 'Fire safety'], ['C', 'Site preparation and resistance to moisture'], ['D', 'Materials and workmanship'], ['E', 'Sound'], ['F', 'Ventilation'], ['G', 'Hygiene'], ['H', 'Drainage and wastewater disposal'], ['J', 'Heat producing appliances'], ['K', 'Stairways, ladders, ramps and guards'], ['L', 'Conservation of fuel and energy'], ['M', 'Access and use']];
+const isTgdFolder = (n) => /^technical guidance$/i.test(String(n || '').trim());
+const tgdName = (l) => { const t = TGD_PARTS.find((x) => x[0] === l); return t ? `TGD ${t[0]} – ${t[1]}` : 'Not sorted yet'; };
+function tgdGuess(name) {
+  const m = String(name || '').match(/(?:\btgd|technical guidance document|\bpart)[\s_.-]*([a-hj-m])(?![a-z])/i);
+  return m ? m[1].toUpperCase() : '';
+}
+const tgdOf = (x) => (x.tgd !== undefined ? x.tgd : tgdGuess(x.name));
+function tgdSections(list, rowHtml, folder, prefix) {
+  const groups = [...TGD_PARTS.map((t) => t[0]), ''].map((l) => [l, list.filter((x) => (tgdOf(x) || '') === l)]);
+  return `<div class="tgd-list">${groups.map(([l, xs]) => `<details class="ffold tgd-sec" data-f="${esc(folder + '§' + l)}" ${openFileFolders.has(prefix + folder + '§' + l) ? 'open' : ''}>
+    <summary>${icon('folder')}<b>${esc(tgdName(l))}</b><span class="muted">${xs.length}</span></summary>
+    <div class="ffold-body"><div class="file-list">${xs.map(rowHtml).join('') || '<p class="muted small pad">Nothing filed here yet.</p>'}</div></div></details>`).join('')}</div>`;
+}
+
 // folders opened on the Files tab / My files (kept while the app is open)
 const openFileFolders = new Set(['L:Training']);
 // ctx: { lib, plans, rerender }
@@ -5086,7 +5106,7 @@ function renderFilesTab(body, project, files, ctx = {}) {
         <summary>${icon('folder')}<b>${esc(n)}</b><span class="muted">${inF.length + (ex?.count || 0)}</span></summary>
         <div class="ffold-body">
           ${ex?.html || ''}
-          <div class="file-list">${inF.map((x) => fileRowHtml(x, { showFolder: false, plans })).join('') || (ex ? '' : '<p class="muted small pad">Empty folder.</p>')}</div>
+          ${isTgdFolder(n) ? tgdSections(inF, (x) => fileRowHtml(x, { showFolder: false, plans }), n, lib ? 'L:' : project.id + ':') : `<div class="file-list">${inF.map((x) => fileRowHtml(x, { showFolder: false, plans })).join('') || (ex ? '' : '<p class="muted small pad">Empty folder.</p>')}</div>`}
           <label class="btn ghost sm ffold-add">${icon('upload')} Add to ${esc(n)}<input type="file" multiple hidden data-folder="${esc(n)}"></label>
         </div></details>`; }).join('') : ''}
     ${files.length && !shown.length ? '<p class="muted pad">No files match.</p>' : ''}
@@ -5104,6 +5124,7 @@ function renderFilesTab(body, project, files, ctx = {}) {
     const b = busy('Saving files…');
     try {
       const added = await addFiles(project, list, inp.dataset.folder, (m) => b.update(m), {});
+      if (isTgdFolder(inp.dataset.folder)) for (const x of added) { const g = tgdGuess(x.name); if (g) await db.put('files', { ...x, tgd: g }); }
       b.done();
       openFileFolders.add(fkey(inp.dataset.folder));
       toast(`${added.length} file${added.length > 1 ? 's' : ''} added to ${inp.dataset.folder}`);
@@ -5197,7 +5218,9 @@ async function fileDetails(project, rec, ctx = {}) {
       <button type="button" class="btn wide" id="fd-open">${icon('eye')} Open ${esc(KIND_LABEL[k].toLowerCase())}</button>
       ${lib ? `<button type="button" class="btn primary wide" id="fd-send">${icon('plan')} Send to a project</button>` : ''}
       <label class="field"><span>Name</span><input name="name" value="${esc(rec.name)}" required></label>
-      <label class="field"><span>Folder</span><select name="folder">${folders.map((n) => `<option ${n === rec.folder ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <button type="button" class="btn wide" id="fd-move">${icon('folder')} Move to another folder${lib ? '' : ' or site'}</button>
+      <label class="field"><span>Folder</span><select name="folder" id="fd-folder">${folders.map((n) => `<option ${n === rec.folder ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <label class="field" id="fd-tgd-f" ${isTgdFolder(rec.folder) ? '' : 'hidden'}><span>Technical Guidance Document</span><select name="tgd">${[...TGD_PARTS.map((t) => t[0]), ''].map((l) => `<option value="${l}" ${(tgdOf(rec) || '') === l ? 'selected' : ''}>${esc(tgdName(l))}</option>`).join('')}</select></label>
       ${!lib && plans.length ? `<label class="field"><span>Attached to</span><select name="attach">${attachOptions(plans, attachValue(rec))}</select>
         <small class="muted">Files on a drawing also show on that drawing's screen.</small></label>` : ''}
       <label class="field"><span>Notes</span><textarea name="notes" rows="2" placeholder="e.g. Valid until Nov 2027 · Door set 3 to 9">${esc(rec.notes || '')}</textarea></label>
@@ -5209,6 +5232,12 @@ async function fileDetails(project, rec, ctx = {}) {
     onOpen: (form) => {
       const closeMe = () => { form.parentElement.remove(); if (thumbUrl) URL.revokeObjectURL(thumbUrl); };
       $('#fd-open', form).onclick = () => openFile(rec).catch((e) => toast(e.message, 'error'));
+      $('#fd-folder', form).onchange = (e) => { $('#fd-tgd-f', form).hidden = !isTgdFolder(e.target.value); };
+      $('#fd-move', form).onclick = async () => {
+        const fresh = { ...rec, name: $('[name=name]', form).value.trim() || rec.name, notes: $('[name=notes]', form).value.trim() };
+        const r2 = await moveFilePicker(project, fresh, folders, lib);
+        if (r2) { sent = true; closeMe(); rerender(); }
+      };
       $('#fd-dl', form).onclick = () => downloadFile(rec).catch((e) => toast(e.message, 'error'));
       $('#fd-send', form)?.addEventListener('click', async () => {
         const fresh = { ...rec, name: $('[name=name]', form).value.trim() || rec.name, notes: $('[name=notes]', form).value.trim() };
@@ -5233,9 +5262,31 @@ async function fileDetails(project, rec, ctx = {}) {
   if (thumbUrl) URL.revokeObjectURL(thumbUrl);
   if (sent || r.value !== true) return;
   const name = r.data.name.trim() || rec.name;
-  await db.put('files', { ...rec, name, folder: r.data.folder, notes: r.data.notes.trim(), ...(r.data.attach ? attachFields(r.data.attach) : {}) });
+  await db.put('files', { ...rec, name, folder: r.data.folder, notes: r.data.notes.trim(), ...(isTgdFolder(r.data.folder) ? { tgd: r.data.tgd || '' } : {}), ...(r.data.attach ? attachFields(r.data.attach) : {}) });
   toast('Saved');
   rerender();
+}
+
+// Move a file to another folder (or a TGD section of Technical guidance), or to another site (owner, 6 Dec 2026)
+async function moveFilePicker(project, rec, folders, lib) {
+  const opts = [];
+  for (const n of folders) {
+    if (isTgdFolder(n)) for (const l of [...TGD_PARTS.map((t) => t[0]), '']) opts.push({ v: n + '§' + l, label: `${n} › ${tgdName(l)}`, cur: rec.folder === n && (tgdOf(rec) || '') === l });
+    else opts.push({ v: n + '§', label: n, cur: rec.folder === n });
+  }
+  const r = await dialog({
+    title: 'Move file',
+    body: `<p><b>${esc(rec.name)}</b></p><p class="muted small">Now in: ${esc(rec.folder || 'no folder')}${isTgdFolder(rec.folder) ? ' › ' + esc(tgdName(tgdOf(rec) || '')) : ''}</p>
+      <div class="mv-list">${opts.map((o) => `<label class="check-line mv-opt"><input type="radio" name="to" value="${esc(o.v)}" ${o.cur ? 'checked' : ''}> ${esc(o.label)}${o.cur ? ' <span class="muted">(now)</span>' : ''}</label>`).join('')}
+      <label class="check-line mv-opt"><input type="radio" name="to" value="@site"> ${lib ? 'A site (Send to a project)…' : 'Another site…'}</label></div>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Move', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true || !r.data.to) return false;
+  if (r.data.to === '@site') return sendToProject(rec);
+  const [folder, l] = r.data.to.split('§');
+  await db.put('files', { ...rec, folder, ...(isTgdFolder(folder) ? { tgd: l || '' } : {}) });
+  toast(`Moved to ${folder}${isTgdFolder(folder) ? ' › ' + tgdName(l || '') : ''}`);
+  return true;
 }
 
 // Move (or copy) a file from My files to a project's drawing, collection or the whole project
@@ -6883,7 +6934,7 @@ async function importDoors(project, file, coll) {
 
 // ---------- Markup tools ----------
 let curPlan = null;
-const mk = { on: false, tool: 'line', color: MK_COLORS[0], selected: null, draft: null, drag: null, size: 'M' };
+const mk = { on: false, tool: 'line', color: MK_COLORS[0], selected: null, draft: null, drag: null, size: 'M', lw: 'M' };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const P = (p) => [clamp01(p.x), clamp01(p.y)];
 
@@ -6947,7 +6998,7 @@ async function savePlanMarkups(patch, label = 'Markup changed') {
 
 async function addMarkup(m) {
   const name = { line: 'Line', arrow: 'Arrow', pen: 'Pen drawing', text: 'Text bubble', rect: 'Shaded box', area: 'Shaded area', measure: 'Measurement' }[m.type] || 'Markup';
-  await savePlanMarkups({ markups: [...(curPlan.markups || []), { id: db.uid(), createdAt: new Date().toISOString(), color: mk.color, ...m }] }, `${name} added`);
+  await savePlanMarkups({ markups: [...(curPlan.markups || []), { id: db.uid(), createdAt: new Date().toISOString(), color: mk.color, lw: mk.lw, ...m }] }, `${name} added`);
 }
 
 // ---------- Undo on the drawing ----------
@@ -7240,6 +7291,7 @@ function drawMarkupPanel() {
     </div>
     <div class="mk-row">
       <span class="mk-colors">${MK_COLORS.map((c) => `<button class="mk-color ${mk.color === c ? 'is-on' : ''}" data-c="${c}" style="--c:${c}" aria-label="Colour"></button>`).join('')}</span>
+      <button type="button" class="mk-lw" id="mk-lw" data-w="${mk.lw}" aria-label="Line thickness: ${LINE_W[mk.lw].label}: tap to change" title="Line thickness: ${LINE_W[mk.lw].label}"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-linecap="round" stroke-width="${LINE_W[mk.lw].icon}"/></svg><small>${LINE_W[mk.lw].label}</small></button>
       <button class="icon-btn" id="mk-undo" aria-label="Undo">${icon('undo')}</button>
       <button class="btn primary sm" id="mk-done">Done</button>
     </div>`;
@@ -7262,6 +7314,13 @@ function drawMarkupPanel() {
     drawMarkupPanel();
   }));
   $$('.mk-size', panel).forEach((b) => (b.onclick = () => { mk.size = b.dataset.s; drawMarkupPanel(); }));
+  $('#mk-lw', panel).onclick = async () => {
+    const order = Object.keys(LINE_W);
+    mk.lw = order[(order.indexOf(mk.lw) + 1) % order.length];
+    if (sel) await savePlanMarkups({ markups: curPlan.markups.map((m) => (m.id === sel.id ? { ...m, lw: mk.lw } : m)) }, `Line ${LINE_W[mk.lw].label.toLowerCase()}`);
+    else toast(`Line thickness: ${LINE_W[mk.lw].label}`);
+    drawMarkupPanel();
+  };
   $('#mk-done').onclick = () => setMarkup(false);
   $('#mk-undo').onclick = async () => {
     if (mk.draft?.pts?.length) {
@@ -7395,13 +7454,13 @@ const markupHandler = {
       const id = target?.closest?.('[data-mk]')?.dataset.mk || null;
       mk.selected = id && id !== '__draft' ? id : null;
       const m = (curPlan.markups || []).find((x) => x.id === mk.selected);
-      if (m) mk.color = m.color || mk.color;
+      if (m) { mk.color = m.color || mk.color; mk.lw = m.lw || 'M'; }
       drawMarkups();
       drawMarkupPanel();
       return;
     }
     if (mk.tool === 'area') return; // corners are added on lift
-    mk.draft = { type: mk.tool, color: mk.color, pts: mk.tool === 'pen' ? [pt] : [pt, pt] };
+    mk.draft = { type: mk.tool, color: mk.color, lw: mk.lw, pts: mk.tool === 'pen' ? [pt] : [pt, pt] };
     drawMarkups();
   },
   move(p) {
@@ -7453,7 +7512,7 @@ const markupHandler = {
     if (mk.tool === 'area') {
       const pts = mk.draft?.pts || [];
       if (pts.length >= 3 && screenLen(pts[0], pt) < 24) return finishArea(); // tapped the first corner
-      mk.draft = { type: 'area', color: mk.color, pts: [...pts, pt] };
+      mk.draft = { type: 'area', color: mk.color, lw: mk.lw, pts: [...pts, pt] };
       drawMarkups();
       return drawMarkupPanel();
     }
@@ -7715,9 +7774,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.76.2';
+const VERSION_TAG = 'app v0.77.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Customer portal: a customer or an account without access never sees the app, only a sign-in page or their own sites; customer emails on the portal page are links';
+const WHATS_NEW = 'Small backup light at the top of Home (green / orange / red); Technical guidance has a section per TGD; Move button on every file; line thickness (thin / medium / thick) for markups';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

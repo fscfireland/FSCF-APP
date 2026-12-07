@@ -4,7 +4,7 @@
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 
-export const GUIDE_REV = '13';
+export const GUIDE_REV = '14';
 export const GUIDE_DATE = '3 Dec 2026';
 
 export const GUIDE = [
@@ -14,7 +14,7 @@ export const GUIDE = [
     ['Time bar: Sign in / Switch / Sign out / Timesheet', 'Sign in and say what you are doing (a job or admin, office, travel, meetings and so on). Switch when you change activity; Sign out at the end of the day. Timesheet opens your week.', [
       ['Timesheet', 'Your week, day by day: under each day, every stretch of time with what it was and how long, on-site work, breaks (15 min off a day over 4½ hours, 30 min more over 6 hours), then the day total (signed, breaks, paid, leave, on-site work). Edit on each time line (owner): change the start, end or what it was for, or delete it; + Add sign in and out adds a missed one; changes are marked Edited / Added by hand with what was recorded first. Week before / Week after, Add time or leave, PDF, Save to Drive. A PDF of each finished week is saved in My files › Timesheets and in Google Drive automatically.'],
     ]],
-    ['Back up (when shown)', 'Saves everything to Google Drive › 16 FSCF IRELAND APP BACKUPS. On the web address your phone asks which app: pick Drive.'],
+    ['Backup light (small cloud, top bar)', 'Green = backed up to Google Drive today or yesterday, orange = 2 days, red = 3 days or more / never. Tap it to back up now: everything goes to Google Drive › 16 FSCF IRELAND APP BACKUPS. On the web address your phone asks which app: pick Drive.'],
     ['Continue', 'Opens the last pin you were working on.'],
     ['New site', 'Starts a new site (project): blank, from a drawing, from an inspection report (PDF), or from a saved site file (.json) sent to you.'],
     ['Quote from report', 'Owner PIN. Makes a quote from a site\'s inspection results.'],
@@ -40,7 +40,8 @@ export const GUIDE = [
       ]],
       ['My files', 'Owner PIN. Your own private files in folders.', [
         ['Training', 'Your 37 training modules, one PDF each (Rev 142), plus Update training modules for a new revision of the manual.'],
-        ['Other folders', 'Technical guidance, Ladder checks, Timesheets, Tool photos, Notes, RAMS and your own folders. Add files, New folder, Rename / order.'],
+        ['Technical guidance', 'A section for each Technical Guidance Document, TGD A to TGD M, plus Not sorted yet. A file named like "TGD B…" or "Part M…" files itself; change it in the file\'s Technical Guidance Document box or with Move.'],
+        ['Other folders', 'Ladder checks, Timesheets, Tool photos, Notes, RAMS and your own folders. Add files, New folder, Rename / order. Tap a file › Move to another folder (or Send to a project).'],
       ]],
     ]],
     ['Site list and search', 'Every site. Search by site, client, area or type. Tap a site to open it. Directions (on a site with an address) opens Google Maps.'],
@@ -51,13 +52,14 @@ export const GUIDE = [
     ['Directions (map pin, top right)', 'Opens Google Maps with directions to the site (its saved location, or its address). With no address yet, it asks you to add one in the site details.'],
     ['Plans tab', 'The drawings, in collections and sections. Add drawings (PDF or photo); each drawing\'s check type and building type; Start service on a drawing.', [
       ['A drawing', 'Tap Add and tap the drawing to drop a numbered pin (001, 002…). Tap a pin to open it. The check name in the Add bar picks the check for new pins.'],
+      ['Markup › line thickness', 'The Thin / Medium / Thick button beside the colours sets the thickness of new lines, arrows, pen, boxes, areas and measure lines. With a markup selected it changes that one. Shown on screen and in PDFs.'],
       ['Markup › Measure', 'Drag along something you know the length of (a door opening, grid line or printed dimension). A magnifier above your finger shows the exact point. Move either end point onto the right spot, type the real length in the bar at the top and tap Set. Every line you drag after that shows its real length; move any line by its end points.'],
       ['Start service', 'Starts a visit: choose Inspection / Remedial / Replacement, read and sign the RAMS (with the Aspergillus sheet if wanted). Work can be recorded once the RAMS is signed.'],
       ['End service', 'End-of-service questions, then the report and the Excel file are made.'],
     ]],
     ['Doors tab', 'Every door on the site as a list, with search. Import from Excel, Template, and Add door (no drawing), which asks which check the door gets.'],
     ['Repairs tab', 'Remedial and replacement work, kept separate from inspections, with its own photos and sheet.'],
-    ['Files tab', 'The site\'s documents in folders: Reports, Certificates, RAMS, Notes and more.'],
+    ['Files tab', 'The site\'s documents in folders: Reports, Certificates, RAMS, Notes and more. Tap a file › Move to another folder or site moves it to another folder, or to another site.'],
     ['Export tab', 'The inspection report PDF, Excel, production list for the joinery and other exports.'],
   ]],
   ['A pin (door)', 'Opened by tapping a pin or a door in the list. Jump bar under the picture: Info, Replacement, Inspection, Photos, Defects, Recommendations, Signs, Materials, Notes & dates, History.', [

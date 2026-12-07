@@ -21,6 +21,9 @@ export const TOOLS = [
   { id: 'measure', label: 'Measure' },
 ];
 export const TEXT_SIZES = { S: 0.014, M: 0.02, L: 0.03 };
+// line thickness per markup (owner, 3 Dec 2026): thin / medium / thick, on screen and in PDFs
+export const LINE_W = { S: { k: 0.55, label: 'Thin', icon: 1.5 }, M: { k: 1, label: 'Medium', icon: 3 }, L: { k: 2, label: 'Thick', icon: 5.5 } };
+const lwK = (mk) => (LINE_W[mk.lw] || LINE_W.M).k;
 
 // ---------- measuring ----------
 const pxLen = (plan, a, b) => Math.hypot((b[0] - a[0]) * plan.width, (b[1] - a[1]) * plan.height);
@@ -82,7 +85,7 @@ function shapes(plan, mk, k = 0) {
       out.lines.push([a, b]);
       if (mk.type === 'arrow') {
         const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
-        const L = big * 0.014;
+        const L = big * 0.014 * Math.max(0.8, Math.sqrt(lwK(mk)));
         out.arrows.push([b, [b[0] - L * Math.cos(ang - 0.45), b[1] - L * Math.sin(ang - 0.45)], [b[0] - L * Math.cos(ang + 0.45), b[1] - L * Math.sin(ang + 0.45)]]);
       }
       break;
@@ -138,17 +141,18 @@ export function renderSvg(svg, plan, markups, selectedId, draft, opts = {}) {
     const sh = shapes(plan, mk, mk.type === 'measure' ? k : 0);
     const c = mk.color || MK_COLORS[0];
     const sel = mk.id === selectedId;
+    const t = lwK(mk);
     const g = [];
     for (const pts of sh.polys) {
       const d = pts.map((p) => p.join(',')).join(' ');
-      g.push(`<polygon points="${d}" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`);
+      g.push(`<polygon points="${d}" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="${2.5 * t}" vector-effect="non-scaling-stroke"/>`);
     }
     if (mk.id === '__draft' && mk.type === 'area' && mk.pts.length) {
       // the open shape while tapping corners, with a dot on the first corner
       const p0 = [mk.pts[0][0] * plan.width, mk.pts[0][1] * plan.height];
       g.push(`<circle cx="${p0[0]}" cy="${p0[1]}" r="${big * 0.006}" fill="${c}"/>`);
     }
-    const sw = mk.type === 'measure' && k ? 2 : 3;
+    const sw = (mk.type === 'measure' && k ? 2 : 3) * t;
     for (const [a, b] of sh.lines) {
       g.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="transparent" stroke-width="22" vector-effect="non-scaling-stroke" class="mk-hit"/>`);
       g.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`);
@@ -156,7 +160,7 @@ export function renderSvg(svg, plan, markups, selectedId, draft, opts = {}) {
     for (const pts of sh.paths) {
       const d = 'M' + pts.map((p) => p.join(',')).join(' L');
       g.push(`<path d="${d}" fill="none" stroke="transparent" stroke-width="22" vector-effect="non-scaling-stroke" class="mk-hit"/>`);
-      g.push(`<path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
+      g.push(`<path d="${d}" fill="none" stroke="${c}" stroke-width="${3 * t}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`);
     }
     for (const tri of sh.arrows) g.push(`<polygon points="${tri.map((p) => p.join(',')).join(' ')}" fill="${c}"/>`);
     for (const bx of sh.boxes) {
@@ -197,7 +201,8 @@ export function drawOnCanvas(g, plan, markups, k) {
     const sh = shapes(plan, mk);
     const c = mk.color || MK_COLORS[0];
     const S = (p) => [p[0] * k, p[1] * k];
-    g.lineWidth = lw;
+    const mlw = Math.max(1, lw * lwK(mk));
+    g.lineWidth = mlw;
     g.lineCap = 'round';
     g.lineJoin = 'round';
     g.strokeStyle = c;
@@ -251,7 +256,7 @@ export function drawOnCanvas(g, plan, markups, k) {
       g.fill();
       g.lineWidth = Math.max(1, lw / 2);
       g.stroke();
-      g.lineWidth = lw;
+      g.lineWidth = mlw;
       g.fillStyle = '#15212c';
       g.textAlign = 'center';
       g.fillText(lb.text, lb.x * k, lb.y * k + size * 0.35);

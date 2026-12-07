@@ -732,3 +732,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   week if the timesheet is not filled in (e.g. days with no sign-in / time / leave): in-app notice when the app is opened on
   Saturday (always possible) and, for a reminder while the app is closed, a phone notification (web push on the installed
   web-address app, or a scheduled email / calendar reminder). Agree with the owner what counts as "not filled in".
+- v0.77.0 (7 Dec 2026, owner: "do 1 2 and 3 and line thickness"): (1) the big Home backup warning is gone; a small cloud
+  light in the top bar (`.bk-dot`, id home-backup, tap = back up now): green = Drive backup today / yesterday, orange = 2 days,
+  red = 3+ days or never. (2) Technical guidance folder (any Files / My files folder named Technical guidance) shows one fold-out
+  per TGD A–M (no I) + Not sorted yet (TGD_PARTS, `tgdSections`); file field `tgd` ('' = not sorted), else guessed from the name
+  ("TGD B", "Part M", `tgdGuess`); file dialog has a Technical Guidance Document drop-down when in that folder. (3) File dialog
+  "Move to another folder (or site)" → `moveFilePicker`: every folder (and each TGD section) as a radio list, plus Another site
+  (sendToProject). (4) Markup line thickness: LINE_W in markup.js (S 0.55 / M 1 / L 2 × stroke; arrow head scales), `mk.lw`
+  stored per markup (`lw`), Thin / Medium / Thick button (#mk-lw) beside the colours cycles it (changes the selected markup too);
+  screen and PDF. On the S9+ the colour dots scroll sideways so Done stays on screen. GUIDE_REV 14.

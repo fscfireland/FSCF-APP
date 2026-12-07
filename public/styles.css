@@ -1914,3 +1914,23 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .reo-tbl td small { display: block; color: var(--ink-2); }
 .reo-q { width: 60px; }
 .st-code { display: block; }
+
+/* backup light in the Home top bar (owner, 6 Dec 2026) */
+.bk-dot { position: relative; flex: none; width: 22px; height: 22px; border-radius: 50%; border: 0; padding: 0; margin: 0 4px; display: grid; place-items: center; color: #fff; cursor: pointer; align-self: center; }
+.bk-dot::after { content: ''; position: absolute; inset: -9px -4px; }
+.bk-dot .ico { width: 14px; height: 14px; }
+.bk-dot.bk-green { background: #2e7d32; }
+.bk-dot.bk-amber { background: #ef6c00; }
+.bk-dot.bk-red { background: #c62828; }
+/* Technical guidance: a section per TGD */
+.tgd-list { display: grid; gap: 6px; margin-bottom: 8px; }
+.tgd-sec > summary { font-size: 13.5px; }
+.tgd-sec { margin-left: 6px; }
+.mv-list { display: grid; gap: 2px; max-height: 50vh; overflow-y: auto; }
+.mv-opt { padding: 6px 2px; }
+/* line thickness button in the markup panel */
+.mk-lw { flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 44px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.mk-lw svg { width: 26px; height: 14px; }
+.mk-lw small { font-size: 9.5px; line-height: 1; }
+.mk-colors { min-width: 0; width: 0; flex: 1 1 0; }
+@media (max-width: 380px) { .mk-color { width: 22px; height: 22px; } .mk-panel #mk-undo { width: 36px; } }
