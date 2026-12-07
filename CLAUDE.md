@@ -722,3 +722,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   visit; never inside Claude; localhost only with ?gate=1). Signing in from Settings as a customer / no-role account leaves
   Settings at once. Local data on a shared device is hidden, not deleted. Portal admin: each customer's email is a Gmail link.
   The fix only reaches the web address with a Netlify update (owner to say).
+- 7 Dec 2026: owner said "Yes" to one Netlify update for the v0.76.2 portal / no-access fix (web address). NETLIFY HOLD applies
+  again to every later commit: keep "[skip netlify]" until the owner says otherwise.
