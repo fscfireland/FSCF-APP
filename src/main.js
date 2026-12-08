@@ -30,6 +30,7 @@ import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS a
 import { stockPdf, toolsPdf } from './listpdf.js';
 import { markupPhoto, plainThumb } from './photomark.js';
 import { MODULES, TRAINING_REV, TRAINING_DRIVE_FOLDER, moduleTitle, fileUrl, fileDownload } from './training.js';
+import { LIB_DOCS, OTHER_SECS } from './techlib.js';
 import { splitModules } from './trainsplit.js';
 import { makeCode, allCustomers, customerLabel, emailList, gmailCompose, phoneList, telHref } from './customers.js';
 import { IRON_MAINT, DEFAULT_REMEDIAL_TEXT, remedialItems, remedialProgress, projectProgress } from './remedial.js';
@@ -41,7 +42,7 @@ import {
   collLabel, listCollections, activeCollection, plansIn, suggestName, copyCollection, renameCollection, deleteCollection,
   splitColl, joinColl, isFolderPick, inColl, listFolders, sectionLabel, renameFolder,
 } from './collections.js';
-import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, fileToDrive, driveError, DRIVE_REASONS } from './backup.js';
+import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, fileToDrive, driveDownload, driveError, DRIVE_REASONS } from './backup.js';
 import { readChecklistFile, guessDefect, downloadChecklist } from './checkimport.js';
 import { readFieldwire, ratingToType } from './fieldwire.js';
 import { textDoors, readerEstimate, readerGrid } from './drawingtext.js';
@@ -408,6 +409,7 @@ async function render() {
     else if (state.view === 'customers') await renderCustomers();
     else if (state.view === 'hs') await renderHealthSafety();
     else if (state.view === 'tools') await renderTools();
+    else if (state.view === 'links') await renderLinks();
     else if (state.view === 'notes') await renderNotes();
     else if (state.view === 'note') await renderNote();
     else if (state.view === 'stock') await renderStock();
@@ -554,6 +556,7 @@ async function renderProjects() {
         <button class="lib-card tile" id="my-hs">${icon('shield')}<span><b>Health &amp; safety</b><small id="my-hs-sub">RAMS · ladder checks</small></span></button>
         <button class="lib-card tile" id="my-tools">${icon('wrench')}<span><b>Tools &amp; stock</b><small id="my-tools-sub">Tool log · photos · checks</small></span></button>
         <button class="lib-card tile" id="my-files">${icon('folder')}<span><b>My files</b><small>${libCount} file${libCount === 1 ? '' : 's'} · private${lists.libPin ? ' · PIN' : ''}</small></span></button>
+        <button class="lib-card tile tile-wide" id="my-links">${icon('link')}<span><b>Useful links</b><small>Trade bodies, manufacturers, regulations</small></span></button>
       </div>
       ${projects.length ? `<h1 class="h1">Projects <span class="muted">${projects.length}</span></h1>
       <div class="home-tools">
@@ -583,6 +586,7 @@ async function renderProjects() {
   $('#my-files').onclick = () => go({ view: 'library' });
   $('#my-hs')?.addEventListener('click', () => go({ view: 'hs' }));
   $('#my-tools')?.addEventListener('click', () => go({ view: 'tools' }));
+  $('#my-links')?.addEventListener('click', () => go({ view: 'links' }));
   drawTimeBar().catch(() => {});
   toolsTile().catch(() => {});
   hsTile().catch(() => {});
@@ -2113,6 +2117,80 @@ async function toolsTile() {
 }
 const thumbUrls = [];
 const thumbUrl = (f) => { const u = URL.createObjectURL(f.thumb || f.blob); thumbUrls.push(u); return u; };
+// ---------- Useful links (owner, 3 + 8 Dec 2026): websites by group (trade bodies, certification, manufacturers, regulations).
+// Settings rows `link-<uid>` (kind 'link': group, name, url, note) so they sync per record to every device and operative.
+// The owner adds / edits / removes; operatives only open them. A starting list is put in once per device (fixed ids, so
+// devices never duplicate it; flag linkSeed1). The documents themselves are filed in My files › Technical guidance.
+const LINK_GROUPS = ['Trade bodies & associations', 'Certification & testing', 'Manufacturers & products', 'Regulations & guidance'];
+const LINK_SEED = [
+  ['bwf', 'Trade bodies & associations', 'BWF – British Woodworking Federation', 'https://www.bwf.org.uk', 'BWF-Certifire fire door scheme, best practice guides'],
+  ['asdma', 'Trade bodies & associations', 'ASDMA – Architectural & Specialist Door Manufacturers Association', 'https://www.asdma.com', 'Timber fire door best practice guide, bulletins'],
+  ['dhf', 'Trade bodies & associations', 'DHF – Door & Hardware Federation', 'https://www.dhfonline.org.uk', 'Hardware for fire and escape doors, EN 1125 / EN 179 guides'],
+  ['ggf', 'Trade bodies & associations', 'GGF – Glass and Glazing Federation', 'https://www.ggf.org.uk', 'Fire-resistant glazing guides and standards'],
+  ['gai', 'Trade bodies & associations', 'GAI – Guild of Architectural Ironmongers', 'https://www.gai.org.uk', "Specifier's guides (ironmongery on fire and escape doors)"],
+  ['asfp', 'Trade bodies & associations', 'ASFP – Association for Specialist Fire Protection', 'https://www.asfp.org.uk', 'Passive fire protection and fire stopping guidance'],
+  ['bmtrada', 'Certification & testing', 'BM TRADA (Q-Mark)', 'https://www.bmtrada.com', 'Q-Mark fire door maintenance scheme'],
+  ['warrington', 'Certification & testing', 'Warringtonfire (Certifire)', 'https://www.warringtonfire.com', 'Certifire certificates, fields of application'],
+  ['nsai', 'Certification & testing', 'NSAI – National Standards Authority of Ireland', 'https://www.nsai.ie', 'I.S. and I.S. EN standards'],
+  ['nullifire', 'Manufacturers & products', 'Nullifire', 'https://www.nullifire.com', 'Fire stopping products and data sheets'],
+  ['halspan', 'Manufacturers & products', 'Halspan', 'https://www.halspan.com', 'Fire door cores (Optima) and certification'],
+  ['gyproc', 'Manufacturers & products', 'Gyproc Ireland', 'https://www.gyproc.ie', 'Fire-rated partitions and ceilings'],
+  ['tgd', 'Regulations & guidance', 'Technical Guidance Documents (gov.ie)', 'https://www.gov.ie/en/collection/d9729-technical-guidance-documents', 'TGD A–M to the Building Regulations'],
+  ['hsa', 'Regulations & guidance', 'HSA – Health and Safety Authority', 'https://www.hsa.ie', 'Gen App Regs 2007 guides, forms (e.g. GA3)'],
+  ['isb', 'Regulations & guidance', 'Irish Statute Book', 'https://www.irishstatutebook.ie', 'Acts and statutory instruments as made'],
+];
+async function linkList() {
+  if (!lists.linkSeed1) {
+    for (const [k, group, name, url, note] of LINK_SEED) { const id = 'link-seed-' + k; if (!(await db.getRaw('settings', id))) await db.put('settings', { id, kind: 'link', group, name, url, note }); }
+    await saveLists({ linkSeed1: true });
+  }
+  return (await db.all('settings')).filter((x) => x.kind === 'link');
+}
+const safeUrl = (u) => { const t = String(u || '').trim(); if (!t) return ''; const w = /^[a-z]+:/i.test(t) ? t : 'https://' + t; return /^https?:\/\//i.test(w) ? w : ''; };
+async function renderLinks() {
+  const all = await linkList();
+  const owner = !isOperative();
+  const q = (state.q || '').toLowerCase();
+  const shown = all.filter((x) => !q || [x.name, x.url, x.note, x.group].join(' ').toLowerCase().includes(q));
+  const groups = [...new Set([...LINK_GROUPS, ...all.map((x) => x.group || 'Other')])];
+  app.innerHTML = `
+    <header class="bar">
+      <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>Useful links</b><small>${all.length} website${all.length === 1 ? '' : 's'} · tap to open</small></div>
+    </header>
+    <main class="page">
+      ${owner ? `<div class="row-btns"><button type="button" class="btn primary" id="link-add">${icon('plus')} Add link</button></div>` : ''}
+      <label class="field"><span>Search</span><input id="link-q" type="search" value="${esc(state.q || '')}" placeholder="e.g. BWF, Nullifire, TGD" autocomplete="off"></label>
+      ${groups.map((g) => { const xs = shown.filter((x) => (x.group || 'Other') === g).sort((a, b) => a.name.localeCompare(b.name)); return xs.length ? `<details class="ffold" open><summary>${icon('link')}<b>${esc(g)}</b><span class="muted">${xs.length}</span></summary><div class="ffold-body doc-list">${xs.map((x) => `<div class="doc-row link-row"><a class="q-main link-open" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener"><b>${esc(x.name)}</b><small class="muted">${esc(x.note || '')}${x.note ? ' · ' : ''}${esc(String(x.url || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''))}</small></a>${owner ? `<button type="button" class="icon-btn sm link-edit" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.name)}">${icon('pencil')}</button>` : ''}</div>`).join('')}</div></details>` : ''; }).join('') || '<p class="muted small">No links match.</p>'}
+      <p class="small muted">Documents (TGDs, DHF, GGF, ASDMA and GAI guides) are filed in My files › Technical guidance.${owner ? ' Links you add here show on every device and for your operatives (they can open them, not change them).' : ''}</p>
+    </main>`;
+  $('#back').onclick = back;
+  const qi = $('#link-q');
+  qi.oninput = () => { state.q = qi.value; clearTimeout(qi._t); qi._t = setTimeout(async () => { await renderLinks(); const n = $('#link-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+  $('#link-add')?.addEventListener('click', async () => { if (await editLink(null, groups)) renderLinks(); });
+  $$('.link-edit').forEach((b) => (b.onclick = async () => { const x = all.find((y) => y.id === b.dataset.id); if (await editLink(x, groups)) renderLinks(); }));
+}
+async function editLink(x0, groups) {
+  const x = x0 || {};
+  const r = await dialog({
+    title: x0 ? 'Edit link' : 'Add link',
+    body: `<label class="field"><span>Name</span><input name="name" required value="${esc(x.name || '')}" placeholder="e.g. BWF – British Woodworking Federation" autocomplete="off"></label>
+      <label class="field"><span>Website address</span><input name="url" inputmode="url" autocapitalize="off" required value="${esc(x.url || '')}" placeholder="e.g. www.bwf.org.uk" autocomplete="off"></label>
+      <label class="field"><span>Group</span><select name="group">${groups.map((g) => `<option ${(x.group || LINK_GROUPS[0]) === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}<option value="__new">+ New group…</option></select></label>
+      <label class="field" id="lk-newg" hidden><span>New group name</span><input name="newGroup" autocomplete="off"></label>
+      <label class="field"><span>Note (optional)</span><input name="note" value="${esc(x.note || '')}" placeholder="e.g. data sheets, certificates" autocomplete="off"></label>`,
+    onOpen: (form) => { const sel = $('select[name=group]', form); sel.onchange = () => { $('#lk-newg', form).hidden = sel.value !== '__new'; }; },
+    buttons: [...(x0 ? [{ label: 'Delete', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
+  });
+  if (r.value === 'del') { if (!(await confirmBox('Delete link?', `Delete ${esc(x0.name)}?`, 'Delete', true))) return false; await db.remove('settings', x0.id); return true; }
+  if (r.value !== true) return false;
+  const name = String(r.data.name || '').trim(); const url = safeUrl(r.data.url);
+  if (!name || !url) { toast('Type a name and a website address', 'error'); return false; }
+  const group = r.data.group === '__new' ? String(r.data.newGroup || '').trim() || 'Other' : r.data.group;
+  await db.put('settings', { ...x, id: x.id || 'link-' + db.uid(), kind: 'link', name, url, group, note: String(r.data.note || '').trim() });
+  return true;
+}
+
 async function renderTools() {
   thumbUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
   const tools = await toolList();
@@ -5060,18 +5138,68 @@ function fillThumbs(root, files) {
 // Technical guidance: one section per Technical Guidance Document (owner, 6 Dec 2026). Titles of the TGDs to the
 // Building Regulations (Ireland), Parts A to M (there is no Part I).
 const TGD_PARTS = [['A', 'Structure'], ['B', 'Fire safety'], ['C', 'Site preparation and resistance to moisture'], ['D', 'Materials and workmanship'], ['E', 'Sound'], ['F', 'Ventilation'], ['G', 'Hygiene'], ['H', 'Drainage and wastewater disposal'], ['J', 'Heat producing appliances'], ['K', 'Stairways, ladders, ramps and guards'], ['L', 'Conservation of fuel and energy'], ['M', 'Access and use']];
-const isTgdFolder = (n) => /^technical guidance$/i.test(String(n || '').trim());
-const tgdName = (l) => { const t = TGD_PARTS.find((x) => x[0] === l); return t ? `TGD ${t[0]} – ${t[1]}` : 'Not sorted yet'; };
+// owner, 8 Dec 2026: also sections for the DHF, GGF, ASDMA and GAI guidance (techlib.js), after TGD A–M
+const SEC_KEYS = [...TGD_PARTS.map((t) => t[0]), ...OTHER_SECS.map((t) => t[0])];
+const isTgdFolder = (n) => /^(technical guidance( documents?)?|tgds?)$/i.test(String(n || '').trim());
+const tgdName = (l) => { const t = TGD_PARTS.find((x) => x[0] === l); if (t) return `TGD ${t[0]} – ${t[1]}`; const o = OTHER_SECS.find((x) => x[0] === l); return o ? o[1] : 'Not sorted yet'; };
+// Section from a file name: "TGD B…", "technical-guidance-document-b-2024…", "TECHNICAL_GUIDANCE_DOCUMENT_B-…", "Part M…" (dashes and
+// underscores count as spaces); then publisher names (DHF, GGF / FRGG, ASDMA, GAI); then the TGD subject words (e.g. "Fire safety" = B).
 function tgdGuess(name) {
-  const m = String(name || '').match(/(?:\btgd|technical guidance document|\bpart)[\s_.-]*([a-hj-m])(?![a-z])/i);
-  return m ? m[1].toUpperCase() : '';
+  const n = String(name || '').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[_.\-–]+/g, ' ');
+  const m = n.match(/\b(?:tgd|technical\s+guidance\s+docu?m\w*|part)\s+([a-hj-m])\b/i);
+  if (m) return m[1].toUpperCase();
+  if (/\bdhf\b|door\s+(?:and|&)\s+hardware/i.test(n)) return 'DHF';
+  if (/\b(?:ggf|frgg)\b|glass\s+and\s+glazing/i.test(n)) return 'GGF';
+  if (/\basdma\b|specialist\s+door\s+manufacturers/i.test(n)) return 'ASDMA';
+  if (/\bgai\b|architectural\s+ironmongers/i.test(n)) return 'GAI';
+  const t = TGD_PARTS.find(([, sub]) => n.toLowerCase().includes(sub.toLowerCase()));
+  if (t) return t[0];
+  if (/fire\s+safety/i.test(n)) return 'B';
+  if (/access\s+(?:and\s+use|for\s+(?:disabled|people))/i.test(n)) return 'M';
+  return '';
 }
-const tgdOf = (x) => (x.tgd !== undefined ? x.tgd : tgdGuess(x.name));
-function tgdSections(list, rowHtml, folder, prefix) {
-  const groups = [...TGD_PARTS.map((t) => t[0]), ''].map((l) => [l, list.filter((x) => (tgdOf(x) || '') === l)]);
-  return `<div class="tgd-list">${groups.map(([l, xs]) => `<details class="ffold tgd-sec" data-f="${esc(folder + '§' + l)}" ${openFileFolders.has(prefix + folder + '§' + l) ? 'open' : ''}>
-    <summary>${icon('folder')}<b>${esc(tgdName(l))}</b><span class="muted">${xs.length}</span></summary>
-    <div class="ffold-body"><div class="file-list">${xs.map(rowHtml).join('') || '<p class="muted small pad">Nothing filed here yet.</p>'}</div></div></details>`).join('')}</div>`;
+// a file's section: the one chosen in the app, else guessed from its name (a blank choice is guessed again)
+const tgdOf = (x) => x.tgd || tgdGuess(x.name);
+function tgdSections(list, rowHtml, folder, prefix, saved) {
+  const drive = !!saved;
+  const todo = drive ? LIB_DOCS.filter((d) => !saved.has(d[3])) : [];
+  const groups = [...SEC_KEYS, ''].map((l) => [l, list.filter((x) => (tgdOf(x) || '') === l), todo.filter((d) => d[0] === l)]);
+  const dRow = ([, t, note, id]) => `<div class="doc-row trn-row lib-doc"><span class="q-main"><b>${esc(t)}</b><small class="muted">${note ? esc(note) + ' · ' : ''}in your Google Drive</small></span><button type="button" class="btn sm lib-get" data-lib="${esc(id)}">${icon('download')} Save to app</button><a class="btn ghost sm" href="${esc(fileUrl(id))}" target="_blank" rel="noopener">Open</a></div>`;
+  return `<div class="tgd-list">${drive && todo.length ? `<div class="lib-getall"><button type="button" class="btn primary sm" id="lib-getall">${icon('download')} Get all ${todo.length} from Google Drive</button><p class="muted small">Your TGDs and the DHF, GGF, ASDMA and GAI guides are in your Google Drive. Save them into the app (each one files itself in its section) so they open on this device with no signal. Works in the app inside Claude.</p></div>` : ''}${groups.map(([l, xs, ds]) => `<details class="ffold tgd-sec" data-f="${esc(folder + '§' + l)}" ${openFileFolders.has(prefix + folder + '§' + l) ? 'open' : ''}>
+    <summary>${icon('folder')}<b>${esc(tgdName(l))}</b><span class="muted">${xs.length}${ds.length ? ` + ${ds.length} in Drive` : ''}</span></summary>
+    <div class="ffold-body"><div class="file-list">${xs.map(rowHtml).join('')}</div>${ds.length ? `<div class="doc-list trn-box">${ds.map(dRow).join('')}</div>` : ''}${xs.length || ds.length ? '' : '<p class="muted small pad">Nothing filed here yet.</p>'}</div></details>`).join('')}</div>`;
+}
+// Save Drive documents (techlib.js) into My files › Technical guidance, each in its section. One at a time; the ones Drive
+// can't send are listed with an Open in Drive link.
+async function saveLibDocs(ids, rerender) {
+  const docs = LIB_DOCS.filter((d) => ids.includes(d[3]));
+  const have = new Set((await db.all('files')).filter((x) => x.libDocId).map((x) => x.libDocId));
+  const bz = busy('Getting documents from Google Drive…');
+  const failed = []; let done = 0;
+  try {
+    for (const [i, [key, title, note, id]] of docs.entries()) {
+      if (have.has(id)) continue;
+      bz.update(`Getting ${i + 1} of ${docs.length}: ${title}`);
+      try {
+        const r = await driveDownload(id);
+        if (r.unavailable) { bz.done(); return toast(DRIVE_REASONS[r.unavailable] || DRIVE_REASONS.error, 'error'); }
+        await addBlob(LIB, r.blob, `${title}.pdf`.replace(/[\\/:*?"<>|]+/g, '-'), 'Technical guidance', { tgd: key, libDocId: id, notes: [note, 'From Google Drive'].filter(Boolean).join(' · ') });
+        done++;
+      } catch (e) { failed.push([title, id, e?.message || '']); }
+    }
+  } finally { bz.done(); }
+  if (failed.length) await dialog({
+    title: `${done} saved, ${failed.length} not`,
+    body: `<p class="small">Google Drive could not send these through Claude (usually because the file is very big). Open them in Drive and use Add to Technical guidance, or try again later:</p><div class="doc-list">${failed.map(([t, id, m]) => `<div class="doc-row"><span class="q-main"><b>${esc(t)}</b>${m ? `<small class="muted">${esc(m)}</small>` : ''}</span><a class="btn ghost sm" href="${esc(fileUrl(id))}" target="_blank" rel="noopener">Open in Drive</a></div>`).join('')}</div>`,
+    buttons: [{ label: 'OK', value: true, kind: 'primary' }],
+  });
+  else if (done) toast(`${done} document${done === 1 ? '' : 's'} saved in Technical guidance`);
+  rerender();
+}
+function wireTechLib(body, rerender) {
+  $$('.lib-get', body).forEach((b) => (b.onclick = () => saveLibDocs([b.dataset.lib], rerender).catch((e) => toast(e.message, 'error'))));
+  const all = $('#lib-getall', body);
+  if (all) all.onclick = () => saveLibDocs(LIB_DOCS.map((d) => d[3]), rerender).catch((e) => toast(e.message, 'error'));
 }
 
 // folders opened on the Files tab / My files (kept while the app is open)
@@ -5106,7 +5234,7 @@ function renderFilesTab(body, project, files, ctx = {}) {
         <summary>${icon('folder')}<b>${esc(n)}</b><span class="muted">${inF.length + (ex?.count || 0)}</span></summary>
         <div class="ffold-body">
           ${ex?.html || ''}
-          ${isTgdFolder(n) ? tgdSections(inF, (x) => fileRowHtml(x, { showFolder: false, plans }), n, lib ? 'L:' : project.id + ':') : `<div class="file-list">${inF.map((x) => fileRowHtml(x, { showFolder: false, plans })).join('') || (ex ? '' : '<p class="muted small pad">Empty folder.</p>')}</div>`}
+          ${isTgdFolder(n) ? tgdSections(inF, (x) => fileRowHtml(x, { showFolder: false, plans }), n, lib ? 'L:' : project.id + ':', lib ? new Set(files.filter((x) => x.libDocId).map((x) => x.libDocId)) : null) : `<div class="file-list">${inF.map((x) => fileRowHtml(x, { showFolder: false, plans })).join('') || (ex ? '' : '<p class="muted small pad">Empty folder.</p>')}</div>`}
           <label class="btn ghost sm ffold-add">${icon('upload')} Add to ${esc(n)}<input type="file" multiple hidden data-folder="${esc(n)}"></label>
         </div></details>`; }).join('') : ''}
     ${files.length && !shown.length ? '<p class="muted pad">No files match.</p>' : ''}
@@ -5220,7 +5348,7 @@ async function fileDetails(project, rec, ctx = {}) {
       <label class="field"><span>Name</span><input name="name" value="${esc(rec.name)}" required></label>
       <button type="button" class="btn wide" id="fd-move">${icon('folder')} Move to another folder${lib ? '' : ' or site'}</button>
       <label class="field"><span>Folder</span><select name="folder" id="fd-folder">${folders.map((n) => `<option ${n === rec.folder ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-      <label class="field" id="fd-tgd-f" ${isTgdFolder(rec.folder) ? '' : 'hidden'}><span>Technical Guidance Document</span><select name="tgd">${[...TGD_PARTS.map((t) => t[0]), ''].map((l) => `<option value="${l}" ${(tgdOf(rec) || '') === l ? 'selected' : ''}>${esc(tgdName(l))}</option>`).join('')}</select></label>
+      <label class="field" id="fd-tgd-f" ${isTgdFolder(rec.folder) ? '' : 'hidden'}><span>Section (TGD A–M, DHF, GGF, ASDMA, GAI)</span><select name="tgd">${[...SEC_KEYS, ''].map((l) => `<option value="${l}" ${(tgdOf(rec) || '') === l ? 'selected' : ''}>${esc(tgdName(l))}</option>`).join('')}</select></label>
       ${!lib && plans.length ? `<label class="field"><span>Attached to</span><select name="attach">${attachOptions(plans, attachValue(rec))}</select>
         <small class="muted">Files on a drawing also show on that drawing's screen.</small></label>` : ''}
       <label class="field"><span>Notes</span><textarea name="notes" rows="2" placeholder="e.g. Valid until Nov 2027 · Door set 3 to 9">${esc(rec.notes || '')}</textarea></label>
@@ -5271,7 +5399,7 @@ async function fileDetails(project, rec, ctx = {}) {
 async function moveFilePicker(project, rec, folders, lib) {
   const opts = [];
   for (const n of folders) {
-    if (isTgdFolder(n)) for (const l of [...TGD_PARTS.map((t) => t[0]), '']) opts.push({ v: n + '§' + l, label: `${n} › ${tgdName(l)}`, cur: rec.folder === n && (tgdOf(rec) || '') === l });
+    if (isTgdFolder(n)) for (const l of [...SEC_KEYS, '']) opts.push({ v: n + '§' + l, label: `${n} › ${tgdName(l)}`, cur: rec.folder === n && (tgdOf(rec) || '') === l });
     else opts.push({ v: n + '§', label: n, cur: rec.folder === n });
   }
   const r = await dialog({
@@ -5457,7 +5585,7 @@ async function renderLibrary() {
     return;
   }
   const files = await projectFiles(LIB);
-  renderFilesTab(body, libProject(), files, { lib: true, rerender: renderLibrary, folderExtra: (n) => (/^training$/i.test(n) ? trainingHtml(files) : null), afterRender: (b) => wireTraining(b, files) });
+  renderFilesTab(body, libProject(), files, { lib: true, rerender: renderLibrary, folderExtra: (n) => (/^training$/i.test(n) ? trainingHtml(files) : null), afterRender: (b) => { wireTraining(b, files); wireTechLib(b, renderLibrary); } });
 }
 
 async function libPinMenu(fromSettings = false) {
@@ -7774,9 +7902,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.77.1';
+const VERSION_TAG = 'app v0.78.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'The price lock and the backup light are now tiles beside Voice notes, so the top bar only has the name, revision, date and time';
+const WHATS_NEW = 'Useful links page (Home tile) for trade body, manufacturer and regulation websites; My files › Technical guidance can get your TGDs and the DHF, GGF, ASDMA and GAI guides from Google Drive into the app, each in its own section, and TGD B files now sort into Part B';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

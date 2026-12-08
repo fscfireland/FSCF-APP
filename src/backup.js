@@ -244,3 +244,25 @@ export function mergeSetting(here, there, preferThere = false) {
   out.updatedAt = win.updatedAt;
   return out;
 }
+
+// One Drive file's bytes (inside the Claude app only, Google Drive connector download_file_content). The connector sends the
+// file as a base64 block beside a small JSON note, so every block is searched for the bytes. Returns { blob } or
+// { unavailable: reason }; throws when Drive answers without the file (e.g. too big to send).
+export async function driveDownload(fileId) {
+  const st = await driveStatus();
+  if (!st.mcp) return { unavailable: st.reason };
+  const r = await st.mcp.callTool(DRIVE, 'download_file_content', { fileId });
+  const blocks = [...(r?.content || [])];
+  const meta = r?.payload && typeof r.payload === 'object' ? r.payload : {};
+  let b64 = '', type = meta.mimeType || '';
+  for (const b of blocks) {
+    const cand = b?.resource?.blob || b?.blob || (b?.type !== 'text' ? b?.data : '') || '';
+    if (typeof cand === 'string' && cand.length > b64.length) { b64 = cand; type = b?.resource?.mimeType || b?.mimeType || type; }
+  }
+  if (!b64 && typeof meta.content === 'string' && meta.content.length > 200 && /^[A-Za-z0-9+/=\s]+$/.test(meta.content)) b64 = meta.content;
+  if (!b64) throw new Error('Google Drive did not send the file (it may be too big to send through Claude).');
+  const bin = atob(b64.replace(/\s+/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return { blob: new Blob([bytes], { type: type || 'application/pdf' }), title: meta.title || '' };
+}

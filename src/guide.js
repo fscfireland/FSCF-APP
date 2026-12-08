@@ -4,7 +4,7 @@
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 
-export const GUIDE_REV = '15';
+export const GUIDE_REV = '16';
 export const GUIDE_DATE = '3 Dec 2026';
 
 export const GUIDE = [
@@ -39,9 +39,10 @@ export const GUIDE = [
         ['Used on jobs', 'Record stock used on a site: from stock (takes it off the stock count) or bought in (stock not touched); Undo puts it back.'],
         ['Suppliers', 'Address, main contact and phone; edit from the stock item too; old details kept under Previous details.'],
       ]],
+      ['Useful links', 'Websites by group: trade bodies (BWF, ASDMA, DHF, GGF, GAI, ASFP), certification and testing, manufacturers (e.g. Nullifire, Halspan, Gyproc) and regulations (TGDs, HSA). Search; tap a link to open it. The owner adds, edits (pencil) and deletes links; operatives can only open them.'],
       ['My files', 'Owner PIN. Your own private files in folders.', [
         ['Training', 'Your 37 training modules, one PDF each (Rev 142), plus Update training modules for a new revision of the manual.'],
-        ['Technical guidance', 'A section for each Technical Guidance Document, TGD A to TGD M, plus Not sorted yet. A file named like "TGD B…" or "Part M…" files itself; change it in the file\'s Technical Guidance Document box or with Move.'],
+        ['Technical guidance', 'A section for each Technical Guidance Document, TGD A to TGD M, then DHF (Door & Hardware Federation), GGF (Glass and Glazing Federation), ASDMA and GAI, plus Not sorted yet. Each section lists the files you added, then the documents still in your Google Drive: Save to app (one) or Get all from Google Drive puts them into the app as files, each in its section, so they open with no signal (in the app inside Claude). A file named like "TGD B…", "technical-guidance-document-b…", "Part M…", "GGF…" or "ASDMA…" files itself; change it in the file\'s Section box or with Move.'],
         ['Other folders', 'Ladder checks, Timesheets, Tool photos, Notes, RAMS and your own folders. Add files, New folder, Rename / order. Tap a file › Move to another folder (or Send to a project).'],
       ]],
     ]],

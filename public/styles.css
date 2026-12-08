@@ -1945,3 +1945,22 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .quick-btn .bk-dot::after { display: none; }
 .quick-btn.qk-bk.bk-red small { color: #c62828; font-weight: 700; }
 .quick-btn.qk-bk.bk-amber small { color: #ef6c00; font-weight: 700; }
+
+/* v0.78.0: Drive documents in the Technical guidance sections */
+.tgd-sec .lib-doc .q-main small { display: block; margin-top: 2px; }
+.tgd-sec .doc-list.trn-box { margin-top: 6px; }
+
+/* v0.78.0: Useful links */
+.tile-pair .tile-wide { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; padding: 8px 12px; }
+.tile-pair .tile-wide > .ico:first-child { width: 20px; height: 20px; }
+.link-row { display: flex; align-items: center; gap: 8px; }
+.link-row .link-open { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; padding: 4px 0; }
+.link-row .link-open b { color: var(--brand, inherit); }
+.link-row .link-open small { overflow-wrap: anywhere; }
+.lib-getall { margin: 4px 0 10px; }
+.lib-getall p { margin: 6px 0 0; }
+/* titles in the Technical guidance sections wrap (long document names; nested sections leave little width) */
+.tgd-sec .file-row .dr-main b { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+.tgd-sec .file-row .dr-main small { white-space: normal; }
+.tgd-sec > .ffold-body { padding-left: 4px; padding-right: 4px; }
+.tgd-sec > summary b { min-width: 0; }

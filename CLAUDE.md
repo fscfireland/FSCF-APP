@@ -745,3 +745,27 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   slide switch inside, "Locked · prices hidden" / "Unlocked · prices shown", only when a PIN is set) and the backup light
   (`#home-backup`, `.quick-btn.qk-bk`, coloured cloud + "today / yesterday / n days ago / not yet") are Home tiles beside
   Voice notes (second row of the 3-column shortcuts). Top bar = logo, name, Rev + tagline, date / time, cog. GUIDE_REV 15.
+- v0.78.0 (8 Dec 2026, owner: "take any relevant documentation from the GGF, DHF, ASDMA guidance or technical guidance documents
+  and put them into the app"; TGDs already in the app "haven't been put into part B"): `src/techlib.js` LIB_DOCS [section, title,
+  note, Drive id] = 41 documents found in his Drive (one copy each; titles / editions as on the covers): TGD A, B (Vol 1 2024 /
+  2026 edition, Vol 2, Part B review RIA 2024), C, F, G, H, J, L (+ dwellings), Part M Amendment Regs 2010; DHF (Code of Practice
+  Hardware for Fire and Escape Doors Issue 4 2012, EN 1125/179 best practice guide, CE marked doorsets, security hardware, TS 012);
+  GGF (20.1 fire-resistant glazing guide Issue 4 2018, Standard 21.1, 40.3, 40.1, FRGG 2011, presentation); ASDMA (BPG 2nd ed,
+  risk assessment, opening/closing forces Rev C, assessments, specifier guides, bulletins, acoustics); GAI specifier's guides.
+  Owner (same day): "the documents will be filed within the app, and they should come down from my drive". So each section of
+  My files › Technical guidance (TGD A–M + DHF, GGF, ASDMA, GAI; OTHER_SECS, SEC_KEYS) lists the Drive documents not yet in the
+  app with Save to app, plus "Get all n from Google Drive" (`saveLibDocs`): Google Drive connector download_file_content
+  (`driveDownload` in backup.js: bytes come as a base64 resource block; added to the artifact manifest) → addBlob into
+  Technical guidance with `tgd` = section and `libDocId` = Drive id (so it is not offered again). Files Drive can't send (very
+  big, e.g. ASDMA BPG 28 MB) are listed with Open in Drive. Only inside the Claude app (connector). NOT in Drive: TGD D, E, K; the TGD M files in Drive are empty 92-byte uploads (ask the owner
+  to download TGD M from gov.ie). Sorting fix: tgdGuess now treats - _ . as spaces (gov.ie names like
+  "technical-guidance-document-b-2024-…" were left in Not sorted), knows DHF / GGF / FRGG / ASDMA / GAI and the TGD subject
+  words (fire safety = B); a blank stored `tgd` is guessed again (tgdOf = x.tgd || guess); folder names "Technical guidance
+  documents" / "TGD" also count. GUIDE_REV 16.
+- v0.78.0 USEFUL LINKS (owner, 8 Dec 2026: "a list of useful websites … British Woodworking Federation, ASDMA, Nullifire,
+  Chiprock"): Home tile Useful links (full-width slim tile under the 2×2 tiles, `#my-links`) → view `links` (`renderLinks`,
+  `editLink`): settings rows `link-<uid>` (kind 'link': group, name, url, note; merge per record); groups LINK_GROUPS (trade
+  bodies, certification & testing, manufacturers & products, regulations & guidance) + new groups; search; owner adds / edits
+  (pencil) / deletes; operatives open only. Starting list seeded once per device with fixed ids `link-seed-<key>` (flag
+  linkSeed1): BWF, ASDMA, DHF, GGF, GAI, ASFP, BM TRADA, Warringtonfire, NSAI, Nullifire, Halspan, Gyproc Ireland, gov.ie TGDs,
+  HSA, Irish Statute Book. "Chiprock": not identified (web search found nothing) — asked the owner.
