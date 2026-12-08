@@ -769,3 +769,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (pencil) / deletes; operatives open only. Starting list seeded once per device with fixed ids `link-seed-<key>` (flag
   linkSeed1): BWF, ASDMA, DHF, GGF, GAI, ASFP, BM TRADA, Warringtonfire, NSAI, Nullifire, Halspan, Gyproc Ireland, gov.ie TGDs,
   HSA, Irish Statute Book. ("Chiprock" in the voice message = Gyproc, owner confirmed 8 Dec 2026; already in the list.)
+- ROADMAP (owner, 8 Dec 2026: "mock up first and add to roadmap"): SKETCH A PLAN. A blank sketch drawing on a site, beside
+  its uploaded drawings: the owner draws a rough room with a finger and the app tidies it (wobbly lines → straight walls, right
+  angles; a nearly-square box → exact square; L-shapes kept with right angles); each new room snaps to existing walls and
+  corners (shared walls, no gaps / overlaps); tap a wall to type its real length (rooms beyond it move along; the first length
+  on a blank sketch sets the scale); drag corners (snap to other rooms' walls); tap a room to name it (area in m²); undo.
+  Pins, markups, measure, services and PDF reports then work on it like any drawing. All on the phone (no Claude cost, no
+  signal). Later: doors drawn with their swing, stairs, fire-safety symbols. Mock-up: `mockups/sketch-plan.html`, published
+  separately at https://claude.ai/artifact/RWbB86uMBZXv789oFzh71Y (not the app). Waiting for the owner's verdict on the
+  mock-up before building it into the app.
