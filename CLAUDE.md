@@ -776,5 +776,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   on a blank sketch sets the scale); drag corners (snap to other rooms' walls); tap a room to name it (area in m²); undo.
   Pins, markups, measure, services and PDF reports then work on it like any drawing. All on the phone (no Claude cost, no
   signal). Later: doors drawn with their swing, stairs, fire-safety symbols. Mock-up: `mockups/sketch-plan.html`, published
-  separately at https://claude.ai/artifact/RWbB86uMBZXv789oFzh71Y (not the app). Waiting for the owner's verdict on the
-  mock-up before building it into the app.
+  separately at https://claude.ai/artifact/RWbB86uMBZXv789oFzh71Y (not the app). Owner (8 Dec 2026): "great", "definitely
+  want it on the roadmap", plus: ROOMS MUST NEVER OVERLAP (a new room is cut back to the free space: cell carve; a corner drag
+  or wall length that would overlap is undone), PINCH TO ZOOM (two fingers zoom / move, mouse wheel on a laptop, Fit to screen),
+  DOOR SYMBOLS: single LH, single RH, double, placed by tapping a wall (opens towards the side tapped; tap a door to flip side,
+  change hand, width, delete). All three are in mock-up v2. LH / RH convention to confirm with the owner (mock-up: LH = hinges
+  on the left seen from the side it opens towards); door widths are drawing sizes, not a standard.
