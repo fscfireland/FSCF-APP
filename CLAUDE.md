@@ -768,4 +768,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   bodies, certification & testing, manufacturers & products, regulations & guidance) + new groups; search; owner adds / edits
   (pencil) / deletes; operatives open only. Starting list seeded once per device with fixed ids `link-seed-<key>` (flag
   linkSeed1): BWF, ASDMA, DHF, GGF, GAI, ASFP, BM TRADA, Warringtonfire, NSAI, Nullifire, Halspan, Gyproc Ireland, gov.ie TGDs,
-  HSA, Irish Statute Book. "Chiprock": not identified (web search found nothing) — asked the owner.
+  HSA, Irish Statute Book. ("Chiprock" in the voice message = Gyproc, owner confirmed 8 Dec 2026; already in the list.)
