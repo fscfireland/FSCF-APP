@@ -98,7 +98,7 @@ svg text{paint-order:stroke;stroke:var(--paper);stroke-width:4px}
         <li><b>Start blank</b>, then draw. Until you type one wall's length the sizes are rough (≈). The first length you type sets the scale for the whole sketch.</li>
       </ol>
       <div class="note">In the app, a sketch would sit with the site's drawings: pins, markups, measuring, services and PDF reports work on it the same way. It is all done on the phone, so there's no Claude cost and no signal needed.</div>
-      <div class="note">Not in this mock-up yet: saving, pins, stairs, fire-safety symbols. Door widths are drawing sizes you change by hand. Which hand counts as LH / RH is to be confirmed with you: here, LH means hinges on the left as you look at the door from the side it opens towards. The rooms here are sample rooms.</div>
+      <div class="note">Not in this mock-up yet: saving, pins, stairs, fire-safety symbols. Door widths are drawing sizes you change by hand. LH / RH as you set it: stand on the side the door opens away from you; hinges on your left = LH, on your right = RH. The rooms here are sample rooms.</div>
     </div>
   </div>
 </div>
@@ -159,7 +159,7 @@ function doorSvg(d){const g=doorGeom(d),S2=p=>toS(...p),w=d.w;let h='';
   const leaf=(H,F,L)=>{const O=g.P(H,g.n,L),[hx,hy]=S2(H),[ox,oy]=S2(O),[fx,fy]=S2(F),r=L*view.k,cr=(fx-hx)*(oy-hy)-(fy-hy)*(ox-hx);
     return`<line x1="${hx}" y1="${hy}" x2="${ox}" y2="${oy}" stroke="var(--wall)" stroke-width="2.5"/><path d="M${fx} ${fy}A${r} ${r} 0 0 ${cr>0?1:0} ${ox} ${oy}" fill="none" stroke="var(--cu)" stroke-width="1.5" stroke-dasharray="4 3"/>`};
   if(d.type==='double'){const H1=g.P(g.c,g.left,w/2),H2=g.P(g.c,g.left,-w/2);h+=leaf(H1,g.c,w/2)+leaf(H2,g.c,w/2)}
-  else{const H=g.P(g.c,g.left,d.hand*w/2),F=g.P(g.c,g.left,-d.hand*w/2);h+=leaf(H,F,w)}
+  else{const H=g.P(g.c,g.left,-d.hand*w/2),F=g.P(g.c,g.left,d.hand*w/2);h+=leaf(H,F,w)}
   [g.a,g.b].forEach(p=>{const [x,y]=S2(p),t=g.P(p,g.n,0.08),t2=g.P(p,g.n,-0.08),[x1,y1]=S2(t),[x2,y2]=S2(t2);h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--wall)" stroke-width="3"/>`});
   return h}
 function hitDoor(px,py){const [x,y]=toW(px,py);let best=-1,bd=Infinity;(S.doors||[]).forEach((d,i)=>{const dd=Math.hypot(x-d.x,y-d.y);if(dd<Math.max(d.w*0.6,18/view.k)&&dd<bd){bd=dd;best=i}});return best}

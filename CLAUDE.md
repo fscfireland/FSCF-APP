@@ -780,5 +780,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   want it on the roadmap", plus: ROOMS MUST NEVER OVERLAP (a new room is cut back to the free space: cell carve; a corner drag
   or wall length that would overlap is undone), PINCH TO ZOOM (two fingers zoom / move, mouse wheel on a laptop, Fit to screen),
   DOOR SYMBOLS: single LH, single RH, double, placed by tapping a wall (opens towards the side tapped; tap a door to flip side,
-  change hand, width, delete). All three are in mock-up v2. LH / RH convention to confirm with the owner (mock-up: LH = hinges
-  on the left seen from the side it opens towards); door widths are drawing sizes, not a standard.
+  change hand, width, delete). All three are in mock-up v2. LH / RH (owner, 8 Dec 2026): stand on the side the door opens AWAY
+  from you; hinges on your left = LH, on your right = RH (use this in the app); door widths are drawing sizes, not a standard.
