@@ -788,3 +788,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   hidden on screen and kept in each button's title / aria-label; backup state still shown by the cloud colour. CSS block
   "v0.78.1" at the end of styles.css. GUIDE_REV 17. Owner's aim now: features that cut scrolling and ticking; suggested next =
   door QR labels + Scan (roadmap DOOR TAGS), runner-up Used on jobs by job number; awaiting his answer.
+- 9 Dec 2026 DOOR LABELS MOCK-UP (owner: "a mock up with my logo on it" + a portable thermal printer that prints without a
+  laptop): `mockups/door-labels.html`, published separately at https://claude.ai/artifact/YQC6TbML48s6NZyNBxNVRZ (not the app).
+  Label = round logo (black and white for tape), QR (sample link fscf-ireland.netlify.app/#door=…, real web address still to
+  confirm), DOOR nnn, place, site · floor, rating box, "SCAN TO OPEN · FSCF IRELAND"; 36 mm tape, 24 mm tape (no site line),
+  A4 sheet 21 × 63.5 × 38.1 mm in colour. App flow shown: drawing › Print door labels (all / no label yet / pick; label kind)
+  → PDF → Share › Brother iPrint; Scan button on Home → camera → door opens at Inspection, "Label fitted" chip per door.
+  Printer suggested: Brother PT-P910BT (Bluetooth, battery, TZe laminated tape up to 36 mm; Brother iPrint prints shared
+  PDFs / images); smaller: PT-P710BT (24 mm). Cheap direct-thermal sticker printers not suggested (fade). Awaiting verdict.
