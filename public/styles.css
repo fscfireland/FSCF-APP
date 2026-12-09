@@ -1964,3 +1964,16 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .tgd-sec .file-row .dr-main small { white-space: normal; }
 .tgd-sec > .ffold-body { padding-left: 4px; padding-right: 4px; }
 .tgd-sec > summary b { min-width: 0; }
+
+/* v0.78.1 (owner, 9 Dec 2026): the six Home buttons half the height, about as thick as the Overdue row:
+   icon + one short word side by side, the small second line hidden (kept in the button's title / label) */
+.quick-row { gap: 6px; margin-bottom: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.quick-btn { grid-auto-flow: column; justify-content: center; align-items: center; align-content: center; gap: 6px; min-height: 44px; padding: 6px 4px; font-size: 11.5px; }
+.quick-btn span { white-space: nowrap; line-height: 1.1; }
+.quick-btn small { display: none; }
+.quick-btn .ico, .quick-btn svg { width: 18px; height: 18px; flex: none; }
+.quick-btn .bk-dot { width: 18px; height: 18px; }
+.quick-btn .lock-sw { width: 28px; height: 16px; border-radius: 8px; }
+.quick-btn .lock-sw .lock-knob { top: 2px; left: 2px; width: 12px; height: 12px; }
+.quick-btn .lock-sw.is-open .lock-knob { left: 14px; }
+@media (max-width: 360px) { .quick-btn { gap: 4px; font-size: 11px; } .quick-btn .lock-sw { width: 24px; } .quick-btn .lock-sw.is-open .lock-knob { left: 10px; } }

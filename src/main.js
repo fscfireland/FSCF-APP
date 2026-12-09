@@ -529,10 +529,10 @@ async function renderProjects() {
         return '';
       })()}
       <div class="quick-row" aria-label="Shortcuts">
-        <button type="button" class="quick-btn qk-cont" id="qk-cont" ${lastSite ? '' : 'disabled'}><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg><span>Continue</span><small>${esc(contLabel || 'nothing yet')}</small></button>
+        <button type="button" class="quick-btn qk-cont" id="qk-cont" ${lastSite ? '' : 'disabled'} title="Continue: ${esc(contLabel || 'nothing yet')}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg><span>Continue</span><small>${esc(contLabel || 'nothing yet')}</small></button>
         <button type="button" class="quick-btn" id="qk-new">${icon('plus')}<span>New site</span></button>
-        <button type="button" class="quick-btn" id="qk-quote">${icon('report')}<span>Quote from report</span></button>
-        <button type="button" class="quick-btn" id="qk-note"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Voice notes</span></button>
+        <button type="button" class="quick-btn" id="qk-quote" title="Quote from report" aria-label="Quote from report">${icon('report')}<span>Quote</span></button>
+        <button type="button" class="quick-btn" id="qk-note" title="Voice notes" aria-label="Voice notes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Notes</span></button>
         ${(() => {
           // owner, 7 Dec 2026: the price lock and the backup light are tiles beside Voice notes (the top bar was crowded)
           const driveAt = lists.lastDriveAt || (lists.driveBackupFolder ? lists.lastBackupAt : '');
@@ -541,7 +541,7 @@ async function renderProjects() {
           const when = days === null ? 'not yet' : days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
           const said = days === null ? 'Not backed up to Google Drive yet' : `Backed up to Google Drive ${when}`;
           const lock = lists.libPin ? `<button type="button" class="quick-btn qk-lock ${priced() ? 'is-open' : ''}" id="owner-lock" role="switch" aria-checked="${priced() ? 'true' : 'false'}" aria-label="${priced() ? 'Prices unlocked: tap to lock' : 'Prices locked: tap to unlock'}"><span class="lock-sw ${priced() ? 'is-open' : ''}" aria-hidden="true"><span class="lock-knob"></span></span><span>${priced() ? 'Unlocked' : 'Locked'}</span><small>${priced() ? 'prices shown' : 'prices hidden'}</small></button>` : '';
-          return `${lock}<button type="button" class="quick-btn qk-bk bk-${tone}" id="home-backup" aria-label="${esc(said)}: tap to back up now"><span class="bk-dot bk-${tone}" aria-hidden="true">${icon('cloud')}</span><span>Backup</span><small>${esc(when)}</small></button>`;
+          return `${lock}<button type="button" class="quick-btn qk-bk bk-${tone}" id="home-backup" title="${esc(said)}" aria-label="${esc(said)}: tap to back up now"><span class="bk-dot bk-${tone}" aria-hidden="true">${icon('cloud')}</span><span>Backup</span><small>${esc(when)}</small></button>`;
         })()}
       </div>
       <div class="today-strip" role="group" aria-label="Today">
@@ -7902,9 +7902,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.78.0';
+const VERSION_TAG = 'app v0.78.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Useful links page (Home tile) for trade body, manufacturer and regulation websites; My files › Technical guidance can get your TGDs and the DHF, GGF, ASDMA and GAI guides from Google Drive into the app, each in its own section, and TGD B files now sort into Part B';
+const WHATS_NEW = 'The six Home buttons are half the height: icon and one short word each (Continue, New site, Quote, Notes, Locked, Backup), so the site list starts higher up';
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

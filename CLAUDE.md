@@ -782,3 +782,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   DOOR SYMBOLS: single LH, single RH, double, placed by tapping a wall (opens towards the side tapped; tap a door to flip side,
   change hand, width, delete). All three are in mock-up v2. LH / RH (owner, 8 Dec 2026): stand on the side the door opens AWAY
   from you; hinges on your left = LH, on your right = RH (use this in the app); door widths are drawing sizes, not a standard.
+- v0.78.1 (9 Dec 2026, owner: "6 buttons on top of home screen … half in thickness, keep the icons but not all the text, as thick
+  as the overdue row"): Home quick buttons are 44 px high (Today strip 54 px): icon + one short word side by side (Continue,
+  New site, Quote, Notes, Locked / Unlocked, Backup); the small second lines (last pin, prices shown / hidden, backup age) are
+  hidden on screen and kept in each button's title / aria-label; backup state still shown by the cloud colour. CSS block
+  "v0.78.1" at the end of styles.css. GUIDE_REV 17. Owner's aim now: features that cut scrolling and ticking; suggested next =
+  door QR labels + Scan (roadmap DOOR TAGS), runner-up Used on jobs by job number; awaiting his answer.
