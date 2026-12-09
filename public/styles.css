@@ -2013,3 +2013,22 @@ body.sheet-open .scan-fab { display: none; }
 
 /* v0.79.4 (owner, 9 Dec 2026): day and date in the same colour as the time, easier to read */
 .bar-clock { color: var(--ink); font-weight: 650; }
+
+/* v0.80.0 (owner, 9 Dec 2026): Company documents with expiry warnings + contractor pack */
+.cdoc-row .q-main { background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; min-width: 0; }
+.cdoc-st { display: inline-block; margin-top: 3px; padding: 1px 7px; border-radius: 9px; font-size: 11px; font-weight: 700; }
+.cd-green { background: #e3f3e6; color: #1d6b2e; }
+.cd-amber { background: #fff1db; color: #8a5300; }
+.cd-red { background: #fde4e1; color: #a2231a; }
+.cd-grey { background: var(--surface-2); color: var(--ink-2); }
+.cdoc-banner { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #fde4e1; color: #7c1b14; font-size: 13px; line-height: 1.4; }
+.cdoc-banner .ico { width: 16px; height: 16px; vertical-align: -3px; }
+.cdoc-warn { color: #a2231a; font-weight: 700; }
+.cdoc-pick { max-height: 46vh; overflow: auto; }
+.cdoc-pk { align-items: flex-start; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.cdoc-pk span { display: grid; gap: 2px; }
+.cdoc-dates { grid-template-columns: 1fr 1fr; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cd-green { background: #1f3a26; color: #9fe0ae; } :root:not([data-theme="light"]) .cd-amber { background: #3d2e12; color: #ffcf85; } :root:not([data-theme="light"]) .cd-red, :root:not([data-theme="light"]) .cdoc-banner { background: #43201c; color: #ffb3a8; } }
+:root[data-theme="dark"] .cd-green { background: #1f3a26; color: #9fe0ae; }
+:root[data-theme="dark"] .cd-amber { background: #3d2e12; color: #ffcf85; }
+:root[data-theme="dark"] .cd-red, :root[data-theme="dark"] .cdoc-banner { background: #43201c; color: #ffb3a8; }

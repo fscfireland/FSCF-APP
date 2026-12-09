@@ -4,7 +4,7 @@
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 
-export const GUIDE_REV = '20';
+export const GUIDE_REV = '21';
 export const GUIDE_DATE = '9 Dec 2026';
 
 export const GUIDE = [
@@ -90,6 +90,9 @@ export const GUIDE = [
     ['Pricing Hub', 'Your workbook and price lists; Fail item costs.'],
     ['Quotes & invoices', 'Make quotes and invoices; add them to your workbook.'],
     ['Customers', 'Your customer list with codes, contacts and emails.'],
+    ['Company documents', 'Your insurance, tax clearance, Safe Pass, manual handling, FDIS diploma, CPD certificates, safety statement and flyer, each with its expiry date: green = in date, orange = expires within 30 days, red = expired. A notice shows on Home once a day while one needs attention. Get / Get all from Google Drive brings the files into the app (My files › Company documents). Tap a document to change its dates, attach a new copy when renewed (old details kept under Previous) or archive it. Add document for anything else (e.g. Q-Mark certificate).', [
+      ['Contractor pack', 'One PDF for a main contractor or tender: cover page with your company details and a contents list (document, issued by, valid until), then a copy of each document ticked. Expired ones start unticked. Saved in My files › Contractor packs; Share or Save PDF.'],
+    ]],
     ['Customer portal', 'Give a customer access to their sites, copy or email the web link, see what they looked at. A customer signing in sees only their shared sites; an account not given access sees only "not set up yet"; on the web address a new device opens on a sign-in page.'],
   ]],
   ['Defects tab', 'Opens Settings › Defect list: the fail items for each check, their remedial wording, references and costs.'],

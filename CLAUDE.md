@@ -834,3 +834,14 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Top bar = logo, FSCF IRELAND + tagline, date / time, cog only. Rev chip moved to the bottom of Home (app-ver line). Scan = round
   copper floating button bottom right above the tab bar (`.scan-fab`, id scan-door, Home only, hidden when a pin is open). GUIDE_REV 20.
 - v0.79.4 (9 Dec 2026, owner): top-bar day and date in the same colour as the time (`.bar-clock` color var(--ink)). Owner: top bar "perfect" with this; Scan floating button fine for now.
+- v0.80.0 (9 Dec 2026, owner: "1 and 2 … pull them from google drive"): COMPANY DOCUMENTS + CONTRACTOR PACK. `src/compdocs.js`:
+  CDOC_SEED = documents found in the owner's Drive 9 Dec 2026 (AXA public liability 05/28/151435038 19/05/2026–18/05/2027, €6.5m,
+  EMPLOYERS LIABILITY NOT INSURED; Hiscox PI HU PI6 8689549 to 19/03/2027 (jpg); Revenue eTax clearance access no. 877839, no expiry
+  printed; Safe Pass exp Sep 2028 and Manual handling exp 16/08/2027 (from file names); FDIS DipFD 25/11/2015; CPD FDIS 27/03/2026,
+  ABLOY EN 13637 19/11/2026; Safety statement Form 002 Rev 2.0 PDF (newer docx 30/09/2026 in Drive); flyer V9). Q-Mark membership
+  certificate NOT found in Drive. Settings rows `cdoc-<id>` kind 'companyDoc' (seeded once, ids cdoc-seed-<key>, flag cdocSeed1;
+  history [{at, before}] on renewal; retired = archived). View `cdocs` (Business tab card, owner only via isOperative guard):
+  status green / amber (≤30 days, CDOC_WARN_DAYS) / red; Get / Get all from Google Drive (driveDownload → My files › Company
+  documents, file.cdocId; Claude app only); once-a-day Home toast (`cdocNotice`, lists.cdocNoticeDay). Contractor pack
+  (`contractorPackPdf`): jsPDF cover (company details COMPANY, contents table) + pdf-lib copies each PDF's pages / places photos
+  on A4, running stamp + page numbers → My files › Contractor packs, Share / Save PDF. GUIDE_REV 21.

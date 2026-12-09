@@ -29,6 +29,7 @@ import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { stockPdf, toolsPdf } from './listpdf.js';
 import { markupPhoto, plainThumb } from './photomark.js';
+import { CDOC_SEED, CDOC_CATS, CDOC_FOLDER, PACK_FOLDER, CDOC_WARN_DAYS, cdocStatus, contractorPackPdf } from './compdocs.js';
 import { MODULES, TRAINING_REV, TRAINING_DRIVE_FOLDER, moduleTitle, fileUrl, fileDownload } from './training.js';
 import { LIB_DOCS, OTHER_SECS } from './techlib.js';
 import { splitModules } from './trainsplit.js';
@@ -392,7 +393,7 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers'].includes(state.view)) {
+    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs'].includes(state.view)) {
       // the business side is the owner's only (roadmap 3)
       app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
       $('#back').onclick = back;
@@ -413,6 +414,7 @@ async function render() {
     else if (state.view === 'hs') await renderHealthSafety();
     else if (state.view === 'tools') await renderTools();
     else if (state.view === 'links') await renderLinks();
+    else if (state.view === 'cdocs') await renderCompanyDocs();
     else if (state.view === 'notes') await renderNotes();
     else if (state.view === 'note') await renderNote();
     else if (state.view === 'stock') await renderStock();
@@ -598,6 +600,7 @@ async function renderProjects() {
   drawTimeBar().catch(() => {});
   toolsTile().catch(() => {});
   hsTile().catch(() => {});
+  cdocNotice().catch(() => {});
   $('#ask-claude')?.addEventListener('click', () => go({ view: 'assistant' }));
   $('#my-pricing')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) go({ view: 'pricing' }); });
   $('#qk-cont')?.addEventListener('click', async () => {
@@ -1835,6 +1838,7 @@ async function renderBizHub() {
   app.innerHTML = `${topBar('Business', priced() ? 'Owner only · never shown to the customer' : 'Owner only')}
     <main class="page">
       <button class="lib-card" id="bh-customers">${icon('list')}<span><b>Customers</b><small>${nCust} customer${nCust === 1 ? '' : 's'} · codes, contacts, sites</small></span>${icon('more')}</button>
+      <button type="button" class="lib-card" id="bh-cdocs">${icon('shield')}<span><b>Company documents</b><small id="bh-cdocs-sub">Insurance, tax clearance, cards · expiry warnings · contractor pack</small></span>${icon('more')}</button>
       <button type="button" class="lib-card" id="bh-portal">${icon('shield')}<span><b>Customer portal</b><small>Who can see which sites · sign-ins, views and downloads</small></span>${icon('more')}</button>
       ${priced() ? `
         <button class="lib-card" id="bh-business">${icon('sheet')}<span><b>Business</b><small>Invoices, customers, reminders</small></span>${icon('more')}</button>
@@ -1845,6 +1849,8 @@ async function renderBizHub() {
     </main>`;
   $('#bh-unlock')?.addEventListener('click', () => unlockOwner());
   $('#bh-portal')?.addEventListener('click', () => go({ view: 'portalAdmin' }));
+  $('#bh-cdocs')?.addEventListener('click', () => go({ view: 'cdocs' }));
+  cdocList().then((xs) => { const n = xs.filter((x) => !x.retired && ['red', 'amber'].includes(cdocStatus(x).tone)).length; const el = $('#bh-cdocs-sub'); if (el && n) { el.textContent = `${n} expired or expiring within ${CDOC_WARN_DAYS} days · contractor pack`; el.classList.add('cdoc-warn'); } }).catch(() => {});
   $('#bh-customers')?.addEventListener('click', () => go({ view: 'customers' }));
   $('#bh-business')?.addEventListener('click', () => go({ view: 'business' }));
   $('#bh-quotes')?.addEventListener('click', () => go({ view: 'quotes' }));
@@ -2154,6 +2160,162 @@ async function linkList() {
   return (await db.all('settings')).filter((x) => x.kind === 'link');
 }
 const safeUrl = (u) => { const t = String(u || '').trim(); if (!t) return ''; const w = /^[a-z]+:/i.test(t) ? t : 'https://' + t; return /^https?:\/\//i.test(w) ? w : ''; };
+// ---------- Company documents + contractor pack (owner, 9 Dec 2026) ----------
+async function cdocList() {
+  if (!lists.cdocSeed1) {
+    for (const [k, cat, title, issuer, ref, issued, expires, driveId, notes, inPack] of CDOC_SEED) {
+      const id = 'cdoc-seed-' + k;
+      if (!(await db.getRaw('settings', id))) await db.put('settings', { id, kind: 'companyDoc', cat, title, holder: '', issuer, ref, issued, expires, driveId, notes, inPack });
+    }
+    await saveLists({ cdocSeed1: true });
+  }
+  return (await db.all('settings')).filter((x) => x.kind === 'companyDoc');
+}
+async function cdocFile(x) {
+  if (!x.fileId) return null;
+  const f = await db.get('files', x.fileId);
+  return f?.blob ? f : null;
+}
+// owner's devices only: one notice a day on Home when a document has expired or expires within 30 days
+async function cdocNotice() {
+  if (isOperative()) return;
+  const day = today();
+  if (lists.cdocNoticeDay === day) return;
+  const due = (await cdocList()).map((x) => ({ x, st: cdocStatus(x) })).filter(({ st }) => st.tone === 'red' || st.tone === 'amber').sort((a, b) => a.st.days - b.st.days);
+  if (!due.length) return;
+  await saveLists({ cdocNoticeDay: day });
+  toast(`Company documents: ${due[0].x.title} – ${due[0].st.label.toLowerCase()}${due.length > 1 ? ` (+${due.length - 1} more)` : ''}. Business › Company documents`, 'error');
+}
+async function cdocGetFromDrive(xs, rerender) {
+  const bz = busy('Getting documents from Google Drive…');
+  const failed = []; let done = 0;
+  try {
+    for (const [i, x] of xs.entries()) {
+      bz.update(`Getting ${i + 1} of ${xs.length}: ${x.title}`);
+      try {
+        const r = await driveDownload(x.driveId);
+        if (r.unavailable) { bz.done(); return toast(DRIVE_REASONS[r.unavailable] || DRIVE_REASONS.error, 'error'); }
+        const ext = r.blob.type === 'application/pdf' ? 'pdf' : r.blob.type === 'image/png' ? 'png' : r.blob.type.includes('jpeg') ? 'jpg' : 'pdf';
+        const f = await addBlob(LIB, r.blob, `${x.title}.${ext}`.replace(/[\\/:*?"<>|]+/g, '-'), CDOC_FOLDER, { cdocId: x.id, notes: 'Company document · from Google Drive' });
+        await db.put('settings', { ...x, fileId: f.id });
+        done++;
+      } catch (e) { failed.push([x.title, x.driveId, e?.message || '']); }
+    }
+  } finally { bz.done(); }
+  if (failed.length) await dialog({
+    title: `${done} saved, ${failed.length} not`,
+    body: `<p class="small">Google Drive could not send these through Claude. Open them in Drive, download them, then tap the document and Attach file:</p><div class="doc-list">${failed.map(([t, id, m]) => `<div class="doc-row"><span class="q-main"><b>${esc(t)}</b>${m ? `<small class="muted">${esc(m)}</small>` : ''}</span><a class="btn ghost sm" href="${esc(fileUrl(id))}" target="_blank" rel="noopener">Open in Drive</a></div>`).join('')}</div>`,
+    buttons: [{ label: 'OK', value: true, kind: 'primary' }],
+  });
+  else if (done) toast(`${done} document${done === 1 ? '' : 's'} saved in My files › Company documents`);
+  rerender();
+}
+async function renderCompanyDocs() {
+  const all = (await cdocList()).map((x) => ({ ...x, st: cdocStatus(x) }));
+  const live = all.filter((x) => !x.retired);
+  const nDue = live.filter((x) => x.st.tone === 'red' || x.st.tone === 'amber').length;
+  const noFile = live.filter((x) => !x.fileId && x.driveId);
+  const cats = [...new Set([...CDOC_CATS, ...all.map((x) => x.cat || 'Other')])];
+  const row = (x) => `<div class="doc-row cdoc-row" data-id="${esc(x.id)}"><button type="button" class="q-main cdoc-edit" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><small class="muted">${esc([x.issuer, x.ref].filter(Boolean).join(' · '))}</small><span class="cdoc-st cd-${x.st.tone}">${esc(x.st.label)}</span></button>
+      ${x.fileId ? `<button type="button" class="btn ghost sm cdoc-open" data-id="${esc(x.id)}">Open</button>` : x.driveId ? `<button type="button" class="btn sm cdoc-get" data-id="${esc(x.id)}">${icon('download')} Get</button>` : '<small class="muted">no file</small>'}</div>`;
+  app.innerHTML = `
+    <header class="bar">
+      <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>Company documents</b><small>${live.length} document${live.length === 1 ? '' : 's'}${nDue ? ` · ${nDue} need attention` : ' · all in date'}</small></div>
+    </header>
+    <main class="page">
+      ${nDue ? `<div class="cdoc-banner">${icon('shield')} ${live.filter((x) => x.st.tone === 'red' || x.st.tone === 'amber').map((x) => `<b>${esc(x.title)}</b>: ${esc(x.st.label.toLowerCase())}`).join(' · ')}</div>` : ''}
+      <div class="row-btns">
+        <button type="button" class="btn primary" id="cd-pack">${icon('report')} Contractor pack</button>
+        <button type="button" class="btn" id="cd-add">${icon('plus')} Add document</button>
+      </div>
+      ${noFile.length ? `<div class="row-btns"><button type="button" class="btn" id="cd-getall">${icon('download')} Get all ${noFile.length} from Google Drive</button></div>` : ''}
+      ${cats.map((c) => { const xs = live.filter((x) => (x.cat || 'Other') === c); return xs.length ? `<details class="ffold" open><summary>${icon('folder')}<b>${esc(c)}</b><span class="muted">${xs.length}</span></summary><div class="ffold-body doc-list">${xs.map(row).join('')}</div></details>` : ''; }).join('')}
+      ${all.some((x) => x.retired) ? `<details class="ffold"><summary>${icon('folder')}<b>Archived</b><span class="muted">${all.filter((x) => x.retired).length}</span></summary><div class="ffold-body doc-list">${all.filter((x) => x.retired).map(row).join('')}</div></details>` : ''}
+      <p class="small muted">A warning shows on Home ${CDOC_WARN_DAYS} days before a document expires. When you renew one, tap it, change the dates and attach the new copy: the old details are kept under Previous. Files are kept in My files › Company documents. Documents found in your Google Drive on 9 Dec 2026; the Q-Mark (BM TRADA) membership certificate was not found there: add it with Add document.</p>
+    </main>`;
+  $('#back').onclick = back;
+  $('#cd-add').onclick = async () => { if (await editCompanyDoc(null)) renderCompanyDocs(); };
+  $('#cd-pack').onclick = () => contractorPack(all.filter((x) => !x.retired)).catch((e) => toast(e.message, 'error'));
+  $('#cd-getall')?.addEventListener('click', () => cdocGetFromDrive(noFile, renderCompanyDocs).catch((e) => toast(e.message, 'error')));
+  $$('.cdoc-get').forEach((b) => (b.onclick = () => cdocGetFromDrive(all.filter((x) => x.id === b.dataset.id), renderCompanyDocs).catch((e) => toast(e.message, 'error'))));
+  $$('.cdoc-open').forEach((b) => (b.onclick = async () => { const f = await cdocFile(all.find((x) => x.id === b.dataset.id)); if (f) openFile(f); else toast('File not on this phone yet: tap the document to attach it', 'error'); }));
+  $$('.cdoc-edit').forEach((b) => (b.onclick = async () => { if (await editCompanyDoc(all.find((x) => x.id === b.dataset.id))) renderCompanyDocs(); }));
+}
+async function editCompanyDoc(x0) {
+  const x = x0 || { cat: CDOC_CATS[0], inPack: true };
+  const cats = [...new Set([...CDOC_CATS, x.cat || 'Other'])];
+  const hist = (x.history || []).slice().reverse();
+  const r = await dialog({
+    title: x0 ? 'Company document' : 'Add company document',
+    body: `<label class="field"><span>Document</span><input name="title" required value="${esc(x.title || '')}" placeholder="e.g. Public liability insurance" autocomplete="off"></label>
+      <label class="field"><span>Type</span><select name="cat">${cats.map((c) => `<option ${x.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+      <label class="field"><span>Issued by</span><input name="issuer" value="${esc(x.issuer || '')}" placeholder="e.g. AXA, Revenue, SOLAS" autocomplete="off"></label>
+      <label class="field"><span>Policy / certificate number</span><input name="ref" value="${esc(x.ref || '')}" autocomplete="off"></label>
+      <label class="field"><span>Person (cards and training)</span><input name="holder" value="${esc(x.holder || '')}" placeholder="leave blank for the company" autocomplete="off"></label>
+      <div class="info-grid cdoc-dates"><label class="field"><span>Issued / starts</span><input type="date" name="issued" value="${esc(x.issued || '')}"></label>
+      <label class="field"><span>Expires</span><input type="date" name="expires" value="${esc(x.expires || '')}"></label></div>
+      <label class="field"><span>Notes</span><textarea name="notes" rows="3">${esc(x.notes || '')}</textarea></label>
+      <label class="check"><input type="checkbox" name="inPack" ${x.inPack !== false ? 'checked' : ''}> Put in the contractor pack</label>
+      <label class="field"><span>${x.fileId ? 'Replace the file (new copy)' : 'Attach the file (PDF or photo)'}</span><input type="file" name="file" accept="application/pdf,image/*"></label>
+      ${x.fileId ? '<p class="small muted">A file is attached (My files › Company documents).</p>' : x.driveId ? '<p class="small muted">Not on this phone yet: use Get on the list to bring it from Google Drive.</p>' : ''}
+      ${x0 ? `<label class="check"><input type="checkbox" name="retired" ${x.retired ? 'checked' : ''}> Archived (no longer used; kept for the record)</label>` : ''}
+      ${hist.length ? `<details class="ffold"><summary><b>Previous</b><span class="muted">${hist.length}</span></summary><div class="ffold-body small">${hist.map((h) => `<p>${esc(fmtWhen(h.at))}: ${esc([h.before.ref, h.before.issued && 'from ' + cdocFmt(h.before.issued), h.before.expires && 'expired ' + cdocFmt(h.before.expires)].filter(Boolean).join(' · ') || 'details changed')}</p>`).join('')}</div></details>` : ''}`,
+    buttons: [...(x0 ? [{ label: 'Delete', value: 'del', kind: 'danger' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: 'save', kind: 'primary' }],
+  });
+  if (!r?.value) return false;
+  if (r.value === 'del') {
+    if (!(await confirmBox('Delete this document?', `${x.title} will be removed from the list. Its file stays in My files › Company documents.`, 'Delete'))) return false;
+    await db.remove('settings', x.id);
+    return true;
+  }
+  const d = r.data;
+  const rec = { ...x, id: x.id || 'cdoc-' + db.uid(), kind: 'companyDoc', title: d.title.trim(), cat: d.cat, issuer: d.issuer.trim(), ref: d.ref.trim(), holder: d.holder.trim(), issued: d.issued, expires: d.expires, notes: d.notes, inPack: !!d.inPack, retired: !!d.retired };
+  const file = r.form?.querySelector?.('input[name=file]')?.files?.[0] || (d.file instanceof File && d.file.size ? d.file : null);
+  if (file) {
+    const f = await addBlob(LIB, file, file.name, CDOC_FOLDER, { cdocId: rec.id, notes: 'Company document' });
+    rec.fileId = f.id;
+  }
+  if (x0 && (x0.expires !== rec.expires || x0.ref !== rec.ref || x0.issued !== rec.issued || (file && x0.fileId))) {
+    rec.history = [...(x0.history || []), { at: new Date().toISOString(), before: { ref: x0.ref || '', issued: x0.issued || '', expires: x0.expires || '', fileId: x0.fileId || '' } }];
+  }
+  delete rec.st;
+  await db.put('settings', rec);
+  toast('Saved');
+  return true;
+}
+const cdocFmt = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('en-IE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
+async function contractorPack(docs) {
+  const rows = await Promise.all(docs.map(async (x) => ({ x, st: cdocStatus(x), f: await cdocFile(x) })));
+  const r = await dialog({
+    title: 'Contractor pack',
+    body: `<p class="small">One PDF: a cover page with your company details and a contents list, then a copy of each document ticked.</p>
+      <label class="field"><span>Who is it for? (contractor, tender or site)</span><input name="forWho" autocomplete="off" placeholder="e.g. Sisk – Cavan General tender"></label>
+      <div class="doc-list cdoc-pick">${rows.map(({ x, st, f }) => `<label class="check cdoc-pk"><input type="checkbox" name="pk" value="${esc(x.id)}" ${x.inPack !== false && st.tone !== 'red' && (f || !x.driveId) ? 'checked' : ''}><span><b>${esc(x.title)}</b><small class="cdoc-st cd-${st.tone}">${esc(st.label)}${f ? '' : x.driveId ? ' · not on this phone (Get it from Drive first)' : ' · no file'}</small></span></label>`).join('')}</div>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Make PDF', value: true, kind: 'primary' }],
+  });
+  if (!r?.value) return;
+  const ids = [...(r.form?.querySelectorAll?.('input[name=pk]:checked') || [])].map((i) => i.value);
+  const pick = rows.filter(({ x }) => ids.includes(x.id));
+  if (!pick.length) return toast('Tick at least one document', 'error');
+  const bz = busy('Making the contractor pack…');
+  let out;
+  try {
+    out = await contractorPackPdf(pick.map(({ x, f }) => ({ doc: x, blob: f?.blob || null })), { forWho: (r.data.forWho || '').trim(), logo: (lists.logoRound || lists.logoBanner)?.data || '' });
+  } finally { bz.done(); }
+  const name = `FSCF CONTRACTOR PACK${r.data.forWho ? ' - ' + r.data.forWho.trim() : ''} - ${today()}.pdf`.replace(/[\\/:*?"<>|]+/g, '-');
+  await addBlob(LIB, out.blob, name, PACK_FOLDER, { notes: `Contractor pack · ${pick.length} documents` });
+  const file = new File([out.blob], name, { type: 'application/pdf' });
+  const share = canShareFile(file);
+  const r2 = await dialog({
+    title: 'Contractor pack ready',
+    body: `<p>${pick.length} document${pick.length === 1 ? '' : 's'} · saved in My files › Contractor packs.</p>${out.left.length ? `<p class="small cdoc-st cd-amber">Listed but not attached (no PDF or photo on this phone): ${esc(out.left.join(', '))}</p>` : ''}`,
+    buttons: [{ label: 'Save PDF', value: 'save' }, ...(share ? [{ label: 'Share', value: 'share', kind: 'primary' }] : [{ label: 'Done', value: false, kind: 'primary' }])],
+  });
+  if (r2.value === 'share') await navigator.share({ files: [file], title: name }).catch(() => {});
+  else if (r2.value === 'save') await saveFile(name, out.blob);
+}
+
 async function renderLinks() {
   const all = await linkList();
   const owner = !isOperative();
@@ -8071,9 +8233,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.79.4';
+const VERSION_TAG = 'app v0.80.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
