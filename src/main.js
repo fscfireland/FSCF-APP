@@ -374,7 +374,9 @@ async function render() {
   if (myRole === 'customer' && state.view !== 'settings') { mountedKey = null; updateTabBar(); await renderPortal(); return; }
   // owner, 6 Dec 2026 (tested the portal with a private email and saw the home screen): a signed-in account that is not
   // staff never sees the app, and on the web address a device with no work of its own opens on a sign-in page
-  if (!myRole && state.view !== 'settings') {
+  // owner, 9 Dec 2026 (a stranger opened the web address): on the web address NOBODY sees the app without signing in to a
+  // staff account (owner / operative); the "open without signing in" button is gone and Settings is no way round it
+  if (!myRole && (state.view !== 'settings' || await needsGate())) {
     const st = await sync.status();
     if (st.role) myRole = st.role;
     if (myRole === 'customer') { document.body.classList.add('is-portal'); mountedKey = null; updateTabBar(); await renderPortal(); return; }
@@ -3102,10 +3104,10 @@ async function renderNote() {
 let portalCache = null;
 let portalLogged = false;
 // ---------- sign-in page (web address) and "no access yet" page ----------
-let staffSkip = false; // "open the app without signing in" for this visit (staff setting up a new device)
 async function needsGate() {
-  if (staffSkip || window.claude || !/^https?:$/.test(location.protocol) || /localhost|127\.0\.0\.1/.test(location.hostname) && !/[?&]gate=1/.test(location.search)) return false;
-  return !(await db.all('projects')).length;
+  // inside the Claude app the link itself is private to the owner; on the web address everyone must sign in
+  if (window.claude || !/^https?:$/.test(location.protocol) || /localhost|127\.0\.0\.1/.test(location.hostname) && !/[?&]gate=1/.test(location.search)) return false;
+  return true;
 }
 async function renderGate(st) {
   const signed = !!st.user;
@@ -3120,12 +3122,11 @@ async function renderGate(st) {
         <label class="field"><span>Password</span><input id="gt-pass" type="password" autocomplete="current-password"></label>
         <div class="row-btns"><button type="button" class="btn primary" id="gt-in">Sign in</button><button type="button" class="btn" id="gt-new">Create account</button></div>
         <p class="muted small">First time: tap Create account, open the confirmation email and tap the link in it, then come back and sign in.</p></div>
-      <button type="button" class="btn ghost sm" id="gt-skip">FSCF staff: open the app without signing in</button>`}
+      `}
     </main>`;
   const done = async (role) => { myRole = role || null; document.body.classList.remove('is-portal'); mountedKey = null; if (role && role !== 'customer') { await runSync(true).catch(() => {}); } render(); };
   $('#gt-again')?.addEventListener('click', async () => { const bz = busy('Checking…'); try { const role = await sync.whoAmI(); bz.done(); if (!role) toast('No access yet'); done(role); } catch (err) { bz.done(); toast(err.message, 'error'); } });
   $('#gt-out')?.addEventListener('click', async () => { await sync.signOut(); myRole = null; portalCache = null; render(); });
-  $('#gt-skip')?.addEventListener('click', () => { staffSkip = true; document.body.classList.remove('is-portal'); mountedKey = null; render(); });
   $('#gt-in')?.addEventListener('click', async () => {
     const email = $('#gt-email').value.trim(); const pass = $('#gt-pass').value;
     if (!email || !pass) return toast('Enter your email and password', 'error');
@@ -8068,9 +8069,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.79.1';
+const VERSION_TAG = 'app v0.79.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

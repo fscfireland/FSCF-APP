@@ -820,3 +820,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   inspected", skips doors already on the target. Pin History › "This door on other services" lists the others (`#fam-list`).
   CLIENT SIDE NOT BUILT: customers scanning should get "which month?" — needs portal_data to return sourceDoorId + plan /
   collection names (SQL the owner runs) and a portal door page, and reaches customers only with a Netlify update. GUIDE_REV 19.
+- v0.79.2 (9 Dec 2026, owner: "someone just found the app link and opened it … stop this asap"): the Claude link is private
+  (Artifact read: owned by owner, private), so it was the WEB ADDRESS. needsGate() is now true for every visit on the web
+  address (not only devices with no sites); the "FSCF staff: open the app without signing in" button (staffSkip) is removed;
+  Settings is gated too. Only a signed-in owner / operative sees the app; customers see the portal; any other account sees
+  "not set up yet". Pushed WITHOUT [skip netlify] (owner's urgent request = web address update). NETLIFY HOLD applies again after.
