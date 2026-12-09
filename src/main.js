@@ -6484,13 +6484,84 @@ async function printLabels(project, doors, planName = '') {
     else if (r2.value === 'save') await saveFile(name, blob);
   } catch (err) { bz.done(); toast(err.message || 'Could not make the labels', 'error'); }
 }
-// open a door by its id (from a scanned label or a #door= link)
+// ---- One physical door, many services: every copy made for a later service ("Copy to new collection", or Copy to… › Same
+// door) keeps sourceDoorId = the pin it came from. A door's family = every pin on that chain, so a label printed for any of them
+// reaches all of them (owner, 9 Dec 2026).
+async function doorFamily(d) {
+  if (!d) return [];
+  const live = await db.byIndex('doors', 'projectId', d.projectId);
+  const byId = new Map(live.map((x) => [x.id, x]));
+  const srcOf = async (id) => (byId.get(id) || (await db.getRaw('doors', id)) || {}).sourceDoorId || '';
+  const roots = new Map();
+  const rootOf = async (id) => {
+    if (roots.has(id)) return roots.get(id);
+    let r = id; const seen = new Set([id]);
+    for (let s2 = await srcOf(id); s2 && !seen.has(s2); s2 = await srcOf(s2)) { seen.add(s2); r = s2; }
+    roots.set(id, r); return r;
+  };
+  const root = await rootOf(d.id);
+  const fam = [];
+  for (const x of live) if ((await rootOf(x.id)) === root) fam.push(x);
+  const plans = Object.fromEntries((await db.byIndex('plans', 'projectId', d.projectId)).map((pl) => [pl.id, pl]));
+  return fam.map((x) => ({ door: x, plan: plans[x.planId] || null }))
+    .sort((a, b) => String(b.door.createdAt || '').localeCompare(String(a.door.createdAt || '')));
+}
+const famLabel = ({ door, plan }) => [plan ? [collLabel(plan.collection || ''), plan.name].filter(Boolean).join(' › ') : door.collection ? collLabel(door.collection) : 'No drawing', door.inspectedOn ? 'inspected ' + fmtDate(door.inspectedOn) : 'not inspected yet'].join(' · ');
+function openFamDoor({ door, plan }) {
+  go(plan ? { view: 'plan', projectId: door.projectId, planId: plan.id, doorId: door.id } : { view: 'project', projectId: door.projectId, tab: 'doors', doorId: door.id });
+}
+// open a door by its id (from a scanned label or a #door= link): the newest service's copy of that door
 async function openDoorById(id) {
-  const d = id && (await db.get('doors', id));
-  if (!d || d.deleted) { toast('That door is not on this phone. Open the site here first (sync, or restore its backup).', 'error'); return false; }
-  const plan = d.planId && (await db.get('plans', d.planId));
-  go(plan ? { view: 'plan', projectId: d.projectId, planId: plan.id, doorId: d.id } : { view: 'project', projectId: d.projectId, tab: 'doors', doorId: d.id });
+  const d = id && ((await db.get('doors', id)) || (await db.getRaw('doors', id)));
+  const fam = await doorFamily(d);
+  if (!fam.length) { toast('That door is not on this phone. Open the site here first (sync, or restore its backup).', 'error'); return false; }
+  openFamDoor(fam[0]);
+  if (fam.length > 1) toast(`Opened the latest service (${famLabel(fam[0])}). Earlier services: History › This door on other services`);
   return true;
+}
+// copy a pin onto another drawing as the SAME door for another service: all its details, linked so labels follow it
+async function copySameDoor(d, toPlan, note = '') {
+  const clone = JSON.parse(JSON.stringify({ ...d, blob: undefined }));
+  for (const k of ['id', 'log', 'history', 'gps', 'createdAt', 'updatedAt', 'dirty']) delete clone[k];
+  const from = await db.get('plans', d.planId);
+  return db.put('doors', {
+    ...clone, id: db.uid(), projectId: toPlan.projectId, planId: toPlan.id, sourceDoorId: d.id,
+    inspectedOn: '', inspectedBy: '', history: [],
+    log: [{ at: new Date().toISOString(), by: lists.inspector || '', text: `Copied from ${from ? '"' + [collLabel(from.collection || ''), from.name].filter(Boolean).join(' › ') + '"' : 'another drawing'} as the same door${note}` }],
+  });
+}
+async function copyPinsDialog(plan) {
+  const doors = (await db.byIndex('doors', 'planId', plan.id)).sort((a, b) => (a.pinNo || 0) - (b.pinNo || 0));
+  if (!doors.length) return toast('No pins on this drawing yet');
+  const plans = (await db.projectPlans(plan.projectId)).filter((pl) => pl.id !== plan.id).sort((a, b) => (a.collection || '').localeCompare(b.collection || '') || (a.order || 0) - (b.order || 0));
+  if (!plans.length) return toast('There is no other drawing on this site to copy to. Add one first (or use Copy to new collection).');
+  const r = await dialog({
+    title: 'Copy pins to another drawing',
+    body: `<p class="small">Each pin is copied as the <b>same door</b> for another service: all its details (door, checklist answers, defects, products, notes). Photos stay on the original. Door labels open the newest copy.</p>
+      <label class="field"><span>Copy to drawing</span><select name="plan">${plans.map((pl) => `<option value="${pl.id}">${esc([collLabel(pl.collection || ''), pl.name].filter(Boolean).join(' › '))}</option>`).join('')}</select></label>
+      <fieldset class="lab-set"><legend>Which pins</legend>
+        <label class="lab-opt"><input type="radio" name="which" value="all" checked> All ${doors.length} pin${doors.length === 1 ? '' : 's'}</label>
+        <label class="lab-opt"><input type="radio" name="which" value="pick"> Pick pins</label>
+        <div class="lab-pick" id="cp-pick" hidden>${doors.map((d) => `<label class="lab-opt"><input type="checkbox" name="d-${esc(d.id)}" value="1"> ${esc(d.ref || padNo(d.pinNo))}${d.location ? ' · ' + esc(d.location) : ''}</label>`).join('')}</div>
+      </fieldset>
+      <label class="lab-opt"><input type="checkbox" name="reset" value="1"> Start each copy as Not inspected (clear answers and result; keep the door details)</label>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Copy pins', value: true, kind: 'primary' }],
+    onOpen: (f) => $$('input[name=which]', f).forEach((x) => (x.onchange = () => ($('#cp-pick', f).hidden = !(x.value === 'pick' && x.checked)))),
+  });
+  if (r.value !== true) return;
+  const to = plans.find((pl) => pl.id === r.data.plan);
+  const pick = r.data.which === 'pick' ? doors.filter((d) => r.data['d-' + d.id]) : doors;
+  if (!to || !pick.length) return toast('No pins picked');
+  let n = 0, skip = 0;
+  for (const d of pick) {
+    const fam = await doorFamily(d);
+    if (fam.some((f) => f.door.planId === to.id)) { skip++; continue; }
+    const c = await copySameDoor(d, to);
+    if (r.data.reset) await db.put('doors', { ...c, status: 'not_inspected', checks: {}, defects: [], actions: [], materials: [], notes: '' });
+    n++;
+  }
+  toast(`${n} pin${n === 1 ? '' : 's'} copied to ${to.name}${skip ? ` · ${skip} already there (skipped)` : ''}`);
+  if (n) go({ view: 'plan', projectId: to.projectId, planId: to.id });
 }
 async function scanDoor() {
   let stop = null;
@@ -6530,8 +6601,9 @@ async function planMenu(plan, colls = []) {
       ${buildingField(plan.building || '')}
       ${colls.length > 1 || plan.collection ? `<label class="field"><span>Collection</span>
         <select name="coll" id="plan-coll">${collOptions(colls, plan.collection || '', { folders: false })}</select></label>` : ''}`,
-    buttons: [{ label: 'Delete plan', value: 'delete', kind: 'ghost danger-text' }, { label: 'Remove pins…', value: 'pins', kind: 'ghost' }, { label: 'Find doors…', value: 'find', kind: 'ghost' }, { label: 'Door labels…', value: 'labels', kind: 'ghost' }, { label: 'Cancel', value: false }, { label: 'Save', value: 'save', kind: 'primary' }],
+    buttons: [{ label: 'Delete plan', value: 'delete', kind: 'ghost danger-text' }, { label: 'Remove pins…', value: 'pins', kind: 'ghost' }, { label: 'Find doors…', value: 'find', kind: 'ghost' }, { label: 'Door labels…', value: 'labels', kind: 'ghost' }, { label: 'Copy pins to…', value: 'copypins', kind: 'ghost' }, { label: 'Cancel', value: false }, { label: 'Save', value: 'save', kind: 'primary' }],
   });
+  if (r.value === 'copypins') return copyPinsDialog(plan);
   if (r.value === 'labels') {
     const project = await db.get('projects', plan.projectId);
     await printLabels(project, (await db.byIndex('doors', 'planId', plan.id)).filter((d) => !d.deleted), plan.name);
@@ -7996,9 +8068,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.79.0';
+const VERSION_TAG = 'app v0.79.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -8162,6 +8234,7 @@ async function drawSheet(door) {
           <button class="btn sm" id="new-insp">${icon('plus')} New inspection</button>
         </div>
         <div id="history"></div>
+        <div id="fam-list"></div>
       </section>
 
       <div class="sheet-actions">
@@ -9213,6 +9286,14 @@ async function drawSheet(door) {
   $('#f-zname')?.addEventListener('change', () => { saveZone(current.zoneNo || $('#f-zone')?.value, $('#f-zname').value).then(redrawZones); });
   $('#sh-dup').onclick = () => duplicateDoor(current);
   $('#sh-copyto').onclick = () => duplicateDoor(current, { other: true });
+  // History › this door on other services (copies made for other months / drawings)
+  doorFamily(current).then((fam) => {
+    const box = $('#fam-list');
+    const others = fam.filter((f) => f.door.id !== current.id);
+    if (!box || !others.length) return;
+    box.innerHTML = `<h4 class="fam-h">This door on other services (${others.length})</h4>${others.map((f, i) => `<button type="button" class="fam-row" data-i="${i}"><span>${esc(famLabel(f))}</span><b class="fam-st" style="color:${statusById[f.door.status || 'not_inspected']?.color || 'inherit'}">${esc(statusById[f.door.status || 'not_inspected']?.label || '')}</b></button>`).join('')}`;
+    $$('.fam-row', box).forEach((b) => (b.onclick = async () => { await flushSave(); openFamDoor(others[+b.dataset.i]); }));
+  });
   $('#f-iron')?.addEventListener('change', (e) => queue({ ironMaint: e.target.checked }));
 
   // Replacement: one drop-down; choosing a replacement opens its fields
@@ -9348,15 +9429,29 @@ async function duplicateDoor(src, { other = false } = {}) {
   const item = kitOf(kindOfDoor(d0, await db.get('plans', d0.planId))).item.toLowerCase();
   const r = await dialog({
     title: other ? `Copy ${item} to another drawing` : `Duplicate ${item}`,
-    body: `<p>Makes a new pin ${other ? 'on the drawing you pick' : `next to pin ${d0.pinNo}`} with the same details as pin ${d0.pinNo}: status, checklist, defects and products, actions, signs and notes. Photos are not copied.</p>
+    body: `${other ? `<fieldset class="lab-set"><legend>What is the copy?</legend>
+        <label class="lab-opt"><input type="radio" name="how" value="same" checked> <span><b>Same door, another service</b> (e.g. next month's drawing): keeps its pin number, ref and all its details; its door label opens the newest copy</span></label>
+        <label class="lab-opt"><input type="radio" name="how" value="new"> <span><b>A different door like this one</b>: a new pin number and ref, same details</span></label>
+      </fieldset>` : ''}
+      <p class="small" id="dup-note">Makes a new pin ${other ? 'on the drawing you pick' : `next to pin ${d0.pinNo}`} with the same details as pin ${d0.pinNo}: status, checklist, defects and products, actions, signs and notes. Photos are not copied.</p>
       ${other ? `<label class="field"><span>Copy to drawing</span><select name="plan">${planOpts}</select><small class="muted">It lands in the same spot on that drawing; press and hold the pin to drag it into place.</small></label>` : ''}
-      <label class="field"><span>New pin ref / ID</span><input name="ref" value="${esc(suggest)}" required autocomplete="off"></label>
+      <div id="dup-new" ${other ? 'hidden' : ''}>
+      <label class="field"><span>New pin ref / ID</span><input name="ref" value="${esc(suggest)}" ${other ? '' : 'required'} autocomplete="off"></label>
       <label class="field"><span>Location / room</span><input name="location" value="${esc(d0.location || '')}" autocomplete="off"></label>
-      `,
-    buttons: [{ label: 'Cancel', value: false }, { label: 'Duplicate', value: true, kind: 'primary' }],
+      </div>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: other ? 'Copy' : 'Duplicate', value: true, kind: 'primary' }],
+    onOpen: (f) => $$('input[name=how]', f).forEach((x) => (x.onchange = () => { const nw = $('input[name=how]:checked', f).value === 'new'; $('#dup-new', f).hidden = !nw; $('input[name=ref]', f).required = nw; })),
   });
   if (r.value !== true) return;
   const toPlan = other ? plans.find((pl) => pl.id === r.data.plan) || null : null;
+  if (other && toPlan && r.data.how !== 'new') {
+    const there = (await doorFamily(d0)).find((f) => f.door.planId === toPlan.id);
+    if (there && !(await confirmBox('Already on that drawing', `This door is already on ${toPlan.name} (pin ${there.door.ref || padNo(there.door.pinNo)}). Copy it again anyway?`, 'Copy again', false))) return;
+    const copy = await copySameDoor(d0, toPlan);
+    toast(`Pin ${copy.ref || padNo(copy.pinNo)} copied to ${toPlan.name} as the same door`);
+    go({ view: 'plan', projectId: d0.projectId, planId: toPlan.id, doorId: copy.id });
+    return;
+  }
   const moved = !!toPlan;
   const pinNo = await db.nextPinNo(d0.projectId);
   const clone = JSON.parse(JSON.stringify({ ...d0, blob: undefined }));

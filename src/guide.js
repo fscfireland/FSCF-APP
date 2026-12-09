@@ -4,7 +4,7 @@
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 
-export const GUIDE_REV = '18';
+export const GUIDE_REV = '19';
 export const GUIDE_DATE = '9 Dec 2026';
 
 export const GUIDE = [
@@ -55,13 +55,14 @@ export const GUIDE = [
     ['Directions (map pin, top right)', 'Opens Google Maps with directions to the site (its saved location, or its address). With no address yet, it asks you to add one in the site details.'],
     ['Plans tab', 'The drawings, in collections and sections. Add drawings (PDF or photo); each drawing\'s check type and building type; Start service on a drawing.', [
       ['A drawing', 'Tap Add and tap the drawing to drop a numbered pin (001, 002…). Tap a pin to open it. The check name in the Add bar picks the check for new pins.'],
+      ['Drawing menu › Copy pins to…', 'Copies all the drawing\'s pins (or picked ones) to another drawing as the same doors, with all their details; tick Start each copy as Not inspected to clear the answers. Pins already on that drawing are skipped.'],
       ['Markup › line thickness', 'The Thin / Medium / Thick button beside the colours sets the thickness of new lines, arrows, pen, boxes, areas and measure lines. With a markup selected it changes that one. Shown on screen and in PDFs.'],
       ['Markup › Measure', 'Drag along something you know the length of (a door opening, grid line or printed dimension). A magnifier above your finger shows the exact point. Move either end point onto the right spot, type the real length in the bar at the top and tap Set. Every line you drag after that shows its real length; move any line by its end points.'],
       ['Start service', 'Starts a visit: choose Inspection / Remedial / Replacement, read and sign the RAMS (with the Aspergillus sheet if wanted). Work can be recorded once the RAMS is signed.'],
       ['End service', 'End-of-service questions, then the report and the Excel file are made.'],
     ]],
     ['Doors tab', 'Every door on the site as a list, with search. Import from Excel, Template, and Add door (no drawing), which asks which check the door gets. Doors with a label fitted show a Label tag.', [
-      ['Door labels', 'Makes QR door labels for the site\'s doors: all, only those with no label yet, or picked ones; on 36 mm or 24 mm label-printer tape or A4 sticker sheets (21 per sheet). Each label has the FSCF logo, the QR code, door number, place, site and rating. The PDF is saved in the site\'s Files › Labels; Print shares it to the printer\'s app (e.g. Brother iPrint). Also in each drawing\'s menu (Door labels…) for that drawing only.'],
+      ['Door labels', 'Makes QR door labels for the site\'s doors: all, only those with no label yet, or picked ones; on 36 mm or 24 mm label-printer tape or A4 sticker sheets (21 per sheet). Each label has the FSCF logo, the QR code, door number, place, site and rating. The PDF is saved in the site\'s Files › Labels; Print shares it to the printer\'s app (e.g. Brother iPrint). Also in each drawing\'s menu (Door labels…) for that drawing only. A label opens the newest copy of its door (the latest service).'],
     ]],
     ['Repairs tab', 'Remedial and replacement work, kept separate from inspections, with its own photos and sheet.'],
     ['Files tab', 'The site\'s documents in folders: Reports, Certificates, RAMS, Notes and more. Tap a file › Move to another folder or site moves it to another folder, or to another site.'],
@@ -69,6 +70,8 @@ export const GUIDE = [
   ]],
   ['A pin (door)', 'Opened by tapping a pin or a door in the list. Jump bar under the picture: Info, Replacement, Inspection, Photos, Defects, Recommendations, Signs, Materials, Notes & dates, History.', [
     ['Door label fitted (Info)', 'Tick when the QR label is stuck on the door; the date is kept and the door shows a Label tag in the Doors list.'],
+    ['Copy to… (bottom of the pin)', 'Copies the pin to another drawing. Same door, another service (e.g. next month\'s drawing): keeps its pin number, ref and all details, and the door label opens the newest copy. A different door like this one: new pin number and ref, same details.'],
+    ['History › This door on other services', 'Every other copy of this door (other months / drawings), with its result; tap one to open it.'],
     ['Check name (under the pin number)', 'Changes the check for this pin only. The drawing and other pins keep theirs.'],
     ['Info', 'Pin ref, zone no. and leaf / swing on one line; location, door type (e.g. E30Sa (FD30S)) and fire alarm zone name full width; access (none / code / swipe). What the door type and leaf letters mean is printed on the PDF report for the client.'],
     ['Replacement (below Photos)', 'Replacement drop-down and its fields, and Fire door status: Nominal, Notional, Evidenced or Certificated (shown on the report).'],

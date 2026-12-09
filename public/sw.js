@@ -1,6 +1,6 @@
 // Service worker: keeps the app (and the PDF/Excel libraries) on the phone
 // so it opens and works with no signal. Your data is in IndexedDB, not here.
-const VERSION = 'fscf-doors-v0.79.0';
+const VERSION = 'fscf-doors-v0.79.1';
 const SHELL = ['./', 'index.html', 'app.js', 'styles.css', 'manifest.webmanifest', 'icon.svg', 'favicon.png', 'apple-touch-icon.png', 'fscf-icon-192.png', 'fscf-icon-512.png', 'fscf-maskable-192.png', 'fscf-maskable-512.png'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',

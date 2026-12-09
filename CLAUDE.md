@@ -810,3 +810,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   practice, source to be confirmed. WEB ADDRESS NOT CONFIRMED: QR uses lists.webAddress or fscf-ireland.netlify.app; scanning
   with the phone's own camera only works once the real address is set (the in-app Scan works whatever the address). Web address
   gets this only with a Netlify update (hold still on). GUIDE_REV 18.
+- v0.79.1 (9 Dec 2026, owner: copying a pin to another drawing for a monthly service made the label open the first copy; wants
+  copy with all info to another service month, and "scan asking which month would be good for a client"): DOOR FAMILY. Every
+  copy for another service keeps `sourceDoorId` (collection copies already did); `doorFamily(d)` follows the chain to its root
+  and returns every live pin of that door, newest (createdAt) first. `openDoorById` (scan / #door= link) opens the NEWEST copy
+  and says where the earlier ones are. Pin Copy to… asks "Same door, another service" (default: `copySameDoor`, keeps pin no.,
+  ref, all details incl. status/answers, inspectedOn cleared, warns if already on that drawing) or "A different door like this
+  one" (old duplicate). Drawing menu "Copy pins to…" (`copyPinsDialog`): all / pick, optional "Start each copy as Not
+  inspected", skips doors already on the target. Pin History › "This door on other services" lists the others (`#fam-list`).
+  CLIENT SIDE NOT BUILT: customers scanning should get "which month?" — needs portal_data to return sourceDoorId + plan /
+  collection names (SQL the owner runs) and a portal door page, and reaches customers only with a Netlify update. GUIDE_REV 19.
