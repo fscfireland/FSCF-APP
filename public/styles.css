@@ -2010,3 +2010,6 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 body.sheet-open .scan-fab { display: none; }
 .app-ver { margin-bottom: 84px; }
 .app-ver .rev-chip { margin-right: 4px; }
+
+/* v0.79.4 (owner, 9 Dec 2026): day and date in the same colour as the time, easier to read */
+.bar-clock { color: var(--ink); font-weight: 650; }

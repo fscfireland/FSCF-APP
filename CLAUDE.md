@@ -833,3 +833,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   groups opened / closed this session); Important stays open, a group with a live service opens by itself, a search opens all.
   Top bar = logo, FSCF IRELAND + tagline, date / time, cog only. Rev chip moved to the bottom of Home (app-ver line). Scan = round
   copper floating button bottom right above the tab bar (`.scan-fab`, id scan-door, Home only, hidden when a pin is open). GUIDE_REV 20.
+- v0.79.4 (9 Dec 2026, owner): top-bar day and date in the same colour as the time (`.bar-clock` color var(--ink)). Owner: top bar "perfect" with this; Scan floating button fine for now.
