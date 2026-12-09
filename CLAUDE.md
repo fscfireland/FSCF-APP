@@ -825,3 +825,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   address (not only devices with no sites); the "FSCF staff: open the app without signing in" button (staffSkip) is removed;
   Settings is gated too. Only a signed-in owner / operative sees the app; customers see the portal; any other account sees
   "not set up yet". Pushed WITHOUT [skip netlify] (owner's urgent request = web address update). NETLIFY HOLD applies again after.
+- 9 Dec 2026: the owner's app is ALSO hosted at https://fscf-ireland.f-s-c-f-ireland.workers.dev/ (Cloudflare Workers; set up
+  outside this repo: no wrangler config here; this container cannot reach it). Which branch / version it serves and whether it
+  redeploys on pushes is unknown: ask the owner (Rev chip on Home). Netlify address still unconfirmed.
