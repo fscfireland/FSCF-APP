@@ -827,4 +827,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   "not set up yet". Pushed WITHOUT [skip netlify] (owner's urgent request = web address update). NETLIFY HOLD applies again after.
 - 9 Dec 2026: the owner's app is ALSO hosted at https://fscf-ireland.f-s-c-f-ireland.workers.dev/ (Cloudflare Workers; set up
   outside this repo: no wrangler config here; this container cannot reach it). Which branch / version it serves and whether it
-  redeploys on pushes is unknown: ask the owner (Rev chip on Home). Netlify address still unconfirmed.
+  redeploys on pushes is unknown. Owner checked 9 Dec 2026: in incognito it shows the sign-in page with NO skip button, so it
+  serves v0.79.2+ (likely builds from the GitHub branch on every push, [skip netlify] does not stop it). Netlify address still unconfirmed.
