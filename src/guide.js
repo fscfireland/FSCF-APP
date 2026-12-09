@@ -5,7 +5,7 @@ import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 
-export const GUIDE_REV = '21';
+export const GUIDE_REV = '22';
 export const GUIDE_DATE = '9 Dec 2026';
 
 export const GUIDE = [
@@ -30,7 +30,10 @@ export const GUIDE = [
     ['Today strip', 'Overdue, Due this week and Repair items open. Tap one to go straight to that list.'],
     ['Tiles: Ask Claude, Health & safety, Tools, My files', 'See each below.', [
       ['Ask Claude', 'Ask questions about your sites and doors in plain words.'],
-      ['Health & safety', 'Ladder checks, Make a RAMS, the Aspergillus sign-off sheet, RAMS templates and every signed RAMS.', [
+      ['Health & safety', 'Incident reports, ladder checks, Make a RAMS, the Aspergillus sign-off sheet, RAMS templates and every signed RAMS.', [
+        ['Incident reports', 'Workplace accident / injury, Near miss / dangerous occurrence, Vehicle accident. Fill in on the day, add photos, sign; the PDF is saved in the site\'s Files › Incident reports (or My files) and every section names its Irish legal source (Safety, Health and Welfare at Work Act 2005, accident reporting regulations S.I. 370 of 2016, Road Traffic Act 1961 s.106). Marking it "To report" reminds you to report it to the HSA.', [
+          ['Register (accident book)', 'Every report in date order, with the ones still to report to the HSA marked; tap one to open its PDF; Register PDF prints the accident book.'],
+        ]],
         ['Ladder checks', 'Each ladder with its status. Add ladder, then check it (FSCF Form 129, every item referenced). PDF saved in My files › Ladder checks.'],
         ['Make a RAMS', 'A signed RAMS for any site, or a job not in the app, without starting a visit. Tick to add the Aspergillus sheet.'],
         ['Aspergillus sign-off sheet', 'Infection control checklist for healthcare sites (Business Plan 25.7, HPSC 2018), signed by you and optionally the IPCT / Estates.'],
@@ -44,7 +47,7 @@ export const GUIDE = [
       ['Useful links', 'Websites by group: trade bodies (BWF, ASDMA, DHF, GGF, GAI, ASFP), certification and testing, manufacturers (e.g. Nullifire, Halspan, Gyproc) and regulations (TGDs, HSA). Search; tap a link to open it. The owner adds, edits (pencil) and deletes links; operatives can only open them.'],
       ['My files', 'Owner PIN. Your own private files in folders.', [
         ['Training', 'Your 37 training modules, one PDF each (Rev 142), plus Update training modules for a new revision of the manual.'],
-        ['Technical guidance', 'A section for each Technical Guidance Document, TGD A to TGD M, then DHF (Door & Hardware Federation), GGF (Glass and Glazing Federation), ASDMA and GAI, plus Not sorted yet. Each section lists the files you added, then the documents still in your Google Drive: Save to app (one) or Get all from Google Drive puts them into the app as files, each in its section, so they open with no signal (in the app inside Claude). A file named like "TGD B…", "technical-guidance-document-b…", "Part M…", "GGF…" or "ASDMA…" files itself; change it in the file\'s Section box or with Move.'],
+        ['Technical guidance', 'Also Irish fire safety law & guidance (codes of practice, the fire safety guides, Fire Doors and the Law) and Health & safety law (the 2005 Act, General Application Regulations). A section for each Technical Guidance Document, TGD A to TGD M, then DHF (Door & Hardware Federation), GGF (Glass and Glazing Federation), ASDMA and GAI, plus Not sorted yet. Each section lists the files you added, then the documents still in your Google Drive: Save to app (one) or Get all from Google Drive puts them into the app as files, each in its section, so they open with no signal (in the app inside Claude). A file named like "TGD B…", "technical-guidance-document-b…", "Part M…", "GGF…" or "ASDMA…" files itself; change it in the file\'s Section box or with Move.'],
         ['Other folders', 'Ladder checks, Timesheets, Tool photos, Notes, RAMS and your own folders. Add files, New folder, Rename / order. Tap a file › Move to another folder (or Send to a project).'],
       ]],
     ]],

@@ -2032,3 +2032,13 @@ body.sheet-open .scan-fab { display: none; }
 :root[data-theme="dark"] .cd-green { background: #1f3a26; color: #9fe0ae; }
 :root[data-theme="dark"] .cd-amber { background: #3d2e12; color: #ffcf85; }
 :root[data-theme="dark"] .cd-red, :root[data-theme="dark"] .cdoc-banner { background: #43201c; color: #ffb3a8; }
+
+/* v0.81.0 incident reports */
+.inc-btns { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.inc-one { border: 1px solid var(--line, #ddd); border-radius: 10px; padding: 6px 10px; margin: 0 0 12px; }
+.inc-one legend { font-size: 13px; font-weight: 650; padding: 0 4px; }
+.inc-ref { display: block; margin: -4px 0 12px; }
+.inc-pics { display: flex; flex-wrap: wrap; gap: 8px; }
+.inc-pic { position: relative; width: 84px; height: 84px; border-radius: 8px; overflow: hidden; }
+.inc-pic img { width: 100%; height: 100%; object-fit: cover; }
+.inc-pic button { position: absolute; top: 2px; right: 2px; background: rgba(255,255,255,.85); }

@@ -54,6 +54,35 @@ export const LIB_DOCS = [
   ['GAI', "GAI Specifier's Guide – Access Control", '', '13cy0mDkOF8fOf8hyoSVuLBv3mHPpAhgt'],
   ['GAI', "GAI Specifier's Guide – Ironmongery for Specialist Applications", '', '1sE_NhfCxbb2P1f85t3UYSBcAr9z5petO'],
   ['GAI', 'GAI Guide to Standards – BS EN 13637 Electrically Controlled Escape Doors', '', '1qOnzSb_P-OPY733HqRKUoej1LbQ2u4DK'],
+
+  // Irish fire safety law and guidance (owner, 9 Dec 2026: "docs in my drive which should be on the app, Irish legal guidance
+  // fire safety"). Found in Drive 9 Dec 2026; titles as the Drive file names (covers not yet read), one copy of each.
+  ['LAW', 'Fire Safety Guide for Building Owners and Operators', 'August 2023 edition', '1OqBx3ayqCQSWp0IEC9yxRhNCMptHsPrt'],
+  ['LAW', 'Code of Practice for Fire Safety Assessment of Premises and Buildings', 'March 2022', '1GLkjG6YFEmHwSHM8yod4Xsvox2ViZN_2'],
+  ['LAW', 'Code of Practice for the Remediation of Fire Safety Defects', '', '1AQuXgjF17m4LWoLeCcdHMWGsNEteqXYa'],
+  ['LAW', 'Code of Practice – Fire Safety in New and Existing Community Dwelling Houses', 'September 2017', '1iPMyWtfIdKwDuz8r56Sy4roBLivoApcj'],
+  ['LAW', 'Advice Note on the Code of Practice for Fire Safety in Community Dwellings', 'November 2017', '1hmtOGDR2E6L1rWfP2h7sasCmDu_QcOwY'],
+  ['LAW', 'Code of Practice – Management of Fire Safety in Places of Assembly', '', '12ffRyZcqkJ-ctpjR2rgP4TosS8xxBnLX'],
+  ['LAW', 'Code of Practice – Fire Safety of Furnishings and Fittings in Places of Assembly', '1989', '1tlsiANSe7xA0r6T0_fMaURmrVqUsZG6c'],
+  ['LAW', 'Guide to Fire Safety in Existing Nursing Homes', '1996', '1tSzrHmU2Y1JKDc_kVILiu4u8JhN8YcuS'],
+  ['LAW', 'Guide to Fire Safety in Flats, Bedsitters and Apartments', '1994', '1aaAmZ2F6k_OGwXiNeAr3bkLdNDFbMxru'],
+  ['LAW', 'Guide to Fire Safety in Guest Accommodation', '', '11Iu-qU0X7fWTJoiZ25WYkrGwiVSvT7nG'],
+  ['LAW', 'Guide to Fire Safety in Existing Traveller Accommodation', '2019', '11FVtsQ1zSDbJSoajIRxN4gtzHp9BTNxx'],
+  ['LAW', 'Fire Safety in Hostels – Main Document', '1998', '14tC_BDoRJ0bQ0wZcp7ulCtWWl2UTtXKI'],
+  ['LAW', 'Fire Safety in Hostels – Foreword', '1998', '16RxybhSMnlQCqaxdkoctlDzpD_DAuebD'],
+  ['LAW', 'Fire Safety in Pre-Schools', '1999 guide', '1urLi_kzfEROoAvxxxyDDNnDffNVmD2_W'],
+  ['LAW', 'Fire Safety in Ireland – Report of the Fire Safety Task Force', '', '1be27uBBGTJBOrhFpXkc_LpqhG34OiiJG'],
+  ['LAW', 'Framework for Enhancing Fire Safety in Dwellings', '', '1af9oBLbuh9bzvnJsPVKBE0v0VPLRXGiG'],
+  ['LAW', 'Update on Implementation of the 2014 Building Control Amendment Regulations', 'Kevin Sheridan, 29/04/2015', '1IHTkB-uKFIdxRWzxZ77xEjQP81zaIcnc'],
+  ['LAW', 'Fire Doors and the Law', 'Large file (18 MB): open it in Drive', '1jGOzNBHLLJHmmFLbmkhuIC5xc228hF5w'],
+  ['LAW', 'Flow Chart: Responsibilities in Law of the Building Owner for Regular Fire Door Checks', 'FSCF document (Word)', '14R79oDOqfLsh8uDnNEfCo0m2tIJel0gl'],
+  ['LAW', 'Fire Doors – What Is Your Responsibility?', 'FSCF document (Word)', '1koZumC1bAVSF_PLN15rIfMBTvKrbJBCL'],
+  ['LAW', 'Fire Safety in the Workplace', 'Word document', '1G2-imt7DoldUmRUjNmD6f80pUcScS9_k'],
+  ['LAW', 'Guide to Fire Safety Signs', 'Large file (13 MB)', '1yUCx9Fjtsng4EMNeB4Ov7Y8kmXM3BC-q'],
+  // Irish health & safety law (the sources the incident forms and ladder checks cite)
+  ['HSW', 'Safety, Health and Welfare at Work Act 2005 (No. 10 of 2005)', '', '1g1D9LBlkB58FEBe6fl14XG9k2mMDmDZ5'],
+  ['HSW', 'Safety, Health and Welfare at Work (General Application) Regulations 2007, S.I. No. 299 of 2007', 'Unofficial copy as made (later amendments, e.g. S.I. No. 370 of 2016 on accident reporting, not included)', '18GGWnb0V1WXxbkD8oa0VN6f0HG3h5Xub'],
+  ['HSW', 'HSA Guide to the General Application Regulations 2007 – Workplace (Part 2, Chapter 1)', '', '1W03UT_yTHdc9NBaIes4TFgz3RGpqYkVH'],
 ];
 
 // sections after TGD A–M
@@ -62,4 +91,6 @@ export const OTHER_SECS = [
   ['GGF', 'GGF – Glass & Glazing Federation'],
   ['ASDMA', 'ASDMA – Specialist Door Makers'],
   ['GAI', 'GAI – Architectural Ironmongers'],
+  ['LAW', 'Irish fire safety law & guidance'],
+  ['HSW', 'Health & safety law (Ireland)'],
 ];

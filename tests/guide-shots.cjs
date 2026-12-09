@@ -37,6 +37,8 @@ const SPEC = [
   ['Home › Tiles:', { go: P, sel: '#my-hs >> xpath=..' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Ask Claude', { go: P, sel: '#ask-claude' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety', { go: P, sel: '#my-hs' }],
+  ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Incident reports', { go: { view: 'hs' }, sel: '.inc-btns' }],
+  ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Incident reports › Register', { go: { view: 'hs' }, sel: '#inc-reg' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Ladder checks', { go: { view: 'hs' }, sel: '#lad-add' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Make a RAMS', { go: { view: 'hs' }, sel: '#hs-make' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Aspergillus', { go: { view: 'hs' }, sel: '#hs-asp' }],
@@ -107,6 +109,7 @@ const SPEC = [
   const b = await chromium.launch();
   const ctx = await b.newContext({ ...devices['Galaxy S9+'], deviceScaleFactor: 1.5 });
   const p = await ctx.newPage();
+  p.setDefaultTimeout(5000);
   await p.route(/jspdf.umd.min.js/, (r) => r.fulfill({ path: LIB + '/jspdf-2.5.1/package/dist/jspdf.umd.min.js', contentType: 'application/javascript' }));
   await p.route(/jspdf.plugin.autotable.min.js/, (r) => r.fulfill({ path: LIB + '/jspdf-autotable-3.8.2/package/dist/jspdf.plugin.autotable.min.js', contentType: 'application/javascript' }));
   await p.emulateMedia({ colorScheme: 'light' });
@@ -132,6 +135,7 @@ const SPEC = [
   let svc = null;
   for (const path of order) {
     const m = pick(path);
+    console.log('…', path.slice(0, 80));
     if (!m) { missing.push(path); continue; }
     // a deeper entry with no line of its own would borrow its parent's picture: list it instead
     if (m[0] !== path && entries.includes(m[0]) && !m[0].endsWith('(') && !m[0].endsWith(':') && path.split(' › ').length > m[0].split(' › ').length) { missing.push(path); continue; }
@@ -144,6 +148,9 @@ const SPEC = [
     await p.evaluate(() => window.__qa.go({ view: 'projects' })); await p.waitForTimeout(300);
     await p.evaluate((st) => window.__qa.go(st), goOf(go)); await p.waitForTimeout(1400);
     await closeModals();
+    // folded parts open so the button can be seen (Home site groups, Settings sections)
+    await p.evaluate(() => { document.querySelectorAll('.pgroup.is-closed .pgroup-head').forEach((h, i) => { if (i === 0) h.click(); }); document.querySelectorAll('.panel.fold.is-closed').forEach((x) => x.classList.remove('is-closed')); });
+    await p.waitForTimeout(200);
     if (prep === 'markup') { await p.click('#mk-toggle').catch(() => {}); await p.waitForTimeout(700); }
     const vp = p.viewportSize();
     let clip = { x: 0, y: 0, width: vp.width, height: vp.height };

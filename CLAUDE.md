@@ -845,3 +845,28 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   documents, file.cdocId; Claude app only); once-a-day Home toast (`cdocNotice`, lists.cdocNoticeDay). Contractor pack
   (`contractorPackPdf`): jsPDF cover (company details COMPANY, contents table) + pdf-lib copies each PDF's pages / places photos
   on A4, running stamp + page numbers → My files › Contractor packs, Share / Save PDF. GUIDE_REV 21.
+- v0.81.0 (9 Dec 2026, owner): (1) APP GUIDE PICTURES: every GUIDE entry has a picture of the button / screen it describes
+  (copper outline round the button), drawn in a right-hand column of the App guide PDF. `tests/guide-shots.cjs` makes them
+  (demo site only, Galaxy S9+, never the owner's data) into `src/guideshots.js` (SHOTS path → [jpeg, w, h]; ~2.3 MB, built
+  into the app). RULE (owner: "each time you update this page it should be updated"): every release that changes GUIDE adds
+  a SPEC line for each new entry in tests/guide-shots.cjs, runs it (it lists entries with NO PICTURE), then rebuilds.
+  (2) INCIDENT REPORTS (`src/incidents.js`, Health & safety page top): Workplace accident / injury (layout = owner's Form
+  126 Rev 000, Drive BLANK ACCIDENT_.DOC; PPS no. and marital status left out), Near miss / dangerous occurrence, Vehicle
+  accident; settings rows kind 'incident' (ref INC-YYYY-NNN), photos + signature, PDF in the site's Files › Incident reports
+  (or My files), register = accident book (Form 114 columns) + Register PDF. Every section cites its source (REF): SHWW Act
+  2005 s.2(1), s.8(2)(k), s.13(1)(h), s.19/s.20 (checked in the Act in Drive); S.I. No. 370 of 2016 reporting (>3 consecutive
+  days excl. the day of the accident, records 10 years; Regs 225/226 NOT checked against the Statute Book: it refused this
+  container — confirm); Road Traffic Act 1961 s.106 (subsections to confirm); insurer notice = FSCF practice. "To report"
+  answer pops a reminder to report to the HSA. (3) LAW SECTIONS in My files › Technical guidance: 'LAW' Irish fire safety law
+  & guidance (23 Drive docs: Fire Safety Guide for Building Owners Aug 2023, CoP fire safety assessment 2022, CoP remediation
+  of fire safety defects, community dwellings CoP 2017 + advice note, places of assembly CoPs, guides for nursing homes /
+  flats / guest / traveller accommodation / hostels / pre-schools, Task Force report, Fire Doors and the Law, the owner's flow
+  chart and "what is your responsibility" docs, Guide to Fire Safety Signs…) and 'HSW' Health & safety law (2005 Act, Gen App
+  Regs 2007 as made, HSA guide). tgdGuess knows them. GUIDE_REV 22.
+- DOOR TYPES SHEET (9 Dec 2026, owner asked to see it on a drawing): mock-up `mockups/door-types.html`, published separately at
+  https://claude.ai/artifact/428gsZGRU6XtFC1EAJ6Fdi (not the app). 8 types in plan + elevation, E30 / E60 switch, sample plan
+  with hexagon tags, schedule table. Numbers: owner's DOOR TYPES - CODES 230216.XLSX (Drive 13LCvPF_Fx0Wx2u_V39WW1CnuDjMDnIvs:
+  E30TYPE1P… Type 1 single, 2 double c/w glass, 3 double c/w glass & fanlight, 4 single c/w fanlight, 5 door & half c/w
+  fanlight, 6 double, 7 single c/w glass & fanlight, 8 single c/w glass, 9 double; P/V/F = primed / veneer lacquer / formica;
+  NF = door only). Sheet uses Type 1 LH/RH, Type 6, and PROPOSED new 10 (unequal pair LH/RH), 11 (DASD), 12 (DADD EP),
+  13 (DADD UP). The "large PD" (CLONSKEAGH_LARGE_PD_PRICING) has no door type numbers. Awaiting the owner's verdict.

@@ -29,6 +29,7 @@ import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { stockPdf, toolsPdf } from './listpdf.js';
 import { markupPhoto, plainThumb } from './photomark.js';
+import { INC_FORMS, INC_FOLDER, REF as INC_REF, incidentPdf, incidentRegisterPdf, incAnswer } from './incidents.js';
 import { CDOC_SEED, CDOC_CATS, CDOC_FOLDER, PACK_FOLDER, CDOC_WARN_DAYS, cdocStatus, contractorPackPdf } from './compdocs.js';
 import { MODULES, TRAINING_REV, TRAINING_DRIVE_FOLDER, moduleTitle, fileUrl, fileDownload } from './training.js';
 import { LIB_DOCS, OTHER_SECS } from './techlib.js';
@@ -1868,12 +1869,21 @@ async function renderHealthSafety() {
     .concat(allSet.filter((x) => x.kind === 'ramsDoc').map((r) => ({ ...r, p: {} })))
     .sort((a, b) => (b.startedAt || '').localeCompare(a.startedAt || ''));
   const asps = allSet.filter((x) => x.kind === 'aspSheet').sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+  const incs = allSet.filter((x) => x.kind === 'incident').sort((a, b) => (b.at || '').localeCompare(a.at || ''));
   app.innerHTML = `
     <header class="bar">
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
-      <div class="bar-title"><b>Health &amp; safety</b><small>Ladder checks · RAMS for every visit · tools and stock next</small></div>
+      <div class="bar-title"><b>Health &amp; safety</b><small>Incident reports · ladder checks · RAMS</small></div>
     </header>
     <main class="page">
+      <h2 class="h2">Incident reports <span class="muted">${incs.length}</span></h2>
+      <p class="small muted">Report an accident, a near miss or a vehicle accident on the day. Each form is signed, saved as a PDF with its photos and listed in the register (accident book).</p>
+      <div class="hs-make inc-btns">${Object.entries(INC_FORMS).map(([k, F]) => `<button type="button" class="btn ${k === 'accident' ? 'primary' : ''}" data-inc="${k}">${icon(k === 'vehicle' ? 'pin' : 'shield')} ${esc(F.name)}</button>`).join('')}</div>
+      <details class="ffold" id="inc-reg"><summary>${icon('report')}<b>Register (accident book)</b><span class="muted">${incs.length}</span></summary><div class="ffold-body">
+        <div class="doc-list">${incs.map((x, i) => `<button type="button" class="doc-row inc-row" data-i="${i}"><span class="q-main"><b>${esc(x.ref)} · ${esc(INC_FORMS[x.form]?.short || '')}</b><small>${esc(incAnswer(x, ['date', '', 'date']))} · ${esc(x.answers?.who || x.answers?.siteName || x.answers?.place || '')}${x.answers?.hsa?.startsWith('To report') ? ' · HSA TO REPORT' : ''}</small></span></button>`).join('') || '<p class="muted small">None yet.</p>'}</div>
+        ${incs.length ? '<button type="button" class="btn sm" id="inc-regpdf">' + icon('report') + ' Register PDF</button>' : ''}
+        <small class="muted keep-case">Ref: ${esc(INC_REF.si370)}. Layout: FSCF Accident Book Record, Form 114.</small>
+      </div></details>
       <h2 class="h2">Ladder checks <span class="muted">${ladders.filter((l) => !l.retired).length}</span></h2>
       <div class="doc-list">${ladders.map((l) => { const st = ladderStatus(l, lchecks); return `<button type="button" class="doc-row lad-row" data-id="${esc(l.id)}"><span class="q-main"><b>${esc(l.ref)}</b><small>${esc([l.type === 'Other' ? l.typeOther : l.type, l.make].filter(Boolean).join(' · '))}${l.kept ? ` · ${esc(l.kept)}` : ''} · ${st.last ? `last ${esc(fmtDate(st.last.at.slice(0, 10)))}` : 'never checked'}${st.next && !['out', 'retired'].includes(st.st) ? ` · next ${esc(fmtDate(st.next))}` : ''}</small></span><span class="lad-pill lp-${st.st}">${esc(LAD_STATUS[st.st])}</span></button>`; }).join('') || '<p class="muted small">No ladders yet. Add each ladder once, then check it before use and at least every 7 days.</p>'}</div>
       <button type="button" class="btn" id="lad-add">${icon('plus')} Add ladder</button>
@@ -1914,6 +1924,17 @@ async function renderHealthSafety() {
   }));
   $('#hs-make').onclick = async () => { if (await makeRams()) renderHealthSafety(); };
   $('#hs-asp').onclick = async () => { if (await aspSheet({})) renderHealthSafety(); };
+  $$('[data-inc]').forEach((b) => (b.onclick = async () => { if (await incidentForm(b.dataset.inc)) renderHealthSafety(); }));
+  $$('.inc-row').forEach((b) => (b.onclick = async () => {
+    const x = incs[+b.dataset.i];
+    const f = x.fileId && (await db.get('files', x.fileId));
+    if (f) openFile(f).catch((err) => toast(err.message, 'error'));
+    else toast('The PDF for this report is not on this device', 'error');
+  }));
+  if ($('#inc-regpdf')) $('#inc-regpdf').onclick = async () => {
+    const bz = busy('Making the register…');
+    try { const blob = await incidentRegisterPdf(incs); bz.done(); await saveFile(`FSCF accident and incident register ${today()}.pdf`, blob); } catch (err) { bz.done(); toast(err.message, 'error'); }
+  };
   $$('.hs-aspdoc').forEach((b) => (b.onclick = async () => {
     const a = asps[+b.dataset.i];
     const f = a.fileId && (await db.get('files', a.fileId));
@@ -4724,6 +4745,77 @@ async function ramsContext(project, plans, work, extra = {}) {
 }
 function nextRamsRef() { return `FSCF-RAMS-${String(lists.ramsNext || 22).padStart(2, '0')}`; }
 
+// ---------- Incident reports (incidents.js; owner, 9 Dec 2026): workplace accident, near miss / dangerous occurrence,
+// vehicle accident. Settings rows kind 'incident' (sync per record) + a signed PDF in the site's Files › Incident reports
+// (or My files › Incident reports), with photos. The register (accident book, Form 114 columns) is on the H&S page.
+const blobToDataUrl = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+async function incidentForm(formKey) {
+  const F = INC_FORMS[formKey];
+  const projects = (await db.all('projects')).filter((p) => !p.deleted).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
+  const all = (await db.all('settings')).filter((x) => x.kind === 'incident');
+  const year = new Date().getFullYear();
+  const n = all.filter((x) => (x.ref || '').startsWith(`INC-${year}-`)).length + 1;
+  const ref = `INC-${year}-${String(n).padStart(3, '0')}`;
+  const pics = [];
+  const field = ([k, label, type, opts]) => {
+    if (type === 'area') return `<label class="field"><span>${esc(label)}</span><textarea name="${k}" rows="3"></textarea></label>`;
+    if (type === 'date') return `<label class="field"><span>${esc(label)}</span><input name="${k}" type="date" ${k === 'date' || k === 'reportedAt' ? `value="${today()}"` : ''}></label>`;
+    if (type === 'time') return `<label class="field"><span>${esc(label)}</span><input name="${k}" type="time"></label>`;
+    if (type === 'site') return `<label class="field"><span>${esc(label)}</span><select name="${k}"><option value="">Not a site in the app (type it below)</option>${projects.map((p) => `<option value="${p.id}">${esc(p.site || 'Site')}</option>`).join('')}</select><input name="${k}Text" placeholder="Site / job, if not in the list" autocomplete="off" style="margin-top:6px"></label>`;
+    if (type === 'yn' || type === 'one') return `<fieldset class="inc-one"><legend>${esc(label)}</legend>${opts.map((o) => `<label class="check-line"><input type="radio" name="${k}" value="${esc(o)}"> <span>${esc(o)}</span></label>`).join('')}</fieldset>`;
+    if (type === 'many') return `<fieldset class="inc-one"><legend>${esc(label)}</legend>${opts.map((o) => `<label class="check-line"><input type="checkbox" name="${k}" value="${esc(o)}"> <span>${esc(o)}</span></label>`).join('')}</fieldset>`;
+    return `<label class="field"><span>${esc(label)}</span><input name="${k}" autocomplete="off" ${k === 'who' && formKey === 'vehicle' ? `value="${esc(lists.inspector || '')}"` : ''}></label>`;
+  };
+  const drawPics = (f) => { f.querySelector('#inc-pics').innerHTML = pics.map((p, i) => `<span class="inc-pic"><img src="${p.url}" alt=""><button type="button" class="icon-btn sm" data-i="${i}" aria-label="Remove photo">${icon('close')}</button></span>`).join(''); f.querySelectorAll('.inc-pic button').forEach((b) => (b.onclick = () => { pics.splice(+b.dataset.i, 1); drawPics(f); })); };
+  const addPics = async (f, files) => { for (const file of files) { try { const c = await compressImage(file, 1600, 0.8); pics.push({ ...c, url: URL.createObjectURL(c.blob) }); } catch { toast('Could not read that photo', 'error'); } } drawPics(f); };
+  const r = await dialog({
+    title: F.name,
+    body: `<p class="small muted">${esc(F.intro)}</p>
+      <label class="field"><span>Reference</span><input name="ref" value="${esc(ref)}" autocomplete="off"></label>
+      ${F.sections.map(([h, refs, fields]) => `<h3 class="h3">${esc(h)}</h3>${fields.map(field).join('')}<small class="muted keep-case inc-ref">Ref: ${esc(refs.map((x) => INC_REF[x]).join('; '))}</small>`).join('')}
+      <h3 class="h3">Photos</h3>
+      <div class="inc-pics" id="inc-pics"></div>
+      <div class="row-btns"><label class="btn sm primary">${icon('camera')} Take photo<input type="file" id="inc-cam" accept="image/*" capture="environment" hidden></label><label class="btn sm">${icon('image')} Gallery<input type="file" id="inc-gal" accept="image/*" multiple hidden></label></div>
+      <small class="muted">Personal details on this form are kept only for the accident record and the insurer.</small>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Sign', value: true, kind: 'primary' }],
+    onOpen: (f) => {
+      f.querySelector('#inc-cam').onchange = (e) => { addPics(f, [...e.target.files]); e.target.value = ''; };
+      f.querySelector('#inc-gal').onchange = (e) => { addPics(f, [...e.target.files]); e.target.value = ''; };
+    },
+  });
+  if (r.value !== true) return null;
+  const answers = {};
+  for (const [, , fields] of F.sections) for (const [k, , type] of fields) {
+    if (type === 'many') answers[k] = [...r.form.querySelectorAll(`input[name="${k}"]:checked`)].map((x) => x.value);
+    else if (type === 'site') { const p = projects.find((x) => x.id === r.data[k]); answers[k] = p?.id || ''; answers[k + 'Name'] = p ? p.site : (r.data[k + 'Text'] || '').trim(); }
+    else answers[k] = (r.data[k] || '').trim();
+  }
+  const sig = await signaturePad({ title: 'Signed by the person making the report', name: lists.inspector || '', saved: lists.signature });
+  if (!sig) return null;
+  const now = new Date().toISOString();
+  const rec = { id: 'inc-' + db.uid(), kind: 'incident', form: formKey, at: now, ref: (r.data.ref || ref).trim(), answers, signers: [{ role: 'Reported by', name: sig.name, at: now, sig: { data: sig.data, w: sig.w, h: sig.h } }] };
+  const projectId = Object.entries(answers).find(([k, v]) => v && projects.some((p) => p.id === v && (k === 'site' || k === 'journey')))?.[1] || '';
+  const bz = busy('Making the report…');
+  try {
+    const photos = [];
+    rec.photos = [];
+    for (const [i, p] of pics.entries()) {
+      const f = await addBlob(projectId || LIB, p.blob, `${rec.ref} photo ${i + 1}.jpg`, INC_FOLDER, { incidentId: rec.id });
+      rec.photos.push(f.id);
+      photos.push({ data: await blobToDataUrl(p.blob), w: p.width, h: p.height });
+    }
+    const blob = await incidentPdf(rec, photos);
+    const f = await addBlob(projectId || LIB, blob, `${rec.ref} ${F.name} ${answers.siteName || answers.journeyName || ''}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').replace(' .pdf', '.pdf'), INC_FOLDER, { incidentId: rec.id });
+    rec.fileId = f.id; rec.projectId = projectId;
+    await db.put('settings', rec);
+    bz.done();
+    toast(`${rec.ref} saved in Files › ${INC_FOLDER}`);
+    if (answers.hsa?.startsWith('To report')) await confirmBox('Report it to the HSA', 'You marked this as one to report. Report it to the Health and Safety Authority on its website (IR1 form for accidents; the dangerous occurrence form for a dangerous occurrence), then open the report again to note the date.', 'OK', false);
+    if (await confirmBox('Open the report?', 'Open the PDF to check, print or send it.', 'Open', false)) openFile(f).catch(() => {});
+  } catch (err) { bz.done(); toast('Could not make the report: ' + err.message, 'error'); return null; }
+  return rec;
+}
+
 // ---------- Aspergillus / infection control sign-off sheet (aspergillus.js; Business Plan 25.7, HPSC 2018) ----------
 // Stand-alone or with a RAMS. Saved as a settings row (kind 'aspSheet', syncs per record) + a PDF in the site's
 // Files › RAMS (or My files › RAMS when the job has no site in the app). Returns the record, or null.
@@ -5320,6 +5412,8 @@ function tgdGuess(name) {
   if (/\b(?:ggf|frgg)\b|glass\s+and\s+glazing/i.test(n)) return 'GGF';
   if (/\basdma\b|specialist\s+door\s+manufacturers/i.test(n)) return 'ASDMA';
   if (/\bgai\b|architectural\s+ironmongers/i.test(n)) return 'GAI';
+  if (/safety,?\s+health\s+and\s+welfare|general\s+application\s+reg|\bhsa\b/i.test(n)) return 'HSW';
+  if (/code\s+of\s+practice.*fire\s+safety|guide\s+to\s+fire\s+safety|fire\s+safety\s+(?:in\s+(?:existing|hostels|pre|ireland|the\s+workplace|new)|guide\s+for\s+building)|fire\s+doors?\s+and\s+the\s+law|responsibilit/i.test(n)) return 'LAW';
   const t = TGD_PARTS.find(([, sub]) => n.toLowerCase().includes(sub.toLowerCase()));
   if (t) return t[0];
   if (/fire\s+safety/i.test(n)) return 'B';
@@ -5516,7 +5610,7 @@ async function fileDetails(project, rec, ctx = {}) {
       <label class="field"><span>Name</span><input name="name" value="${esc(rec.name)}" required></label>
       <button type="button" class="btn wide" id="fd-move">${icon('folder')} Move to another folder${lib ? '' : ' or site'}</button>
       <label class="field"><span>Folder</span><select name="folder" id="fd-folder">${folders.map((n) => `<option ${n === rec.folder ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-      <label class="field" id="fd-tgd-f" ${isTgdFolder(rec.folder) ? '' : 'hidden'}><span>Section (TGD A–M, DHF, GGF, ASDMA, GAI)</span><select name="tgd">${[...SEC_KEYS, ''].map((l) => `<option value="${l}" ${(tgdOf(rec) || '') === l ? 'selected' : ''}>${esc(tgdName(l))}</option>`).join('')}</select></label>
+      <label class="field" id="fd-tgd-f" ${isTgdFolder(rec.folder) ? '' : 'hidden'}><span>Section (TGD A–M, DHF, GGF, ASDMA, GAI, law)</span><select name="tgd">${[...SEC_KEYS, ''].map((l) => `<option value="${l}" ${(tgdOf(rec) || '') === l ? 'selected' : ''}>${esc(tgdName(l))}</option>`).join('')}</select></label>
       ${!lib && plans.length ? `<label class="field"><span>Attached to</span><select name="attach">${attachOptions(plans, attachValue(rec))}</select>
         <small class="muted">Files on a drawing also show on that drawing's screen.</small></label>` : ''}
       <label class="field"><span>Notes</span><textarea name="notes" rows="2" placeholder="e.g. Valid until Nov 2027 · Door set 3 to 9">${esc(rec.notes || '')}</textarea></label>
@@ -8233,9 +8327,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.80.0';
+const VERSION_TAG = 'app v0.81.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
