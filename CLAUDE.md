@@ -796,3 +796,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   → PDF → Share › Brother iPrint; Scan button on Home → camera → door opens at Inspection, "Label fitted" chip per door.
   Printer suggested: Brother PT-P910BT (Bluetooth, battery, TZe laminated tape up to 36 mm; Brother iPrint prints shared
   PDFs / images); smaller: PT-P710BT (24 mm). Cheap direct-thermal sticker printers not suggested (fade). Awaiting verdict.
+- v0.79.0 (9 Dec 2026, owner: "looks brilliant, build it with that design and logo"): DOOR QR LABELS + SCAN. `src/labels.js`:
+  LABEL_KINDS (36 mm tape, 24 mm tape, A4 21-up 63.5 × 38.1 mm), `labelsPdf` (tape = one label per PDF page, length fits the
+  longest line up to 90 mm of text; black-and-white logo via `monoLogo`; A4 in colour), QR via qrcode-generator (`drawQr`),
+  link `doorLink(appWebAddress(), id)` = `<web address>/#door=<id>`; `decodePhoto` (BarcodeDetector or jsQR), `startCamera`
+  (live camera, polls 250 ms). main.js: `printLabels(project, doors, planName)` (all / no label yet / pick; label kind kept in
+  lists.labelKind; PDF to the site's Files › Labels; Print = phone share sheet → Brother iPrint, or Save PDF), buttons: Doors tab
+  "Door labels" and the drawing menu "Door labels…" (that drawing's doors). Home top bar copper Scan button → `scanDoor()`:
+  live camera where allowed (web address); inside the Claude app the live camera is not available, so "Take a photo of the
+  label" (file input with capture) is decoded instead. Opens the door (`openDoorById`) at Inspection; a door not on the phone
+  → "not on this phone" message. A #door= link opening the app (phone camera scanning a label) opens that door on start.
+  Pin Info: "Door label fitted" tick (`door.labelAt`, date) and a Label tag in the Doors list. Label placement note = FSCF
+  practice, source to be confirmed. WEB ADDRESS NOT CONFIRMED: QR uses lists.webAddress or fscf-ireland.netlify.app; scanning
+  with the phone's own camera only works once the real address is set (the in-app Scan works whatever the address). Web address
+  gets this only with a Netlify update (hold still on). GUIDE_REV 18.

@@ -61,6 +61,7 @@ const tidyNote = async (...a) => (await reader()).tidyNote(...a);
 import { notePdf } from './notes.js';
 import { guidePdf, GUIDE_REV } from './guide.js';
 import { BRAND_BANNER, BRAND_ROUND } from './brandlogo.js';
+import { LABEL_KINDS, labelsPdf, monoLogo, doorIdFrom, startCamera, decodePhoto } from './labels.js';
 import { LIB, DEFAULT_LIB_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
 import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
 import { fmtSize as fmtBytes } from './media.js';
@@ -520,6 +521,7 @@ async function renderProjects() {
       <div class="brand"><span class="brand-mark ${lists.logoRound || lists.logoBanner ? 'has-logo' : ''}">${lists.logoRound || lists.logoBanner ? `<img alt="" src="${(lists.logoRound || lists.logoBanner).data}">` : icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland</b><small><span class="rev-chip" title="App version: close and reopen the app to get the latest">Rev ${esc(VERSION_TAG.replace(/^app v/, ''))}</span> Fire safety compliance &amp; facilities</small></div></div>
       <span class="bar-btns">
         <span class="bar-clock" id="bar-clock" aria-label="Date and time">${clockText()}</span>
+        <button class="scan-btn" id="scan-door" aria-label="Scan a door label">${SCAN_ICON}<span>Scan</span></button>
         <button class="icon-btn" id="settings" aria-label="Settings">${icon('gear')}</button>
       </span>
     </header>
@@ -602,6 +604,7 @@ async function renderProjects() {
   $('#td-week')?.addEventListener('click', () => go({ view: 'schedule', schedF: 'soon' }));
   $('#td-rep')?.addEventListener('click', () => go({ view: 'repairsAll' }));
   $('#qk-new')?.addEventListener('click', () => newProjectMenu());
+  $('#scan-door')?.addEventListener('click', () => scanDoor());
   $('#qk-note')?.addEventListener('click', () => go({ view: 'notes' }));
   $('#qk-quote')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) quoteFromReport(null); });
   $('#my-business')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) go({ view: 'business' }); });
@@ -6432,6 +6435,92 @@ async function removePins(plan) {
   refresh();
 }
 
+// ---- Door labels with a QR code + Scan (owner approved the mock-up 9 Dec 2026: mockups/door-labels.html) ----
+const SCAN_ICON = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg>';
+const padNo = (n) => String(n || '').padStart(3, '0');
+async function printLabels(project, doors, planName = '') {
+  doors = [...doors].filter((d) => !d.deleted).sort((a, b) => (a.pinNo || 0) - (b.pinNo || 0));
+  if (!doors.length) return toast('No doors here to label yet');
+  const planNames = Object.fromEntries((await db.byIndex('plans', 'projectId', project.id)).map((p) => [p.id, p.name]));
+  const noLabel = doors.filter((d) => !d.labelAt);
+  const kind0 = lists.labelKind || 't36';
+  const r = await dialog({
+    title: 'Door labels',
+    body: `<p class="small">${esc(project.site || "")}${planName ? ' · ' + esc(planName) : ''}</p>
+      <fieldset class="lab-set"><legend>Which doors</legend>
+        <label class="lab-opt"><input type="radio" name="which" value="all" checked> All ${doors.length} door${doors.length === 1 ? '' : 's'}</label>
+        <label class="lab-opt"><input type="radio" name="which" value="new"> Only doors with no label yet (${noLabel.length})</label>
+        <label class="lab-opt"><input type="radio" name="which" value="pick"> Pick doors</label>
+        <div class="lab-pick" id="lab-pick" hidden>${doors.map((d) => `<label class="lab-opt"><input type="checkbox" name="d-${esc(d.id)}" value="1"> ${esc(d.ref || padNo(d.pinNo))}${d.location ? ' · ' + esc(d.location) : ''}${d.labelAt ? ' <span class="muted">(label fitted)</span>' : ''}</label>`).join('')}</div>
+      </fieldset>
+      <fieldset class="lab-set"><legend>Label</legend>
+        ${LABEL_KINDS.map(([k, n]) => `<label class="lab-opt"><input type="radio" name="kind" value="${k}" ${k === kind0 ? 'checked' : ''}> ${esc(n)}</label>`).join('')}
+      </fieldset>
+      <p class="small muted">Each label: logo, QR code, door number, place, site, rating. With a label printer, share the PDF to the printer's app (e.g. Brother iPrint). Tick "Door label fitted" on each door as you stick it on. Keep labels clear of the door's certification label (FSCF practice, source to be confirmed).</p>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Make labels', value: true, kind: 'primary' }],
+    onOpen: (f) => $$('input[name=which]', f).forEach((x) => (x.onchange = () => ($('#lab-pick', f).hidden = !(x.value === 'pick' && x.checked)))),
+  });
+  if (r.value !== true) return;
+  const kind = r.data.kind || 't36';
+  const pick = r.data.which === 'new' ? noLabel : r.data.which === 'pick' ? doors.filter((d) => r.data['d-' + d.id]) : doors;
+  if (!pick.length) return toast('No doors picked');
+  if (kind !== lists.labelKind) await saveLists({ labelKind: kind });
+  const bz = busy(`Making ${pick.length} label${pick.length === 1 ? '' : 's'}…`);
+  try {
+    const logo = (lists.logoRound || BRAND_ROUND)?.data || BRAND_ROUND?.data || '';
+    const items = pick.map((d) => ({ id: d.id, no: d.ref || padNo(d.pinNo), place: withExitPrefix(d.location || '', kindOfDoor(d)) || '', where: [project.site, planNames[d.planId]].filter(Boolean).join(' · '), rating: d.doorType || '' }));
+    const blob = await labelsPdf(items, { kind, base: appWebAddress(), logo, mono: kind === 'a4' ? '' : await monoLogo(logo) });
+    const name = safeName(`Door labels ${project.site || "site"}${planName ? ' ' + planName : ''} ${today()}`) + '.pdf';
+    await addBlob(project.id, blob, name, 'Labels');
+    bz.done();
+    const file = new File([blob], name, { type: 'application/pdf' });
+    const share = canShareFile(file);
+    const r2 = await dialog({
+      title: 'Labels ready',
+      body: `<p>${pick.length} label${pick.length === 1 ? '' : 's'} · saved in the site's Files › Labels.</p><p class="small">${kind === 'a4' ? 'Print on A4 sheets of 21 labels (63.5 × 38.1 mm) at actual size (100 %).' : share ? 'Tap <b>Print</b>, then pick your label printer\'s app (e.g. Brother iPrint).' : 'Save the PDF, then open it in your label printer\'s app (e.g. Brother iPrint).'}</p>`,
+      buttons: [{ label: 'Save PDF', value: 'save' }, ...(share ? [{ label: 'Print', value: 'share', kind: 'primary' }] : [{ label: 'Done', value: false, kind: 'primary' }])],
+    });
+    if (r2.value === 'share') await navigator.share({ files: [file], title: name }).catch(() => {});
+    else if (r2.value === 'save') await saveFile(name, blob);
+  } catch (err) { bz.done(); toast(err.message || 'Could not make the labels', 'error'); }
+}
+// open a door by its id (from a scanned label or a #door= link)
+async function openDoorById(id) {
+  const d = id && (await db.get('doors', id));
+  if (!d || d.deleted) { toast('That door is not on this phone. Open the site here first (sync, or restore its backup).', 'error'); return false; }
+  const plan = d.planId && (await db.get('plans', d.planId));
+  go(plan ? { view: 'plan', projectId: d.projectId, planId: plan.id, doorId: d.id } : { view: 'project', projectId: d.projectId, tab: 'doors', doorId: d.id });
+  return true;
+}
+async function scanDoor() {
+  let stop = null;
+  const r = await dialog({
+    title: 'Scan a door label',
+    body: `<div class="scan-cam"><video id="scan-video" playsinline muted></video><div class="scan-frame" aria-hidden="true"></div></div>
+      <p class="small" id="scan-msg">Point the camera at the QR code on the door label.</p>
+      <label class="btn scan-photo">Take a photo of the label<input type="file" id="scan-file" accept="image/*" capture="environment" hidden></label>
+      <input type="hidden" name="code" id="scan-code">`,
+    buttons: [{ label: 'Cancel', value: null }],
+    onOpen: async (f) => {
+      const found = (t) => { $('#scan-code', f).value = t; f.requestSubmit(); };
+      $('#scan-file', f).onchange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        $('#scan-msg', f).textContent = 'Reading the label…';
+        const t = await decodePhoto(file).catch(() => '');
+        if (t) found(t); else $('#scan-msg', f).textContent = 'No QR code found in that photo. Try again closer, square on, in good light.';
+      };
+      try { stop = await startCamera($('#scan-video', f), found); }
+      catch { $('.scan-cam', f).hidden = true; $('#scan-msg', f).textContent = 'The live camera is not available here. Take a photo of the label instead.'; }
+    },
+  });
+  stop?.();
+  if (!r || r.value === null || !r.data?.code) return;
+  const id = doorIdFrom(r.data.code);
+  if (!id) return toast('That QR code is not an FSCF door label', 'error');
+  await openDoorById(id);
+}
+
 async function planMenu(plan, colls = []) {
   const r = await dialog({
     title: 'Plan',
@@ -6441,9 +6530,12 @@ async function planMenu(plan, colls = []) {
       ${buildingField(plan.building || '')}
       ${colls.length > 1 || plan.collection ? `<label class="field"><span>Collection</span>
         <select name="coll" id="plan-coll">${collOptions(colls, plan.collection || '', { folders: false })}</select></label>` : ''}`,
-    buttons: [{ label: 'Delete plan', value: 'delete', kind: 'ghost danger-text' }, { label: 'Remove pins…', value: 'pins', kind: 'ghost' }, { label: 'Find doors…', value: 'find', kind: 'ghost' }, { label: 'Cancel', value: false }, { label: 'Save', value: 'save', kind: 'primary' }],
+    buttons: [{ label: 'Delete plan', value: 'delete', kind: 'ghost danger-text' }, { label: 'Remove pins…', value: 'pins', kind: 'ghost' }, { label: 'Find doors…', value: 'find', kind: 'ghost' }, { label: 'Door labels…', value: 'labels', kind: 'ghost' }, { label: 'Cancel', value: false }, { label: 'Save', value: 'save', kind: 'primary' }],
   });
-  if (r.value === 'save') {
+  if (r.value === 'labels') {
+    const project = await db.get('projects', plan.projectId);
+    await printLabels(project, (await db.byIndex('doors', 'planId', plan.id)).filter((d) => !d.deleted), plan.name);
+  } else if (r.value === 'save') {
     await setPlanKind(plan, r.data.kind || kindOfPlan(plan));
     await db.put('plans', { ...(await db.get('plans', plan.id)), name: r.data.name || plan.name, building: r.data.building || '', ...(r.data.coll != null ? { collection: r.data.coll } : {}) });
     refresh();
@@ -6474,6 +6566,7 @@ function renderDoorsTab(body, project, plans, doors) {
       <label class="btn sm">${icon('upload')} Import from Excel<input type="file" id="imp-file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label>
       <button class="btn ghost sm" id="imp-template">${icon('download')} Template</button>
       <button class="btn sm primary" id="add-nodraw">${icon('plus')} Add door (no drawing)</button>
+      <button class="btn sm" id="door-labels">${SCAN_ICON} Door labels</button>
     </div>
     <div class="chips" role="group" aria-label="Filter by status">
       <button class="chip ${filter === 'all' ? 'is-on' : ''}" data-f="all">All <b>${doors.length}</b></button>
@@ -6516,6 +6609,7 @@ function renderDoorsTab(body, project, plans, doors) {
   };
   $$('.door-row', body).forEach((r) => (r.onclick = () => go({ ...state, doorId: r.dataset.id })));
   // a door with no drawing, like a task (owner, 28 Nov 2026): buildings with no drawings
+  $('#door-labels', body)?.addEventListener('click', () => printLabels(project, doors, ''));
   $('#add-nodraw', body)?.addEventListener('click', async () => {
     const guess = kindIds().find((k) => kitOf(k).name === project.workType) || kindForWork(project.workType) || lists.lastNoDrawKind || 'fd';
     const kind = await pickKind('Which check for this door?', guess, { noDrawing: true });
@@ -6540,7 +6634,7 @@ function doorRow(d, planName) {
     <button class="door-row" data-id="${d.id}" role="row">
       <span class="pin-badge ${s.id === 'not_inspected' ? 'is-hollow' : ''}" style="--pin:${s.color}">${d.pinNo ?? ''}</span>
       <span class="dr-main">
-        <b>${esc(d.ref || 'No ref')}${d.location ? ` <span class="muted">· ${esc(d.location)}</span>` : ''}${d.access ? ` <span class="acc-tag">${d.access === 'code' ? `Code${d.accessCode ? ' ' + esc(d.accessCode) : ''}` : 'Swipe'}</span>` : ''}</b>
+        <b>${esc(d.ref || 'No ref')}${d.location ? ` <span class="muted">· ${esc(d.location)}</span>` : ''}${d.access ? ` <span class="acc-tag">${d.access === 'code' ? `Code${d.accessCode ? ' ' + esc(d.accessCode) : ''}` : 'Swipe'}</span>` : ''}${d.labelAt ? ' <span class="acc-tag lab-tag">Label</span>' : ''}</b>
         <small>${esc([d.category, d.doorType, d.zoneNo ? 'Zone ' + d.zoneNo : '', d.risk ? 'Risk: ' + d.risk : '', planName[d.planId]].filter(Boolean).join(' · ') || 'No details yet')}${d.planId ? '' : ' <span class="unplaced">Not on a drawing</span>'}${d.replacement ? ` <span class="rep-badge">${esc(SUPPLY[d.replacement])}</span>` : ''}</small>
       </span>
       <span class="dr-side">
@@ -7902,9 +7996,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.78.1';
+const VERSION_TAG = 'app v0.79.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'The six Home buttons are half the height: icon and one short word each (Continue, New site, Quote, Notes, Locked, Backup), so the site list starts higher up';
+const WHATS_NEW = 'Door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -7969,6 +8063,7 @@ async function drawSheet(door) {
           <div class="acc-chips" role="radiogroup" aria-label="Access">${[['', 'None'], ['code', 'Code'], ['swipe', 'Swipe']].map(([v, n]) => `<label class="acc-chip"><input type="radio" name="f-access" data-k="access" value="${v}" ${v === (door.access || '') ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
           <input id="f-acode" data-k="accessCode" value="${esc(door.accessCode || '')}" placeholder="Door code" autocomplete="off" inputmode="text" ${door.access === 'code' ? '' : 'hidden'}>
         </div>
+      <label class="lab-fit"><input type="checkbox" id="f-label" ${door.labelAt ? 'checked' : ''}> <span>Door label fitted</span> <small class="muted" id="f-label-at">${door.labelAt ? esc(new Date(door.labelAt).toLocaleDateString('en-IE')) : ''}</small></label>
       <datalist id="zone-nos">${zones.map(([n, nm]) => `<option value="${esc(n)}">${esc(nm)}</option>`).join('')}</datalist>
       <datalist id="zone-names">${[...new Set(zones.map(([, nm]) => nm).filter(Boolean))].map((nm) => `<option value="${esc(nm)}"></option>`).join('')}</datalist>
 
@@ -8334,6 +8429,12 @@ async function drawSheet(door) {
       if (inp.dataset.k === 'category') Object.assign(lastCategory, { planId: door.planId, value: inp.value });
       if (inp.dataset.k === 'access') { const c = $('#f-acode'); c.hidden = inp.value !== 'code'; if (inp.value === 'code') c.focus(); }
     });
+  });
+  $('#f-label')?.addEventListener('change', (e) => {
+    const at = e.target.checked ? today() : '';
+    queue({ labelAt: at });
+    $('#f-label-at').textContent = at ? new Date(at).toLocaleDateString('en-IE') : '';
+    const chip = $('#sh-lab'); if (chip) chip.hidden = !at;
   });
   // location map: tap to see the pin on the full drawing
   if (door.planId && plan) {
@@ -10507,6 +10608,8 @@ async function start() {
   registerHeadTexts();
   startCaps(document.body);
   render();
+  // a door label scanned with the phone's own camera opens the app at <web address>#door=<id>
+  { const id = doorIdFrom(location.hash); if (id) { history.replaceState(history.state, '', location.pathname + location.search); setTimeout(() => openDoorById(id), 300); } }
   window.addEventListener('fscf-toast', (e) => toast(e.detail));
   startVoice(); // voice notes, where Claude offers dictation
   startAutoSync();

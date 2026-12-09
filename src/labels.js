@@ -1,0 +1,202 @@
+// Door labels with a QR code, and scanning them (owner approved the mock-up 9 Dec 2026: mockups/door-labels.html).
+// A label = round logo, QR (the door's link on the app's web address, #door=<id>), DOOR nnn, place, site · drawing,
+// rating box, "SCAN TO OPEN · FSCF IRELAND". Kinds: 36 mm tape and 24 mm tape (label printer, e.g. Brother PT-P910BT /
+// PT-P710BT, black only, one label per PDF page) and an A4 sheet of 21 labels 63.5 × 38.1 mm (3 × 7) in colour.
+// Scanning: live camera where the browser allows it (BarcodeDetector, else jsQR on video frames), otherwise a photo of
+// the label taken with the phone camera (file input), decoded with jsQR. The QR holds only the door's link: no codes,
+// prices or customer details (door access codes are never printed).
+import qrcode from 'qrcode-generator';
+import jsQR from 'jsqr';
+import { loadJsPdf } from './report.js';
+import { capsPdf } from './caps.js';
+
+export const LABEL_KINDS = [
+  ['t36', 'Label printer · 36 mm tape'],
+  ['t24', 'Label printer · 24 mm tape'],
+  ['a4', 'A4 sticker sheet · 21 per sheet (63.5 × 38.1 mm)'],
+];
+const COPPER = [194, 103, 44];
+
+export const doorLink = (base, id) => `${String(base || '').replace(/#.*$/, '').replace(/\/?$/, '/')}#door=${encodeURIComponent(id)}`;
+// the door id from a scanned text (a door link, or anything carrying door=<id>)
+export function doorIdFrom(text) {
+  const m = /[#?&]door=([^&#\s]+)/.exec(String(text || ''));
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
+function qrModules(text) {
+  const q = qrcode(0, 'M');
+  q.addData(text);
+  q.make();
+  const n = q.getModuleCount();
+  const rows = [];
+  for (let r = 0; r < n; r++) { const row = []; for (let c = 0; c < n; c++) row.push(q.isDark(r, c)); rows.push(row); }
+  return rows;
+}
+// draw a QR in the PDF (black runs per row, white quiet zone of 2 modules)
+function drawQr(doc, text, x, y, size) {
+  const m = qrModules(text);
+  const n = m.length + 4;
+  const u = size / n;
+  doc.setFillColor(255, 255, 255); doc.rect(x, y, size, size, 'F');
+  doc.setFillColor(0, 0, 0);
+  m.forEach((row, r) => {
+    let c = 0;
+    while (c < row.length) {
+      if (!row[c]) { c++; continue; }
+      let e = c; while (e < row.length && row[e]) e++;
+      doc.rect(x + (c + 2) * u, y + (r + 2) * u, (e - c) * u + 0.01, u + 0.01, 'F');
+      c = e;
+    }
+  });
+}
+
+// the logo in black and white for a label printer (it prints black only)
+export async function monoLogo(dataUrl) {
+  if (!dataUrl) return '';
+  const img = new Image();
+  img.src = dataUrl;
+  await img.decode().catch(() => {});
+  if (!img.naturalWidth) return '';
+  const s = 320;
+  const c = document.createElement('canvas'); c.width = c.height = s;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, s, s);
+  const k = Math.min(s / img.naturalWidth, s / img.naturalHeight);
+  g.drawImage(img, (s - img.naturalWidth * k) / 2, (s - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k);
+  const d = g.getImageData(0, 0, s, s);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const v = 0.299 * d.data[i] + 0.587 * d.data[i + 1] + 0.114 * d.data[i + 2] > 110 ? 255 : 0;
+    d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255;
+  }
+  g.putImageData(d, 0, 0);
+  return c.toDataURL('image/png');
+}
+
+// items: [{ id, no, place, where, rating }]; opts: { kind, base, logo (colour data URL), mono (b/w data URL) }
+export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) {
+  const JsPDF = await loadJsPdf();
+  if (kind === 'a4') return a4Sheet(JsPDF, items, { base, logo });
+  const H = kind === 't24' ? 24 : 36;
+  const probe = new JsPDF({ unit: 'mm', format: 'a4' }); capsPdf(probe);
+  const L = H === 36
+    ? { logo: 26, qr: 28, tx: 62, no: 17, place: 8.6, where: 7.2, rate: 8.6, foot: 6 }
+    : { logo: 18, qr: 20, tx: 44, no: 13, place: 7, where: 0, rate: 7, foot: 0 };
+  // label length: long enough for the longest line (up to 90 mm of text, longer lines wrap)
+  const w = (t, size, bold) => { probe.setFont('helvetica', bold ? 'bold' : 'normal'); probe.setFontSize(size); return probe.getTextWidth(String(t || '').toUpperCase()); };
+  let textW = 30;
+  for (const it of items) textW = Math.max(textW, w('DOOR ' + it.no, L.no, true), w(it.place, L.place, true), L.where ? w(it.where, L.where) : 0, w(it.rating, L.rate, true) + 3);
+  textW = Math.min(textW, 90);
+  const len = Math.ceil(L.tx + textW + 4);
+  const doc = new JsPDF({ unit: 'mm', format: [H, len], orientation: 'landscape' });
+  capsPdf(doc);
+  items.forEach((it, i) => {
+    if (i) doc.addPage([H, len], 'landscape');
+    const pad = (H - L.logo) / 2;
+    if (mono) doc.addImage(mono, 'PNG', 3, pad, L.logo, L.logo);
+    drawQr(doc, doorLink(base, it.id), L.logo + 5, (H - L.qr) / 2, L.qr);
+    doc.setTextColor(0, 0, 0);
+    // stack the lines, then centre the block on the tape
+    const lines = [];
+    const add = (t, size, bold) => { if (!t) return; doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); for (const s of doc.splitTextToSize(String(t).toUpperCase(), textW)) lines.push({ s, size, bold }); };
+    add('DOOR ' + it.no, L.no, true);
+    add(it.place, L.place, true);
+    if (L.where) add(it.where, L.where, false);
+    const lh = (size) => size * 0.3528 * 1.18;
+    const rateH = it.rating ? lh(L.rate) + 1.6 : 0;
+    const footH = L.foot ? lh(L.foot) + 0.6 : 0;
+    const total = lines.reduce((a, l) => a + lh(l.size), 0) + rateH + footH;
+    let y = Math.max(1.5, (H - total) / 2);
+    for (const l of lines) { doc.setFont('helvetica', l.bold ? 'bold' : 'normal'); doc.setFontSize(l.size); y += lh(l.size); doc.text(l.s, L.tx, y - 0.8, { maxWidth: textW + 2 }); }
+    if (it.rating) {
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(L.rate);
+      const rw = doc.getTextWidth(it.rating) + 2.4;
+      y += 0.6;
+      doc.setDrawColor(0, 0, 0); doc.setLineWidth(0.45); doc.rect(L.tx, y, rw, lh(L.rate) + 0.6);
+      y += lh(L.rate);
+      doc.text(it.rating, L.tx + 1.2, y - 0.6, { maxWidth: textW + 2 });
+      y += 1;
+    }
+    if (L.foot) { doc.setFont('helvetica', 'normal'); doc.setFontSize(L.foot); y += lh(L.foot); doc.text('SCAN TO OPEN · FSCF IRELAND', L.tx, y - 0.4, { maxWidth: textW + 2 }); }
+  });
+  return doc.output('blob');
+}
+
+// A4, 21 labels of 63.5 × 38.1 mm (3 across, 7 down; 7.2 mm side and 15.2 mm top margins, 2.5 mm gap between columns)
+function a4Sheet(JsPDF, items, { base, logo }) {
+  const doc = new JsPDF({ unit: 'mm', format: 'a4' });
+  capsPdf(doc);
+  const W = 63.5, H = 38.1, X0 = 7.2, Y0 = 15.2, GAP = 2.5;
+  items.forEach((it, i) => {
+    const k = i % 21;
+    if (i && !k) doc.addPage();
+    const x = X0 + (k % 3) * (W + GAP), y = Y0 + Math.floor(k / 3) * H;
+    if (logo) doc.addImage(logo, 'PNG', x + 2, y + 2.4, 11, 11);
+    drawQr(doc, doorLink(base, it.id), x + 2, y + 15, 20);
+    const tx = x + 24, tw = W - 26;
+    let ty = y + 7;
+    doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
+    doc.text('DOOR ' + it.no, tx, ty); ty += 4.6;
+    doc.setFontSize(7.4);
+    for (const s of doc.splitTextToSize(String(it.place || '').toUpperCase(), tw).slice(0, 3)) { doc.text(s, tx, ty); ty += 3.1; }
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.2);
+    for (const s of doc.splitTextToSize(String(it.where || '').toUpperCase(), tw).slice(0, 3)) { doc.text(s, tx, ty); ty += 2.7; }
+    if (it.rating) {
+      ty += 1; doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...COPPER);
+      doc.text(it.rating, tx, ty); ty += 3.4;
+    }
+    doc.setTextColor(90, 90, 90); doc.setFont('helvetica', 'normal'); doc.setFontSize(5.4);
+    doc.text('SCAN TO OPEN · FSCF IRELAND', tx, y + H - 2.6);
+  });
+  return doc.output('blob');
+}
+
+// ---- scanning ----
+async function decodeImageData(data) {
+  const r = jsQR(data.data, data.width, data.height, { inversionAttempts: 'dontInvert' });
+  return r?.data || '';
+}
+function frameData(src, w, h) {
+  const k = Math.min(1, 1000 / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(src, 0, 0, c.width, c.height);
+  return g.getImageData(0, 0, c.width, c.height);
+}
+let detector;
+async function detect(src, w, h) {
+  try {
+    if (detector === undefined) detector = 'BarcodeDetector' in window && (await window.BarcodeDetector.getSupportedFormats?.())?.includes('qr_code') ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+    if (detector) { const r = await detector.detect(src); if (r[0]?.rawValue) return r[0].rawValue; }
+  } catch { detector = null; }
+  return decodeImageData(frameData(src, w, h));
+}
+// a photo of a label (from the camera or the gallery)
+export async function decodePhoto(file) {
+  const bmp = await createImageBitmap(file).catch(() => null);
+  if (!bmp) return '';
+  const t = await detect(bmp, bmp.width, bmp.height);
+  bmp.close?.();
+  return t;
+}
+// live camera into a <video>; calls onText once with the first QR found. Returns stop(). Throws when no camera.
+export async function startCamera(video, onText) {
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('no camera');
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+  video.srcObject = stream;
+  video.setAttribute('playsinline', '');
+  video.muted = true;
+  await video.play();
+  let on = true;
+  const stop = () => { on = false; stream.getTracks().forEach((t) => t.stop()); video.srcObject = null; };
+  const tick = async () => {
+    if (!on) return;
+    if (video.readyState >= 2 && video.videoWidth) {
+      const t = await detect(video, video.videoWidth, video.videoHeight).catch(() => '');
+      if (t && on) { stop(); onText(t); return; }
+    }
+    setTimeout(tick, 250);
+  };
+  tick();
+  return stop;
+}
