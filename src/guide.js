@@ -3,6 +3,7 @@
 // Each entry: [button or screen, what it does, [entries below it]].
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
+import { SHOTS } from './guideshots.js';
 
 export const GUIDE_REV = '21';
 export const GUIDE_DATE = '9 Dec 2026';
@@ -120,32 +121,50 @@ export async function guidePdf() {
   const need = (h) => { if (y + h > BOTTOM) { doc.addPage(); y = 20; } };
   font('bold', 20, ORANGE); doc.text('FSCF IRELAND', M, y); y += 7;
   font('bold', 14, INK); doc.text('App guide: what each button does', M, y); y += 6;
-  font('normal', 8.6, GREY); doc.text(`Rev ${GUIDE_REV} · ${GUIDE_DATE} · each screen is shown with the buttons on it, and what opens below them`, M, y); y += 4;
+  font('normal', 8.6, GREY); doc.text(`Rev ${GUIDE_REV} · ${GUIDE_DATE} · each screen with the buttons on it (outlined in copper in the pictures), and what opens below them`, M, y); y += 4;
   doc.setDrawColor(...ORANGE); doc.setLineWidth(0.6); doc.line(M, y, W - M, y); y += 8;
-  // tier 0 = a main screen (copper heading), deeper tiers are indented with a marker
-  const walk = (entries, tier) => {
+  // tier 0 = a main screen (copper heading), deeper tiers are indented with a marker. Each entry's picture (tests/guide-shots.cjs,
+  // copper outline round the button) sits in a column on the right, level with its words.
+  const PW = 46; const TW = CW - PW - 5; // picture width, text width
+  const picOf = (path) => { const s = SHOTS[path]; if (!s) return null; const h = Math.min(PW * s[2] / s[1], tierH(path)); return { url: s[0], w: h * s[1] / s[2], h }; };
+  const tierH = (path) => (path.includes(' › ') ? 62 : 96); // whole screens bigger than button strips
+  const drawPic = (pic, top) => {
+    const x = W - M - pic.w;
+    try { doc.addImage(pic.url, 'JPEG', x, top, pic.w, pic.h, undefined, 'FAST'); } catch { return; }
+    doc.setDrawColor(200, 200, 200); doc.setLineWidth(0.2); doc.rect(x, top, pic.w, pic.h);
+  };
+  const walk = (entries, tier, pre) => {
     for (const [name, what, kids] of entries) {
+      const path = pre ? pre + ' › ' + name : name;
+      const pic = picOf(path);
+      const tw = pic ? TW : CW;
       const ind = Math.min(tier, 4) * 6;
       if (tier === 0) {
-        need(18); y += 2;
+        font('normal', 9.6, INK); const whatLines = doc.splitTextToSize(what, tw);
+        need(Math.max(18, pic ? pic.h + 8 : 0)); y += 2;
+        const top = y - 4;
         font('bold', 13, ORANGE); doc.text(name, M, y); y += 5.5;
-        font('normal', 9.6, INK); for (const ln of doc.splitTextToSize(what, CW)) { need(5); doc.text(ln, M, y); y += 4.4; }
+        font('normal', 9.6, INK); for (const ln of whatLines) { doc.text(ln, M, y); y += 4.4; }
+        if (pic) { drawPic(pic, top); y = Math.max(y, top + pic.h + 2); }
         y += 2;
       } else {
         const marker = ['', '•', '›', '-', '·'][Math.min(tier, 4)];
         font('bold', 10, INK);
-        const nameLines = doc.splitTextToSize(name, CW - ind - 5);
+        const nameLines = doc.splitTextToSize(name, tw - ind - 5);
         font('normal', 9.2, INK);
-        const whatLines = doc.splitTextToSize(what, CW - ind - 5);
-        need(nameLines.length * 4.6 + whatLines.length * 4.2 + 2);
+        const whatLines = doc.splitTextToSize(what, tw - ind - 5);
+        const textH = nameLines.length * 4.6 + whatLines.length * 4.2 + 2;
+        need(Math.max(textH, pic ? pic.h + 3 : 0));
+        const top = y - 3.4;
         font('bold', 10, tier === 1 ? ORANGE : INK); doc.text(marker, M + ind - 4 + 4, y);
         nameLines.forEach((ln, k) => doc.text(ln, M + ind + 4, y + k * 4.6)); y += nameLines.length * 4.6;
         font('normal', 9.2, INK); whatLines.forEach((ln, k) => doc.text(ln, M + ind + 4, y + k * 4.2)); y += whatLines.length * 4.2 + 2.2;
+        if (pic) { drawPic(pic, top); y = Math.max(y, top + pic.h + 5); }
       }
-      if (kids?.length) walk(kids, tier + 1);
+      if (kids?.length) walk(kids, tier + 1, path);
     }
   };
-  walk(GUIDE, 0);
+  walk(GUIDE, 0, '');
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND · APP GUIDE REV ${GUIDE_REV} · PAGE ${i} OF ${n}`, W / 2, 291, { align: 'center' }); }
   return doc.output('blob');

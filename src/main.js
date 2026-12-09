@@ -60,7 +60,7 @@ const aiDoors = async (...a) => (await reader()).aiDoors(...a);
 const testKey = async (...a) => (await reader()).testKey(...a);
 const tidyNote = async (...a) => (await reader()).tidyNote(...a);
 import { notePdf } from './notes.js';
-import { guidePdf, GUIDE_REV } from './guide.js';
+import { guidePdf, GUIDE, GUIDE_REV } from './guide.js';
 import { BRAND_BANNER, BRAND_ROUND } from './brandlogo.js';
 import { LABEL_KINDS, labelsPdf, monoLogo, doorIdFrom, startCamera, decodePhoto } from './labels.js';
 import { LIB, DEFAULT_LIB_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
@@ -115,7 +115,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), state: () => state, customers: () => customerList(), db, pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), db, pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
