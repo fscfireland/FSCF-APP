@@ -506,7 +506,11 @@ async function renderProjects() {
     (sections.get(k) || sections.set(k, []).get(k)).push(p);
   }
   const ordered = [...sections.entries()].sort((a, b) => (a[0] === '') - (b[0] === '') || a[0].localeCompare(b[0]));
-  const closed = new Set(state.closedGroups || []);
+  // owner, 9 Dec 2026: customer groups start folded to save scrolling; a group with a live service opens by itself,
+  // and a search opens every group so the matches show. A group the owner opens or closes stays that way (state.grpOpen).
+  const grpOpen = state.grpOpen || {};
+  const isOpen = (k, list) => (q ? true : k in grpOpen ? grpOpen[k] : list.some((p) => liveN[p.id]));
+  const closed = new Set(ordered.filter(([k, list]) => !isOpen(groupBy + ':' + k, list)).map(([k]) => groupBy + ':' + k));
   const hotHtml = hot.length ? `<section class="pgroup pgroup-hot">
         <div class="pgroup-head is-static">${FLAME}<b>Important</b><span class="muted">${hot.length}</span></div>
         <div class="project-list">${hot.map((p) => projectCard(p, byProject[p.id] || [], collOf[p.id], liveN[p.id] || 0)).join('')}</div>
@@ -520,10 +524,9 @@ async function renderProjects() {
 
   app.innerHTML = `
     <header class="bar">
-      <div class="brand"><span class="brand-mark ${lists.logoRound || lists.logoBanner ? 'has-logo' : ''}">${lists.logoRound || lists.logoBanner ? `<img alt="" src="${(lists.logoRound || lists.logoBanner).data}">` : icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland</b><small><span class="rev-chip" title="App version: close and reopen the app to get the latest">Rev ${esc(VERSION_TAG.replace(/^app v/, ''))}</span> Fire safety compliance &amp; facilities</small></div></div>
+      <div class="brand"><span class="brand-mark ${lists.logoRound || lists.logoBanner ? 'has-logo' : ''}">${lists.logoRound || lists.logoBanner ? `<img alt="" src="${(lists.logoRound || lists.logoBanner).data}">` : icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland</b><small>Fire safety compliance &amp; facilities</small></div></div>
       <span class="bar-btns">
         <span class="bar-clock" id="bar-clock" aria-label="Date and time">${clockText()}</span>
-        <button class="scan-btn" id="scan-door" aria-label="Scan a door label">${SCAN_ICON}<span>Scan</span></button>
         <button class="icon-btn" id="settings" aria-label="Settings">${icon('gear')}</button>
       </span>
     </header>
@@ -573,7 +576,8 @@ async function renderProjects() {
         </div>
       </div>` : ''}
       <div id="project-groups">${groupedHtml}</div>
-      <p class="app-ver muted small">${esc(VERSION_TAG)} · close and reopen the app to get the latest version</p>
+      <p class="app-ver muted small"><span class="rev-chip">Rev ${esc(VERSION_TAG.replace(/^app v/, ''))}</span> close and reopen the app to get the latest version</p>
+      <button type="button" class="scan-fab" id="scan-door" aria-label="Scan a door label">${SCAN_ICON}<span>Scan</span></button>
       ${projects.length ? '' : `
         <section class="empty">
           <div class="empty-ico">${icon('door')}</div>
@@ -664,11 +668,9 @@ async function renderProjects() {
   $$('.type-chip').forEach((c) => (c.onclick = () => { state.projType = c.dataset.t; refresh(); }));
   $$('.pgroup-head').forEach((h) => (h.onclick = () => {
     const k = h.closest('.pgroup').dataset.k;
-    const set = new Set(state.closedGroups || []);
-    set.has(k) ? set.delete(k) : set.add(k);
-    state.closedGroups = [...set];
-    h.closest('.pgroup').classList.toggle('is-closed');
-    h.setAttribute('aria-expanded', String(!set.has(k)));
+    const nowOpen = h.closest('.pgroup').classList.toggle('is-closed') === false;
+    state.grpOpen = { ...(state.grpOpen || {}), [k]: nowOpen };
+    h.setAttribute('aria-expanded', String(nowOpen));
   }));
   const pq = $('#proj-q');
   if (pq) pq.oninput = () => {
@@ -8069,9 +8071,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.79.2';
+const VERSION_TAG = 'app v0.79.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

@@ -829,3 +829,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   outside this repo: no wrangler config here; this container cannot reach it). Which branch / version it serves and whether it
   redeploys on pushes is unknown. Owner checked 9 Dec 2026: in incognito it shows the sign-in page with NO skip button, so it
   serves v0.79.2+ (likely builds from the GitHub branch on every push, [skip netlify] does not stop it). Netlify address still unconfirmed.
+- v0.79.3 (9 Dec 2026, owner: Home too long, top bar crowded): customer site groups on Home start FOLDED (state.grpOpen remembers
+  groups opened / closed this session); Important stays open, a group with a live service opens by itself, a search opens all.
+  Top bar = logo, FSCF IRELAND + tagline, date / time, cog only. Rev chip moved to the bottom of Home (app-ver line). Scan = round
+  copper floating button bottom right above the tab bar (`.scan-fab`, id scan-door, Home only, hidden when a pin is open). GUIDE_REV 20.

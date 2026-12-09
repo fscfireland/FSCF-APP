@@ -4,14 +4,14 @@
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 
-export const GUIDE_REV = '19';
+export const GUIDE_REV = '20';
 export const GUIDE_DATE = '9 Dec 2026';
 
 export const GUIDE = [
   ['Home', 'The first screen. Your sites, shortcuts and the day at a glance.', [
     ['Settings (cog, top right)', 'Your company details, logo, checklists, defect lists, prices, the drawing reader key, online sync and backups. See Settings below.'],
     ['Date and time', 'Small clock beside the cog.'],
-    ['Scan (copper button, top bar)', 'Scans the QR code on an FSCF door label and opens that door at its inspection. Uses the live camera where the phone allows it; otherwise tap Take a photo of the label. The door must be on this phone (its site synced or restored).'],
+    ['Scan (round copper button, bottom right, above the tabs)', 'Scans the QR code on an FSCF door label and opens that door at its inspection. Uses the live camera where the phone allows it; otherwise tap Take a photo of the label. The door must be on this phone (its site synced or restored).'],
     ['Time bar: Sign in / Switch / Sign out / Timesheet', 'Sign in and say what you are doing (a job or admin, office, travel, meetings and so on). Switch when you change activity; Sign out at the end of the day. Timesheet opens your week.', [
       ['Timesheet', 'Your week, day by day: under each day, every stretch of time with what it was and how long, on-site work, breaks (15 min off a day over 4½ hours, 30 min more over 6 hours), then the day total (signed, breaks, paid, leave, on-site work). Edit on each time line (owner): change the start, end or what it was for, or delete it; + Add sign in and out adds a missed one; changes are marked Edited / Added by hand with what was recorded first. Week before / Week after, Add time or leave, PDF, Save to Drive. A PDF of each finished week is saved in My files › Timesheets and in Google Drive automatically.'],
     ]],
@@ -48,6 +48,7 @@ export const GUIDE = [
       ]],
     ]],
     ['Site list and search', 'Every site. Search by site, client, area or type. Tap a site to open it. Directions (on a site with an address) opens Google Maps.'],
+    ['Site groups (customers)', 'Each group starts folded so Home is short: tap its name to open or close it. Important sites and any group with a live service stay open; searching opens every group. The app version (Rev) is at the bottom of Home.'],
     ['Fire icon (on each site card)', 'Marks the site as important: it moves to the Important list at the top of Home and stays there whatever its group or client. Tap it again to unmark.'],
   ]],
   ['A site', 'Opened from Home. Tabs across the top; the … button (top right) edits the site details.', [

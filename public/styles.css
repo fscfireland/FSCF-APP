@@ -2002,3 +2002,11 @@ body.is-portal .tabbar, body.is-portal #tabbar { display: none !important; }
 .fam-row { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; text-align: left; padding: 10px 12px; margin-bottom: 6px; border: 1px solid var(--line, #ddd); border-radius: 10px; background: var(--card, #fff); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
 .fam-row span { min-width: 0; overflow-wrap: anywhere; }
 .fam-st { flex: none; font-size: 12px; }
+
+/* v0.79.3 (owner, 9 Dec 2026): clean top bar; Scan is a round copper button bottom right, above the tab bar */
+.scan-fab { position: fixed; right: calc(16px + var(--safe-r, 0px)); bottom: calc(var(--tabs-h) + var(--safe-b, 0px) + 14px); z-index: 25; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 58px; height: 58px; border-radius: 50%; border: 0; background: var(--accent, #c2672c); color: #fff; font: 700 10.5px var(--font); letter-spacing: .03em; box-shadow: 0 4px 14px rgba(0,0,0,.28); cursor: pointer; }
+.scan-fab .ico, .scan-fab svg { width: 24px; height: 24px; }
+.scan-fab:active { transform: scale(.95); }
+body.sheet-open .scan-fab { display: none; }
+.app-ver { margin-bottom: 84px; }
+.app-ver .rev-chip { margin-right: 4px; }
