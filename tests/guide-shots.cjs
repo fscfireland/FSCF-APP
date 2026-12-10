@@ -91,6 +91,7 @@ const SPEC = [
   ['Business tab › Pricing Hub', { go: { view: 'bizhub' }, sel: '#bh-pricing' }],
   ['Business tab › Quotes & invoices', { go: { view: 'bizhub' }, sel: '#bh-quotes' }],
   ['Business tab › Customers', { go: { view: 'bizhub' }, sel: '#bh-customers' }],
+  ['Business tab › Suppliers & subcontractors', { go: { view: 'bizhub' }, sel: '#bh-spend' }],
   ['Business tab › Company documents', { go: { view: 'bizhub' }, sel: '#bh-cdocs' }],
   ['Business tab › Company documents › Contractor pack', { go: { view: 'cdocs' }, sel: '#cd-pack' }],
   ['Business tab › Customer portal', { go: { view: 'bizhub' }, sel: '#bh-portal' }],

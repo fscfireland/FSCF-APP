@@ -30,6 +30,7 @@ import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS a
 import { stockPdf, toolsPdf } from './listpdf.js';
 import { markupPhoto, plainThumb } from './photomark.js';
 import { INC_FORMS, INC_FOLDER, REF as INC_REF, incidentPdf, incidentRegisterPdf, incAnswer } from './incidents.js';
+import { PAYEE_SEED, ROW_SEED, SEED_FILE, RCT_RATES, RCT_REF, rowKey, buildSpend, spendYears, byPayee, looksLikeRct20 } from './spend.js';
 import { CDOC_SEED, CDOC_CATS, CDOC_FOLDER, PACK_FOLDER, CDOC_WARN_DAYS, cdocStatus, contractorPackPdf } from './compdocs.js';
 import { MODULES, TRAINING_REV, TRAINING_DRIVE_FOLDER, moduleTitle, fileUrl, fileDownload } from './training.js';
 import { LIB_DOCS, LIB_LINKS, OTHER_SECS } from './techlib.js';
@@ -394,7 +395,7 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs'].includes(state.view)) {
+    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend'].includes(state.view)) {
       // the business side is the owner's only (roadmap 3)
       app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
       $('#back').onclick = back;
@@ -416,6 +417,7 @@ async function render() {
     else if (state.view === 'tools') await renderTools();
     else if (state.view === 'links') await renderLinks();
     else if (state.view === 'cdocs') await renderCompanyDocs();
+    else if (state.view === 'spend') await renderSpend();
     else if (state.view === 'notes') await renderNotes();
     else if (state.view === 'note') await renderNote();
     else if (state.view === 'stock') await renderStock();
@@ -1703,7 +1705,7 @@ async function bookArchives() {
 // Hidden on a site, on a drawing and while a pin is open, so field work keeps
 // the whole screen. Business asks for the owner PIN.
 // Settings itself is the cog at the top of Home; the last tab is the defect list (owner, 26 Nov 2026)
-const TAB_OF = { projects: 'home', library: 'home', notes: 'home', assistant: 'home', hs: 'home', tools: 'home', stock: 'home', time: 'home', portalAdmin: 'business', schedule: 'schedule', repairsAll: 'repairs', bizhub: 'business', customers: 'business', business: 'business', quotes: 'business', pricing: 'business', settings: 'defects' };
+const TAB_OF = { projects: 'home', library: 'home', notes: 'home', assistant: 'home', hs: 'home', tools: 'home', stock: 'home', time: 'home', portalAdmin: 'business', schedule: 'schedule', repairsAll: 'repairs', bizhub: 'business', spend: 'business', customers: 'business', business: 'business', quotes: 'business', pricing: 'business', settings: 'defects' };
 const TABS = [
   ['home', 'Home', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', { view: 'projects' }],
   ['schedule', 'Schedule', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', { view: 'schedule' }],
@@ -1843,6 +1845,7 @@ async function renderBizHub() {
       <button type="button" class="lib-card" id="bh-portal">${icon('shield')}<span><b>Customer portal</b><small>Who can see which sites · sign-ins, views and downloads</small></span>${icon('more')}</button>
       ${priced() ? `
         <button class="lib-card" id="bh-business">${icon('sheet')}<span><b>Business</b><small>Invoices, customers, reminders</small></span>${icon('more')}</button>
+        <button class="lib-card" id="bh-spend">${icon('list')}<span><b>Suppliers &amp; subcontractors</b><small>What you spent with each this year · RCT</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-quotes">${icon('report')}<span><b>Quotes &amp; invoices</b><small>Make, send, add to workbook</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-pricing">${icon('list')}<span><b>Pricing Hub</b><small>Prices, margin, fail item costs</small></span>${icon('more')}</button>
         <div class="row-btns"><button class="btn" id="bh-lock">${icon('shield')} Lock prices</button></div>`
@@ -1855,6 +1858,7 @@ async function renderBizHub() {
   $('#bh-customers')?.addEventListener('click', () => go({ view: 'customers' }));
   $('#bh-business')?.addEventListener('click', () => go({ view: 'business' }));
   $('#bh-quotes')?.addEventListener('click', () => go({ view: 'quotes' }));
+  $('#bh-spend')?.addEventListener('click', () => go({ view: 'spend' }));
   $('#bh-pricing')?.addEventListener('click', () => go({ view: 'pricing' }));
   $('#bh-fails')?.addEventListener('click', () => { openFolds.add('defs'); go({ view: 'settings', focus: 's-defs' }); });
   $('#bh-lock')?.addEventListener('click', () => { libUnlocked = false; toast('Locked: prices and time hidden'); refresh(); });
@@ -2181,6 +2185,113 @@ async function linkList() {
   return (await db.all('settings')).filter((x) => x.kind === 'link');
 }
 const safeUrl = (u) => { const t = String(u || '').trim(); if (!t) return ''; const w = /^[a-z]+:/i.test(t) ? t : 'https://' + t; return /^https?:\/\//i.test(w) ? w : ''; };
+// ---------- Spend by supplier / subcontractor (owner, 10 Dec 2026; spend.js) ----------
+async function payeeList() {
+  if (!lists.spendSeed1) {
+    for (const [k, name, kind, words, rct] of PAYEE_SEED) {
+      const id = 'payee-seed-' + k;
+      if (!(await db.getRaw('settings', id))) await db.put('settings', { id, kind: 'payee', name, type: kind, words, rct, notes: '' });
+    }
+    for (const [date, paid, desc, inv, gross, note] of ROW_SEED) {
+      const key = rowKey({ date, paid, desc });
+      const id = 'spendrow-' + key;
+      if (!(await db.getRaw('settings', id))) await db.put('settings', { id, kind: 'spendRow', key, payeeId: 'payee-seed-trc', inv, gross, checked: true, note, src: SEED_FILE });
+    }
+    await saveLists({ spendSeed1: true });
+  }
+  return (await db.all('settings')).filter((x) => x.kind === 'payee').map((p) => ({ ...p, kind: p.type }));
+}
+async function spendData() {
+  const payees = await payeeList();
+  const recs = Object.fromEntries((await db.all('settings')).filter((x) => x.kind === 'spendRow').map((x) => [x.key, x]));
+  const book = await quoteBook();
+  return { book, payees, recs, ...buildSpend(book?.ledgerRows || [], payees, recs) };
+}
+const HOW = { invoice: 'checked on the invoice', entered: 'invoice amount entered', rct: 'worked out from the RCT rate · to check', paid: '', unknown: 'RCT not known · to check' };
+async function editPayee(p0 = null) {
+  const p = p0 || { type: 'subcontractor', words: [], rct: '' };
+  const r = await dialog({
+    title: p0 ? 'Supplier / subcontractor' : 'New supplier or subcontractor',
+    body: `<label class="field"><span>Name</span><input name="name" required value="${esc(p.name || '')}" placeholder="e.g. TR Carpentry (Thomas Reilly)" autocomplete="off"></label>
+      <label class="field"><span>Type</span><select name="type"><option value="subcontractor" ${p.type === 'subcontractor' ? 'selected' : ''}>Subcontractor (RCT may apply)</option><option value="supplier" ${p.type !== 'subcontractor' ? 'selected' : ''}>Supplier</option></select></label>
+      <label class="field"><span>RCT rate you deduct</span><select name="rct"><option value="">Not set</option>${RCT_RATES.map((x) => `<option value="${x}" ${String(p.rct) === String(x) ? 'selected' : ''}>${x} %</option>`).join('')}</select></label>
+      <p class="small muted keep-case">${esc(RCT_REF)}</p>
+      <label class="field"><span>Words in the FSCF tab that mean them (comma between)</span><input name="words" value="${esc((p.words || []).join(', '))}" placeholder="e.g. TRC, TR CARPENTRY" autocomplete="off"></label>
+      <label class="field"><span>Notes</span><textarea name="notes" rows="2">${esc(p.notes || '')}</textarea></label>`,
+    buttons: [...(p0 ? [{ label: 'Delete', value: 'del' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
+  });
+  if (r.value === 'del') { if (await confirmBox('Delete?', `Delete ${esc(p.name)}? Their payments go back to "Not known yet".`, 'Delete', true)) { await db.remove('settings', p.id); return true; } return false; }
+  if (r.value !== true) return false;
+  const name = String(r.data.name || '').trim(); if (!name) { toast('Give a name', 'error'); return false; }
+  const { kind, ...rest } = p;
+  const rec = { ...rest, id: p.id || 'payee-' + db.uid(), kind: 'payee', name, type: r.data.type, rct: r.data.rct === '' ? '' : Number(r.data.rct), words: String(r.data.words || '').split(',').map((w) => w.trim().toUpperCase()).filter(Boolean), notes: String(r.data.notes || '').trim() };
+  await db.put('settings', rec);
+  return rec;
+}
+async function editSpendRow(x, payees) {
+  const rec = x.rec || {};
+  const r = await dialog({
+    title: 'Payment',
+    body: `<p class="small"><b>${esc(fmtDate(x.date))} · ${euro(x.paid)} paid</b><br><span class="muted">${esc(x.desc)}${x.note ? ' · ' + esc(x.note) : ''}${x.ref ? ' · ref ' + esc(x.ref) : ''}</span><br><span class="muted">FSCF tab, row ${x.row}</span></p>
+      <label class="field"><span>Who was it paid to?</span><select name="payeeId" id="sp-who"><option value="">${x.auto && x.payee ? 'Found from the description: ' + esc(x.payee.name) : 'Not known yet'}</option>${payees.sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<option value="${esc(p.id)}" ${rec.payeeId === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}<option value="__new">+ New supplier or subcontractor…</option><option value="none" ${rec.payeeId === 'none' ? 'selected' : ''}>Not a supplier / subcontractor payment</option></select></label>
+      <div class="info-grid sp-grid"><label class="field"><span>Invoice no.</span><input name="inv" value="${esc(rec.inv || '')}" autocomplete="off"></label>
+      <label class="field"><span>Invoice amount € (before RCT)</span><input name="gross" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(rec.gross || '')}"></label></div>
+      <label class="check"><input type="checkbox" name="checked" ${rec.checked ? 'checked' : ''}> Checked against the invoice</label>
+      <label class="field"><span>Note</span><input name="note" value="${esc(rec.note || '')}" autocomplete="off"></label>
+      ${rec.src ? `<p class="small muted">Source: ${esc(rec.src)}</p>` : ''}
+      <p class="small muted">Leave the invoice amount empty if the payment was the full invoice. RCT kept back = invoice amount − paid.</p>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true) return false;
+  let payeeId = r.data.payeeId;
+  if (payeeId === '__new') { const p = await editPayee(); if (!p) return false; payeeId = p.id; }
+  await db.put('settings', { ...rec, id: rec.id || 'spendrow-' + x.key, kind: 'spendRow', key: x.key, payeeId, inv: String(r.data.inv || '').trim(), gross: Number(r.data.gross) || 0, checked: !!r.data.checked, note: String(r.data.note || '').trim() });
+  return true;
+}
+async function renderSpend() {
+  app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Suppliers &amp; subcontractors</b><small>What you spent with each · owner only</small></div></header><main class="page" id="sp-body"></main>`;
+  $('#back').onclick = back;
+  const body = $('#sp-body');
+  if (!priced()) { body.innerHTML = `<p class="muted pad">Locked. Unlock with your owner PIN to see spend.</p><div class="row-btns"><button class="btn primary" id="sp-unlock">${icon('shield')} Unlock</button></div>`; $('#sp-unlock').onclick = () => unlockOwner(); return; }
+  const d = await spendData();
+  if (!body.isConnected) return; // redrawn meanwhile
+  const imp = `<label class="btn ${d.book?.ledgerRows ? '' : 'primary'}">${icon('upload')} ${d.book?.ledgerRows ? 'Import a newer workbook' : 'Import your workbook'}<input type="file" id="sp-import" accept=".xlsx,.xlsm" hidden></label>`;
+  if (!d.book?.ledgerRows) {
+    body.innerHTML = `<section class="panel"><p><b>Your workbook's FSCF tab is needed.</b></p><p class="small muted">The spend comes from the FSCF tab (your bank ledger) of the invoices &amp; quotes workbook. ${d.book ? 'The workbook in the app was imported before this page existed: import it again (the latest REV) and the FSCF tab is read too.' : 'Import the workbook (the latest REV).'}</p><div class="row-btns">${imp}</div></section>`;
+    $('#sp-import').onchange = async (e) => { const f = e.target.files[0]; if (f) { await importQuoteBook(f); renderSpend(); } };
+    return;
+  }
+  const ys = spendYears(d.rows);
+  const yr = state.spYear ?? (ys.includes(String(new Date().getFullYear())) ? String(new Date().getFullYear()) : ys[0] || '');
+  const inYr = (r) => !yr || (r.date || '').startsWith(yr);
+  const rows = d.rows.filter(inYr);
+  const groups = byPayee(rows);
+  const tot = rows.reduce((a, r) => ({ paid: a.paid + r.paid, inv: a.inv + r.invoice, rct: a.rct + r.rct }), { paid: 0, inv: 0, rct: 0 });
+  const remit = d.rctRemitted.filter(inYr).reduce((s, r) => s + r.paid, 0);
+  const unknown = groups.find((g) => !g.payee);
+  const open = state.spPayee;
+  const payRow = (r) => `<button type="button" class="doc-row sp-row" data-key="${esc(r.key)}"><span class="q-main"><b>${esc(fmtDate(r.date))} · ${esc(r.desc)}</b><small class="muted">${esc([r.rec.inv && 'Inv ' + r.rec.inv, r.note, HOW[r.how]].filter(Boolean).join(' · '))}</small></span><span class="q-amt"><b>${euro(r.invoice)}</b>${r.rct ? `<small class="muted">paid ${euro(r.paid)} · RCT ${euro(r.rct)}</small>` : ''}</span></button>`;
+  const grp = (g) => { const id = g.payee?.id || ''; const isOpen = open === id; const hint = g.payee?.kind === 'subcontractor' && (g.payee.rct === '' || g.payee.rct == null) && looksLikeRct20(g.rows);
+    return `<div class="sp-grp ${isOpen ? 'open' : ''}"><button type="button" class="doc-row sp-head" data-id="${esc(id)}"><span class="q-main"><b>${esc(g.payee?.name || 'Not known yet')}</b><small class="muted">${g.rows.length} payment${g.rows.length === 1 ? '' : 's'}${g.toCheck ? ` · ${g.toCheck} to check` : ''}${g.payee?.kind === 'subcontractor' ? ` · RCT ${g.payee.rct === '' || g.payee.rct == null ? 'not set' : g.payee.rct + ' %'}` : ''}</small></span><span class="q-amt"><b>${euro(g.invoice)}</b>${g.rct ? `<small class="muted">paid ${euro(g.paid)}</small>` : ''}</span></button>
+      ${isOpen ? `<div class="sp-body">${hint ? '<p class="small cdoc-warn">Most payments are 80 % of a round figure: was 20 % RCT taken off? Set the RCT rate, or enter each invoice.</p>' : ''}${g.payee ? `<div class="row-btns"><button type="button" class="btn sm sp-editp" data-id="${esc(id)}">${icon('pencil')} Edit (name, RCT rate, words)</button></div>` : '<p class="small muted">Tap a payment to say who it was paid to.</p>'}${g.rows.sort((a, b) => b.date.localeCompare(a.date)).map(payRow).join('')}</div>` : ''}</div>`; };
+  const subs = groups.filter((g) => g.payee?.kind === 'subcontractor');
+  const sups = groups.filter((g) => g.payee && g.payee.kind !== 'subcontractor');
+  body.innerHTML = `
+    <div class="chips sp-years">${[...ys, ''].map((y) => `<button type="button" class="chip ${y === yr ? 'is-on' : ''}" data-y="${y}">${y || 'All years'}</button>`).join('')}</div>
+    <section class="panel sp-tot"><div><span>Invoice value</span><b>${euro(tot.inv)}</b></div><div><span>Paid from the bank</span><b>${euro(tot.paid)}</b></div><div><span>RCT kept back</span><b>${euro(tot.rct)}</b></div>${remit ? `<div><span>RCT paid to Revenue</span><b>${euro(remit)}</b></div>` : ''}</section>
+    <h2 class="h2">Subcontractors <span class="muted">${subs.length}</span></h2>${subs.map(grp).join('') || '<p class="small muted">None this year.</p>'}
+    <h2 class="h2">Suppliers <span class="muted">${sups.length}</span></h2>${sups.map(grp).join('') || '<p class="small muted">None this year.</p>'}
+    ${unknown ? `<h2 class="h2">Not known yet <span class="muted">${unknown.rows.length}</span></h2>${grp(unknown)}` : ''}
+    <div class="row-btns"><button type="button" class="btn" id="sp-add">${icon('plus')} Add supplier or subcontractor</button>${imp}</div>
+    <p class="small muted">From the FSCF tab of ${esc(d.book.sourceName || 'your workbook')} (imported ${esc(fmtDate((d.book.importedAt || '').slice(0, 10)))}): payments with the expense sub-category Subcontractors or Materials &amp; supplies, plus any payment that names a supplier below. Invoice value = the invoice amount where entered; otherwise, for a subcontractor with an RCT rate, the payment grossed up at that rate (to check); otherwise what was paid.</p>
+    <p class="small muted keep-case">${esc(RCT_REF)}</p>`;
+  $$('.sp-years .chip').forEach((b) => (b.onclick = () => { state.spYear = b.dataset.y; renderSpend(); }));
+  $$('.sp-head').forEach((b) => (b.onclick = () => { state.spPayee = state.spPayee === b.dataset.id ? null : b.dataset.id; renderSpend(); }));
+  $$('.sp-editp').forEach((b) => (b.onclick = async () => { if (await editPayee(d.payees.find((p) => p.id === b.dataset.id))) renderSpend(); }));
+  $$('.sp-row').forEach((b) => (b.onclick = async () => { const x = d.rows.find((r) => r.key === b.dataset.key); if (x && (await editSpendRow(x, d.payees))) renderSpend(); }));
+  $('#sp-add').onclick = async () => { if (await editPayee()) renderSpend(); };
+  $('#sp-import').onchange = async (e) => { const f = e.target.files[0]; if (f) { await importQuoteBook(f); renderSpend(); } };
+}
 // ---------- Company documents + contractor pack (owner, 9 Dec 2026) ----------
 async function cdocList() {
   if (!lists.cdocSeed1) {
@@ -3735,7 +3846,7 @@ async function renderBusiness() {
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
       <div class="bar-title"><b>Business</b><small>Owner only · never shown to the customer</small></div>
     </header>
-    <nav class="biz-jump" id="biz-jump" aria-label="Jump to" hidden>${[['biz-body', 'Money'], ['bj-overdue', 'Overdue'], ['bj-cust', 'Customers'], ['bj-sites', 'Sites'], ['bj-work', 'Work'], ['bj-costs', 'Costs'], ['bj-quotes', 'Quotes'], ['biz-rem-h', 'Reminders'], ['bj-imports', 'Imports']].map(([id, t]) => `<button type="button" class="chip" data-to="${id}">${t}</button>`).join('')}</nav>
+    <nav class="biz-jump" id="biz-jump" aria-label="Jump to" hidden>${[['biz-body', 'Money'], ['bj-overdue', 'Overdue'], ['bj-cust', 'Customers'], ['bj-sites', 'Sites'], ['bj-work', 'Work'], ['bj-costs', 'Costs'], ['__spend', 'Spend'], ['bj-quotes', 'Quotes'], ['biz-rem-h', 'Reminders'], ['bj-imports', 'Imports']].map(([id, t]) => `<button type="button" class="chip" data-to="${id}">${t}</button>`).join('')}</nav>
     <main class="page" id="biz-body"></main>`;
   $('#back').onclick = back;
   const body = $('#biz-body');
@@ -3946,9 +4057,10 @@ async function renderBusiness() {
   const jump = $('#biz-jump');
   if (jump) {
     jump.hidden = false;
-    $$('.chip', jump).forEach((c) => { c.hidden = c.dataset.to !== 'biz-body' && !$('#' + c.dataset.to); });
+    $$('.chip', jump).forEach((c) => { c.hidden = c.dataset.to !== 'biz-body' && c.dataset.to !== '__spend' && !$('#' + c.dataset.to); });
     $$('.chip', jump).forEach((c) => (c.onclick = () => {
       if (c.dataset.to === 'biz-body') return window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (c.dataset.to === '__spend') return go({ view: 'spend' });
       const t = $('#' + c.dataset.to);
       if (!t) return;
       const y = t.getBoundingClientRect().top + window.scrollY - (jump.getBoundingClientRect().bottom + 8);
@@ -8392,9 +8504,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.82.0';
+const VERSION_TAG = 'app v0.83.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

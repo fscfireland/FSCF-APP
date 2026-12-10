@@ -886,3 +886,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   "Other item, site or date…" opens Record stock used with the job filled in; that dialog also has a Job number drop-down
   (optgroups of 25). stockUse rows carry `job`; job numbers outside the ranges show under "Other job numbers". Not yet linked
   to sites / workbook quotes. guide-shots now opens closed <details> round a selector. GUIDE_REV 24.
+- v0.83.0 (10 Dec 2026, owner: "how much I've spent with a supplier or a subcontractor … less RCT … look at the actual invoices
+  … anything you don't know I'll fill in"): SUPPLIERS & SUBCONTRACTORS (view `spend`, Business tab card `#bh-spend`, Business
+  page jump chip Spend; owner only via priced()). readWorkbook now reads the FSCF tab (his bank ledger: A date, B description,
+  C category, D debit, E credit, G ref, I notes, J expense sub-category) into book.ledgerRows. `src/spend.js`: PAYEE_SEED (18
+  payees found in REV 46 with match words; TR Carpentry rct 20), ROW_SEED (TR Carpentry invoices 301–303, 306, 307 checked
+  against Drive "THOMAS REILLY CARPENTRY - INV 301-303-306-307 (SEPT-OCT).pdf": 306 €475 + 307 €600 paid €380 + €480 = 20 %
+  RCT; 301–303 paid in full; the FSCF tab's "TRC INV 402" is invoice 302), buildSpend: spend = sub-category SUBCONTRACTORS or
+  MATERIALS & SUPPLIES or a payee word match; invoice value = entered invoice amount, else paid ÷ (1 − RCT rate) for a
+  subcontractor (marked to check), else paid; Revenue "RCT PAYMENT" rows shown as RCT paid to Revenue. Settings rows kind
+  'payee' (name, type, rct, words, notes; seeded ids payee-seed-<k>, flag spendSeed1) and 'spendRow' (id spendrow-<rowKey>:
+  payeeId | 'none', inv, gross, checked, note, src). Anthony Ashfield = Inniskeen Joinery (charges VAT, no RCT). Unknown in REV
+  46 (owner to name): CORTUB, MAI, AON (fencing), CRE, INPVC, MOBI INV159/263/396/399 + A-051, INV3036 / INV3076, MARCELLO MMC,
+  ARIEL, PS SUPPLIES, Kingscourt Fil… RCT section number unconfirmed (RCT_REF). The owner must re-import his workbook in the app
+  for the FSCF tab to be read. GUIDE_REV 25.

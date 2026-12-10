@@ -122,7 +122,7 @@ export async function readWorkbook(file, onProgress = () => {}) {
   const names = XLSX.read(data, { type: 'array', bookSheets: true }).SheetNames;
   const docs = names.map((n) => ({ name: n, ...parseTabName(n) })).filter((d) => d.tab);
   if (!docs.length) throw new Error('No quote or invoice tabs like "(343) CHES-001 A-229 Q" were found in this workbook.');
-  const extra = ['SERV PD MASTER', 'SUMMARY', 'FD WORKS QUOTE SAMPLE', 'FD INSP QUOTE SAMPLE', 'INV EXAMPLE'].filter((n) => names.includes(n));
+  const extra = ['SERV PD MASTER', 'SUMMARY', 'FD WORKS QUOTE SAMPLE', 'FD INSP QUOTE SAMPLE', 'INV EXAMPLE', 'FSCF'].filter((n) => names.includes(n));
   onProgress(`Reading ${docs.length} quotes and invoices…`);
   const pdTabs = names.filter((n) => !DOC_RE.test(n) && /SERV\s*PD[- ]?\d+/i.test(n));
   const wb = XLSX.read(data, { type: 'array', sheets: [...docs.map((d) => d.name), ...extra, ...pdTabs], cellStyles: false, cellHTML: false });
@@ -211,8 +211,20 @@ export async function readWorkbook(file, onProgress = () => {}) {
     footer: sRows.map((r) => str(r?.[0])).find((t) => /^FSCF Ireland ·/.test(t)) || '',
   };
 
+  // the FSCF tab: the owner's bank ledger (every payment out and money in) → spend by supplier / subcontractor
+  const ledgerRows = [];
+  if (wb.Sheets.FSCF) {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets.FSCF, { header: 1, raw: true, defval: null });
+    rows.forEach((r, i) => {
+      const date = typeof r[0] === 'number' ? excelDate(r[0]) : '';
+      const paid = num(r[3]); const credit = num(r[4]);
+      if (!date || (paid == null && credit == null)) return;
+      ledgerRows.push({ row: i + 1, date, desc: str(r[1]), cat: str(r[2]).toUpperCase(), paid: paid || 0, credit: credit || 0, ref: str(r[6]), note: str(r[8]), sub: str(r[9]).toUpperCase() });
+    });
+  }
+
   return {
-    sourceName: file.name, importedAt: new Date().toISOString(), seq,
+    sourceName: file.name, importedAt: new Date().toISOString(), seq, ledgerRows,
     customers: Object.values(customers).sort((a, b) => a.id.localeCompare(b.id)),
     register, pastLines: [...pastLines.values()].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 4000),
     rates, terms, company, pds,

@@ -2060,3 +2060,14 @@ body.sheet-open .scan-fab { display: none; }
 .job-line .job-item { flex: 1; min-width: 0; }
 .job-line .job-qty { width: 64px; flex: none; }
 .job-body .row-btns { margin: 4px 0 0; }
+/* v0.83.0 suppliers & subcontractors spend */
+.sp-years { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.sp-tot { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.sp-tot > div { display: grid; }
+.sp-tot span { font-size: .8rem; color: var(--ink-2); }
+.sp-tot b { font-size: 1.1rem; }
+.sp-grp { margin-bottom: 6px; }
+.sp-grp.open > .sp-head { border-color: var(--accent); }
+.sp-body { padding: 6px 0 6px 10px; border-left: 3px solid var(--accent); margin: 4px 0 10px; display: grid; gap: 4px; }
+.sp-row .q-main b { overflow-wrap: anywhere; }
+.sp-grid { grid-template-columns: 1fr 1fr; }
