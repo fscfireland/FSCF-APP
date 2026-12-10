@@ -5,8 +5,8 @@ import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 
-export const GUIDE_REV = '27';
-export const GUIDE_DATE = '9 Dec 2026';
+export const GUIDE_REV = '28';
+export const GUIDE_DATE = '10 Dec 2026';
 
 export const GUIDE = [
   ['Home', 'The first screen. Your sites, shortcuts and the day at a glance.', [
@@ -114,13 +114,57 @@ export const GUIDE = [
     ['Fields', 'Replacement fields and extra fields on a door.'],
     ['Online sync', 'Sign in so your phone, tablet and laptop share the same data. People: add operatives.'],
     ['Backup', 'Back up to Google Drive, save a backup file, Restore from file.'],
-    ['App guide', 'This guide as a PDF.'],
+    ['App guide', 'This guide as a PDF, plus the three short guides: for you (owner), for an operative and for a client. The three are also saved in My files › App guides and made again by themselves each time the app changes.'],
   ]],
 ];
 
 const INK = [30, 30, 30]; const ORANGE = [194, 103, 44]; const GREY = [100, 100, 100];
 
-export async function guidePdf() {
+// Three short guides (owner, 6 Dec 2026): one for the owner (everything), one for an operative (only what an operative's
+// app shows: no prices, Business tab, My files or owner settings) and one for a client (the customer portal). Made from this
+// tree, so they change whenever GUIDE changes; saved in My files › App guides each time GUIDE_REV goes up.
+// Paths (and everything under them) an operative never sees (isOperative(): priced() false, owner-only views refused).
+export const OWNER_ONLY = [
+  'Home › Locked / Unlocked button (beside Notes)',
+  'Home › Quote',
+  'Home › Tiles: Ask Claude, Health & safety, Tools, My files › My files',
+  'Schedule tab › Remind your clients',
+  'Business tab',
+  'Settings › Inspection checks',
+  'Settings › You and your company',
+  'Settings › Lists used on every project',
+  'Settings › Drawing reader',
+  'Settings › Fields',
+];
+// The customer portal, as a customer sees it on the web address (renderGate, renderPortal)
+export const CLIENT_GUIDE = [
+  ['Signing in', 'Open the FSCF Ireland web address that FSCF Ireland sent you, on your phone, tablet or computer.', [
+    ['Create account (first time)', 'Type your email and a password (at least 8 characters) and tap Create account. Open the confirmation email, tap the link in it, then come back and tap Sign in.'],
+    ['Sign in', 'Your email and password. Use the same email FSCF Ireland has for you: they give that email access to your sites.'],
+    ['Your account is not set up yet', 'Shown until FSCF Ireland has shared your sites with you. Tap Check again later, or ask FSCF Ireland.'],
+  ]],
+  ['Your sites', 'Every site FSCF Ireland has shared with you, with how many doors passed, failed or are not inspected yet. Tap a site to open it.'],
+  ['A site', 'The site\'s address and its doors at a glance.', [
+    ['Pass / Fail / Not inspected', 'How many doors are in each result at the last inspection.'],
+    ['Reports & certificates', 'The inspection reports, certificates and RAMS for the site. Tap one to save or open it.'],
+    ['Doors', 'Each door with its number, location, door type, inspection date and result. A failed door lists its defects with the remedial work recommended in the inspection report and the reference it comes from.'],
+    ['All sites', 'Back to your list of sites.'],
+  ]],
+  ['Sign out', 'The button at the top right. You can sign in again any time.'],
+  ['Prices', 'Prices are never shown in the portal. Ask FSCF Ireland for a quote.'],
+];
+export const AUDIENCES = {
+  owner: { title: 'App guide for the owner', file: 'Owner', intro: 'Everything in the app, screen by screen.' },
+  operative: { title: 'App guide for operatives', file: 'Operative', intro: 'What an operative signed in to their own FSCF account sees. Prices, costs, the Business tab, My files and the owner\'s settings are for the owner only and do not appear.' },
+  client: { title: 'Customer portal guide', file: 'Client', intro: 'For FSCF Ireland customers: how to sign in to the customer portal and what it shows. Prices are never shown.' },
+};
+const dropOwner = (entries, pre = '') => entries
+  .map(([n, w, k]) => { const path = pre ? pre + ' › ' + n : n; return OWNER_ONLY.includes(path) ? null : [n, w, k ? dropOwner(k, path) : k]; })
+  .filter(Boolean);
+export const guideFor = (aud) => (aud === 'client' ? CLIENT_GUIDE : aud === 'operative' ? dropOwner(GUIDE) : GUIDE);
+
+export async function guidePdf(aud = '') {
+  const A = AUDIENCES[aud] || null;
   const JsPDF = await loadJsPdf();
   const doc = new JsPDF({ unit: 'mm', format: 'a4' });
   capsPdf(doc);
@@ -129,13 +173,14 @@ export async function guidePdf() {
   const font = (s, z, c = INK) => { doc.setFont('helvetica', s); doc.setFontSize(z); doc.setTextColor(...c); };
   const need = (h) => { if (y + h > BOTTOM) { doc.addPage(); y = 20; } };
   font('bold', 20, ORANGE); doc.text('FSCF IRELAND', M, y); y += 7;
-  font('bold', 14, INK); doc.text('App guide: what each button does', M, y); y += 6;
-  font('normal', 8.6, GREY); doc.text(`Rev ${GUIDE_REV} · ${GUIDE_DATE} · each screen with the buttons on it (outlined in copper in the pictures), and what opens below them`, M, y); y += 4;
+  font('bold', 14, INK); doc.text(A ? A.title : 'App guide: what each button does', M, y); y += 6;
+  font('normal', 8.6, GREY); doc.text(`Rev ${GUIDE_REV} · ${GUIDE_DATE} · ${aud === 'client' ? 'each screen of the portal and what is on it' : 'each screen with the buttons on it (outlined in copper in the pictures), and what opens below them'}`, M, y); y += 4;
   doc.setDrawColor(...ORANGE); doc.setLineWidth(0.6); doc.line(M, y, W - M, y); y += 8;
+  if (A) { font('normal', 9.6, INK); for (const ln of doc.splitTextToSize(A.intro, CW)) { doc.text(ln, M, y); y += 4.4; } y += 4; }
   // tier 0 = a main screen (copper heading), deeper tiers are indented with a marker. Each entry's picture (tests/guide-shots.cjs,
   // copper outline round the button) sits in a column on the right, level with its words.
   const PW = 46; const TW = CW - PW - 5; // picture width, text width
-  const picOf = (path) => { const s = SHOTS[path]; if (!s) return null; const h = Math.min(PW * s[2] / s[1], tierH(path)); return { url: s[0], w: h * s[1] / s[2], h }; };
+  const picOf = (path) => { const s = aud === 'client' ? null : SHOTS[path]; if (!s) return null; const h = Math.min(PW * s[2] / s[1], tierH(path)); return { url: s[0], w: h * s[1] / s[2], h }; };
   const tierH = (path) => (path.includes(' › ') ? 62 : 96); // whole screens bigger than button strips
   const drawPic = (pic, top) => {
     const x = W - M - pic.w;
@@ -173,8 +218,8 @@ export async function guidePdf() {
       if (kids?.length) walk(kids, tier + 1, path);
     }
   };
-  walk(GUIDE, 0, '');
+  walk(guideFor(aud), 0, '');
   const n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND · APP GUIDE REV ${GUIDE_REV} · PAGE ${i} OF ${n}`, W / 2, 291, { align: 'center' }); }
+  for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND · ${A ? A.title.toUpperCase() : 'APP GUIDE'} · REV ${GUIDE_REV} · PAGE ${i} OF ${n}`, W / 2, 291, { align: 'center' }); }
   return doc.output('blob');
 }

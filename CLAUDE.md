@@ -916,3 +916,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   inspection date recorded for each door") → Make Gmail draft (connector, Claude app) or Open in Gmail (gmailCompose; anywhere).
   Never sends. lists.crSent[projectId] = {at, due, to}; the row shows "Reminder made <date>" (button Again) until the first due
   date changes. Portal "Next inspection due" notice: NOT built (needs portal_data SQL + Netlify). GUIDE_REV 27.
+- v0.86.0 (10 Dec 2026, owner: "next roadmap item"): THREE APP GUIDES by audience (roadmap 6 Dec 2026). guide.js: AUDIENCES
+  (owner / operative / client), OWNER_ONLY = paths an operative never sees (Locked/Unlocked, Home › Quote, My files tile, Remind
+  your clients, Business tab, Settings › Inspection checks / You and your company / Lists / Drawing reader / Fields; everything
+  under them dropped), CLIENT_GUIDE = the customer portal (sign in / create account / not set up yet, your sites, a site: counts,
+  reports & certificates, doors with defects, sign out, no prices), `guideFor(aud)`, `guidePdf(aud)` (title + intro; client has no
+  pictures). main.js `autoGuides()` (owner devices, 12 s after opening): when lists.appGuidesRev ≠ GUIDE_REV, makes the three
+  PDFs in My files › App guides (files with appGuide / guideRev) and removes the older ones. Settings › App guide has Owner /
+  Operative / Client buttons. RULE: a new owner-only GUIDE entry must be added to OWNER_ONLY; a portal change updates
+  CLIENT_GUIDE. GUIDE_REV 28.

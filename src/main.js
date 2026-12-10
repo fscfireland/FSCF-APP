@@ -63,7 +63,7 @@ const aiDoors = async (...a) => (await reader()).aiDoors(...a);
 const testKey = async (...a) => (await reader()).testKey(...a);
 const tidyNote = async (...a) => (await reader()).tidyNote(...a);
 import { notePdf } from './notes.js';
-import { guidePdf, GUIDE, GUIDE_REV } from './guide.js';
+import { guidePdf, GUIDE, GUIDE_REV, AUDIENCES } from './guide.js';
 import { BRAND_BANNER, BRAND_ROUND } from './brandlogo.js';
 import { LABEL_KINDS, labelsPdf, monoLogo, doorIdFrom, startCamera, decodePhoto } from './labels.js';
 import { LIB, DEFAULT_LIB_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
@@ -3422,6 +3422,17 @@ async function renderTimesheet() {
   };
 }
 // each finished week, one PDF per person, saved in My files › Timesheets (owner's devices only)
+// the three short guides in My files › App guides, made again whenever the guide changes (owner's device only)
+async function autoGuides(force = false) {
+  if (isOperative() || (!force && lists.appGuidesRev === GUIDE_REV)) return;
+  const old = (await projectFiles(LIB)).filter((f) => f.appGuide);
+  for (const [k, a] of Object.entries(AUDIENCES)) {
+    const blob = await guidePdf(k);
+    await addBlob(LIB, blob, `FSCF Ireland app guide - ${a.file} - rev ${GUIDE_REV}.pdf`, 'App guides', { appGuide: k, guideRev: GUIDE_REV });
+  }
+  for (const f of old) await db.remove('files', f.id);
+  await saveLists({ appGuidesRev: GUIDE_REV });
+}
 async function autoTimesheets() {
   if (isOperative()) return;
   const ws = Number(lists.tsWeekStart ?? TS_DEFAULTS.weekStart);
@@ -8647,9 +8658,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.85.0';
+const VERSION_TAG = 'app v0.86.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -10527,7 +10538,9 @@ async function renderSettings() {
       <div class="set-group"><h2>Online sync</h2></div>
       <section class="panel" id="s-sync"><p class="muted small">Loading…</p></section>
       <div class="set-group"><h2>App guide</h2></div>
-      <section class="panel"><p class="small">What each button does, screen by screen (rev ${esc(GUIDE_REV)}). It grows as the app grows.</p><div class="row-btns"><button class="btn primary" id="s-guide">${icon('report')} App guide (PDF)</button></div></section>
+      <section class="panel"><p class="small">What each button does, screen by screen (rev ${esc(GUIDE_REV)}). It grows as the app grows.</p><div class="row-btns"><button class="btn primary" id="s-guide">${icon('report')} App guide (PDF)</button></div>
+        <p class="small muted">Short guides for each person, also kept in My files › App guides:</p>
+        <div class="row-btns">${Object.entries(AUDIENCES).map(([k, a]) => `<button class="btn sm" data-guide="${k}">${icon('report')} ${esc(a.file)}</button>`).join('')}</div></section>
       <div class="set-group"><h2>Backup</h2></div>
       <section class="panel">
         <h2 class="h2">Backup &amp; restore</h2>
@@ -10956,6 +10969,11 @@ async function renderSettings() {
       drawDefs();
     }
   };
+  $$('[data-guide]').forEach((b) => (b.onclick = async () => {
+    const aud = b.dataset.guide;
+    const bz = busy('Making the guide…');
+    try { const blob = await guidePdf(aud); bz.done(); await saveFile(`FSCF Ireland app guide - ${AUDIENCES[aud].file} - rev ${GUIDE_REV}.pdf`, blob); } catch (err) { bz.done(); toast(err.message, 'error'); }
+  }));
   $('#s-guide')?.addEventListener('click', async () => {
     const bz = busy('Making the guide…');
     try { const blob = await guidePdf(); bz.done(); await saveFile(`FSCF Ireland app guide rev ${GUIDE_REV}.pdf`, blob); } catch (err) { bz.done(); toast(err.message, 'error'); }
@@ -11292,6 +11310,7 @@ async function start() {
   { const a = appWebAddress(); if (/^https?:/.test(location.protocol) && a === location.origin + location.pathname.replace(/index\.html$/, '') && lists.webAddress !== a) saveLists({ webAddress: a }).catch(() => {}); }
   sync.status().then((st) => { if (st.role !== myRole) { myRole = st.role; render(); } }).catch(() => {});
   setTimeout(() => autoTimesheets().catch((err) => console.error(err)), 6000);
+  setTimeout(() => autoGuides().catch((err) => console.error(err)), 12000);
   // Inside the Claude app a published update can't announce itself while the app is open,
   // so tell the owner once, the first time the app opens on a new version.
   try {
