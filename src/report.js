@@ -6,6 +6,7 @@ import { replacementLine, mfssLine } from './fields.js';
 import { capsPdf } from './caps.js';
 import * as db from './db.js';
 import { STATUSES, statusById, doorActions, materialsTotal, euro, questionsFor, useScheme, isInspected, statusesInUse, matLabel, zoneText, riskText, signText, DOOR_TYPE_NOTES, LEAF_KEY, fdStatusNote } from './defaults.js';
+import { coLine, CO_REF } from './clearop.js';
 import { loadScript, saveFile, safeName, compressImage } from './files.js';
 import { isVideo, fmtDuration } from './media.js';
 import { photoInView } from './history.js';
@@ -663,7 +664,7 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
 
     // details + plan close-up side by side
     const detailRows = [
-      ['Door type', d.doorType], ['Leaf configuration', d.leaf], ['Fire door status', d.fdStatus], ['Replacement', replacementLine(d)], ['Architrave survey', mfssLine(d)], ['Fire alarm zone', zoneText(d)], ['Risk rating', riskText(d)], ['Category', d.category], ['Location (GPS)', d.gps ? gpsText(d.gps) : ''],
+      ['Door type', d.doorType], ['Leaf configuration', d.leaf], ['Fire door status', d.fdStatus], ['Replacement', replacementLine(d)], ['Clear opening at 90°', d.clearOp && d.replacement ? `${coLine(d.clearOp)} (${CO_REF})` : ''], ['Architrave survey', mfssLine(d)], ['Fire alarm zone', zoneText(d)], ['Risk rating', riskText(d)], ['Category', d.category], ['Location (GPS)', d.gps ? gpsText(d.gps) : ''],
       ['Inspected on', fmtDate(d.inspectedOn)], ['Inspected by', d.inspectedBy], ['Next inspection due', fmtDate(d.nextDue)],
     ].filter((r) => r[1]);
     const cropW = 70;

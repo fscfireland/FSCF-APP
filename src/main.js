@@ -29,6 +29,7 @@ import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { stockPdf, toolsPdf } from './listpdf.js';
+import { coForm, coWire, coLine } from './clearop.js';
 import { markupPhoto, plainThumb } from './photomark.js';
 import { INC_FORMS, INC_FOLDER, REF as INC_REF, incidentPdf, incidentRegisterPdf, incAnswer } from './incidents.js';
 import { PAYEE_SEED, ROW_SEED, SEED_FILE, RCT_RATES, RCT_REF, rowKey, buildSpend, spendYears, byPayee, looksLikeRct20 } from './spend.js';
@@ -2592,6 +2593,18 @@ async function editLink(x0, groups) {
   return true;
 }
 
+// Clear opening at 90° (owner's roadmap, 5 Dec 2026; method of his Clear Opening Calculator, src/clearop.js).
+// From the Tools page on its own, or from a pin marked for replacement (result saved on the door as clearOp).
+async function clearOpeningDialog(init = {}, forDoor = false) {
+  let get = () => null;
+  const r = await dialog({
+    title: 'Clear opening at 90°',
+    body: `${forDoor ? '<p class="small muted">The width from this door\'s Replacement details is put in as the wall opening: change it if it is the frame or leaf size. Save keeps the answer on the door, its report and the production list.</p>' : ''}${coForm(init)}`,
+    buttons: forDoor ? [{ label: 'Cancel', value: false }, { label: 'Save to this door', value: true, kind: 'primary' }] : [{ label: 'Close', value: false, kind: 'primary' }],
+    onOpen: (form) => { form.classList.add('co-modal'); get = coWire(form); },
+  });
+  return r.value ? get() : null;
+}
 async function renderTools() {
   thumbUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
   const tools = await toolList();
@@ -2606,7 +2619,7 @@ async function renderTools() {
       <div class="bar-title"><b>Tools &amp; stock</b><small>${(() => { const n = tools.filter((t) => !t.retired).length; return `${n} tool${n === 1 ? '' : 's'}`; })()} · photos, ID and checks</small></div>
     </header>
     <main class="page">
-      <div class="row-btns"><button type="button" class="btn primary" id="tool-add">${icon('plus')} Add tool</button><button type="button" class="btn" id="go-stock">${icon('list')} Stock list${lowStock ? ` <span class="lad-pill lp-overdue">${lowStock} low</span>` : ''}</button><button type="button" class="btn" id="tool-pdf">${icon('file')} Tools PDF</button></div>
+      <div class="row-btns"><button type="button" class="btn primary" id="tool-add">${icon('plus')} Add tool</button><button type="button" class="btn" id="go-clearop">${icon('ruler')} Clear opening</button><button type="button" class="btn" id="go-stock">${icon('list')} Stock list${lowStock ? ` <span class="lad-pill lp-overdue">${lowStock} low</span>` : ''}</button><button type="button" class="btn" id="tool-pdf">${icon('file')} Tools PDF</button></div>
       ${priced() && tools.some((t) => t.newValue || t.usedValue) ? (() => { const live = tools.filter((t) => !t.retired); return `<p class="small tool-tot">Tools in use: <b>${euro(live.reduce((a, t) => a + (Number(t.newValue) || 0), 0))}</b> to replace new · <b>${euro(live.reduce((a, t) => a + (Number(t.usedValue) || 0), 0))}</b> second-hand <span class="muted">(your estimates)</span></p>`; })() : ''}
       ${tools.length > 6 ? `<label class="field"><span>Search</span><input id="tool-q" value="${esc(state.q || '')}" placeholder="e.g. drill, gauge, van" autocomplete="off"></label>` : ''}
       <div class="tool-list">${shown.map((t) => { const st = toolStatus(t); const f = firstPhoto[t.id]; return `<button type="button" class="tool-row" data-id="${esc(t.id)}">
@@ -2618,6 +2631,7 @@ async function renderTools() {
   $('#back').onclick = back;
   $('#tool-add').onclick = async () => { await editTool(); renderTools(); };
   $('#go-stock').onclick = () => go({ view: 'stock' });
+  $('#go-clearop').onclick = () => clearOpeningDialog(lists.coLast || {}, false);
   $('#tool-pdf').onclick = async () => {
     const bz = busy('Making the tools list…');
     try {
@@ -8704,9 +8718,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.89.0';
+const VERSION_TAG = 'app v0.90.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New: FDIS 86 point inspection as a check type (your FDIS scheme checks, 25 sections), with Section N/A on each section heading and fail items quoting the FDIS R.N. repair numbers. Earlier: name your areas and wall runs (e.g. Corridor ceiling): asked when you finish one, or Select › Name. The PDF report lists each drawing\'s areas and measurements with their m², length or perimeter and the total area. Earlier: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New: clear opening at 90° calculator (Tools & stock › Clear opening, and on a door marked for replacement: Replacement › Work it out), saved on the door, report and production list. Earlier: FDIS 86 point inspection as a check type (your FDIS scheme checks, 25 sections), with Section N/A on each section heading and fail items quoting the FDIS R.N. repair numbers. Earlier: name your areas and wall runs (e.g. Corridor ceiling): asked when you finish one, or Select › Name. The PDF report lists each drawing\'s areas and measurements with their m², length or perimeter and the total area. Earlier: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -8811,6 +8825,7 @@ async function drawSheet(door) {
           <small class="muted" id="f-fds-note">${esc(fdStatusNote(door.fdStatus))}</small></label>` : ''}
         <div id="rep-switches"></div>
         <div id="rep-fields"></div>
+        <div id="rep-clear"></div>
       </section>
 
       <section class="block" id="sj-defs">
@@ -9956,7 +9971,26 @@ async function drawSheet(door) {
 
   // Replacement: one drop-down; choosing a replacement opens its fields
   const openSecs = new Set();
+  const drawClear = () => {
+    const box = $('#rep-clear');
+    if (!box) return;
+    const on = !!current.replacement && kitOf(kindNow).base === 'fd';
+    box.hidden = !on;
+    if (!on) return;
+    const c = current.clearOp;
+    box.innerHTML = `<div class="co-pin"><span><small>Clear opening at 90°</small><b class="${c ? (typeof c.req === 'number' && c.clear < c.req ? 'co-bad' : 'co-ok') : ''}">${c ? esc(coLine(c)) : 'Not worked out yet'}</b>${c ? `<small class="muted">${esc(fmtDate(c.at))}${c.why ? ' · ' + esc(c.why) : ''}</small>` : ''}</span><button type="button" class="btn sm" id="co-open">${icon('ruler')} ${c ? 'Change' : 'Work it out'}</button></div>`;
+    $('#co-open').onclick = async () => {
+      const w = Number(String(current.attrs?.w ?? '').replace(',', '.'));
+      const init = current.clearOp?.params || { ...(lists.coLast || {}), ...(w > 0 ? { mode: 'wall', wall: w } : {}) };
+      const res = await clearOpeningDialog(init, true);
+      if (!res) return;
+      queue({ clearOp: res });
+      const { wall, between, leafW, ...keep } = res.params; saveLists({ coLast: keep });
+      drawClear();
+    };
+  };
   const drawRep = () => {
+    drawClear();
     const box = $('#rep-fields');
     if (!box) return;
     const secs = sectionsFor(lists.fieldSections || DEFAULT_FIELD_SECTIONS, current, kitOf(kindNow), kindNow);

@@ -5,7 +5,7 @@ import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 
-export const GUIDE_REV = '31';
+export const GUIDE_REV = '32';
 export const GUIDE_DATE = '10 Dec 2026';
 
 export const GUIDE = [
@@ -40,6 +40,7 @@ export const GUIDE = [
         ['RAMS templates', 'The standard wording for each trade and type of work, with a sample PDF.'],
       ]],
       ['Tools & stock', 'Your tool log with photos, where each tool is kept (Shed, Van, Office, a site by job number A-001… and site name, or Other; moves are remembered), check dates and (owner PIN) replacement-new and second-hand values; Tools PDF.', [
+        ['Clear opening', 'Works out the clear opening width with the door open at 90°: width between stops (from the wall opening, an existing frame or the leaf size) less the open leaf and the largest handle / closer projection, with swing-clear hinges. Minimum from TGD M 2022 Table 3 (other buildings) or Table 5 (dwellings), or a figure you type; shows Pass / Fail and the sizes needed to pass. Same method as your earlier Clear Opening Calculator.'],
         ['Stock list', 'Materials with FSCF Ireland Ltd item code and supplier code, quantity, minimum and (owner PIN) unit cost; a photo per item; red banner when items are low with a Reorder list (quantity to order per item; email draft per supplier with a table of both codes and quantities); Stock PDF.'],
         ['Used on jobs', 'Record stock used on a site: from stock (takes it off the stock count) or bought in (stock not touched); Undo puts it back.'],
         ['By job number', 'Inside Used on jobs: your quote / job numbers A-040 to A-150 and B-001 to B-200 in fold-outs of 25. Open a job, pick the stock item and quantity, tick the box to record it (it comes off stock). Other item, site or date… opens the full form with the job filled in.'],
@@ -84,6 +85,7 @@ export const GUIDE = [
     ['Check name (under the pin number)', 'Changes the check for this pin only. The drawing and other pins keep theirs.'],
     ['Info', 'Pin ref, zone no. and leaf / swing on one line; location, door type (e.g. E30Sa (FD30S)) and fire alarm zone name full width; access (none / code / swipe). What the door type and leaf letters mean is printed on the PDF report for the client.'],
     ['Replacement (below Photos)', 'Replacement drop-down and its fields, and Fire door status: Nominal, Notional, Evidenced or Certificated (shown on the report).'],
+    ['Replacement › Clear opening at 90°', 'On a door marked for replacement: Work it out opens the clear opening calculator with the door\'s width filled in; Save keeps the answer (mm, Pass / Fail and the minimum) on the door, the PDF report, the door logbook and the production list.'],
     ['Result, category and risk (above History)', 'Not inspected / Pass / Fail and the other results, the Category and the Risk rating.'],
     ['Inspection', 'The check\'s questions: Pass / Fail / N/A, notes, All pass / All fail. On a door with no drawing, Change check sits here.'],
     ['Final exits', 'A door typed Final exit – emergency gets the EN 179 checklist, Final exit – panic the EN 1125 checklist (Gen App Regs 2007 Regs 11–12, DHF guide). On a drawing set to another check, tap the check name under the pin number to change it. The location starts with Final exit (emergency) or Final exit (panic) by itself: type the place after it.'],

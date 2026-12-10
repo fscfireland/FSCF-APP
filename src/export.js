@@ -469,10 +469,11 @@ export async function exportProductionXlsx(project, opts = {}) {
   const fields = sections.flatMap((s) => s.fields);
   const qty = fields.find((f) => f.id === 'qty');
   const cols = fields.filter((f) => f !== qty);
-  const head = ['Ref', 'Location', 'Drawing', 'Supply', 'Door rating', 'Swing / handing', ...cols.map((f) => f.label + (f.unit ? ` (${f.unit})` : '')), 'Qty'];
+  const head = ['Ref', 'Location', 'Drawing', 'Supply', 'Door rating', 'Swing / handing', ...cols.map((f) => f.label + (f.unit ? ` (${f.unit})` : '')), 'Clear opening at 90° (mm)', 'Clear opening check', 'Qty'];
   const rows = doors.map((d) => [
     d.ref || `Pin ${d.pinNo}`, d.location || '', planName[d.planId] || '', SUPPLY[d.replacement] || '', ratingOf(d), swingOf(d),
     ...cols.map((f) => (f.type === 'number' ? d.attrs?.[f.id] ?? '' : fieldText(f, d.attrs?.[f.id]))),
+    d.clearOp ? d.clearOp.clear : '', d.clearOp && typeof d.clearOp.req === 'number' ? `${d.clearOp.clear >= d.clearOp.req ? 'Pass' : 'Fail'}, minimum ${d.clearOp.req} mm (TGD M, to be confirmed)` : '',
     qty ? d.attrs?.qty ?? 1 : 1,
   ]);
   const total = rows.reduce((t, r) => t + (Number(r[r.length - 1]) || 0), 0);

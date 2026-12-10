@@ -945,3 +945,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   sMfOlHkjB1tA; the sheet's "CompR.N.ment" / "pR.N.ly" are a find-replace slip of ART → R.N.: R.N. = repair number) or the
   FDIS criterion. Template flag `sections: true` → the pin shows a heading per section (text before the colon) with a
   "Section N/A" toggle (`.q-sec`, `.q-sec-na`; only for kits with sections, others unchanged). GUIDE_REV 31.
+- v0.90.0 (10 Dec 2026, owner asleep, 2nd item): CLEAR OPENING AT 90° (roadmap 5 Dec 2026). `src/clearop.js` = the method of
+  the owner's Clear Opening Calculator artifact (4wDSpeg4ZARfBURQ4pr4Ce): computeClear (width between stops from wall opening
+  − 2 packing − 2 frame, or stops, or leaf − 2(stop overlap − gap); minus open leaf face inside the hinge-side stop line and the
+  largest projection), ruleMin (TGD M 2022 Table 3 / Table 5 rules as in that calculator), coForm / coWire / coLine.
+  The TGD M minimums are NOT yet checked against TGD M itself (Drive copies empty): shown as "to be confirmed" (CO_REF); the
+  starting sizes are the calculator's typical values (FSCF practice). Tools & stock page › Clear opening (standalone dialog,
+  last settings in lists.coLast). Pin › Replacement block (doors marked for replacement, fd checks): "Work it out" with
+  attrs.w filled in as the wall opening → door.clearOp {params, clear, req, why, at}; shown on the pin, PDF report door
+  details, door logbook and the production list (two columns). Verified: calculator defaults give 819.5 mm (same as his
+  artifact). GUIDE_REV 32.
