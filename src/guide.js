@@ -5,7 +5,7 @@ import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 
-export const GUIDE_REV = '26';
+export const GUIDE_REV = '27';
 export const GUIDE_DATE = '9 Dec 2026';
 
 export const GUIDE = [
@@ -90,7 +90,9 @@ export const GUIDE = [
     ['Defects', 'Each fail item with its remedial and references, and a photo per fail item.'],
     ['Prev / Done / Next', 'Moves between pins on the same drawing.'],
   ]],
-  ['Schedule tab', 'Doors due for inspection by site and drawing: overdue, next 30 days, upcoming.'],
+  ['Schedule tab', 'Doors due for inspection by site and drawing: overdue, next 30 days, upcoming.', [
+    ['Remind your clients', 'Top of the Schedule: each site with doors due within 30 days (or 14 / 60 / 90, pick it) or overdue, with its customer. Email client makes the reminder (site, due dates, number of doors, the site\'s inspection frequency) to the customer\'s email from the customer list: a Gmail draft inside the Claude app, or a new Gmail message. Nothing is sent by the app: check it and send it yourself. The site then shows Reminder made with the date.'],
+  ]],
   ['Repairs tab', 'All open repair items across your sites; tap one to go to that site\'s Repairs.'],
   ['Business tab', 'Owner PIN. The business side.', [
     ['Business page', 'Invoices overdue / unpaid / paid, totals by month, customers, sites, work types, costs, quote win rate, reminders.'],

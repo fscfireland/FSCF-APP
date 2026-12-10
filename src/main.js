@@ -1782,6 +1782,7 @@ async function renderSchedule() {
   const SEC = [['over', 'Overdue', 'sch-over'], ['soon', 'Due in the next 30 days', 'sch-soon'], ['later', 'Upcoming', 'sch-later']];
   app.innerHTML = `${topBar('Inspection schedule', 'Overdue, due soon and upcoming')}
     <main class="page sched">
+      <section class="panel cr-panel" id="cr-panel"><p class="small muted">Checking clients to remind…</p></section>
       <div class="chips sch-chips" role="group" aria-label="Show">${[['all', `All ${groups.length}`], ['over', `Overdue ${n('over')}`], ['soon', `Next 30 days ${n('soon')}`], ['later', `Upcoming ${n('later')}`]].map(([k, l]) => `<button class="chip ${f === k ? 'is-on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
       ${groups.length ? SEC.filter(([c]) => f === 'all' || f === c).map(([c, label, cls]) => {
         const list = groups.filter((g) => g.cat === c);
@@ -1818,6 +1819,104 @@ async function renderSchedule() {
     if (!items.length) return toast('Nothing to add', 'error');
     try { await saveIcs(items, `FSCF inspections due ${today()}`); } catch (err) { toast(err.message, 'error'); }
   });
+  drawClientReminders();
+}
+
+// ---- Inspection-due reminders for the client (roadmap 10, owner 1 Dec 2026): per site whose doors fall due within
+// lists.crDays (default 30: FSCF practice, source to be confirmed) or are overdue, an email to the site's customer that the owner
+// checks and sends himself (Gmail draft inside the Claude app, or a new Gmail message). Never sent by the app. ----
+const CR_DAYS = [14, 30, 60, 90];
+async function clientReminderSites() {
+  const days = Number(lists.crDays) || 30;
+  const t = today();
+  const until = new Date(Date.parse(t + 'T12:00:00') + days * 864e5).toISOString().slice(0, 10);
+  const [projects, plans, doors, custs] = await Promise.all([db.all('projects'), db.all('plans'), db.all('doors'), customerList().catch(() => [])]);
+  const plName = Object.fromEntries(plans.map((x) => [x.id, x.name || 'Drawing']));
+  const out = [];
+  for (const p of projects) {
+    const due = doors.filter((d) => d.projectId === p.id && d.nextDue && d.nextDue <= until);
+    if (!due.length) continue;
+    const first = due.map((d) => d.nextDue).sort()[0];
+    const byPlan = new Map();
+    for (const d of due) { const k = plName[d.planId] || 'Doors with no drawing'; const g = byPlan.get(k) || { name: k, n: 0, first: d.nextDue }; g.n++; if (d.nextDue < g.first) g.first = d.nextDue; byPlan.set(k, g); }
+    const cust = custs.find((c) => c.code === (p.customerCode || '').toUpperCase()) || null;
+    const sent = (lists.crSent || {})[p.id] || null;
+    out.push({ project: p, doors: due, first, overdue: first < t, plans: [...byPlan.values()], cust, emails: emailList(cust?.email), sent: sent && sent.due === first ? sent : null });
+  }
+  return out.sort((a, b) => a.first.localeCompare(b.first));
+}
+function clientEmail(x) {
+  const fmtL = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-IE', { day: 'numeric', month: 'long', year: 'numeric' });
+  const words = String(x.cust?.name || '').trim().split(/\s+/).filter(Boolean);
+  const first = words.length >= 1 && words.length <= 4 && !/[\d/&@,()]/.test(x.cust?.name || '') ? words[0] : '';
+  const site = x.project.site || 'your site';
+  const n = x.doors.length;
+  const freq = freqText(x.project.frequency);
+  return {
+    subject: `Fire door inspection due – ${site} – FSCF Ireland`,
+    body: [first ? `Hi ${first.charAt(0).toUpperCase() + first.slice(1).toLowerCase()},` : 'Hi,', '',
+      (() => {
+        const t = today();
+        const over = x.doors.filter((d) => d.nextDue < t).length;
+        const last = x.doors.map((d) => d.nextDue).sort().pop();
+        const dn = (k) => `${k} door${k === 1 ? '' : 's'}`;
+        if (!over) return `I hope you are well. Our records show that the next fire door inspection at ${site} falls due on ${fmtL(x.first)} (${dn(n)}${last !== x.first ? `, the last on ${fmtL(last)}` : ''}).`;
+        return `I hope you are well. Our records show that the next fire door inspection at ${site} was due on ${fmtL(x.first)} (${dn(over)})${n > over ? `, and ${n - over} more door${n - over === 1 ? '' : 's'} fall${n - over === 1 ? 's' : ''} due by ${fmtL(last)}` : ''}.`;
+      })(),
+      '', ...(x.plans.length > 1 ? [...x.plans.map((g) => `- ${g.name}: ${g.n} door${g.n === 1 ? '' : 's'}, due ${fmtL(g.first)}`), ''] : []),
+      freq ? `The inspection frequency recorded for the site is: ${freq.toLowerCase()}.` : '',
+      'The due dates are taken from the next inspection date recorded for each door at the last inspection.', '',
+      'Would you like us to book the inspection? Please let me know a date that suits you.', '',
+      'Kind regards,', lists.inspector || 'Mark Crosby', 'FSCF Ireland'].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n'),
+  };
+}
+async function drawClientReminders() {
+  const box = $('#cr-panel');
+  if (!box) return;
+  const list = await clientReminderSites();
+  if (!box.isConnected) return;
+  const days = Number(lists.crDays) || 30;
+  box.innerHTML = `<div class="cr-head"><b>Remind your clients</b>
+      <label class="cr-days"><span class="small muted">Due within</span><select id="cr-days">${CR_DAYS.map((d) => `<option value="${d}" ${d === days ? 'selected' : ''}>${d} days</option>`).join('')}</select></label></div>
+    ${list.length ? `<div class="cr-list">${list.map((x, i) => `<div class="cr-row" data-i="${i}">
+        <div class="cr-main"><b>${esc(x.project.site || 'Site')}</b>
+          <small>${x.doors.length} door${x.doors.length === 1 ? '' : 's'} · ${x.overdue ? 'overdue since' : 'due'} ${fmtDate(x.first)}</small>
+          <small class="${x.emails.length ? 'muted' : 'cr-noemail'}">${x.cust ? esc(customerLabel(x.cust)) : 'No customer set on the site'}${x.cust && !x.emails.length ? ' · no email' : ''}</small>
+          ${x.sent ? `<small class="cr-sent">${icon('check')} Reminder made ${esc(fmtDate(String(x.sent.at).slice(0, 10)))}</small>` : ''}</div>
+        <button type="button" class="btn sm ${x.sent ? '' : 'primary'} cr-mail">${icon('mail')} ${x.sent ? 'Again' : 'Email client'}</button>
+      </div>`).join('')}</div>`
+    : `<p class="small muted">No site has doors due within ${days} days.</p>`}
+    <p class="small muted">The email is made ready for you to check and send yourself; the app never sends it. The customer and their email come from the site details (Customer) and the customer list. How far ahead to remind: FSCF practice, source to be confirmed.</p>`;
+  $('#cr-days', box).onchange = async (e) => { await saveLists({ crDays: Number(e.target.value) }); drawClientReminders(); };
+  $$('.cr-mail', box).forEach((b) => (b.onclick = () => clientReminder(list[+b.closest('.cr-row').dataset.i])));
+}
+async function clientReminder(x) {
+  const em = clientEmail(x);
+  const conn = await connectorStatus();
+  const canDraft = !!conn.mcp && conn.gmail === 'ok';
+  const r = await dialog({
+    title: `Remind ${x.cust ? x.cust.company || x.cust.name || x.cust.code : 'the client'}`,
+    body: `<p class="small">${canDraft ? 'Make a Gmail draft, or open a new Gmail message.' : 'Opens a new Gmail message.'} Nothing is sent: check it and send it yourself.</p>
+      <label class="field"><span>To</span><input name="to" value="${esc(x.emails.join(', '))}" placeholder="client@example.ie"></label>
+      <label class="field"><span>Subject</span><input name="subject" value="${esc(em.subject)}"></label>
+      <label class="field"><span>Email</span><textarea name="body" rows="12">${esc(em.body)}</textarea></label>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Open in Gmail', value: 'open', kind: canDraft ? '' : 'primary' }, ...(canDraft ? [{ label: 'Make Gmail draft', value: 'draft', kind: 'primary' }] : [])],
+  });
+  if (!r.value) return;
+  const to = emailList(r.data.to);
+  const mark = async () => { await saveLists({ crSent: { ...(lists.crSent || {}), [x.project.id]: { at: new Date().toISOString(), due: x.first, to } } }); drawClientReminders(); };
+  if (r.value === 'open') {
+    window.open(gmailCompose(to, r.data.subject, r.data.body), '_blank', 'noopener');
+    await mark();
+    return;
+  }
+  const bz = busy('Making a Gmail draft…');
+  try {
+    const d = await gmailDraft(conn.mcp, { to, subject: r.data.subject, body: r.data.body });
+    bz.done();
+    await mark();
+    await dialog({ title: 'Draft in Gmail', body: `<p>The reminder for ${esc(x.project.site || 'the site')} is in your Gmail Drafts${to.length ? '' : ' (add the client\'s address there)'}.</p>${d.link ? `<p><a href="${esc(d.link)}" target="_blank" rel="noopener">Open the draft</a></p>` : ''}` });
+  } catch (err) { bz.done(); await dialog({ title: 'No draft made', body: `<p>${esc(connectorError(err, CONNECTORS.GMAIL))}</p>` }); }
 }
 
 async function renderRepairsAll() {
@@ -8548,9 +8647,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.84.0';
+const VERSION_TAG = 'app v0.85.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

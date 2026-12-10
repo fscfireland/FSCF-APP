@@ -87,6 +87,7 @@ const SPEC = [
   ['A pin (door) › Defects', { go: 'pin', sel: '#sj-defs', prep: 'svc' }],
   ['A pin (door) › Prev / Done / Next', { go: 'pin', sel: '#sheet-nav', prep: 'svc' }],
   ['Schedule tab', { go: { view: 'schedule' } }],
+  ['Schedule tab › Remind your clients', { go: { view: 'schedule' }, sel: '#cr-panel' }],
   ['Repairs tab', { go: { view: 'repairsAll' } }],
   ['Business tab', { go: { view: 'bizhub' } }],
   ['Business tab › Business page', { go: { view: 'bizhub' }, sel: '#bh-business' }],

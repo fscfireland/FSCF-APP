@@ -2071,3 +2071,18 @@ body.sheet-open .scan-fab { display: none; }
 .sp-body { padding: 6px 0 6px 10px; border-left: 3px solid var(--accent); margin: 4px 0 10px; display: grid; gap: 4px; }
 .sp-row .q-main b { overflow-wrap: anywhere; }
 .sp-grid { grid-template-columns: 1fr 1fr; }
+
+/* v0.85.0 remind your clients (Schedule) */
+.cr-panel { margin-bottom: 14px; }
+.cr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.cr-days { display: flex; align-items: center; gap: 6px; }
+.cr-days select { min-height: 34px; padding: 2px 8px; }
+.cr-list { display: grid; gap: 8px; margin-bottom: 8px; }
+.cr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, transparent); }
+.cr-main { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; }
+.cr-main b, .cr-main small { overflow-wrap: break-word; }
+.cr-noemail { color: var(--warn, #b45309); }
+.cr-sent { color: var(--ok, #2e8540); display: flex; align-items: center; gap: 4px; }
+.cr-sent svg { width: 14px; height: 14px; }
+.cr-row .btn { flex: none; }
+@media (max-width: 480px) { .cr-row .btn { flex: 1 1 100%; justify-content: center; } }

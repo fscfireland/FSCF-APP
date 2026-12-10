@@ -908,3 +908,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   row from thumbs, tagged Repair / Fail item / inspection date); This door on other services (doorFamily); Change log (door
   `log`). Saved in the site's Files › Logbooks; Save PDF / Share. "Kept as the door's inspection and maintenance record" is
   marked (FSCF practice, source to be confirmed). Customer portal logbook: not built (needs portal_data + Netlify). GUIDE_REV 26.
+- v0.85.0 (10 Dec 2026, owner: "next roadmap"): INSPECTION-DUE REMINDERS FOR THE CLIENT (roadmap 10, Gmail part). Schedule page
+  top panel "Remind your clients" (`#cr-panel`, `drawClientReminders`, `clientReminderSites`, `clientEmail`, `clientReminder` in
+  main.js): each site with doors whose nextDue is within lists.crDays (14 / 30 / 60 / 90, default 30 = FSCF practice, source to be
+  confirmed) or overdue; customer from project.customerCode + customerList (email via emailList). Email client → dialog (To,
+  Subject, Email; wording: due / overdue dates, door counts per drawing, the site's inspection frequency, "taken from the next
+  inspection date recorded for each door") → Make Gmail draft (connector, Claude app) or Open in Gmail (gmailCompose; anywhere).
+  Never sends. lists.crSent[projectId] = {at, due, to}; the row shows "Reminder made <date>" (button Again) until the first due
+  date changes. Portal "Next inspection due" notice: NOT built (needs portal_data SQL + Netlify). GUIDE_REV 27.
