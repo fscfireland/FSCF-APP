@@ -5,7 +5,7 @@ import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 
-export const GUIDE_REV = '30';
+export const GUIDE_REV = '31';
 export const GUIDE_DATE = '10 Dec 2026';
 
 export const GUIDE = [
@@ -87,6 +87,7 @@ export const GUIDE = [
     ['Result, category and risk (above History)', 'Not inspected / Pass / Fail and the other results, the Category and the Risk rating.'],
     ['Inspection', 'The check\'s questions: Pass / Fail / N/A, notes, All pass / All fail. On a door with no drawing, Change check sits here.'],
     ['Final exits', 'A door typed Final exit – emergency gets the EN 179 checklist, Final exit – panic the EN 1125 checklist (Gen App Regs 2007 Regs 11–12, DHF guide). On a drawing set to another check, tap the check name under the pin number to change it. The location starts with Final exit (emergency) or Final exit (panic) by itself: type the place after it.'],
+    ['FDIS 86 point inspection', 'A check type (pick it for a drawing, or tap the check name for one pin): your FDIS scheme checks, 25 sections and 86 checks, each citing its FDIS number. Each section has a heading with Section N/A (e.g. no panic set or floor spring): tap it to answer the whole section N/A, tap again to undo. Each fail gives an FDIS fail item whose remedial quotes the R.N. repair numbers of the FDIS inspection sheet (Rev 3).'],
     ['Photos', 'Photo, Video, Gallery.'],
     ['Defects', 'Each fail item with its remedial and references, and a photo per fail item.'],
     ['Prev / Done / Next', 'Moves between pins on the same drawing.'],

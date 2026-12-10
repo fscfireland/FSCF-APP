@@ -2090,3 +2090,9 @@ body.sheet-open .scan-fab { display: none; }
 /* v0.87.0 Walls tool: the markup tools stay on one row and scroll sideways on narrow phones */
 .mk-tools { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(46px, 1fr); overflow-x: auto; scrollbar-width: none; }
 .mk-tools::-webkit-scrollbar { display: none; }
+
+/* v0.89.0 FDIS sections: a heading per section with Section N/A */
+.q-sec { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 2px; padding: 6px 0 6px 8px; border-left: 3px solid var(--accent); background: var(--soft, transparent); }
+.q-sec b { font-size: 13px; letter-spacing: .02em; }
+.q-sec .q-sec-na { margin-left: auto; }
+.q-sec .q-sec-na[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }

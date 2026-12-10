@@ -84,6 +84,7 @@ const SPEC = [
   ['A pin (door) › Result, category and risk', { go: 'pin', sel: '#sj-result', prep: 'svc' }],
   ['A pin (door) › Inspection', { go: 'pin', sel: '#sj-insp', prep: 'svc' }],
   ['A pin (door) › Final exits', { go: 'pin', sel: '#f-type', prep: 'svc' }],
+  ['A pin (door) › FDIS 86 point inspection', { go: 'pin', sel: '#sh-kind', prep: 'svc' }],
   ['A pin (door) › Photos', { go: 'pin', sel: '#sj-photos', prep: 'svc' }],
   ['A pin (door) › Defects', { go: 'pin', sel: '#sj-defs', prep: 'svc' }],
   ['A pin (door) › Prev / Done / Next', { go: 'pin', sel: '#sheet-nav', prep: 'svc' }],

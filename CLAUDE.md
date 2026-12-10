@@ -938,3 +938,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Labels show "NAME: size" (markup.js `named`). markup.js `measureRows(plan)` (name, kind, area, length / perimeter, m2; only with
   plan.scale) → report.js prints "Areas and measurements: <drawing>" table under each drawing page's legend, with Total area when
   more than one area, and the line "Measured from the drawing, using the scale set from its guide line". GUIDE_REV 30 (text only).
+- v0.89.0 (10 Dec 2026, owner asleep: "do the next 2 items"): FDIS 86 POINT INSPECTION check type (`src/fdis.js`, template
+  `fdis` in DEFAULT_TEMPLATES, base fd). 25 sections / 86 checks word for word from FDIS SCHEME CHECKS.DOCX (Drive
+  1Zx0dm2tU9DKyrXPoq-hsp9lqOihvoPPj), text "SECTION: check (FDIS inspection criteria, n.n)"; 45 fail items "FDIS: …" whose
+  remedials quote the R.N. 1–23 "Repairs allowable" of FDIS INSPECTION SHEET 2020524 REV 3.XLSX (Drive 1k_-xNrsQGacjBRbmxGZ-
+  sMfOlHkjB1tA; the sheet's "CompR.N.ment" / "pR.N.ly" are a find-replace slip of ART → R.N.: R.N. = repair number) or the
+  FDIS criterion. Template flag `sections: true` → the pin shows a heading per section (text before the colon) with a
+  "Section N/A" toggle (`.q-sec`, `.q-sec-na`; only for kits with sections, others unchanged). GUIDE_REV 31.

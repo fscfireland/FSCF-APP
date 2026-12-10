@@ -1,3 +1,4 @@
+import { FDIS_TEMPLATE } from './fdis.js';
 // Default lists. Door types and defects can be edited in Settings;
 // these are only the starting point.
 
@@ -982,6 +983,8 @@ export const DEFAULT_TEMPLATES = {
       ['Glass damaged', 'Replace glass and glazing system like for like (BM TRADA ART 14 Damaged glazing and glass, rev 11, ART index Iss 10, issued 01/01/2026)'],
     ],
   },
+  // FDIS 86-point inspection (owner's FDIS scheme checks + FDIS inspection sheet Rev 3 R.N. repairs): src/fdis.js
+  fdis: FDIS_TEMPLATE,
   // Final exits with panic hardware: users may not know the building (EN 1125).
   // Regulations 11 and 12 of the General Application Regulations 2007 (HSA guide),
   // and the DHF Best Practice Guide to BS EN 1125 / BS EN 179.
