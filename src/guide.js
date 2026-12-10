@@ -5,7 +5,7 @@ import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 
-export const GUIDE_REV = '23';
+export const GUIDE_REV = '24';
 export const GUIDE_DATE = '9 Dec 2026';
 
 export const GUIDE = [
@@ -42,6 +42,7 @@ export const GUIDE = [
       ['Tools & stock', 'Your tool log with photos, where each tool is kept (Shed, Van, Office, a site by job number A-001… and site name, or Other; moves are remembered), check dates and (owner PIN) replacement-new and second-hand values; Tools PDF.', [
         ['Stock list', 'Materials with FSCF Ireland Ltd item code and supplier code, quantity, minimum and (owner PIN) unit cost; a photo per item; red banner when items are low with a Reorder list (quantity to order per item; email draft per supplier with a table of both codes and quantities); Stock PDF.'],
         ['Used on jobs', 'Record stock used on a site: from stock (takes it off the stock count) or bought in (stock not touched); Undo puts it back.'],
+        ['By job number', 'Inside Used on jobs: your quote / job numbers A-040 to A-150 and B-001 to B-200 in fold-outs of 25. Open a job, pick the stock item and quantity, tick the box to record it (it comes off stock). Other item, site or date… opens the full form with the job filled in.'],
         ['Suppliers', 'Address, main contact and phone; edit from the stock item too; old details kept under Previous details.'],
       ]],
       ['Useful links', 'Websites by group: trade bodies (BWF, ASDMA, DHF, GGF, GAI, ASFP), certification and testing, manufacturers (e.g. Nullifire, Halspan, Gyproc) and regulations (TGDs, HSA). Search; tap a link to open it. The owner adds, edits (pencil) and deletes links; operatives can only open them.'],

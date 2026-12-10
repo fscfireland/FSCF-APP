@@ -2726,15 +2726,44 @@ async function reorderList(low, supOf) {
 // Stock used on a job (owner, 5 Dec 2026): settings rows kind 'stockUse' (merge per record across devices).
 // From stock: the quantity comes off the stock item. Bought in / supplier direct: stock is not touched.
 const stockUseList = (uses) => uses.length ? `<div class="use-list">${uses.slice(0, 60).map((u) => `<div class="use-row">
-    <span><b>${esc(u.qty)} ${esc(u.unit || '')} · ${esc(u.name)}</b><small>${esc(fmtDate(u.date))} · ${esc(u.site || 'No site')}${u.fromStock ? ' · from stock' : ' · bought in' + (u.supplier ? ' (' + u.supplier + ')' : '')}${u.who ? ' · ' + u.who : ''}${priced() && u.cost ? ' · ' + euro(u.cost * u.qty) : ''}</small></span>
+    <span><b>${u.job ? `<span class="st-code">${esc(u.job)}</span> ` : ''}${esc(u.qty)} ${esc(u.unit || '')} · ${esc(u.name)}</b><small>${esc(fmtDate(u.date))}${u.site || !u.job ? ' · ' + esc(u.site || 'No site') : ''}${u.fromStock ? ' · from stock' : ' · bought in' + (u.supplier ? ' (' + u.supplier + ')' : '')}${u.who ? ' · ' + u.who : ''}${priced() && u.cost ? ' · ' + euro(u.cost * u.qty) : ''}</small></span>
     <button type="button" class="icon-btn use-del" data-id="${esc(u.id)}" aria-label="Undo">${icon('undo')}</button></div>`).join('')}</div>` : '<p class="muted small">Nothing recorded yet.</p>';
-async function recordStockUse() {
+// Job numbers for stock used (owner, 6 Dec 2026): his quote numbers, A-040 to A-150 (2026) then B-001 to B-200 (2027),
+// shown in fold-outs of 25 so there is less scrolling. Inside a job: tick box + stock item + quantity.
+const JOB_RANGES = [['A', 40, 150], ['B', 1, 200]];
+const JOB_FOLD = 25;
+const USE_QTYS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 75, 100];
+const jobNo = (l, n) => l + '-' + String(n).padStart(3, '0');
+function jobGroups(uses) {
+  const groups = [];
+  for (const [l, a, b] of JOB_RANGES) for (let i = a; i <= b; i += JOB_FOLD) {
+    const jobs = []; for (let n = i; n <= Math.min(b, i + JOB_FOLD - 1); n++) jobs.push(jobNo(l, n));
+    groups.push({ key: jobs[0], label: `${jobs[0]} – ${jobs[jobs.length - 1]}`, jobs });
+  }
+  const known = new Set(groups.flatMap((g) => g.jobs));
+  const other = [...new Set(uses.map((u) => u.job).filter((j) => j && !known.has(j)))].sort();
+  if (other.length) groups.push({ key: 'other', label: 'Other job numbers', jobs: other });
+  return groups;
+}
+const jobOptions = (sel = '') => `<option value="">No job number</option>${jobGroups([]).map((g) => `<optgroup label="${esc(g.label)}">${g.jobs.map((j) => `<option ${j === sel ? 'selected' : ''}>${j}</option>`).join('')}</optgroup>`).join('')}`;
+async function saveStockUse({ job = '', projectId = '', date = today(), stockId, qty }) {
+  const p = projectId ? await db.get('projects', projectId) : null;
+  const x = await db.get('settings', stockId);
+  if (!x || !(qty > 0)) return false;
+  if (qty > (Number(x.qty) || 0) && !(await confirmBox('More than in stock?', `The stock list has ${Number(x.qty) || 0} of ${esc(stockName(x))}. Record ${qty} anyway? Stock will show 0.`, 'Record'))) return false;
+  await db.put('settings', { id: 'stockuse-' + db.uid(), kind: 'stockUse', job, projectId: p?.id || '', site: p?.site || '', date, at: new Date().toISOString(), who: await whoAmINow(), qty,
+    stockId: x.id, name: stockName(x), code: x.code || '', unit: stockMat(x)?.unit || '', fromStock: true, ...(priced() ? { cost: stockCost(x) } : {}) });
+  await db.put('settings', { ...x, qty: Math.max(0, (Number(x.qty) || 0) - qty) });
+  return true;
+}
+async function recordStockUse(job = '') {
   const items = (await stockList()).sort((a, b) => stockName(a).localeCompare(stockName(b)));
   const projects = (await db.all('projects')).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
   const ls = await db.get('settings', 'lastSite');
   const r = await dialog({
     title: 'Record stock used',
-    body: `<label class="field"><span>Site</span><select name="projectId"><option value="">No site</option>${projects.map((p) => `<option value="${esc(p.id)}" ${p.id === ls?.projectId ? 'selected' : ''}>${esc(p.site || 'Site')}</option>`).join('')}</select></label>
+    body: `<label class="field"><span>Job number</span><select name="job">${jobOptions(job)}</select></label>
+      <label class="field"><span>Site</span><select name="projectId"><option value="">No site</option>${projects.map((p) => `<option value="${esc(p.id)}" ${p.id === ls?.projectId ? 'selected' : ''}>${esc(p.site || 'Site')}</option>`).join('')}</select></label>
       <label class="field"><span>Date</span><input name="date" type="date" value="${today()}"></label>
       <label class="field"><span>Item</span><select name="stockId" id="use-item">${items.map((x) => `<option value="${esc(x.id)}">${esc((x.code ? x.code + ' · ' : '') + stockName(x))} (in stock ${Number(x.qty) || 0})</option>`).join('')}<option value="__own">Bought in / not in stock…</option></select></label>
       <div id="use-own" hidden>
@@ -2750,7 +2779,7 @@ async function recordStockUse() {
   const qty = Number(r.data.qty) || 0;
   if (qty <= 0) { toast('Enter the quantity used', 'error'); return false; }
   const p = projects.find((pp) => pp.id === r.data.projectId);
-  const base = { id: 'stockuse-' + db.uid(), kind: 'stockUse', projectId: p?.id || '', site: p?.site || '', date: r.data.date || today(), at: new Date().toISOString(), who: await whoAmINow(), qty };
+  const base = { id: 'stockuse-' + db.uid(), kind: 'stockUse', job: r.data.job || '', projectId: p?.id || '', site: p?.site || '', date: r.data.date || today(), at: new Date().toISOString(), who: await whoAmINow(), qty };
   if (r.data.stockId === '__own') {
     const name = String(r.data.name || '').trim();
     if (!name) { toast('Name the item', 'error'); return false; }
@@ -2804,6 +2833,9 @@ async function renderStock() {
       </details>
       <details class="panel fold-d use-fold" ${state.useOpen ? 'open' : ''}><summary class="h2">Used on jobs <span class="muted">${uses.length}</span></summary>
         <div class="row-btns"><button type="button" class="btn primary" id="use-add">${icon('plus')} Record stock used</button></div>
+        <h3 class="h3 use-h">By job number</h3>
+        <div class="job-groups">${jobGroups(uses).map((g) => { const n = uses.filter((u) => g.jobs.includes(u.job)).length; return `<details class="job-grp" data-g="${esc(g.key)}" ${state.jobGrp === g.key ? 'open' : ''}><summary>${esc(g.label)}${n ? ` <span class="muted">${n} used</span>` : ''}</summary><div class="job-list"></div></details>`; }).join('')}</div>
+        <h3 class="h3 use-h">All entries</h3>
         ${stockUseList(uses)}
       </details>
     </main>`;
@@ -2811,6 +2843,35 @@ async function renderStock() {
   $('.sup-fold')?.addEventListener('toggle', (e) => { state.supOpen = e.target.open; });
   $('.use-fold')?.addEventListener('toggle', (e) => { state.useOpen = e.target.open; });
   $('#use-add').onclick = async () => { if (await recordStockUse()) { state.useOpen = true; renderStock(); } };
+  const groups = jobGroups(uses);
+  const jobRow = (j) => {
+    const ju = uses.filter((u) => u.job === j);
+    const open = state.useJob === j;
+    return `<div class="job-row ${open ? 'open' : ''} ${ju.length ? 'used' : ''}" data-job="${esc(j)}">
+      <button type="button" class="job-head"><b>${esc(j)}</b><small>${ju.length ? `${ju.length} item${ju.length === 1 ? '' : 's'} used` : 'nothing used yet'}</small><span class="job-chev">${open ? '▴' : '▾'}</span></button>
+      ${open ? `<div class="job-body">
+        ${ju.map((u) => `<div class="job-line done"><input type="checkbox" checked disabled aria-label="Recorded"><span><b>${esc(u.qty)} ${esc(u.unit || '')} · ${esc(u.name)}</b><small>${esc(fmtDate(u.date))}${u.who ? ' · ' + esc(u.who) : ''}${u.fromStock ? '' : ' · bought in'}</small></span><button type="button" class="icon-btn use-del" data-id="${esc(u.id)}" aria-label="Undo">${icon('undo')}</button></div>`).join('')}
+        ${items.length ? `<div class="job-line add"><input type="checkbox" class="job-tick" aria-label="Tick to record"><select class="job-item" aria-label="Stock item"><option value="">Stock item…</option>${items.slice().sort((a, b) => stockName(a).localeCompare(stockName(b))).map((x) => `<option value="${esc(x.id)}">${esc((x.code ? x.code + ' · ' : '') + stockName(x))} (${Number(x.qty) || 0})</option>`).join('')}</select><select class="job-qty" aria-label="Quantity">${USE_QTYS.map((q) => `<option>${q}</option>`).join('')}</select></div>
+        <p class="small muted">Pick the item and quantity, then tick the box to record it. It comes off stock.</p>` : '<p class="small muted">No stock items yet.</p>'}
+        <div class="row-btns"><button type="button" class="btn sm job-more">${icon('plus')} Other item, site or date…</button></div>
+      </div>` : ''}</div>`;
+  };
+  const fillGroup = (d) => {
+    const g = groups.find((x) => x.key === d.dataset.g); const box = $('.job-list', d);
+    if (!g || !d.open) { box.innerHTML = ''; return; }
+    box.innerHTML = g.jobs.map(jobRow).join('');
+    $$('.job-head', box).forEach((b) => (b.onclick = () => { const j = b.closest('.job-row').dataset.job; state.useJob = state.useJob === j ? '' : j; fillGroup(d); }));
+    $$('.use-del', box).forEach((b) => (b.onclick = async () => { if (await undoStockUse(b.dataset.id)) renderStock(); }));
+    $$('.job-more', box).forEach((b) => (b.onclick = async () => { if (await recordStockUse(b.closest('.job-row').dataset.job)) renderStock(); }));
+    $$('.job-tick', box).forEach((t) => (t.onchange = async () => {
+      if (!t.checked) return;
+      const row = t.closest('.job-row'); const sel = $('.job-item', row);
+      if (!sel.value) { t.checked = false; toast('Pick the stock item first', 'error'); sel.focus(); return; }
+      if (await saveStockUse({ job: row.dataset.job, projectId: '', stockId: sel.value, qty: Number($('.job-qty', row).value) || 1 })) { toast(`Recorded on ${row.dataset.job}`); renderStock(); } else t.checked = false;
+    }));
+    if (state.useJob && g.jobs.includes(state.useJob)) $(`.job-row[data-job="${state.useJob}"]`, box)?.scrollIntoView({ block: 'nearest' });
+  };
+  $$('.job-grp').forEach((d) => { if (d.open) fillGroup(d); d.addEventListener('toggle', () => { if (d.open) { state.jobGrp = d.dataset.g; $$('.job-grp').forEach((o) => { if (o !== d && o.open) o.open = false; }); } else if (state.jobGrp === d.dataset.g) state.jobGrp = ''; fillGroup(d); }); });
   $$('.use-del').forEach((b) => (b.onclick = async () => { if (await undoStockUse(b.dataset.id)) renderStock(); }));
   $('#st-reorder')?.addEventListener('click', () => reorderList(items.filter(stockLow), supOf));
   $('#sup-add').onclick = async () => { if (await editSupplier()) toast('Supplier added'); renderStock(); };
@@ -8331,9 +8392,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.81.1';
+const VERSION_TAG = 'app v0.82.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

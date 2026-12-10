@@ -46,6 +46,7 @@ const SPEC = [
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Tools & stock', { go: P, sel: '#my-tools' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Tools & stock › Stock list', { go: { view: 'stock' } }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Tools & stock › Used on jobs', { go: { view: 'stock' }, sel: '#use-add' }],
+  ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Tools & stock › By job number', { go: { view: 'stock' }, sel: '.job-groups' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Tools & stock › Suppliers', { go: { view: 'stock' }, sel: '#sup-add' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Useful links', { go: P, sel: '#my-links' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › My files', { go: P, sel: '#my-files' }],
@@ -152,6 +153,7 @@ const SPEC = [
     await p.evaluate(() => { document.querySelectorAll('.pgroup.is-closed .pgroup-head').forEach((h, i) => { if (i === 0) h.click(); }); document.querySelectorAll('.panel.fold.is-closed').forEach((x) => x.classList.remove('is-closed')); });
     await p.waitForTimeout(200);
     if (prep === 'markup') { await p.click('#mk-toggle').catch(() => {}); await p.waitForTimeout(700); }
+    if (sel) await p.locator(sel).first().evaluate((e) => { let d = e.closest('details'); while (d) { d.open = true; d = d.parentElement?.closest('details'); } }).catch(() => {});
     const vp = p.viewportSize();
     let clip = { x: 0, y: 0, width: vp.width, height: vp.height };
     if (sel) {

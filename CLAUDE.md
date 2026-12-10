@@ -879,3 +879,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   guide, CFPA-E Guideline 4:2022, IFE talk duplicate): LIB_LINKS lists them with a Website button (download, then Add files).
   tgdGuess: "state claims" → SCA; BDM / RISCAuthority / insurer(s) / insurance / CFPA / LPC → INS. All Files / My files folders
   now start closed (openFileFolders starts empty; Training used to open by default). GUIDE_REV 23 (text only).
+- v0.82.0 (10 Dec 2026, owner: "next item on the list"): STOCK USED BY JOB NUMBER. Stock list › Used on jobs › By job number:
+  JOB_RANGES A-040–A-150 and B-001–B-200 (his quote numbers) in fold-outs of 25 (JOB_FOLD; one fold open at a time,
+  state.jobGrp; job rows built only when their fold opens); tap a job → recorded items (ticked, Undo) + a line with tick box,
+  stock item drop-down and quantity drop-down (USE_QTYS 1–100); ticking records it (`saveStockUse`, comes off stock).
+  "Other item, site or date…" opens Record stock used with the job filled in; that dialog also has a Job number drop-down
+  (optgroups of 25). stockUse rows carry `job`; job numbers outside the ranges show under "Other job numbers". Not yet linked
+  to sites / workbook quotes. guide-shots now opens closed <details> round a selector. GUIDE_REV 24.

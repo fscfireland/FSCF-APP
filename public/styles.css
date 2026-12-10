@@ -2042,3 +2042,21 @@ body.sheet-open .scan-fab { display: none; }
 .inc-pic { position: relative; width: 84px; height: 84px; border-radius: 8px; overflow: hidden; }
 .inc-pic img { width: 100%; height: 100%; object-fit: cover; }
 .inc-pic button { position: absolute; top: 2px; right: 2px; background: rgba(255,255,255,.85); }
+/* v0.82.0 stock used by job number */
+.use-h { margin: 14px 0 6px; font-size: .9rem; }
+.job-groups { display: grid; gap: 6px; }
+.job-grp { border: 1px solid var(--line); border-radius: 10px; background: var(--card, transparent); }
+.job-grp > summary { padding: 10px 12px; font-weight: 600; cursor: pointer; }
+.job-list { display: grid; gap: 4px; padding: 0 8px 8px; }
+.job-row { border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.job-row.used { border-color: var(--accent); }
+.job-head { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; cursor: pointer; }
+.job-head small { flex: 1; color: var(--ink-2); }
+.job-body { padding: 0 8px 8px; display: grid; gap: 6px; }
+.job-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.job-line > span { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.job-line small { color: var(--ink-2); }
+.job-line input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(--accent); }
+.job-line .job-item { flex: 1; min-width: 0; }
+.job-line .job-qty { width: 64px; flex: none; }
+.job-body .row-btns { margin: 4px 0 0; }
