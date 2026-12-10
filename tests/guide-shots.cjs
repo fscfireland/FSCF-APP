@@ -64,6 +64,7 @@ const SPEC = [
   ['A site › Plans tab › Drawing menu', { go: 'plans', sel: '.plan-menu' }],
   ['A site › Plans tab › Markup › line thickness', { go: 'drawing', sel: '#mk-lw', prep: 'markup' }],
   ['A site › Plans tab › Markup › Measure', { go: 'drawing', sel: '.mk-tool[data-t="measure"]', prep: 'markup' }],
+  ['A site › Plans tab › Markup › Walls', { go: 'drawing', sel: '.mk-tool[data-t="walk"]', prep: 'markup' }],
   ['A site › Plans tab › Start service', { go: 'plans', sel: '.svc-act[data-act="start"]', prep: 'nosvc' }],
   ['A site › Plans tab › End service', { go: 'plans', sel: '.svc-act[data-act="end"]', prep: 'svc' }],
   ['A site › Doors tab', { go: 'doors' }],

@@ -38,7 +38,7 @@ import { LIB_DOCS, LIB_LINKS, OTHER_SECS } from './techlib.js';
 import { splitModules } from './trainsplit.js';
 import { makeCode, allCustomers, customerLabel, emailList, gmailCompose, phoneList, telHref } from './customers.js';
 import { IRON_MAINT, DEFAULT_REMEDIAL_TEXT, remedialItems, remedialProgress, projectProgress } from './remedial.js';
-import { MK_COLORS, TOOLS, TEXT_SIZES, LINE_W, renderSvg, lineLengthPx, fmtLength } from './markup.js';
+import { MK_COLORS, TOOLS, TEXT_SIZES, LINE_W, renderSvg, lineLengthPx, fmtLength, measureText } from './markup.js';
 import { isVideo, videoInfo, fmtDuration, fmtSize, cleanLink } from './media.js';
 import { saveDoor, logEvent, setActor, snapshotOf, tagPhotosForSnapshot, photoInView, addMonths, FREQUENCIES, freqText } from './history.js';
 import { emptyFilter, isFiltered, applyFilter, filterOptions, describeFilter } from './filters.js';
@@ -7630,7 +7630,7 @@ async function renderPlan() {
     },
   });
   // measure lines, labels and end points keep the same size on screen at every zoom
-  viewer.onView = () => { if (mk.on || (curPlan?.markups || []).some((m) => m.type === 'measure')) drawMarkups(); };
+  viewer.onView = () => { if (mk.on || (curPlan?.markups || []).some((m) => m.type === 'measure' || m.type === 'walk')) drawMarkups(); };
   await viewer.load(plan.blob, plan.width, plan.height);
   curPlan = plan;
   mk.on = false;
@@ -7828,8 +7828,10 @@ function drawMarkups() {
   if (mk.drag && mk.drag.id !== '__draft') list = list.map((m) => (m.id === mk.drag.id ? { ...m, pts: mk.drag.pts } : m));
   // end points you can drag: every measure line while measuring (or selecting), and the line just drawn
   const handles = [];
-  if (mk.on && (mk.tool === 'measure' || mk.tool === 'select')) {
-    for (const m of list) if (m.type === 'measure' && (mk.tool === 'measure' || m.id === mk.selected)) handles.push({ id: m.id, pts: m.pts, color: m.color });
+  // and corners of walls, areas and boxes: every one of the tool in use, or the one selected (owner, 3 Dec 2026)
+  const DRAG = ['measure', 'walk', 'area', 'rect'];
+  if (mk.on) {
+    for (const m of list) if (DRAG.includes(m.type) && (m.type === mk.tool || m.id === mk.selected)) handles.push({ id: m.id, pts: m.pts, color: m.color });
     if (mk.draft?.type === 'measure' && mk.draft.pts.length === 2) handles.push({ id: '__draft', pts: mk.draft.pts, color: mk.draft.color });
   }
   renderSvg(viewer.markLayer, curPlan, list, mk.selected, mk.draft, { k: 1 / (viewer.s || 1), handles });
@@ -8131,6 +8133,7 @@ const TOOL_HINT = {
   rect: 'Drag to shade a box',
   area: 'Tap each corner of the area, then tap the first corner or Finish',
   measure: 'First line sets the scale: drag along something you know the length of',
+  walk: 'Tap each corner along the walls; each length and the running total show. Tap the last corner again or Finish',
 };
 
 function setMarkup(on) {
@@ -8153,7 +8156,7 @@ function setMarkup(on) {
 function drawMarkupPanel() {
   const panel = $('#mk-panel');
   const sel = (curPlan.markups || []).find((m) => m.id === mk.selected);
-  const icons = { select: 'cursor', line: 'lineTool', arrow: 'arrowTool', pen: 'penTool', text: 'textTool', rect: 'box', area: 'areaTool', measure: 'ruler' };
+  const icons = { select: 'cursor', line: 'lineTool', arrow: 'arrowTool', pen: 'penTool', text: 'textTool', rect: 'box', area: 'areaTool', measure: 'ruler', walk: 'ruler' };
   let context = '';
   if (sel) {
     context = `<div class="mk-row mk-ctx"><span>Selected ${esc(TOOLS.find((t) => t.id === (sel.type === 'measure' ? 'measure' : sel.type))?.label || '')}</span>
@@ -8163,6 +8166,11 @@ function drawMarkupPanel() {
   } else if (mk.tool === 'area' && mk.draft?.pts?.length) {
     context = `<div class="mk-row mk-ctx"><span>${mk.draft.pts.length} corner${mk.draft.pts.length > 1 ? 's' : ''}</span>
       <button class="btn sm" id="mk-area-done" ${mk.draft.pts.length < 3 ? 'disabled' : ''}>Finish area</button></div>`;
+  } else if (mk.tool === 'walk' && mk.draft?.pts?.length) {
+    context = `<div class="mk-row mk-ctx"><span>${mk.draft.pts.length} corner${mk.draft.pts.length > 1 ? 's' : ''}${curPlan.scale && mk.draft.pts.length > 1 ? ' · ' + esc(measureText(curPlan, mk.draft)) : ''}</span>
+      <button class="btn sm" id="mk-walk-done" ${mk.draft.pts.length < 2 ? 'disabled' : ''}>Finish</button></div>`;
+  } else if (mk.tool === 'walk') {
+    context = curPlan.scale ? '' : '<div class="mk-row mk-ctx"><span>Set the scale first: Measure, then drag along something you know the length of</span></div>';
   } else if (mk.tool === 'measure') {
     context = curPlan.scale ? `<div class="mk-row mk-ctx"><span>Scale set from the guide line</span><button class="btn sm" id="mk-rescale">Reset scale</button></div>` : '';
   } else if (mk.tool === 'text') {
@@ -8179,6 +8187,7 @@ function drawMarkupPanel() {
       <button class="icon-btn" id="mk-undo" aria-label="Undo">${icon('undo')}</button>
       <button class="btn primary sm" id="mk-done">Done</button>
     </div>`;
+  $('.mk-tool.is-on', panel)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   const banner = $('#banner');
   if (!banner.classList.contains('mk-scalebar')) {
     banner.hidden = false;
@@ -8239,6 +8248,15 @@ function drawMarkupPanel() {
     drawMarkupPanel();
   });
   $('#mk-area-done')?.addEventListener('click', finishArea);
+  $('#mk-walk-done')?.addEventListener('click', finishWalk);
+}
+
+async function finishWalk() {
+  const pts = mk.draft?.pts || [];
+  mk.draft = null;
+  if (pts.length >= 2) await addMarkup({ type: 'walk', pts });
+  drawMarkups();
+  drawMarkupPanel();
 }
 
 async function finishArea() {
@@ -8343,7 +8361,7 @@ const markupHandler = {
       drawMarkupPanel();
       return;
     }
-    if (mk.tool === 'area') return; // corners are added on lift
+    if (mk.tool === 'area' || mk.tool === 'walk') return; // corners are added on lift
     mk.draft = { type: mk.tool, color: mk.color, lw: mk.lw, pts: mk.tool === 'pen' ? [pt] : [pt, pt] };
     drawMarkups();
   },
@@ -8359,9 +8377,9 @@ const markupHandler = {
     }
     if (mk.asking) return;
     const d = mk.draft;
-    if (d && mk.tool !== 'select' && mk.tool !== 'area') mkBusy(true);
+    if (d && mk.tool !== 'select' && mk.tool !== 'area' && mk.tool !== 'walk') mkBusy(true);
     if (d && mk.tool === 'measure') showLoupe(pt);
-    if (!d || mk.tool === 'select' || mk.tool === 'area') return;
+    if (!d || mk.tool === 'select' || mk.tool === 'area' || mk.tool === 'walk') return;
     if (mk.tool === 'pen') {
       const last = d.pts[d.pts.length - 1];
       if (Math.hypot((pt[0] - last[0]) * curPlan.width, (pt[1] - last[1]) * curPlan.height) * viewer.s > 3) d.pts.push(pt);
@@ -8393,6 +8411,14 @@ const markupHandler = {
     const d = mk.draft;
     const screenLen = (a, b) => Math.hypot((b[0] - a[0]) * curPlan.width, (b[1] - a[1]) * curPlan.height) * viewer.s;
     if (mk.tool === 'select') return;
+    if (mk.tool === 'walk') {
+      if (!curPlan.scale) { toast('Set the scale first: tap Measure and drag along something you know the length of', 'error'); return; }
+      const pts = mk.draft?.pts || [];
+      if (pts.length >= 2 && screenLen(pts[pts.length - 1], pt) < 24) return finishWalk(); // tapped the last corner again
+      mk.draft = { type: 'walk', color: mk.color, lw: mk.lw, pts: [...pts, pt] };
+      drawMarkups();
+      return drawMarkupPanel();
+    }
     if (mk.tool === 'area') {
       const pts = mk.draft?.pts || [];
       if (pts.length >= 3 && screenLen(pts[0], pt) < 24) return finishArea(); // tapped the first corner
@@ -8438,7 +8464,7 @@ const markupHandler = {
     if (mk.drag) {
       if (mk.drag.id === '__draft') mk.draft.pts[mk.drag.i] = mk.drag.from;
       mk.drag = null;
-    } else if (mk.tool !== 'area') mk.draft = null;
+    } else if (mk.tool !== 'area' && mk.tool !== 'walk') mk.draft = null;
     drawMarkups();
   },
 };
@@ -8658,9 +8684,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.86.0';
+const VERSION_TAG = 'app v0.87.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

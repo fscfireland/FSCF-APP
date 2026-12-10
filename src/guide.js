@@ -5,7 +5,7 @@ import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 
-export const GUIDE_REV = '28';
+export const GUIDE_REV = '29';
 export const GUIDE_DATE = '10 Dec 2026';
 
 export const GUIDE = [
@@ -64,6 +64,7 @@ export const GUIDE = [
       ['Drawing menu › Copy pins to…', 'Copies all the drawing\'s pins (or picked ones) to another drawing as the same doors, with all their details; tick Start each copy as Not inspected to clear the answers. Pins already on that drawing are skipped.'],
       ['Markup › line thickness', 'The Thin / Medium / Thick button beside the colours sets the thickness of new lines, arrows, pen, boxes, areas and measure lines. With a markup selected it changes that one. Shown on screen and in PDFs.'],
       ['Markup › Measure', 'Drag along something you know the length of (a door opening, grid line or printed dimension). A magnifier above your finger shows the exact point. Move either end point onto the right spot, type the real length in the bar at the top and tap Set. Every line you drag after that shows its real length; move any line by its end points.'],
+      ['Markup › Walls', 'Measure around walls once the scale is set (Measure first). Tap each corner along the walls: each length shows beside its wall and the total under the last corner, with the running total in the panel. Tap the last corner again or Finish. Move any corner by its ring (Walls tool on, or the line selected); Undo takes off the last corner while drawing. Areas and boxes now show their perimeter beside the m², and their corners can be moved the same way. On screen and in the PDF report.'],
       ['Start service', 'Starts a visit: choose Inspection / Remedial / Replacement, read and sign the RAMS (with the Aspergillus sheet if wanted). Work can be recorded once the RAMS is signed.'],
       ['End service', 'End-of-service questions, then the report and the Excel file are made.'],
     ]],

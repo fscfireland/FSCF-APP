@@ -2086,3 +2086,7 @@ body.sheet-open .scan-fab { display: none; }
 .cr-sent svg { width: 14px; height: 14px; }
 .cr-row .btn { flex: none; }
 @media (max-width: 480px) { .cr-row .btn { flex: 1 1 100%; justify-content: center; } }
+
+/* v0.87.0 Walls tool: the markup tools stay on one row and scroll sideways on narrow phones */
+.mk-tools { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(46px, 1fr); overflow-x: auto; scrollbar-width: none; }
+.mk-tools::-webkit-scrollbar { display: none; }

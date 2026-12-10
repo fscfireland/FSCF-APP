@@ -925,3 +925,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   PDFs in My files › App guides (files with appGuide / guideRev) and removes the older ones. Settings › App guide has Owner /
   Operative / Client buttons. RULE: a new owner-only GUIDE entry must be added to OWNER_ONLY; a portal change updates
   CLIENT_GUIDE. GUIDE_REV 28.
+- v0.87.0 (10 Dec 2026, owner: "next roadmap item"): MEASURE AROUND WALLS + AREA PERIMETER (roadmap 3 Dec 2026). markup.js: tool
+  'walk' (label Walls) = polyline markup {type 'walk', pts}; shapes(): a line per leg, small X at each corner, each leg's length
+  beside it (screen-fixed size like measure lines, k), "Total n m" under the last corner; measureText(walk) = total. Areas and
+  boxes: "x m² · perimeter y m". main.js: corners added on lift like Area; needs plan.scale (else toast "Set the scale first");
+  tap the last corner again or Finish (#mk-walk-done, panel shows corners + running total); Undo removes the last corner. Drag
+  handles now on every measure / walk / area / box of the tool in use, or the one selected (DRAG in drawMarkups). Markup tool row
+  scrolls sideways (one row, full names) and the chosen tool scrolls into view. Still to do from the AREAS roadmap: optional
+  name per area, areas listed with m² in the report. GUIDE_REV 29.

@@ -19,6 +19,7 @@ export const TOOLS = [
   { id: 'rect', label: 'Box' },
   { id: 'area', label: 'Area' },
   { id: 'measure', label: 'Measure' },
+  { id: 'walk', label: 'Walls' },
 ];
 export const TEXT_SIZES = { S: 0.014, M: 0.02, L: 0.03 };
 // line thickness per markup (owner, 3 Dec 2026): thin / medium / thick, on screen and in PDFs
@@ -44,13 +45,18 @@ export function fmtLength(m) {
   return `${m.toFixed(m < 10 ? 2 : 1)} m`;
 }
 const fmtArea = (m2) => `${m2 < 10 ? m2.toFixed(2) : m2.toFixed(1)} m²`;
+// measure around walls (owner, 3 Dec 2026): a line through each corner tapped; each leg and the total are measured
+const pxPath = (plan, pts) => pts.slice(1).reduce((t, p, i) => t + pxLen(plan, pts[i], p), 0);
+const pxPerim = (plan, pts) => pxPath(plan, [...pts, pts[0]]);
 
 export function measureText(plan, mk) {
   if (!plan.scale) return mk.type === 'measure' ? 'Set scale' : '';
   if (mk.type === 'measure') return fmtLength(pxLen(plan, mk.pts[0], mk.pts[1]) * plan.scale) + (mk.guide ? ' (guide)' : '');
+  if (mk.type === 'walk') return 'Total ' + fmtLength(pxPath(plan, mk.pts) * plan.scale);
   if (mk.type === 'area' || mk.type === 'rect') {
     const pts = mk.type === 'rect' ? rectPts(mk) : mk.pts;
-    return mk.showArea === false ? '' : fmtArea(pxArea(plan, pts) * plan.scale * plan.scale);
+    // the area and the distance round its edge (owner, 3 Dec 2026: perimeter shown with the area)
+    return mk.showArea === false ? '' : `${fmtArea(pxArea(plan, pts) * plan.scale * plan.scale)} · perimeter ${fmtLength(pxPerim(plan, pts) * plan.scale)}`;
   }
   return '';
 }
@@ -116,6 +122,23 @@ function shapes(plan, mk, k = 0) {
       } else label(measureText(plan, mk), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
       break;
     }
+    case 'walk': {
+      const pts = mk.pts.map(P);
+      const T = k ? 6 * k : big * 0.005;
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1];
+        const b = pts[i];
+        out.lines.push([a, b]);
+        const ang = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2;
+        let ox = Math.cos(ang) * 14 * (k || 0);
+        let oy = Math.sin(ang) * 14 * (k || 0);
+        if (oy > 0) { ox = -ox; oy = -oy; }
+        if (plan.scale) label(fmtLength(pxLen(plan, mk.pts[i - 1], mk.pts[i]) * plan.scale), [(a[0] + b[0]) / 2 + ox, (a[1] + b[1]) / 2 + oy], k ? 11 * k : big * 0.013);
+      }
+      for (const e of pts) out.lines.push([[e[0] - T, e[1] - T], [e[0] + T, e[1] + T]], [[e[0] - T, e[1] + T], [e[0] + T, e[1] - T]]);
+      if (pts.length > 1) { const e = pts[pts.length - 1]; label(measureText(plan, mk), [e[0], e[1] + (k ? 26 * k : big * 0.025)], k ? 12 * k : big * 0.016); }
+      break;
+    }
     case 'text': {
       const size = big * (TEXT_SIZES[mk.size] || TEXT_SIZES.M);
       const lines = String(mk.text || '').split('\n');
@@ -138,7 +161,7 @@ export function renderSvg(svg, plan, markups, selectedId, draft, opts = {}) {
   const parts = [];
   const all = draft ? [...markups, { ...draft, id: '__draft' }] : markups;
   for (const mk of all) {
-    const sh = shapes(plan, mk, mk.type === 'measure' ? k : 0);
+    const sh = shapes(plan, mk, mk.type === 'measure' || mk.type === 'walk' ? k : 0);
     const c = mk.color || MK_COLORS[0];
     const sel = mk.id === selectedId;
     const t = lwK(mk);
@@ -147,12 +170,12 @@ export function renderSvg(svg, plan, markups, selectedId, draft, opts = {}) {
       const d = pts.map((p) => p.join(',')).join(' ');
       g.push(`<polygon points="${d}" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="${2.5 * t}" vector-effect="non-scaling-stroke"/>`);
     }
-    if (mk.id === '__draft' && mk.type === 'area' && mk.pts.length) {
+    if (mk.id === '__draft' && (mk.type === 'area' || mk.type === 'walk') && mk.pts.length) {
       // the open shape while tapping corners, with a dot on the first corner
       const p0 = [mk.pts[0][0] * plan.width, mk.pts[0][1] * plan.height];
       g.push(`<circle cx="${p0[0]}" cy="${p0[1]}" r="${big * 0.006}" fill="${c}"/>`);
     }
-    const sw = (mk.type === 'measure' && k ? 2 : 3) * t;
+    const sw = ((mk.type === 'measure' || mk.type === 'walk') && k ? 2 : 3) * t;
     for (const [a, b] of sh.lines) {
       g.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="transparent" stroke-width="22" vector-effect="non-scaling-stroke" class="mk-hit"/>`);
       g.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`);
