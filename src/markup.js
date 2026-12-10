@@ -63,6 +63,24 @@ export function measureText(plan, mk) {
 
 export const lineLengthPx = pxLen;
 
+// The drawing's areas and measurements as a list for the report (owner, 3 Dec 2026: "areas listed with their m² in the report")
+const KIND = { area: 'Area', rect: 'Box', walk: 'Walls', measure: 'Measure line' };
+export function measureRows(plan) {
+  if (!plan.scale) return [];
+  const sc = plan.scale;
+  return (plan.markups || []).filter((x) => KIND[x.type] && !(x.type !== 'measure' && x.showArea === false)).map((x) => {
+    const pts = x.type === 'rect' ? rectPts(x) : x.pts;
+    const closed = x.type === 'area' || x.type === 'rect';
+    return {
+      name: x.name || '', kind: KIND[x.type] + (x.guide ? ' (scale guide)' : ''),
+      area: closed ? fmtArea(pxArea(plan, pts) * sc * sc) : '',
+      length: closed ? fmtLength(pxPerim(plan, pts) * sc) : fmtLength((x.type === 'walk' ? pxPath(plan, pts) : pxLen(plan, pts[0], pts[1])) * sc),
+      m2: closed ? pxArea(plan, pts) * sc * sc : 0,
+    };
+  });
+}
+const named = (mk, txt) => (mk.name && txt ? `${mk.name}: ${txt}` : mk.name || txt);
+
 function rectPts(mk) {
   const [[x1, y1], [x2, y2]] = mk.pts;
   return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
@@ -103,7 +121,7 @@ function shapes(plan, mk, k = 0) {
     case 'area': {
       const pts = (mk.type === 'rect' ? rectPts(mk) : mk.pts).map(P);
       out.polys.push(pts);
-      label(measureText(plan, mk), P(centroid(mk.type === 'rect' ? rectPts(mk) : mk.pts)));
+      label(named(mk, measureText(plan, mk)), P(centroid(mk.type === 'rect' ? rectPts(mk) : mk.pts)));
       break;
     }
     case 'measure': {
@@ -118,8 +136,8 @@ function shapes(plan, mk, k = 0) {
         let ox = Math.cos(ang) * 15 * k;
         let oy = Math.sin(ang) * 15 * k;
         if (oy > 0) { ox = -ox; oy = -oy; }
-        label(measureText(plan, mk), [(a[0] + b[0]) / 2 + ox, (a[1] + b[1]) / 2 + oy], 12 * k);
-      } else label(measureText(plan, mk), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+        label(named(mk, measureText(plan, mk)), [(a[0] + b[0]) / 2 + ox, (a[1] + b[1]) / 2 + oy], 12 * k);
+      } else label(named(mk, measureText(plan, mk)), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
       break;
     }
     case 'walk': {
@@ -136,7 +154,7 @@ function shapes(plan, mk, k = 0) {
         if (plan.scale) label(fmtLength(pxLen(plan, mk.pts[i - 1], mk.pts[i]) * plan.scale), [(a[0] + b[0]) / 2 + ox, (a[1] + b[1]) / 2 + oy], k ? 11 * k : big * 0.013);
       }
       for (const e of pts) out.lines.push([[e[0] - T, e[1] - T], [e[0] + T, e[1] + T]], [[e[0] - T, e[1] + T], [e[0] + T, e[1] - T]]);
-      if (pts.length > 1) { const e = pts[pts.length - 1]; label(measureText(plan, mk), [e[0], e[1] + (k ? 26 * k : big * 0.025)], k ? 12 * k : big * 0.016); }
+      if (pts.length > 1) { const e = pts[pts.length - 1]; label(named(mk, measureText(plan, mk)), [e[0], e[1] + (k ? 26 * k : big * 0.025)], k ? 12 * k : big * 0.016); }
       break;
     }
     case 'text': {

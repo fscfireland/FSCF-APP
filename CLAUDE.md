@@ -933,3 +933,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   handles now on every measure / walk / area / box of the tool in use, or the one selected (DRAG in drawMarkups). Markup tool row
   scrolls sideways (one row, full names) and the chosen tool scrolls into view. Still to do from the AREAS roadmap: optional
   name per area, areas listed with m² in the report. GUIDE_REV 29.
+- v0.88.0 (10 Dec 2026, owner: "next roadmap item"): AREAS finished (roadmap 3 Dec 2026). Markups area / rect / walk / measure can
+  carry `name` (askMkName in main.js: asked when an area or wall run is finished, Skip leaves it blank; Select › Name / Rename).
+  Labels show "NAME: size" (markup.js `named`). markup.js `measureRows(plan)` (name, kind, area, length / perimeter, m2; only with
+  plan.scale) → report.js prints "Areas and measurements: <drawing>" table under each drawing page's legend, with Total area when
+  more than one area, and the line "Measured from the drawing, using the scale set from its guide line". GUIDE_REV 30 (text only).

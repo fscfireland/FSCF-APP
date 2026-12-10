@@ -9,7 +9,7 @@ import { STATUSES, statusById, doorActions, materialsTotal, euro, questionsFor, 
 import { loadScript, saveFile, safeName, compressImage } from './files.js';
 import { isVideo, fmtDuration } from './media.js';
 import { photoInView } from './history.js';
-import { drawOnCanvas } from './markup.js';
+import { drawOnCanvas, measureRows } from './markup.js';
 import { remedialItems } from './remedial.js';
 import { gpsText } from './geo.js';
 import { fmtDate } from './ui.js';
@@ -557,6 +557,25 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
       font('normal', 8.5, C.ink);
       text(s.label, lx + 5.5, ly);
       lx += doc.getTextWidth(s.label) + 12;
+    }
+    // the drawing's areas and measurements, with their names (Markup › Area / Box / Walls / Measure)
+    const mrows = measureRows(plan);
+    if (mrows.length) {
+      const tot = mrows.reduce((a, r) => a + r.m2, 0);
+      doc.autoTable({
+        startY: ly + 6,
+        margin: { left: M, right: M, top: M + 10 },
+        head: [['#', `Areas and measurements: ${plan.name || 'drawing'}`, 'Type', 'Area', 'Length / perimeter']],
+        body: [
+          ...mrows.map((r, i) => [String(i + 1), t(r.name || 'Not named'), t(r.kind), t(r.area || '–'), t(r.length)]),
+          ...(mrows.filter((r) => r.m2).length > 1 ? [[{ content: 'Total area', colSpan: 3, styles: { fontStyle: 'bold', halign: 'right' } }, { content: t(`${tot < 10 ? tot.toFixed(2) : tot.toFixed(1)} m²`), styles: { fontStyle: 'bold' } }, '']] : []),
+        ],
+        styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 1.5, textColor: C.ink, lineColor: C.line, lineWidth: 0.15 },
+        headStyles: { fillColor: C.soft, textColor: C.ink2, fontStyle: 'bold' },
+        columnStyles: { 0: { cellWidth: 8, halign: 'center' }, 3: { cellWidth: 26 }, 4: { cellWidth: 34 } },
+      });
+      font('normal', 7.5, C.muted);
+      text('Measured from the drawing, using the scale set from its guide line (the line marked scale guide).', M, doc.lastAutoTable.finalY + 4);
     }
   }
 

@@ -8162,6 +8162,7 @@ function drawMarkupPanel() {
     context = `<div class="mk-row mk-ctx"><span>Selected ${esc(TOOLS.find((t) => t.id === (sel.type === 'measure' ? 'measure' : sel.type))?.label || '')}</span>
       ${sel.type === 'text' ? '<button class="btn sm" id="mk-edit">Edit text</button>' : ''}
       ${sel.type === 'measure' && sel.guide ? '<button class="btn sm" id="mk-rescale">Change scale</button>' : ''}
+      ${['area', 'rect', 'walk', 'measure'].includes(sel.type) ? `<button class="btn sm" id="mk-name">${sel.name ? 'Rename' : 'Name'}</button>` : ''}
       <button class="btn sm danger-text" id="mk-del">${icon('trash')} Delete</button></div>`;
   } else if (mk.tool === 'area' && mk.draft?.pts?.length) {
     context = `<div class="mk-row mk-ctx"><span>${mk.draft.pts.length} corner${mk.draft.pts.length > 1 ? 's' : ''}</span>
@@ -8248,13 +8249,31 @@ function drawMarkupPanel() {
     drawMarkupPanel();
   });
   $('#mk-area-done')?.addEventListener('click', finishArea);
+  $('#mk-name')?.addEventListener('click', async () => {
+    const n = await askMkName(sel.name || '', sel.type);
+    if (n !== null) await savePlanMarkups({ markups: curPlan.markups.map((m) => (m.id === sel.id ? { ...m, name: n } : m)) }, n ? 'Named ' + n : 'Name removed');
+    drawMarkupPanel();
+  });
   $('#mk-walk-done')?.addEventListener('click', finishWalk);
 }
 
+// an optional name for an area / walls / measure line (e.g. "Corridor ceiling"), shown with its size and in the report
+async function askMkName(name = '', type = 'area') {
+  const r = await dialog({
+    title: name ? 'Rename' : `Name this ${type === 'walk' ? 'wall run' : type === 'measure' ? 'measurement' : 'area'}`,
+    body: `<label class="field"><span>Name (optional)</span><input name="name" id="mk-nm" value="${esc(name)}" placeholder="e.g. Corridor ceiling" autocomplete="off"></label>
+      <p class="small muted">Shown beside its size on the drawing and in the report's list of areas and measurements.</p>`,
+    buttons: [{ label: name ? 'Cancel' : 'Skip', value: false }, { label: 'Save', value: true, kind: 'primary' }],
+    onOpen: () => setTimeout(() => $('#mk-nm')?.focus(), 50),
+  });
+  if (r.value !== true) return name ? null : '';
+  return String(r.data.name || '').trim();
+}
 async function finishWalk() {
   const pts = mk.draft?.pts || [];
   mk.draft = null;
-  if (pts.length >= 2) await addMarkup({ type: 'walk', pts });
+  drawMarkups();
+  if (pts.length >= 2) { const name = curPlan.scale ? await askMkName('', 'walk') : ''; await addMarkup({ type: 'walk', pts, ...(name ? { name } : {}) }); }
   drawMarkups();
   drawMarkupPanel();
 }
@@ -8262,7 +8281,8 @@ async function finishWalk() {
 async function finishArea() {
   const pts = mk.draft?.pts || [];
   mk.draft = null;
-  if (pts.length >= 3) await addMarkup({ type: 'area', pts });
+  drawMarkups();
+  if (pts.length >= 3) { const name = curPlan.scale ? await askMkName('', 'area') : ''; await addMarkup({ type: 'area', pts, ...(name ? { name } : {}) }); }
   drawMarkups();
   drawMarkupPanel();
 }
@@ -8684,9 +8704,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.87.0';
+const VERSION_TAG = 'app v0.88.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New: name your areas and wall runs (e.g. Corridor ceiling): asked when you finish one, or Select › Name. The PDF report lists each drawing\'s areas and measurements with their m², length or perimeter and the total area. Earlier: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
