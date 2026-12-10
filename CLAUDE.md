@@ -900,3 +900,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   46 (owner to name): CORTUB, MAI, AON (fencing), CRE, INPVC, MOBI INV159/263/396/399 + A-051, INV3036 / INV3076, MARCELLO MMC,
   ARIEL, PS SUPPLIES, Kingscourt Fil… RCT section number unconfirmed (RCT_REF). The owner must re-import his workbook in the app
   for the FSCF tab to be read. GUIDE_REV 25.
+- v0.84.0 (10 Dec 2026, owner: "next roadmap item"): DOOR LOGBOOK (`src/logbook.js`, `logbookPdf`; main.js `doorLogbook`).
+  Site › Doors tab › Door logbook (all or picked doors) and pin › History › Door logbook (PDF) (one door). PDF: cover (site,
+  client, door list), then per door: details (no access code: "Code (not shown)"), Inspections table (current + every
+  `history` snapshot, newest first), each inspection's answered checks, fail items + remedials, actions, notes; Repairs
+  (remedialItems with done by / at and checked by / at); signs; products (names and qty only, never prices); photos (4 per
+  row from thumbs, tagged Repair / Fail item / inspection date); This door on other services (doorFamily); Change log (door
+  `log`). Saved in the site's Files › Logbooks; Save PDF / Share. "Kept as the door's inspection and maintenance record" is
+  marked (FSCF practice, source to be confirmed). Customer portal logbook: not built (needs portal_data + Netlify). GUIDE_REV 26.

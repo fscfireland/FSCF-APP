@@ -5,7 +5,7 @@ import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 
-export const GUIDE_REV = '25';
+export const GUIDE_REV = '26';
 export const GUIDE_DATE = '9 Dec 2026';
 
 export const GUIDE = [
@@ -68,6 +68,7 @@ export const GUIDE = [
       ['End service', 'End-of-service questions, then the report and the Excel file are made.'],
     ]],
     ['Doors tab', 'Every door on the site as a list, with search. Import from Excel, Template, and Add door (no drawing), which asks which check the door gets. Doors with a label fitted show a Label tag.', [
+      ['Door logbook', 'One PDF with each door\'s whole history: details, every inspection (the latest and the earlier ones) with checks, fail items and remedials, repairs done and who checked them, signs, products, photos, the same door on other services and the change log. All doors or picked ones. No prices and no access codes. Saved in the site\'s Files › Logbooks; Save PDF or Share.'],
       ['Door labels', 'Makes QR door labels for the site\'s doors: all, only those with no label yet, or picked ones; on 36 mm or 24 mm label-printer tape or A4 sticker sheets (21 per sheet). Each label has the FSCF logo, the QR code, door number, place, site and rating. The PDF is saved in the site\'s Files › Labels; Print shares it to the printer\'s app (e.g. Brother iPrint). Also in each drawing\'s menu (Door labels…) for that drawing only. A label opens the newest copy of its door (the latest service).'],
     ]],
     ['Repairs tab', 'Remedial and replacement work, kept separate from inspections, with its own photos and sheet.'],
@@ -77,6 +78,7 @@ export const GUIDE = [
   ['A pin (door)', 'Opened by tapping a pin or a door in the list. Jump bar under the picture: Info, Replacement, Inspection, Photos, Defects, Recommendations, Signs, Materials, Notes & dates, History.', [
     ['Door label fitted (Info)', 'Tick when the QR label is stuck on the door; the date is kept and the door shows a Label tag in the Doors list.'],
     ['Copy to… (bottom of the pin)', 'Copies the pin to another drawing. Same door, another service (e.g. next month\'s drawing): keeps its pin number, ref and all details, and the door label opens the newest copy. A different door like this one: new pin number and ref, same details.'],
+    ['History › Door logbook (PDF)', 'The logbook for this one door: its whole history in one PDF, saved in the site\'s Files › Logbooks.'],
     ['History › This door on other services', 'Every other copy of this door (other months / drawings), with its result; tap one to open it.'],
     ['Check name (under the pin number)', 'Changes the check for this pin only. The drawing and other pins keep theirs.'],
     ['Info', 'Pin ref, zone no. and leaf / swing on one line; location, door type (e.g. E30Sa (FD30S)) and fire alarm zone name full width; access (none / code / swipe). What the door type and leaf letters mean is printed on the PDF report for the client.'],

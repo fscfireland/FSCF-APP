@@ -68,6 +68,8 @@ const SPEC = [
   ['A site › Plans tab › End service', { go: 'plans', sel: '.svc-act[data-act="end"]', prep: 'svc' }],
   ['A site › Doors tab', { go: 'doors' }],
   ['A site › Doors tab › Door labels', { go: 'doors', sel: '#door-labels' }],
+  ['A site › Doors tab › Door logbook', { go: 'doors', sel: '#door-logbook' }],
+  ['A pin (door) › History › Door logbook', { go: 'pin', sel: '#sh-logbook', prep: 'svc' }],
   ['A site › Repairs tab', { go: 'repairs' }],
   ['A site › Files tab', { go: 'files' }],
   ['A site › Export tab', { go: 'export' }],

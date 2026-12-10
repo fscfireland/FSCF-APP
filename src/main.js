@@ -1,6 +1,7 @@
 // FSCF Ireland — main app: screens, navigation and the door record.
 
 import * as db from './db.js';
+import { logbookPdf } from './logbook.js';
 import {
   STATUSES, statusById, DEFAULT_DOOR_TYPES, DEFAULT_DEFECTS, LEAF_CONFIGS, OLD_LEAF, DEFAULT_ACTIONS, DEFAULT_QUESTIONS, OLD_8_POINT_IDS, setDefectCosts, defectCostSummary, DEFAULT_MATERIALS,
   ANSWERS, doorActions, materialsTotal, labourTotal, euro, questionsFor, drawDemoPlan, SCHEMES, DEFAULT_SCHEME, useScheme,
@@ -6920,6 +6921,47 @@ async function printLabels(project, doors, planName = '') {
     else if (r2.value === 'save') await saveFile(name, blob);
   } catch (err) { bz.done(); toast(err.message || 'Could not make the labels', 'error'); }
 }
+// ---- Door logbook (roadmap, owner 1 Dec 2026): one PDF with each door's whole history, per door or per site ----
+async function doorLogbook(project, doors, one = false) {
+  doors = [...doors].filter((d) => !d.deleted).sort((a, b) => (a.pinNo || 0) - (b.pinNo || 0));
+  if (!doors.length) return toast('No doors here yet');
+  let pick = doors;
+  if (!one) {
+    const r = await dialog({
+      title: 'Door logbook',
+      body: `<p class="small">One PDF with each door's whole history: details, every inspection, fail items and remedials, repairs done and checked, signs, products, photos, other services and the change log. No prices and no access codes.</p>
+        <fieldset class="lab-set"><legend>Which doors</legend>
+          <label class="lab-opt"><input type="radio" name="which" value="all" checked> All ${doors.length} door${doors.length === 1 ? '' : 's'}</label>
+          <label class="lab-opt"><input type="radio" name="which" value="pick"> Pick doors</label>
+          <div class="lab-pick" id="lb-pick" hidden>${doors.map((d) => `<label class="lab-opt"><input type="checkbox" name="d-${esc(d.id)}" value="1"> ${esc(d.ref || padNo(d.pinNo))}${d.location ? ' · ' + esc(d.location) : ''}</label>`).join('')}</div>
+        </fieldset>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Make logbook', value: true, kind: 'primary' }],
+      onOpen: (f) => $$('input[name=which]', f).forEach((x) => (x.onchange = () => ($('#lb-pick', f).hidden = !(x.value === 'pick' && x.checked)))),
+    });
+    if (r.value !== true) return;
+    if (r.data.which === 'pick') pick = doors.filter((d) => r.data['d-' + d.id]);
+    if (!pick.length) return toast('No doors picked');
+  }
+  const bz = busy('Making the door logbook…');
+  try {
+    const planNames = Object.fromEntries((await db.byIndex('plans', 'projectId', project.id)).map((p) => [p.id, [collLabel(p.collection || ''), p.name].filter(Boolean).join(' › ')]));
+    const family = {};
+    for (const d of pick) family[d.id] = (await doorFamily(d)).filter((f) => f.door.id !== d.id).map((f) => famLabel(f) + ' · ' + (statusById[f.door.status || 'not_inspected']?.label || ''));
+    const blob = await logbookPdf(project, pick, await pdfLists({ questions: allQuestions() }), { planNames, family, onProgress: (m) => bz.update?.(m) });
+    const name = safeName(`Door logbook ${project.site || 'site'}${pick.length === 1 ? ' door ' + (pick[0].ref || padNo(pick[0].pinNo)) : ''} ${today()}`) + '.pdf';
+    await addBlob(project.id, blob, name, 'Logbooks');
+    bz.done();
+    const file = new File([blob], name, { type: 'application/pdf' });
+    const share = canShareFile(file);
+    const r2 = await dialog({
+      title: 'Logbook ready',
+      body: `<p>${pick.length} door${pick.length === 1 ? '' : 's'} · saved in the site's Files › Logbooks.</p>`,
+      buttons: [{ label: 'Save PDF', value: 'save' }, ...(share ? [{ label: 'Share', value: 'share', kind: 'primary' }] : [{ label: 'Done', value: false, kind: 'primary' }])],
+    });
+    if (r2.value === 'share') await navigator.share({ files: [file], title: name }).catch(() => {});
+    else if (r2.value === 'save') await saveFile(name, blob);
+  } catch (err) { bz.done(); toast(err.message || 'Could not make the logbook', 'error'); }
+}
 // ---- One physical door, many services: every copy made for a later service ("Copy to new collection", or Copy to… › Same
 // door) keeps sourceDoorId = the pin it came from. A door's family = every pin on that chain, so a label printed for any of them
 // reaches all of them (owner, 9 Dec 2026).
@@ -7075,6 +7117,7 @@ function renderDoorsTab(body, project, plans, doors) {
       <button class="btn ghost sm" id="imp-template">${icon('download')} Template</button>
       <button class="btn sm primary" id="add-nodraw">${icon('plus')} Add door (no drawing)</button>
       <button class="btn sm" id="door-labels">${SCAN_ICON} Door labels</button>
+      <button class="btn sm" id="door-logbook">${icon('report')} Door logbook</button>
     </div>
     <div class="chips" role="group" aria-label="Filter by status">
       <button class="chip ${filter === 'all' ? 'is-on' : ''}" data-f="all">All <b>${doors.length}</b></button>
@@ -7118,6 +7161,7 @@ function renderDoorsTab(body, project, plans, doors) {
   $$('.door-row', body).forEach((r) => (r.onclick = () => go({ ...state, doorId: r.dataset.id })));
   // a door with no drawing, like a task (owner, 28 Nov 2026): buildings with no drawings
   $('#door-labels', body)?.addEventListener('click', () => printLabels(project, doors, ''));
+  $('#door-logbook', body)?.addEventListener('click', () => doorLogbook(project, doors));
   $('#add-nodraw', body)?.addEventListener('click', async () => {
     const guess = kindIds().find((k) => kitOf(k).name === project.workType) || kindForWork(project.workType) || lists.lastNoDrawKind || 'fd';
     const kind = await pickKind('Which check for this door?', guess, { noDrawing: true });
@@ -8504,9 +8548,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.83.0';
+const VERSION_TAG = 'app v0.84.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -8671,6 +8715,7 @@ async function drawSheet(door) {
         </div>
         <div id="history"></div>
         <div id="fam-list"></div>
+        <button class="btn sm" id="sh-logbook">${icon('report')} Door logbook (PDF)</button>
       </section>
 
       <div class="sheet-actions">
@@ -9722,6 +9767,7 @@ async function drawSheet(door) {
   $('#f-zname')?.addEventListener('change', () => { saveZone(current.zoneNo || $('#f-zone')?.value, $('#f-zname').value).then(redrawZones); });
   $('#sh-dup').onclick = () => duplicateDoor(current);
   $('#sh-copyto').onclick = () => duplicateDoor(current, { other: true });
+  $('#sh-logbook').onclick = async () => { await flushSave(); const pr = await db.get('projects', current.projectId); doorLogbook(pr || { id: current.projectId }, [await db.get('doors', current.id)], true); };
   // History › this door on other services (copies made for other months / drawings)
   doorFamily(current).then((fam) => {
     const box = $('#fam-list');
