@@ -32,7 +32,7 @@ import { markupPhoto, plainThumb } from './photomark.js';
 import { INC_FORMS, INC_FOLDER, REF as INC_REF, incidentPdf, incidentRegisterPdf, incAnswer } from './incidents.js';
 import { CDOC_SEED, CDOC_CATS, CDOC_FOLDER, PACK_FOLDER, CDOC_WARN_DAYS, cdocStatus, contractorPackPdf } from './compdocs.js';
 import { MODULES, TRAINING_REV, TRAINING_DRIVE_FOLDER, moduleTitle, fileUrl, fileDownload } from './training.js';
-import { LIB_DOCS, OTHER_SECS } from './techlib.js';
+import { LIB_DOCS, LIB_LINKS, OTHER_SECS } from './techlib.js';
 import { splitModules } from './trainsplit.js';
 import { makeCode, allCustomers, customerLabel, emailList, gmailCompose, phoneList, telHref } from './customers.js';
 import { IRON_MAINT, DEFAULT_REMEDIAL_TEXT, remedialItems, remedialProgress, projectProgress } from './remedial.js';
@@ -5412,6 +5412,8 @@ function tgdGuess(name) {
   if (/\b(?:ggf|frgg)\b|glass\s+and\s+glazing/i.test(n)) return 'GGF';
   if (/\basdma\b|specialist\s+door\s+manufacturers/i.test(n)) return 'ASDMA';
   if (/\bgai\b|architectural\s+ironmongers/i.test(n)) return 'GAI';
+  if (/state\s+claims/i.test(n)) return 'SCA';
+  if (/\bbdm\s*\d|riscauthority|\brisc\b|insurers?'?\s|\binsurance\b|\bcfpa|\bfpa\s+design|\blpc\b/i.test(n)) return 'INS';
   if (/safety,?\s+health\s+and\s+welfare|general\s+application\s+reg|\bhsa\b/i.test(n)) return 'HSW';
   if (/code\s+of\s+practice.*fire\s+safety|guide\s+to\s+fire\s+safety|fire\s+safety\s+(?:in\s+(?:existing|hostels|pre|ireland|the\s+workplace|new)|guide\s+for\s+building)|fire\s+doors?\s+and\s+the\s+law|responsibilit/i.test(n)) return 'LAW';
   const t = TGD_PARTS.find(([, sub]) => n.toLowerCase().includes(sub.toLowerCase()));
@@ -5425,11 +5427,13 @@ const tgdOf = (x) => x.tgd || tgdGuess(x.name);
 function tgdSections(list, rowHtml, folder, prefix, saved) {
   const drive = !!saved;
   const todo = drive ? LIB_DOCS.filter((d) => !saved.has(d[3])) : [];
-  const groups = [...SEC_KEYS, ''].map((l) => [l, list.filter((x) => (tgdOf(x) || '') === l), todo.filter((d) => d[0] === l)]);
+  const groups = [...SEC_KEYS, ''].map((l) => [l, list.filter((x) => (tgdOf(x) || '') === l), todo.filter((d) => d[0] === l), LIB_LINKS.filter((d) => d[0] === l)]);
+  // web-only documents (owner saved just the link to Drive): open the website, download, then Add files here
+  const wRow = ([, t, note, url]) => `<div class="doc-row trn-row lib-doc"><span class="q-main"><b>${esc(t)}</b><small class="muted">${note ? esc(note) + ' · ' : ''}on the website only: open it, download the PDF, then Add files</small></span><a class="btn ghost sm" href="${esc(url)}" target="_blank" rel="noopener">${icon('link')} Website</a></div>`;
   const dRow = ([, t, note, id]) => `<div class="doc-row trn-row lib-doc"><span class="q-main"><b>${esc(t)}</b><small class="muted">${note ? esc(note) + ' · ' : ''}in your Google Drive</small></span><button type="button" class="btn sm lib-get" data-lib="${esc(id)}">${icon('download')} Save to app</button><a class="btn ghost sm" href="${esc(fileUrl(id))}" target="_blank" rel="noopener">Open</a></div>`;
-  return `<div class="tgd-list">${drive && todo.length ? `<div class="lib-getall"><button type="button" class="btn primary sm" id="lib-getall">${icon('download')} Get all ${todo.length} from Google Drive</button><p class="muted small">Your TGDs and the DHF, GGF, ASDMA and GAI guides are in your Google Drive. Save them into the app (each one files itself in its section) so they open on this device with no signal. Works in the app inside Claude.</p></div>` : ''}${groups.map(([l, xs, ds]) => `<details class="ffold tgd-sec" data-f="${esc(folder + '§' + l)}" ${openFileFolders.has(prefix + folder + '§' + l) ? 'open' : ''}>
-    <summary>${icon('folder')}<b>${esc(tgdName(l))}</b><span class="muted">${xs.length}${ds.length ? ` + ${ds.length} in Drive` : ''}</span></summary>
-    <div class="ffold-body"><div class="file-list">${xs.map(rowHtml).join('')}</div>${ds.length ? `<div class="doc-list trn-box">${ds.map(dRow).join('')}</div>` : ''}${xs.length || ds.length ? '' : '<p class="muted small pad">Nothing filed here yet.</p>'}</div></details>`).join('')}</div>`;
+  return `<div class="tgd-list">${drive && todo.length ? `<div class="lib-getall"><button type="button" class="btn primary sm" id="lib-getall">${icon('download')} Get all ${todo.length} from Google Drive</button><p class="muted small">Your TGDs, the DHF, GGF, ASDMA and GAI guides, the State Claims Agency and insurers' fire guides are in your Google Drive. Save them into the app (each one files itself in its section) so they open on this device with no signal. Works in the app inside Claude.</p></div>` : ''}${groups.map(([l, xs, ds, ws]) => `<details class="ffold tgd-sec" data-f="${esc(folder + '§' + l)}" ${openFileFolders.has(prefix + folder + '§' + l) ? 'open' : ''}>
+    <summary>${icon('folder')}<b>${esc(tgdName(l))}</b><span class="muted">${xs.length}${ds.length ? ` + ${ds.length} in Drive` : ''}${ws.length ? ` + ${ws.length} web` : ''}</span></summary>
+    <div class="ffold-body"><div class="file-list">${xs.map(rowHtml).join('')}</div>${ds.length || ws.length ? `<div class="doc-list trn-box">${ds.map(dRow).join('')}${ws.map(wRow).join('')}</div>` : ''}${xs.length || ds.length || ws.length ? '' : '<p class="muted small pad">Nothing filed here yet.</p>'}</div></details>`).join('')}</div>`;
 }
 // Save Drive documents (techlib.js) into My files › Technical guidance, each in its section. One at a time; the ones Drive
 // can't send are listed with an Open in Drive link.
@@ -5465,7 +5469,7 @@ function wireTechLib(body, rerender) {
 }
 
 // folders opened on the Files tab / My files (kept while the app is open)
-const openFileFolders = new Set(['L:Training']);
+const openFileFolders = new Set(); // all folders start closed (owner, 10 Dec 2026: Training was always open)
 // ctx: { lib, plans, rerender }
 function renderFilesTab(body, project, files, ctx = {}) {
   const lib = !!ctx.lib;
@@ -5610,7 +5614,7 @@ async function fileDetails(project, rec, ctx = {}) {
       <label class="field"><span>Name</span><input name="name" value="${esc(rec.name)}" required></label>
       <button type="button" class="btn wide" id="fd-move">${icon('folder')} Move to another folder${lib ? '' : ' or site'}</button>
       <label class="field"><span>Folder</span><select name="folder" id="fd-folder">${folders.map((n) => `<option ${n === rec.folder ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-      <label class="field" id="fd-tgd-f" ${isTgdFolder(rec.folder) ? '' : 'hidden'}><span>Section (TGD A–M, DHF, GGF, ASDMA, GAI, law)</span><select name="tgd">${[...SEC_KEYS, ''].map((l) => `<option value="${l}" ${(tgdOf(rec) || '') === l ? 'selected' : ''}>${esc(tgdName(l))}</option>`).join('')}</select></label>
+      <label class="field" id="fd-tgd-f" ${isTgdFolder(rec.folder) ? '' : 'hidden'}><span>Section (TGD A–M, DHF, GGF, ASDMA, GAI, law, SCA, insurers)</span><select name="tgd">${[...SEC_KEYS, ''].map((l) => `<option value="${l}" ${(tgdOf(rec) || '') === l ? 'selected' : ''}>${esc(tgdName(l))}</option>`).join('')}</select></label>
       ${!lib && plans.length ? `<label class="field"><span>Attached to</span><select name="attach">${attachOptions(plans, attachValue(rec))}</select>
         <small class="muted">Files on a drawing also show on that drawing's screen.</small></label>` : ''}
       <label class="field"><span>Notes</span><textarea name="notes" rows="2" placeholder="e.g. Valid until Nov 2027 · Door set 3 to 9">${esc(rec.notes || '')}</textarea></label>
@@ -8327,9 +8331,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.81.0';
+const VERSION_TAG = 'app v0.81.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 

@@ -870,3 +870,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   fanlight, 6 double, 7 single c/w glass & fanlight, 8 single c/w glass, 9 double; P/V/F = primed / veneer lacquer / formica;
   NF = door only). Sheet uses Type 1 LH/RH, Type 6, and PROPOSED new 10 (unequal pair LH/RH), 11 (DASD), 12 (DADD EP),
   13 (DADD UP). The "large PD" (CLONSKEAGH_LARGE_PD_PRICING) has no door type numbers. Awaiting the owner's verdict.
+- v0.81.1 (10 Dec 2026, owner: "it's state claims agency docs"; Training folder "always open"): My files › Technical guidance
+  has two more sections (OTHER_SECS in techlib.js): 'SCA' State Claims Agency (Fire Register Guidance and Templates V1 2014,
+  Fire Risk Assessment Guidance and Templates) and 'INS' Insurers' fire guidance (RISCAuthority / FPA BDM01–BDM30, Approved
+  Document B Vols 1–2 incorporating insurers' requirements, IFE "Fire Safety & Insurance Implications" 2016, SCSI/RICS risk and
+  insurance guide 2014). The owner saved the BDM files to the top of My Drive on 10 Dec 2026. Five of that day's uploads are
+  only a link in a tiny text file (SCA Fire risk assessment guidance, SCA Emergency plan guidance, AXA Fire risk management
+  guide, CFPA-E Guideline 4:2022, IFE talk duplicate): LIB_LINKS lists them with a Website button (download, then Add files).
+  tgdGuess: "state claims" → SCA; BDM / RISCAuthority / insurer(s) / insurance / CFPA / LPC → INS. All Files / My files folders
+  now start closed (openFileFolders starts empty; Training used to open by default). GUIDE_REV 23 (text only).

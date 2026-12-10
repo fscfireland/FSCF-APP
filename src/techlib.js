@@ -83,6 +83,36 @@ export const LIB_DOCS = [
   ['HSW', 'Safety, Health and Welfare at Work Act 2005 (No. 10 of 2005)', '', '1g1D9LBlkB58FEBe6fl14XG9k2mMDmDZ5'],
   ['HSW', 'Safety, Health and Welfare at Work (General Application) Regulations 2007, S.I. No. 299 of 2007', 'Unofficial copy as made (later amendments, e.g. S.I. No. 370 of 2016 on accident reporting, not included)', '18GGWnb0V1WXxbkD8oa0VN6f0HG3h5Xub'],
   ['HSW', 'HSA Guide to the General Application Regulations 2007 – Workplace (Part 2, Chapter 1)', '', '1W03UT_yTHdc9NBaIes4TFgz3RGpqYkVH'],
+  // State Claims Agency (owner, 10 Dec 2026: "it's state claims agency docs"): found in Drive 10 Dec 2026
+  ['SCA', 'State Claims Agency – Fire Register Guidance and Templates', 'Version 1, 2014', '1p9xd5dQbj3b9SlpDAvvkh03AKOnHFXdU'],
+  ['SCA', 'State Claims Agency – Fire Risk Assessment Guidance and Templates', '', '18K_DT_UwigCkwyRdID9cii_oJl-BFoFV'],
+  // Insurers' fire guidance: RISCAuthority / Fire Protection Association design guide (BDM series), saved by the owner to My Drive 10 Dec 2026
+  ['INS', 'BDM01 – A to Z of Essential Principles for the Protection of Buildings', 'RISCAuthority', '1pNWwXhYWa3BPS2meX-eWZmo4doR2bjC9'],
+  ['INS', 'BDM02 – Fire Protection of Buildings', 'RISCAuthority, 2022 v2 (A3)', '1dkkO2pk8g4XqunFLEgU3-wHwhDQqqVYQ'],
+  ['INS', 'BDM3 – Warehouses and Storage Buildings 1: Design Principles', 'FPA Design guide for the fire protection of buildings, 2008', '1swVy_wVzduAobJQnX_1E1eqCJrmp3HfS'],
+  ['INS', 'BDM4 – Stand-alone Cold Stores 1: Design Principles', 'FPA Design guide', '16Z8hrXdJXDox-sPbxL_JMuXHAn5NG1E_'],
+  ['INS', 'BDM5 – Food Processing Factories 1: Design Principles', 'FPA Design guide', '1c9cM1FhwaN0kmdX3ybADBmg_bWWkFyf_'],
+  ['INS', 'BDM6 – Core Document: Protection of Openings and Service Penetrations from Fire', 'FPA Design guide (fire doors, fire stopping)', '1SAuvnT_l-GUq1_d8_wUfN1pv2qelPLWj'],
+  ['INS', 'BDM7 – Protected Zone', 'FPA Design guide', '1uhErUYZ32PQxeGm7mTD3PpY4aH3b1btd'],
+  ['INS', 'BDM9 – Fire Risk Minimisation Guidance for the Food Industry', 'RISCAuthority', '1D-FUU1_hDqOrtDO-EY-CTnSPvTsiTQrH'],
+  ['INS', 'BDM10 – Code of Practice for the Protection of Empty Buildings: Fire Safety and Security', 'RISCAuthority', '1qoPhgj2PwZ8BRqaMaZmNbOwgS3zF6ryJ'],
+  ['INS', 'BDM12 – Insurer Requirements for the Implementation of Fire Safety Engineering Solutions', 'RISCAuthority', '1Ky4ssOQ7CVVknr1ykYwvYADTHpepW7wI'],
+  ['INS', 'BDM13 – Fire Safety Engineering: A Guide for Insurers', 'RISCAuthority', '1q156PnZ731rge89kDc48J5WvT-1dZZJf'],
+  ['INS', 'BDM14 – Fire in Timber Frame Buildings: A Review of Statistics', 'RISCAuthority', '1DRl1qGnagZNfhM35jQl7K6NObdLj7cNk'],
+  ['INS', "BDM30 – Elements of Construction: Insurers' Overview", 'RISCAuthority', '13yqgi81-mxFmxgRyx3jXz1akwfeE4Wyq'],
+  ['INS', "Approved Document B Volume 1 – Incorporating Insurers' Requirements", 'RISCAuthority (England and Wales building regulations with insurers\' additions)', '1sLE4iZSy0nAVNENL3CZpzov2Sdb1-JKV'],
+  ['INS', "Approved Document B Volume 2 – Incorporating Insurers' Requirements", 'RISCAuthority', '1qaO5PkRzTLz5WwrhWludL6u2yArEzR1q'],
+  ['INS', 'Fire Safety & Insurance Implications', 'Institution of Fire Engineers talk, Thomas P. English & Associates, 19/10/2016', '16oqco9-asdd-fjRAGKC6ztmcRaVsDrZ1'],
+  ['INS', 'A Guide to Risk and Insurance for Property and Facilities Managers', 'SCSI / RICS information paper, July 2014', '1gFnyU4lO6DdbyxNIdhiNRKsm4F6iviC-'],
+];
+
+// Documents saved to Drive only as a web link (a tiny text file holding the address, 10 Dec 2026): listed with the website so
+// the owner can download the real PDF and add it. [section key, title, note, web address]
+export const LIB_LINKS = [
+  ['SCA', 'State Claims Agency – Fire Risk Assessment Guidance', '', 'https://assets.stateclaims.ie/banner/Fire-risk-assessment-guidance.pdf'],
+  ['SCA', 'State Claims Agency – Emergency Plan Guidance Document', '', 'https://assets.stateclaims.ie/banner/Emergency-plan-guidance-document.pdf'],
+  ['INS', 'AXA – Fire Risk Management Guide', '', 'https://www.axaconnect.co.uk/siteassets/broker-documents/commercial-lines/product-support-documents/fire-risk-management-guide.pdf'],
+  ['INS', 'CFPA-E Guideline No. 4:2022 F', 'Confederation of Fire Protection Associations Europe', 'https://cfpa-e.eu/app/uploads/2022/05/CFPA_E_Guideline_No_04_2022_F.pdf'],
 ];
 
 // sections after TGD A–M
@@ -93,4 +123,6 @@ export const OTHER_SECS = [
   ['GAI', 'GAI – Architectural Ironmongers'],
   ['LAW', 'Irish fire safety law & guidance'],
   ['HSW', 'Health & safety law (Ireland)'],
+  ['SCA', 'State Claims Agency'],
+  ['INS', "Insurers' fire guidance (RISCAuthority / FPA)"],
 ];
