@@ -5,7 +5,7 @@ import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 
-export const GUIDE_REV = '32';
+export const GUIDE_REV = '33';
 export const GUIDE_DATE = '10 Dec 2026';
 
 export const GUIDE = [
@@ -15,6 +15,7 @@ export const GUIDE = [
     ['Scan (round copper button, bottom right, above the tabs)', 'Scans the QR code on an FSCF door label and opens that door at its inspection. Uses the live camera where the phone allows it; otherwise tap Take a photo of the label. The door must be on this phone (its site synced or restored).'],
     ['Time bar: Sign in / Switch / Sign out / Timesheet', 'Sign in and say what you are doing (a job or admin, office, travel, meetings and so on). Switch when you change activity; Sign out at the end of the day. Timesheet opens your week.', [
       ['Timesheet', 'Your week, day by day: under each day, every stretch of time with what it was and how long, on-site work, breaks (15 min off a day over 4½ hours, 30 min more over 6 hours), then the day total (signed, breaks, paid, leave, on-site work). Edit on each time line (owner): change the start, end or what it was for, or delete it; + Add sign in and out adds a missed one; changes are marked Edited / Added by hand with what was recorded first. Week before / Week after, Add time or leave, PDF, Save to Drive. A PDF of each finished week is saved in My files › Timesheets and in Google Drive automatically.'],
+      ['Saturday reminder', 'When the app is opened on a Saturday and a weekday of this week has nothing recorded (no sign-in, added time, leave or service), it lists those days once that day, with Open timesheet.'],
     ]],
     ['Locked / Unlocked button (beside Notes)', 'Shown once an owner PIN is set. Slide switch: Locked hides prices, costs and time; tap it and enter your PIN to unlock, tap again to lock.'],
     ['Backup button (beside Notes)', 'Cloud coloured green = backed up to Google Drive today or yesterday, orange = 2 days, red = 3 days or more / never. Tap it to back up now: everything goes to Google Drive › 16 FSCF IRELAND APP BACKUPS. On the web address your phone asks which app: pick Drive.'],

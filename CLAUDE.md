@@ -955,3 +955,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   attrs.w filled in as the wall opening → door.clearOp {params, clear, req, why, at}; shown on the pin, PDF report door
   details, door logbook and the production list (two columns). Verified: calculator defaults give 819.5 mm (same as his
   artifact). GUIDE_REV 32.
+- 11 Dec 2026: owner asked for ALL FOUR of: Saturday timesheet reminder, fire stopping penetration register, Forms, Sketch a
+  plan; doing them in that order, one release each.
+- v0.90.1 (11 Dec 2026): SATURDAY TIMESHEET REMINDER (roadmap 7 Dec 2026, part 2; in-app only). `tsSaturday(force)` in main.js,
+  9 s after opening (skipped if a dialog is open): on a Saturday, once that day (lists.tsRemindDay), lists this week's Mon–Fri
+  days up to today with nothing recorded (no signed time, leave or service, from sheetFor / weekSheet) → dialog Later / Open
+  timesheet. "Not filled in" = FSCF practice, source to be confirmed. Phone notification while the app is closed: NOT built
+  (needs web push on the web address). __qa.tsSat for tests. GUIDE_REV 33.

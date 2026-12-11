@@ -23,6 +23,7 @@ const SPEC = [
   ['Home › Scan (', { go: P, sel: '#scan-door' }],
   ['Home › Time bar', { go: P, sel: '#time-bar' }],
   ['Home › Time bar: Sign in / Switch / Sign out / Timesheet › Timesheet', { go: { view: 'time' } }],
+  ['Home › Time bar: Sign in / Switch / Sign out / Timesheet › Saturday reminder', { go: { view: 'time' } }],
   ['Home › Locked / Unlocked', { go: P, sel: '#owner-lock', prep: 'pin' }],
   ['Home › Backup button', { go: P, sel: '#home-backup' }],
   ['Home › Continue', { go: P, sel: '#qk-cont' }],
