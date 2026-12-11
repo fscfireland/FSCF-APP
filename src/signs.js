@@ -11,11 +11,17 @@
 //    doors, exits, routes. So the STOP sign is red, the caution sign is a yellow warning triangle (Sch 9 Part B para 3.2:
 //    triangular, black pictogram on yellow with black edging, yellow at least 50 %), and diversion / information signs use the
 //    FSCF charcoal and copper, NOT green, so they are never taken for emergency escape signs (FSCF practice).
+// Business Plan rev 142, 15.5 Site Signage During Works (owner, 11 Dec 2026: "my info is not right, I have something for it in
+// my business plan"): the standard set is Apologies for Inconvenience, Stop / No Access and Directional Arrows, plus the FSCF
+// Ireland information sign at the main entrance: WORKS IN PROGRESS / We apologise for any inconvenience caused / email /
+// Office: 083 100 7192 / Site Foreman: ____ (left blank to fill in by hand), printed A4 / A5 and laminated. Every sign carries
+// the plan's banner logo (BRAND_BANNER, "FSCF Ireland · Fire Safety Compliance & Facilities") and its icons (signicons.js).
 //  - Reg 160: signs provided where hazards cannot be avoided, having regard to the risk assessment (s.19) and safety
 //    statement (s.20); Reg 161: employees told what the signs mean.
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
-import { BRAND_ROUND } from './brandlogo.js';
+import { BRAND_BANNER } from './brandlogo.js';
+import { SIGN_ICONS } from './signicons.js';
 
 export const SIGN_FOLDER = 'Signs';
 
@@ -25,6 +31,7 @@ export const SIGN_REF = {
   colours: 'Gen App Regs 2007, Sch 9 Part A para 3: red = prohibition, stop; yellow or amber = warning, be careful, take precautions; green = emergency escape, first aid, doors, exits, routes',
   warn: 'Gen App Regs 2007, Sch 9 Part B para 3.2: warning signs are triangular, black pictogram on a yellow background with black edging (yellow at least 50 % of the area); words go on a supplementary signboard',
   noGreen: 'Diversion and information signs use the FSCF colours, not green, so they are not taken for emergency escape signs (FSCF practice, based on Sch 9 Part A para 3)',
+  bp: 'FSCF Business Plan rev 142, 15.5 Site Signage During Works: the standard set (Apologies for Inconvenience at the entrance to the work area; Stop / No Access at the work area boundary; Directional Arrows to redirect foot traffic) and the FSCF Ireland information sign at the main entrance for the duration of works (printed A4 / A5, laminated)',
   own: 'Wording from the owner\'s own site signs in Google Drive (STOP, Please follow diversion, Caution carpentry works in progress, Please use this door only, X-ray diversion, Arrow; 2018–2019)',
   iso: 'I.S. EN ISO 7010 (registered safety signs) is cited on FSCF signage quotes; the pictograms here are drawn by the app and are not copies of the registered signs (FSCF practice, source to be confirmed)',
 };
@@ -34,17 +41,20 @@ export const ARROWS = { left: 'Left', right: 'Right', up: 'Up (straight on)', do
 const ANG = { right: 0, 'up-right': -45, up: -90, 'up-left': -135, left: 180, down: 90 };
 
 // sym: stop | warn | arrow | none ; tone: red | yellow | brand ; opts: works (drop-down), arrow, place, details, custom
+export const STOP_WORDS = ['NO ACCESS', 'NO ACCESS – WORKS IN PROGRESS', 'EMERGENCY ACCESS ONLY'];
+const R0 = (c) => ['0', '2026-12-11', c];
+const R1 = (c = 'Banner logo and layout from Business Plan rev 142, 15.5') => ['1', '2026-12-11', c];
 export const SIGNS = [
-  { id: 'stop', no: '01', name: 'STOP – emergency access only', sym: 'stop', tone: 'red', lines: ['EMERGENCY ACCESS ONLY'], refs: ['colours', 'reg160', 'own'], revs: [['0', '2026-12-11', 'First issue in the app (from STOP.DOCX)']] },
-  { id: 'divert', no: '02', name: 'Please follow diversion (arrow)', sym: 'arrow', tone: 'brand', lines: ['PLEASE FOLLOW', 'DIVERSION'], opts: ['arrow'], orient: 'l', refs: ['noGreen', 'reg160', 'own'], revs: [['0', '2026-12-11', 'First issue in the app (from PLEASE FOLLOW DIVERSION SIGNS.DOCX)']] },
-  { id: 'works', no: '03', name: 'Works in progress – please follow diversions', sym: 'arrow', tone: 'brand', lines: ['{works} IN PROGRESS', 'PLEASE FOLLOW DIVERSIONS'], opts: ['works', 'arrow'], refs: ['noGreen', 'reg160', 'own'], revs: [['0', '2026-12-11', 'First issue in the app (from PLEASE FOLLOW DIVERSION SIGS CARPENTRY WORKS IN PROGRESS.DOCX)']] },
-  { id: 'caution', no: '04', name: 'Caution – restricted access', sym: 'warn', tone: 'yellow', lines: ['CAUTION', 'RESTRICTED ACCESS ONLY', '{works} IN PROGRESS'], opts: ['works'], refs: ['colours', 'warn', 'reg160', 'own'], revs: [['0', '2026-12-11', 'First issue in the app (from PLEASE FOLLOW CAUTION CARPENTRY WORKS IN PROGRESS.DOCX)']] },
-  { id: 'usedoor', no: '05', name: 'Please use this door only – sorry for the inconvenience', sym: 'arrow', tone: 'brand', lines: ['PLEASE USE THIS DOOR ONLY', 'WHILST WORKS ARE CARRIED OUT'], sub: 'WE APOLOGISE FOR THE INCONVENIENCE', opts: ['arrow'], noArrowOk: true, refs: ['noGreen', 'reg160', 'own'], revs: [['0', '2026-12-11', 'First issue in the app (from PLEASE USE THIS DOOR ONLY WHILST WORKS ARE CARRIED OUT.DOCX)']] },
-  { id: 'sorry', no: '06', name: 'Sorry for the inconvenience', sym: 'none', tone: 'brand', lines: ['{works} IN PROGRESS'], sub: 'WE APOLOGISE FOR ANY INCONVENIENCE CAUSED', opts: ['works'], refs: ['noGreen', 'own'], revs: [['0', '2026-12-11', 'First issue in the app (wording from PLEASE USE THIS DOOR ONLY WHILST WORKS ARE CARRIED OUT.DOCX)']] },
-  { id: 'arrow', no: '07', name: 'Direction arrow', sym: 'arrow', tone: 'brand', lines: [], big: true, opts: ['arrow', 'word'], orient: 'l', refs: ['noGreen', 'own'], revs: [['0', '2026-12-11', 'First issue in the app (from ARROW.DOCX)']] },
-  { id: 'place', no: '08', name: 'Follow diversion to a place (e.g. X-ray)', sym: 'arrow', tone: 'brand', lines: ['{place}', 'FOLLOW DIVERSIONS', 'FOR ACCESS'], opts: ['place', 'arrow'], refs: ['noGreen', 'reg160', 'own'], revs: [['0', '2026-12-11', 'First issue in the app (from X RAY DIVERSION.DOCX)']] },
-  { id: 'details', no: '09', name: 'Contractor details (works in progress)', sym: 'none', tone: 'brand', details: true, opts: ['works', 'details'], refs: ['reg160', 'own'], revs: [['0', '2026-12-11', 'First issue in the app (contact details from FSCF quotes)']] },
-  { id: 'custom', no: '10', name: 'Own wording', sym: 'none', tone: 'brand', lines: [], opts: ['custom', 'symbol', 'arrow'], refs: ['noGreen', 'reg160'], revs: [['0', '2026-12-11', 'First issue in the app']] },
+  { id: 'stop', no: '01', name: 'STOP / No access', bp: true, sym: 'stop', tone: 'red', lines: ['{stop}'], opts: ['stop'], refs: ['bp', 'colours', 'reg160'], revs: [R0('First issue in the app (from STOP.DOCX)'), R1('Stop / No Access wording, banner logo (Business Plan rev 142, 15.5)')] },
+  { id: 'divert', no: '02', name: 'Please follow diversion (arrow)', sym: 'arrow', tone: 'brand', lines: ['PLEASE FOLLOW', 'DIVERSION'], opts: ['arrow'], orient: 'l', refs: ['bp', 'noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE FOLLOW DIVERSION SIGNS.DOCX)'), R1()] },
+  { id: 'works', no: '03', name: 'Works in progress – please follow diversions', sym: 'arrow', tone: 'brand', lines: ['{works} IN PROGRESS', 'PLEASE FOLLOW DIVERSIONS'], opts: ['works', 'arrow'], refs: ['bp', 'noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE FOLLOW DIVERSION SIGS CARPENTRY WORKS IN PROGRESS.DOCX)'), R1()] },
+  { id: 'caution', no: '04', name: 'Caution – restricted access', sym: 'warn', tone: 'yellow', lines: ['CAUTION', 'RESTRICTED ACCESS ONLY', '{works} IN PROGRESS'], opts: ['works'], refs: ['colours', 'warn', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE FOLLOW CAUTION CARPENTRY WORKS IN PROGRESS.DOCX)'), R1()] },
+  { id: 'usedoor', no: '05', name: 'Please use this door only – sorry for the inconvenience', sym: 'arrow', tone: 'brand', lines: ['PLEASE USE THIS DOOR ONLY', 'WHILST WORKS ARE CARRIED OUT'], sub: 'WE APOLOGISE FOR THE INCONVENIENCE', opts: ['arrow'], noArrowOk: true, refs: ['noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE USE THIS DOOR ONLY WHILST WORKS ARE CARRIED OUT.DOCX)'), R1()] },
+  { id: 'sorry', no: '06', name: 'Apologies for inconvenience', bp: true, sym: 'info', tone: 'brand', lines: ['{works} IN PROGRESS'], sub: 'WE APOLOGISE FOR ANY INCONVENIENCE CAUSED', opts: ['works'], refs: ['bp', 'noGreen'], revs: [R0('First issue in the app'), R1('Apologies for Inconvenience with the info icon and banner logo (Business Plan rev 142, 15.5)')] },
+  { id: 'arrow', no: '07', name: 'Directional arrow', bp: true, sym: 'arrow', tone: 'brand', lines: [], big: true, opts: ['arrow', 'word'], orient: 'l', refs: ['bp', 'noGreen', 'own'], revs: [R0('First issue in the app (from ARROW.DOCX)'), R1()] },
+  { id: 'place', no: '08', name: 'Follow diversion to a place (e.g. X-ray)', sym: 'arrow', tone: 'brand', lines: ['{place}', 'FOLLOW DIVERSIONS', 'FOR ACCESS'], opts: ['place', 'arrow'], refs: ['noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from X RAY DIVERSION.DOCX)'), R1()] },
+  { id: 'details', no: '09', name: 'FSCF information sign (main entrance)', bp: true, sym: 'none', tone: 'brand', details: true, opts: ['details'], refs: ['bp'], revs: [R0('First issue in the app (contractor details)'), R1('Rebuilt to the FSCF Ireland information sign in Business Plan rev 142, 15.5: works in progress, apology, email, office phone, site foreman')] },
+  { id: 'custom', no: '10', name: 'Own wording', sym: 'none', tone: 'brand', lines: [], opts: ['custom', 'symbol', 'arrow'], refs: ['noGreen', 'reg160'], revs: [R0('First issue in the app'), R1()] },
 ];
 
 export const signRev = (s) => s.revs[s.revs.length - 1];
@@ -57,7 +67,7 @@ export function signLines(s, o = {}) {
   const works = (o.works || WORKS[0]).toUpperCase();
   if (s.id === 'custom') return String(o.custom || '').split('\n').map((x) => x.trim().toUpperCase()).filter(Boolean);
   if (s.id === 'arrow') return o.word ? [String(o.word).trim().toUpperCase()] : [];
-  return s.lines.map((l) => l.replace('{works}', works).replace('{place}', String(o.place || 'X-RAY').trim().toUpperCase()));
+  return s.lines.map((l) => l.replace('{works}', works).replace('{place}', String(o.place || 'X-RAY').trim().toUpperCase()).replace('{stop}', o.stopWord || STOP_WORDS[0]));
 }
 
 const C = { ink: [35, 40, 45], copper: [194, 103, 44], red: [200, 16, 46], yellow: [255, 204, 0], grey: [110, 110, 110], white: [255, 255, 255] };
@@ -101,16 +111,13 @@ function drawSign(doc, s, o, W, H, logo) {
   // border
   doc.setDrawColor(...edge); doc.setLineWidth(bw); doc.roundedRect(m, m, W - 2 * m, H - 2 * m, 6 * k, 6 * k, 'S');
   const X0 = m + bw + 6 * k; const X1 = W - m - bw - 6 * k; const IW = X1 - X0;
-  // header: logo + name
-  const lg = 22 * k; let y = m + bw + 5 * k;
-  if (logo) { try { doc.addImage(logo, 'PNG', X0, y, lg, lg); } catch { /* logo is optional */ } }
-  doc.setTextColor(...C.ink); doc.setFont('helvetica', 'bold'); doc.setFontSize(22 * k); doc.text('FSCF IRELAND', X0 + lg + 4 * k, y + lg * 0.48);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5 * k); doc.setTextColor(...C.grey);
-  doc.text('FIRE DOOR INSPECTION · REMEDIAL REPAIR · FIRE STOPPING · INSTALLATION', X0 + lg + 4 * k, y + lg * 0.78, { maxWidth: IW - lg - 4 * k });
-  y += lg + 3 * k;
-  doc.setDrawColor(...C.copper); doc.setLineWidth(1.2 * k); doc.line(X0, y, X1, y);
+  // header: the FSCF Ireland banner logo (Business Plan rev 142, 15.5)
+  let y = m + bw + 4 * k;
+  const bnH = Math.min(IW / 4.43, H * 0.13); const bnW = bnH * 4.43;
+  try { doc.addImage(logo, 'PNG', X0 + (IW - bnW) / 2, y, bnW, bnH); } catch { /* logo is optional */ }
+  y += bnH + 3 * k;
   const footY = H - m - bw - 5 * k;
-  const bodyTop = y + 6 * k; const bodyBot = footY - 9 * k; const BH = bodyBot - bodyTop;
+  const bodyTop = y + 5 * k; const bodyBot = footY - 9 * k; const BH = bodyBot - bodyTop;
   // footer: document control (number + revision) and site
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5 * k); doc.setTextColor(...C.grey);
   doc.text(signControl(s), X0, footY);
@@ -121,17 +128,19 @@ function drawSign(doc, s, o, W, H, logo) {
   const lines = signLines(s, o);
   const sym = s.id === 'custom' ? (o.symbol || 'none') : s.sym;
   const showArrow = sym === 'arrow' && !(s.noArrowOk && o.arrow === 'none');
-  const hasSym = (sym === 'stop' || sym === 'warn' || showArrow);
+  const hasSym = (sym === 'stop' || sym === 'warn' || sym === 'info' || showArrow);
   const land = W > H;
   // layout: symbol beside the words (landscape) or above them (portrait)
   let symBox = null; let textBox = { x: X0, y: bodyTop, w: IW, h: BH };
   if (hasSym && lines.length) {
     if (land) { const sw = Math.min(BH, IW * 0.42); symBox = { x: X0, y: bodyTop, w: sw, h: BH }; textBox = { x: X0 + sw + 6 * k, y: bodyTop, w: IW - sw - 6 * k, h: BH }; }
-    else { const sh = Math.min(BH * (sym === 'stop' ? 0.52 : 0.45), IW); symBox = { x: X0, y: bodyTop, w: IW, h: sh }; textBox = { x: X0, y: bodyTop + sh + 6 * k, w: IW, h: BH - sh - 6 * k }; }
+    else { const sh = Math.min(BH * (sym === 'stop' ? 0.52 : sym === 'info' ? 0.3 : 0.45), IW); symBox = { x: X0, y: bodyTop, w: IW, h: sh }; textBox = { x: X0, y: bodyTop + sh + 6 * k, w: IW, h: BH - sh - 6 * k }; }
   } else if (hasSym) symBox = { x: X0, y: bodyTop, w: IW, h: BH };
   if (symBox) {
     const cx = symBox.x + symBox.w / 2; const cy = symBox.y + symBox.h / 2; const r = Math.min(symBox.w, symBox.h) / 2 * 0.94;
-    if (sym === 'stop') {
+    if (sym === 'info') {
+      const d = Math.min(symBox.w, symBox.h) * 0.8; doc.addImage(SIGN_ICONS.info, 'PNG', cx - d / 2, cy - d / 2, d, d);
+    } else if (sym === 'stop') {
       doc.setFillColor(...C.white); poly(doc, octagon(doc, cx, cy, r), 'F');
       doc.setFillColor(...C.red); poly(doc, octagon(doc, cx, cy, r * 0.93), 'F');
       doc.setDrawColor(...C.white); doc.setLineWidth(r * 0.04); poly(doc, octagon(doc, cx, cy, r * 0.86), 'S');
@@ -174,43 +183,56 @@ function drawSign(doc, s, o, W, H, logo) {
   }
 }
 
-function drawDetails(doc, s, o, X0, IW, top, BH, k) {
-  const works = (o.works || WORKS[0]).toUpperCase();
+// FSCF Ireland information sign, as laid out in Business Plan rev 142, 15.5
+function drawDetails(doc, s, o, X0, IW, top, BH, k0) {
+  // shrink the spacing and sizes until it all fits the page (measured first, then drawn)
+  let q = 1;
+  for (; q > 0.4; q -= 0.04) if (detailsLayout(doc, o, X0, IW, top, k0 * q, false) <= top + BH) break;
+  detailsLayout(doc, o, X0, IW, top, k0 * q, true);
+}
+function detailsLayout(doc, o, X0, IW, top, k, draw) {
+  const D = draw ? doc : new Proxy(doc, { get: (t, n) => (['text', 'addImage', 'line'].includes(n) ? () => {} : typeof t[n] === 'function' ? t[n].bind(t) : t[n]) });
   const tx = X0 + IW / 2;
-  let y = top + 4 * k;
-  let f = fitBox(doc, [`${works} IN PROGRESS`], IW - 12 * k, 40 * k, 60 * k, 18 * k, 1.12);
-  const bandH = f.lines.length * f.pt * 0.3528 * 1.12 + 10 * k;
-  doc.setFillColor(...C.ink); doc.roundedRect(X0, y, IW, bandH, 3 * k, 3 * k, 'F');
-  doc.setTextColor(...C.white); doc.setFontSize(f.pt);
-  let ly = y + 5 * k + f.pt * 0.3528 * 0.85;
-  for (const l of f.lines) { doc.text(l, tx, ly, { align: 'center' }); ly += f.pt * 0.3528 * 1.15; }
-  y += bandH + 14 * k;
-  const rows = [['CONTRACTOR', 'FSCF IRELAND'], ['SITE CONTACT', o.contact || ''], ['PHONE', o.phone || ''], ...(o.email ? [['EMAIL', o.email]] : []), ...(o.site ? [['SITE', o.site]] : []), ...(o.dates ? [['DATES OF WORKS', o.dates]] : [])].filter((r) => r[1]);
-  const lw = IW * 0.34;
-  for (const [a, b] of rows) {
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(17 * k); doc.setTextColor(...C.copper);
-    doc.text(a, X0 + 2 * k, y);
-    doc.setTextColor(...C.ink); doc.setFontSize(27 * k);
-    const ls = doc.splitTextToSize(String(b).toUpperCase(), IW - lw - 2 * k);
-    ls.forEach((l, i) => doc.text(l, X0 + lw, y + i * 11 * k));
-    y += Math.max(1, ls.length) * 11 * k + 9 * k;
-    doc.setDrawColor(220, 220, 220); doc.setLineWidth(0.3 * k); doc.line(X0, y - 6 * k, X0 + IW, y - 6 * k);
+  let y = top + 2 * k;
+  let f = fitBox(doc, ['WORKS IN PROGRESS'], IW, 62 * k, 110 * k, 20 * k, 1.1);
+  D.setTextColor(...C.ink); D.setFontSize(f.pt);
+  y += f.pt * 0.3528 * 0.9; for (const l of f.lines) { D.text(l, tx, y, { align: 'center' }); y += f.pt * 0.3528 * 1.1; }
+  f = fitBox(doc, ['WE APOLOGISE FOR ANY INCONVENIENCE CAUSED'], IW, 34 * k, 40 * k, 14 * k, 1.2);
+  D.setTextColor(...C.copper); D.setFontSize(f.pt);
+  y += 2 * k; for (const l of f.lines) { D.text(l, tx, y, { align: 'center' }); y += f.pt * 0.3528 * 1.2; }
+  y += 12 * k;
+  D.setDrawColor(...C.copper); D.setLineWidth(0.8 * k); D.line(X0 + IW * 0.2, y, X0 + IW * 0.8, y);
+  y += 20 * k;
+  // contact rows with the plan's icons; the email keeps its small letters (an address as written)
+  const ic = 20 * k; const gap = 6 * k;
+  const rows = [['mail', o.email || 'f.s.c.f.ireland@gmail.com', true], ['phone', `OFFICE: ${o.phone || '083 100 7192'}`, false]];
+  for (const [icn, txt, asIs] of rows) {
+    const fz = fitBox(doc, [asIs ? txt : txt.toUpperCase()], IW - ic - gap, 30 * k, 32 * k, 12 * k, 1.1);
+    D.setFontSize(fz.pt); D.setTextColor(...C.ink);
+    const tw = Math.max(...fz.lines.map((l) => D.getTextWidth(l)));
+    const x0 = X0 + (IW - (ic + gap + tw)) / 2;
+    D.addImage(SIGN_ICONS[icn], 'PNG', x0, y - ic / 2, ic, ic);
+    fz.lines.forEach((l, i) => D.text(asIs ? D.asWritten(l) : l, x0 + ic + gap, y + fz.pt * 0.3528 * 0.35 + i * fz.pt * 0.3528 * 1.1));
+    y += Math.max(ic, fz.lines.length * fz.pt * 0.3528 * 1.1) + 12 * k;
   }
-  y += 6 * k;
-  f = fitBox(doc, ['WE APOLOGISE FOR ANY INCONVENIENCE CAUSED'], IW, Math.max(20 * k, top + BH - y), 46 * k, 16 * k, 1.2);
-  doc.setFontSize(f.pt); doc.setTextColor(...C.copper);
-  const bot = top + BH;
-  let yy = Math.max(y + f.pt * 0.3528, bot - f.lines.length * f.pt * 0.3528 * 1.2);
-  for (const l of f.lines) { doc.text(l, tx, yy, { align: 'center' }); yy += f.pt * 0.3528 * 1.2; }
+  // Site Foreman: name typed in the app, or a line to fill in by hand
+  y += 12 * k;
+  D.setFont('helvetica', 'bold'); D.setFontSize(28 * k); D.setTextColor(...C.ink);
+  const lab = 'SITE FOREMAN:'; const lw = D.getTextWidth(lab);
+  const lineW = Math.min(IW - lw - 4 * k, 95 * k); const x0 = X0 + (IW - lw - 4 * k - lineW) / 2;
+  D.text(lab, x0, y);
+  if (o.foreman) { D.setFontSize(28 * k); D.text(String(o.foreman).toUpperCase(), x0 + lw + 4 * k, y, { maxWidth: lineW }); }
+  else { D.setDrawColor(...C.ink); D.setLineWidth(0.5 * k); D.line(x0 + lw + 4 * k, y + 1 * k, x0 + lw + 4 * k + lineW, y + 1 * k); }
+  return y + 4 * k;
 }
 
 // items: [{ sign, opts }] ; opts: { size 'a4'|'a3', orient 'p'|'l', works, arrow, place, word, custom, symbol, site, contact, phone, email, dates }
 export async function signsPdf(items, { logo } = {}) {
   const JsPDF = await loadJsPdf();
   let doc = null;
-  const lg = logo || BRAND_ROUND?.data || '';
+  const lg = logo || BRAND_BANNER?.data || '';
   for (const { sign, opts = {} } of items) {
-    const fmt = opts.size === 'a3' ? 'a3' : 'a4';
+    const fmt = ['a3', 'a5'].includes(opts.size) ? opts.size : 'a4';
     const or = opts.orient === 'l' ? 'l' : 'p';
     if (!doc) { doc = new JsPDF({ unit: 'mm', format: fmt, orientation: or }); capsPdf(doc); } else doc.addPage(fmt, or);
     const W = doc.internal.pageSize.getWidth(); const H = doc.internal.pageSize.getHeight();

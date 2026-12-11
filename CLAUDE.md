@@ -1019,3 +1019,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   template it was made from (always the latest). A RAMS gets a new RAMS number per job (FSCF-RAMS-nn), but its template revision
   stays the same until the template itself changes. A register of all controlled documents with their current revision (ISO
   9001-style document control; clause to be confirmed). Signs (v0.94.0) already work this way.
+- v0.94.1 (11 Dec 2026, owner: "my info is not right, I have something for it in my business plan for all these signs"): signs
+  rebuilt to Business Plan rev 142, 15.5 Site Signage During Works (standard set: Apologies for Inconvenience, Stop / No Access,
+  Directional Arrows; plus the FSCF Ireland information sign at the main entrance: WORKS IN PROGRESS / We apologise for any
+  inconvenience caused / email / Office: 083 100 7192 / Site Foreman: ____ blank to fill by hand, A4 / A5 laminated). Every sign
+  header = BRAND_BANNER (same banner as the plan, "Fire Safety Compliance & Facilities"); the plan's icons (info, no-entry, arrow,
+  mail, phone; charcoal circle + copper) in src/signicons.js. 01 = STOP / No access (words: NO ACCESS / NO ACCESS – WORKS IN
+  PROGRESS / EMERGENCY ACCESS ONLY), 06 = Apologies for inconvenience (info icon), 07 = Directional arrow, 09 = FSCF information
+  sign (foreman, email kept as written, office phone; the old contractor / Mark Crosby rows are gone; layout shrinks to fit any
+  size). A5 added. Every sign went to REV 1 (11/12/2026) with the change in its revs; BP signs tagged "Business Plan 15.5".

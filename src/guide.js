@@ -5,7 +5,7 @@ import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 
-export const GUIDE_REV = '37';
+export const GUIDE_REV = '38';
 export const GUIDE_DATE = '10 Dec 2026';
 
 export const GUIDE = [
@@ -35,7 +35,7 @@ export const GUIDE = [
         ['Incident reports', 'Workplace accident / injury, Near miss / dangerous occurrence, Vehicle accident. Fill in on the day, add photos, sign; the PDF is saved in the site\'s Files › Incident reports (or My files) and every section names its Irish legal source (Safety, Health and Welfare at Work Act 2005, accident reporting regulations S.I. 370 of 2016, Road Traffic Act 1961 s.106). Marking it "To report" reminds you to report it to the HSA.', [
           ['Register (accident book)', 'Every report in date order, with the ones still to report to the HSA marked; tap one to open its PDF; Register PDF prints the accident book.'],
         ]],
-        ['Site signs', 'Your printable site signs with your logo: STOP (emergency access only), Please follow diversion, Works in progress, Caution (restricted access), Please use this door only (we apologise for the inconvenience), Sorry for the inconvenience, Direction arrow, Diversion to a place (e.g. X-ray), Contractor details and Own wording. Each has its sign number and revision (e.g. FSCF-SIGN-01 REV 0) printed on it. Tap a sign to pick the arrow, works and site (A4 / A3, portrait / landscape) with a preview; All signs in one PDF prints the set. Saved in the site\'s Files › Signs or My files › Signs.'],
+        ['Site signs', 'Your printable site signs with the FSCF Ireland banner logo, laid out as in your Business Plan 15.5: STOP / No access, Apologies for inconvenience, Directional arrow and the FSCF information sign for the main entrance (works in progress, apology, email, office phone, site foreman), plus Please follow diversion, Works in progress, Caution (restricted access), Please use this door only, Diversion to a place (e.g. X-ray) and Own wording. Each has its sign number and revision (e.g. FSCF-SIGN-01 REV 1) printed on it. Tap a sign to pick the arrow, works and site (A4 / A3 / A5, portrait / landscape) with a preview; All signs in one PDF prints the set. Saved in the site\'s Files › Signs or My files › Signs.'],
         ['Ladder checks', 'Each ladder with its status. Add ladder, then check it (FSCF Form 129, every item referenced). PDF saved in My files › Ladder checks.'],
         ['Make a RAMS', 'A signed RAMS for any site, or a job not in the app, without starting a visit. Tick to add the Aspergillus sheet.'],
         ['Aspergillus sign-off sheet', 'Infection control checklist for healthcare sites (Business Plan 25.7, HPSC 2018), signed by you and optionally the IPCT / Estates.'],
