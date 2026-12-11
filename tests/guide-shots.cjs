@@ -48,6 +48,8 @@ const SPEC = [
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Tools & stock', { go: P, sel: '#my-tools' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Tools & stock › Clear opening', { go: { view: 'tools' }, sel: '#go-clearop' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Tools & stock › Stock list', { go: { view: 'stock' } }],
+  ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Tools & stock › Book in a delivery', { go: { view: 'stock' }, sel: '#st-del' }],
+  ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Tools & stock › Deliveries', { go: { view: 'stock' }, sel: '.del-fold' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Tools & stock › Used on jobs', { go: { view: 'stock' }, sel: '#use-add' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Tools & stock › By job number', { go: { view: 'stock' }, sel: '.job-groups' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Tools & stock › Suppliers', { go: { view: 'stock' }, sel: '#sup-add' }],

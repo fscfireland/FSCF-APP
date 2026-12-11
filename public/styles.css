@@ -2210,3 +2210,9 @@ body.sk-open .tabbar, body.sk-open .scan-fab { display: none !important; }
 /* v0.94.0 site signs */
 .sign-prev { display: flex; align-items: center; justify-content: center; min-height: 120px; margin: 4px 0 12px; padding: 8px; border-radius: 10px; background: var(--bg2, #eef0f2); }
 .sign-prev img { max-width: 100%; max-height: 260px; box-shadow: 0 1px 6px rgba(0, 0, 0, .25); background: #fff; }
+
+/* v0.95.0 stock deliveries */
+.del-list { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; }
+.del-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line, #dde1e5); border-radius: 10px; background: var(--card, #fff); min-width: 0; }
+.del-row .q-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.del-row .q-main small { display: block; }

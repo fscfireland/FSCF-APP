@@ -1028,3 +1028,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   PROGRESS / EMERGENCY ACCESS ONLY), 06 = Apologies for inconvenience (info icon), 07 = Directional arrow, 09 = FSCF information
   sign (foreman, email kept as written, office phone; the old contractor / Mark Crosby rows are gone; layout shrinks to fit any
   size). A5 added. Every sign went to REV 1 (11/12/2026) with the change in its revs; BP signs tagged "Business Plan 15.5".
+- v0.95.0 (11 Dec 2026, owner: "a delivery docket number and / or despatch note number on stock items, which records all past
+  delivery notes for that product regardless of supplier, and 3 suppliers per item"): stock items have supplierId (preferred),
+  supplier2Id, supplier3Id (SUP_KEYS; deleting a supplier clears all three; search matches all three). DELIVERIES = settings rows
+  kind 'stockDel' {stockId, itemName, date, docket, despatch (at least one required), supplierId, supplierName, qty, added (put
+  into stock, ticked by default), note, photos (My files › Delivery notes), at, who} — one row per delivery so devices merge.
+  `bookDelivery(item?)` (Stock list button #st-del, or inside an item's Deliveries fold #st-delbook: the item's quantity box goes
+  up too), `delList`, `delRowsHtml`, `undoDelivery` (bin: removes it and takes the quantity back off). Stock page fold
+  "Deliveries" (all items, newest first); an item's dialog lists all its own deliveries whatever the supplier; stock search finds
+  docket / despatch numbers. Supplier list counts "n preferred · n other". GUIDE_REV 39.

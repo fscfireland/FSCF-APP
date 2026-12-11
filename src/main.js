@@ -2912,9 +2912,9 @@ async function editSupplier(sp0 = null) {
     buttons: [...(sp0 ? [{ label: 'Delete', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
   });
   if (r.value === 'del') {
-    const used = (await stockList()).filter((x) => x.supplierId === sp0.id || x.supplier2Id === sp0.id);
+    const used = (await stockList()).filter((x) => SUP_KEYS.some((k) => x[k] === sp0.id));
     if (!(await confirmBox('Delete supplier?', `Delete ${esc(sp0.name || 'this supplier')}?${used.length ? ` It is the supplier on ${used.length} stock item${used.length === 1 ? '' : 's'}; they will show no supplier.` : ''}`, 'Delete', true))) return null;
-    for (const x of used) await db.put('settings', { ...x, ...(x.supplierId === sp0.id ? { supplierId: '' } : {}), ...(x.supplier2Id === sp0.id ? { supplier2Id: '' } : {}) });
+    for (const x of used) await db.put('settings', { ...x, ...Object.fromEntries(SUP_KEYS.filter((k) => x[k] === sp0.id).map((k) => [k, ''])) });
     await db.remove('settings', sp0.id); return null;
   }
   if (r.value !== true) return null;
@@ -3045,11 +3045,98 @@ async function undoStockUse(id) {
   await db.remove('settings', id);
   return true;
 }
+// ---- Deliveries (owner, 11 Dec 2026: "a delivery docket number and / or despatch note number on stock items, which records all
+// past delivery notes for that product regardless of supplier"). Settings rows kind 'stockDel' (one per delivery, so devices
+// merge per record): stockId, date, docket (delivery docket no.), despatch (despatch note no.), supplierId, qty, added (put into
+// stock), note, photos (file ids in My files › Delivery notes), at, who. Removing one takes back what it put into stock.
+const SUP_KEYS = ['supplierId', 'supplier2Id', 'supplier3Id'];
+const delList = async () => (await db.all('settings')).filter((d) => d.kind === 'stockDel').sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.at || '').localeCompare(a.at || ''));
+const delRefs = (d) => [d.docket && `Docket ${d.docket}`, d.despatch && `Despatch ${d.despatch}`].filter(Boolean).join(' · ');
+function delRowsHtml(dels, { stockOf = {}, supOf = {}, showItem = false } = {}) {
+  if (!dels.length) return '<p class="muted small">No deliveries booked in yet.</p>';
+  return `<div class="del-list">${dels.map((d) => { const it = stockOf[d.stockId]; return `<div class="del-row" data-id="${esc(d.id)}">
+    <span class="q-main"><b>${esc(delRefs(d))}</b><small>${esc([fmtDate(d.date), `${d.qty} ${(it && (stockMat(it)?.unit || it.unit)) || ''}`.trim() + (d.added ? ' into stock' : ' (not added to stock)'), showItem ? (it ? stockName(it) : d.itemName || 'item removed') : '', supOf[d.supplierId]?.name || d.supplierName || 'supplier not given', d.who].filter(Boolean).join(' · '))}${d.note ? `<br>${esc(d.note)}` : ''}</small></span>
+    ${(d.photos || []).length ? `<button type="button" class="btn sm ghost del-pic" data-id="${esc(d.id)}">${icon('image')} ${d.photos.length}</button>` : ''}
+    <button type="button" class="icon-btn del-x" data-id="${esc(d.id)}" aria-label="Remove this delivery">${icon('trash')}</button></div>`; }).join('')}</div>`;
+}
+function wireDelRows(root, dels, after) {
+  $$('.del-pic', root).forEach((b) => (b.onclick = async () => { const d = dels.find((x) => x.id === b.dataset.id); const f = d && (await db.get('files', d.photos[0])); if (f) openFile(f).catch(() => {}); }));
+  $$('.del-x', root).forEach((b) => (b.onclick = async () => { if (await undoDelivery(b.dataset.id)) after?.(); }));
+}
+async function undoDelivery(id) {
+  const d = await db.get('settings', id); if (!d) return false;
+  const it = await db.get('settings', d.stockId);
+  if (!(await confirmBox('Remove this delivery?', `Remove ${esc(delRefs(d))} (${esc(fmtDate(d.date))})?${d.added && it ? ` ${esc(d.qty)} will come back off ${esc(stockName(it))}.` : ''}`, 'Remove', true))) return false;
+  if (d.added && it) await db.put('settings', { ...it, qty: Math.max(0, (Number(it.qty) || 0) - (Number(d.qty) || 0)) });
+  for (const fid of d.photos || []) await db.remove('files', fid).catch(() => {});
+  await db.remove('settings', id);
+  toast('Delivery removed'); return true;
+}
+// book a delivery in; returns the saved row (or null). item0 = the stock item (else picked in the dialog)
+async function bookDelivery(item0 = null) {
+  const items = (await stockList()).sort((a, b) => stockName(a).localeCompare(stockName(b)));
+  if (!items.length) { toast('Add the item to the stock list first', 'error'); return null; }
+  let sups = await supplierList();
+  const supOpts = (it) => {
+    const mine = it ? SUP_KEYS.map((k) => it[k]).filter(Boolean) : [];
+    const first = mine.map((id) => sups.find((s2) => s2.id === id)).filter(Boolean);
+    const rest = sups.filter((s2) => !mine.includes(s2.id));
+    return `<option value="">Not given</option>${first.length ? `<optgroup label="This item's suppliers">${first.map((s2, i) => `<option value="${esc(s2.id)}" ${i === 0 ? 'selected' : ''}>${esc(s2.name)}</option>`).join('')}</optgroup>` : ''}${rest.length ? `<optgroup label="${first.length ? 'Other suppliers' : 'Suppliers'}">${rest.map((s2) => `<option value="${esc(s2.id)}">${esc(s2.name)}</option>`).join('')}</optgroup>` : ''}<option value="__new">+ New supplier…</option>`;
+  };
+  const photos = []; const files = {};
+  const drawPics = (f) => { const box = f.querySelector('#dl-pics'); box.innerHTML = photos.map((id) => `<span class="tool-ph"><img alt="" src="${thumbUrl(files[id])}"></span>`).join('') || '<small class="muted">No photo of the docket yet.</small>'; };
+  const addPics = async (f, list) => {
+    const bz = busy('Saving photo…');
+    try { for (const file of list) { const { blob } = await compressImage(file, 1800, 0.85); const rec = await addBlob(LIB, blob, `Delivery note ${today()}.jpg`, 'Delivery notes', { delivery: true }); files[rec.id] = rec; photos.push(rec.id); } } catch (err) { toast('Could not add the photo: ' + err.message, 'error'); }
+    bz.done(); drawPics(f);
+  };
+  const r = await dialog({
+    title: item0 ? `Book in a delivery: ${stockName(item0)}` : 'Book in a delivery',
+    body: `${item0 ? '' : `<label class="field"><span>Stock item</span><select name="stockId" required><option value="">Pick the item…</option>${items.map((x) => `<option value="${esc(x.id)}">${esc((x.code ? x.code + ' · ' : '') + stockName(x))}</option>`).join('')}</select></label>`}
+      <div class="grid2">
+        <label class="field"><span>Delivery docket no.</span><input name="docket" autocomplete="off" placeholder="e.g. DD 104522"></label>
+        <label class="field"><span>Despatch note no.</span><input name="despatch" autocomplete="off" placeholder="e.g. DN 88310"></label>
+        <label class="field"><span>Quantity delivered</span><input name="qty" type="number" inputmode="decimal" min="0" step="any" value="1"></label>
+        <label class="field"><span>Date delivered</span><input name="date" type="date" value="${today()}"></label>
+      </div>
+      <label class="field"><span>Supplier</span><select name="supplierId" id="dl-sup">${supOpts(item0)}</select></label>
+      <label class="check-line"><input type="checkbox" name="add" value="1" checked> Add the quantity to stock</label>
+      <label class="field"><span>Notes (optional)</span><input name="note" autocomplete="off" placeholder="e.g. 2 short, back order"></label>
+      <div class="tool-pics" id="dl-pics"></div>
+      <div class="row-btns"><label class="btn sm">${icon('camera')} Photo of the docket<input type="file" id="dl-cam" accept="image/*" capture="environment" hidden></label>
+        <label class="btn sm">${icon('image')} Gallery<input type="file" id="dl-gal" accept="image/*" multiple hidden></label></div>
+      <p class="small muted">Give the delivery docket number, the despatch note number, or both. Every delivery stays listed on the item, whichever supplier it came from.</p>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Book in', value: true, kind: 'primary' }],
+    onOpen: (f) => {
+      drawPics(f);
+      $('#dl-cam', f).onchange = (e) => { addPics(f, [...e.target.files]); e.target.value = ''; };
+      $('#dl-gal', f).onchange = (e) => { addPics(f, [...e.target.files]); e.target.value = ''; };
+      const it = f.elements.stockId; if (it) it.onchange = () => { $('#dl-sup', f).innerHTML = supOpts(items.find((x) => x.id === it.value)); };
+    },
+  });
+  const drop = async () => { for (const id of photos) await db.remove('files', id).catch(() => {}); };
+  if (r.value !== true) { await drop(); return null; }
+  const d = r.data; const item = item0 || items.find((x) => x.id === d.stockId);
+  const docket = String(d.docket || '').trim(); const despatch = String(d.despatch || '').trim();
+  if (!item) { await drop(); toast('Pick the stock item', 'error'); return null; }
+  if (!docket && !despatch) { await drop(); toast('Give the delivery docket number or the despatch note number', 'error'); return null; }
+  const qty = Math.max(0, Number(d.qty) || 0);
+  let supplierId = d.supplierId || '';
+  if (supplierId === '__new') supplierId = (await editSupplier())?.id || '';
+  sups = await supplierList();
+  const rec = { id: 'stockdel-' + db.uid(), kind: 'stockDel', stockId: item.id, itemName: stockName(item), date: d.date || today(), docket, despatch, supplierId, supplierName: sups.find((s2) => s2.id === supplierId)?.name || '', qty, added: !!d.add, note: String(d.note || '').trim(), photos, at: new Date().toISOString(), who: await whoAmINow() };
+  await db.put('settings', rec);
+  if (rec.added && qty) { const cur = await db.get('settings', item.id); if (cur) await db.put('settings', { ...cur, qty: (Number(cur.qty) || 0) + qty }); }
+  toast(`Delivery booked in${rec.added && qty ? `: ${qty} added to stock` : ''}`);
+  return rec;
+}
 async function renderStock() {
   const sups = await supplierList(); const supOf = Object.fromEntries(sups.map((x) => [x.id, x]));
   const items = (await stockList()).sort((a, b) => stockLow(b) - stockLow(a) || stockName(a).localeCompare(stockName(b)));
   const q = (state.sq || '').toLowerCase();
-  const shown = items.filter((x) => !q || [stockName(x), x.code, x.supCode, x.kept, stockMat(x)?.cat, supOf[x.supplierId]?.name, supOf[x.supplier2Id]?.name].join(' ').toLowerCase().includes(q));
+  const dels = await delList(); const stockOf = Object.fromEntries(items.map((x) => [x.id, x]));
+  const delTxt = {}; for (const d of dels) delTxt[d.stockId] = (delTxt[d.stockId] || '') + ' ' + [d.docket, d.despatch].join(' ');
+  const shown = items.filter((x) => !q || [stockName(x), x.code, x.supCode, x.kept, stockMat(x)?.cat, ...SUP_KEYS.map((k) => supOf[x[k]]?.name), delTxt[x.id]].join(' ').toLowerCase().includes(q));
   const low = items.filter(stockLow).length;
   thumbUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
   const pic = {}; for (const x of shown) if (x.photos?.[0]) pic[x.id] = await db.get('files', x.photos[0]);
@@ -3061,8 +3148,8 @@ async function renderStock() {
       <div class="bar-title"><b>Stock list</b><small>${items.length} item${items.length === 1 ? '' : 's'}${low ? ` · ${low} low` : ''}${priced() && value ? ` · stock value ${euro(value)}` : ''}</small></div>
     </header>
     <main class="page">
-      <div class="row-btns"><button type="button" class="btn primary" id="st-add">${icon('plus')} Add from price list</button><button type="button" class="btn" id="st-own">${icon('plus')} Add your own item</button><button type="button" class="btn" id="st-pdf">${icon('file')} Stock PDF</button></div>
-      ${items.length > 6 ? `<label class="field"><span>Search</span><input id="st-q" value="${esc(state.sq || '')}" placeholder="e.g. hinge, seal, van" autocomplete="off"></label>` : ''}
+      <div class="row-btns"><button type="button" class="btn primary" id="st-add">${icon('plus')} Add from price list</button><button type="button" class="btn" id="st-own">${icon('plus')} Add your own item</button><button type="button" class="btn" id="st-pdf">${icon('file')} Stock PDF</button><button type="button" class="btn" id="st-del">${icon('plus')} Book in a delivery</button></div>
+      ${items.length > 6 ? `<label class="field"><span>Search</span><input id="st-q" value="${esc(state.sq || '')}" placeholder="e.g. hinge, seal, van, docket no." autocomplete="off"></label>` : ''}
       ${low ? `<div class="st-warn">${icon('shield')}<span><b>${low} item${low === 1 ? '' : 's'} low</b><small>at or below the minimum you keep</small></span><button type="button" class="btn sm primary" id="st-reorder">Reorder list</button></div>` : ''}
       <div class="tool-list">${shown.map((x) => `<div class="stock-row ${stockLow(x) ? 'is-low' : ''} ${pic[x.id] ? 'has-pic' : ''}" data-id="${esc(x.id)}">
         ${pic[x.id] ? `<span class="tool-pic st-pic"><img alt="" src="${thumbUrl(pic[x.id])}"></span>` : ''}
@@ -3072,8 +3159,12 @@ async function renderStock() {
       </div>`).join('') || `<p class="muted small">${items.length ? 'No items match.' : 'No stock yet. Add items from your price list, then set how many you have and the minimum you want to keep.'}</p>`}</div>
       <p class="small muted">Items at or below their minimum show as Low, and the Tools tile on Home warns you. Minimum levels are your own${priced() ? '' : '. Prices show when you unlock with your PIN'}.</p>
       <details class="panel fold-d sup-fold" ${state.supOpen ? 'open' : ''}><summary class="h2">Suppliers <span class="muted">${sups.length}</span></summary>
-        <div class="tool-list">${sups.map((sp) => `<button type="button" class="sup-row" data-id="${esc(sp.id)}"><b>${esc(sp.name)}</b><small>${esc([sp.contact, phoneList(sp.phone)[0] || sp.phone, `${items.filter((x) => x.supplierId === sp.id).length} preferred · ${items.filter((x) => x.supplier2Id === sp.id).length} other`].filter(Boolean).join(' · '))}</small></button>`).join('') || '<p class="muted small">No suppliers yet. Add one here, or from a stock item.</p>'}</div>
+        <div class="tool-list">${sups.map((sp) => `<button type="button" class="sup-row" data-id="${esc(sp.id)}"><b>${esc(sp.name)}</b><small>${esc([sp.contact, phoneList(sp.phone)[0] || sp.phone, `${items.filter((x) => x.supplierId === sp.id).length} preferred · ${items.filter((x) => x.supplier2Id === sp.id || x.supplier3Id === sp.id).length} other`].filter(Boolean).join(' · '))}</small></button>`).join('') || '<p class="muted small">No suppliers yet. Add one here, or from a stock item.</p>'}</div>
         <div class="row-btns"><button type="button" class="btn" id="sup-add">${icon('plus')} Add supplier</button></div>
+      </details>
+      <details class="panel fold-d del-fold" ${state.delOpen ? 'open' : ''}><summary class="h2">Deliveries <span class="muted">${dels.length}</span></summary>
+        <p class="small muted">Every delivery booked in, newest first, with its delivery docket and despatch note numbers. An item's own deliveries are also in the item.</p>
+        <div id="del-all">${delRowsHtml(q ? dels.filter((d) => [d.docket, d.despatch, d.itemName, d.supplierName].join(' ').toLowerCase().includes(q)) : dels, { stockOf, supOf, showItem: true })}</div>
       </details>
       <details class="panel fold-d use-fold" ${state.useOpen ? 'open' : ''}><summary class="h2">Used on jobs <span class="muted">${uses.length}</span></summary>
         <div class="row-btns"><button type="button" class="btn primary" id="use-add">${icon('plus')} Record stock used</button></div>
@@ -3086,6 +3177,9 @@ async function renderStock() {
   $('#back').onclick = back;
   $('.sup-fold')?.addEventListener('toggle', (e) => { state.supOpen = e.target.open; });
   $('.use-fold')?.addEventListener('toggle', (e) => { state.useOpen = e.target.open; });
+  $('.del-fold')?.addEventListener('toggle', (e) => { state.delOpen = e.target.open; });
+  $('#st-del').onclick = async () => { if (await bookDelivery()) { state.delOpen = true; renderStock(); } };
+  wireDelRows($('#del-all'), dels, renderStock);
   $('#use-add').onclick = async () => { if (await recordStockUse()) { state.useOpen = true; renderStock(); } };
   const groups = jobGroups(uses);
   const jobRow = (j) => {
@@ -3186,7 +3280,7 @@ async function editStock(x0 = null) {
   const supSel = (name, cur) => `<select name="${name}" class="st-supsel"><option value="">None</option>${sups.map((s2) => `<option value="${esc(s2.id)}" ${s2.id === cur ? 'selected' : ''}>${esc(s2.name)}</option>`).join('')}<option value="__new">+ New supplier…</option></select>`;
   const r = await dialog({
     onOpen: (form) => {
-      const show = () => { for (const [n, box] of [['supplierId', '#st-sup1'], ['supplier2Id', '#st-sup2']]) {
+      const show = () => { for (const [n, box] of [['supplierId', '#st-sup1'], ['supplier2Id', '#st-sup2'], ['supplier3Id', '#st-sup3']]) {
         const el = $(box, form); const sp = supOf[form.elements[n].value];
         el.innerHTML = sp ? supplierCard(sp) + `<button type="button" class="btn sm ghost st-supedit">${icon('pencil')} Edit supplier</button>` : '';
         wireTel(el);
@@ -3194,13 +3288,29 @@ async function editStock(x0 = null) {
           // edit the supplier without leaving the item; the item's other answers stay as typed
           await editSupplier(sp);
           sups = await supplierList(); supOf = Object.fromEntries(sups.map((s2) => [s2.id, s2]));
-          for (const nn of ['supplierId', 'supplier2Id']) { const sel = form.elements[nn]; const cur = sups.some((s2) => s2.id === sel.value) ? sel.value : ''; sel.innerHTML = `<option value="">None</option>${sups.map((s2) => `<option value="${esc(s2.id)}" ${s2.id === cur ? 'selected' : ''}>${esc(s2.name)}</option>`).join('')}<option value="__new">+ New supplier…</option>`; }
+          for (const nn of SUP_KEYS) { const sel = form.elements[nn]; const cur = sups.some((s2) => s2.id === sel.value) ? sel.value : ''; sel.innerHTML = `<option value="">None</option>${sups.map((s2) => `<option value="${esc(s2.id)}" ${s2.id === cur ? 'selected' : ''}>${esc(s2.name)}</option>`).join('')}<option value="__new">+ New supplier…</option>`; }
           show();
         });
       } };
       $$('.st-supsel', form).forEach((sel) => sel.addEventListener('change', show));
       show();
       drawPics(form);
+      if (x0) {
+        // every delivery of this item, whichever supplier it came from
+        const drawDels = async () => {
+          const ds = (await delList()).filter((d) => d.stockId === x0.id);
+          $('#st-deln', form).textContent = ds.length;
+          $('#st-dellist', form).innerHTML = delRowsHtml(ds, { stockOf: { [x0.id]: x0 }, supOf });
+          wireDelRows($('#st-dellist', form), ds, async () => { const cur = await db.get('settings', x0.id); if (cur) form.elements.qty.value = cur.qty; drawDels(); });
+        };
+        drawDels();
+        $('#st-delbook', form).onclick = async () => {
+          const d = await bookDelivery(x0); if (!d) return;
+          if (d.added && d.qty) form.elements.qty.value = (Number(form.elements.qty.value) || 0) + d.qty;
+          sups = await supplierList(); supOf = Object.fromEntries(sups.map((s2) => [s2.id, s2]));
+          drawDels();
+        };
+      }
       $('#st-cam', form).onchange = (e) => { addPics(form, [...e.target.files]); e.target.value = ''; };
       $('#st-gal', form).onchange = (e) => { addPics(form, [...e.target.files]); e.target.value = ''; };
     },
@@ -3218,7 +3328,9 @@ async function editStock(x0 = null) {
         ${priced() ? `<label class="field"><span>Unit cost €</span><input name="cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.cost || (m && m.cost) || '')}"></label>` : ''}
       </div>
       <label class="field"><span>Preferred supplier</span>${supSel('supplierId', x.supplierId)}</label><div id="st-sup1"></div>
-      <label class="field"><span>Other supplier</span>${supSel('supplier2Id', x.supplier2Id)}</label><div id="st-sup2"></div>
+      <label class="field"><span>Second supplier</span>${supSel('supplier2Id', x.supplier2Id)}</label><div id="st-sup2"></div>
+      <label class="field"><span>Third supplier</span>${supSel('supplier3Id', x.supplier3Id)}</label><div id="st-sup3"></div>
+      ${x0 ? `<details class="ffold" id="st-dels"><summary>${icon('file')}<b>Deliveries</b><span class="muted" id="st-deln"></span></summary><div class="ffold-body"><div id="st-dellist"></div><div class="row-btns"><button type="button" class="btn sm primary" id="st-delbook">${icon('plus')} Book in a delivery</button></div></div></details>` : ''}
       <label class="field"><span>Notes</span><input name="notes" value="${esc(x.notes || '')}" placeholder="e.g. order code"></label>`,
     buttons: [...(x0 ? [{ label: 'Remove', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
   });
@@ -3229,8 +3341,10 @@ async function editStock(x0 = null) {
   if (!m && !String(r.data.name || '').trim()) return toast('Name the item', 'error');
   // "+ New supplier…" picked: add the supplier now, then put it on the item
   const supPick = async (v) => (v === '__new' ? (await editSupplier())?.id || '' : v || '');
-  const supplierId = await supPick(r.data.supplierId); const supplier2Id = await supPick(r.data.supplier2Id);
-  await db.put('settings', { ...x, id: x.id || 'stock-' + db.uid(), kind: 'stock', ...(m ? {} : { name: r.data.name.trim() }), ...(priced() ? { cost: Number(r.data.cost) || 0 } : {}), code: (r.data.code || '').trim(), supCode: (r.data.supCode || '').trim(), photos, qty: Math.max(0, Number(r.data.qty) || 0), min: Math.max(0, Number(r.data.min) || 0), kept: r.data.kept || '', supplierId, supplier2Id: supplier2Id === supplierId ? '' : supplier2Id, notes: r.data.notes || '' });
+  const supplierId = await supPick(r.data.supplierId); let supplier2Id = await supPick(r.data.supplier2Id); let supplier3Id = await supPick(r.data.supplier3Id);
+  if (supplier2Id === supplierId) supplier2Id = '';
+  if (supplier3Id === supplierId || supplier3Id === supplier2Id) supplier3Id = '';
+  await db.put('settings', { ...x, id: x.id || 'stock-' + db.uid(), kind: 'stock', ...(m ? {} : { name: r.data.name.trim() }), ...(priced() ? { cost: Number(r.data.cost) || 0 } : {}), code: (r.data.code || '').trim(), supCode: (r.data.supCode || '').trim(), photos, qty: Math.max(0, Number(r.data.qty) || 0), min: Math.max(0, Number(r.data.min) || 0), kept: r.data.kept || '', supplierId, supplier2Id, supplier3Id, notes: r.data.notes || '' });
 }
 
 // ---------- GPS timesheets (roadmap 4): see timesheet.js ----------
@@ -9296,9 +9410,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.94.1';
+const VERSION_TAG = 'app v0.95.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Site signs now follow your Business Plan 15.5: the FSCF Ireland banner logo on every sign, STOP / No access, Apologies for inconvenience, Directional arrow, and the FSCF information sign (works in progress, apology, email, office phone, site foreman line), A4 / A3 / A5; all signs are now REV 1. Earlier: Health & safety › Site signs: STOP, diversion and direction arrows, works in progress, caution, please use this door only, sorry for the inconvenience, your contractor details sign and your own wording, all with your logo and a sign number and revision (e.g. FSCF-SIGN-01 REV 0), A4 or A3, saved in Files › Signs. Earlier: Sketch a plan (a site\'s Plans tab, beside Upload drawings): no drawing? Draw each room as a rough box with your finger and the app straightens it, snaps the next room on and never lets rooms overlap; tap a wall to type its real length, tap a room to name it, add single LH / RH or double doors. Saved as a drawing, so pins, markups and reports work as usual (drawing menu › Edit sketch… to change it). Earlier: Forms (Home › Forms, a site\'s Doors tab, or a pin\'s History): fill in on the phone, sign, PDF to Files › Forms. Built in: End of service, Post-installation checklist and Installation handover; build your own under Form templates, each item with its reference, offered when a visit starts or a service ends. Earlier: fire stopping penetration register. Pick Fire stopping as a drawing\'s check and pin each penetration: 9 referenced checks, penetration details (wall / floor, rating, size, product, tested system, label), a linked data sheet, Before / During / After photos, and Doors tab › Fire stopping register as a PDF or Excel for the customer. Earlier: Saturday timesheet reminder: opened on a Saturday, the app lists any weekday this week with no time recorded. Earlier: clear opening at 90° calculator (Tools & stock › Clear opening, and on a door marked for replacement: Replacement › Work it out), saved on the door, report and production list. Earlier: FDIS 86 point inspection as a check type (your FDIS scheme checks, 25 sections), with Section N/A on each section heading and fail items quoting the FDIS R.N. repair numbers. Earlier: name your areas and wall runs (e.g. Corridor ceiling): asked when you finish one, or Select › Name. The PDF report lists each drawing\'s areas and measurements with their m², length or perimeter and the total area. Earlier: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New on the Stock list: Book in a delivery with its delivery docket and / or despatch note number (quantity, date, supplier, photo of the docket; adds to stock). Every item keeps all its past deliveries whichever supplier they came from, the Deliveries list shows them all, and search finds a docket number. Each item can now have three suppliers. Earlier: site signs now follow your Business Plan 15.5: the FSCF Ireland banner logo on every sign, STOP / No access, Apologies for inconvenience, Directional arrow, and the FSCF information sign (works in progress, apology, email, office phone, site foreman line), A4 / A3 / A5; all signs are now REV 1. Earlier: Health & safety › Site signs: STOP, diversion and direction arrows, works in progress, caution, please use this door only, sorry for the inconvenience, your contractor details sign and your own wording, all with your logo and a sign number and revision (e.g. FSCF-SIGN-01 REV 0), A4 or A3, saved in Files › Signs. Earlier: Sketch a plan (a site\'s Plans tab, beside Upload drawings): no drawing? Draw each room as a rough box with your finger and the app straightens it, snaps the next room on and never lets rooms overlap; tap a wall to type its real length, tap a room to name it, add single LH / RH or double doors. Saved as a drawing, so pins, markups and reports work as usual (drawing menu › Edit sketch… to change it). Earlier: Forms (Home › Forms, a site\'s Doors tab, or a pin\'s History): fill in on the phone, sign, PDF to Files › Forms. Built in: End of service, Post-installation checklist and Installation handover; build your own under Form templates, each item with its reference, offered when a visit starts or a service ends. Earlier: fire stopping penetration register. Pick Fire stopping as a drawing\'s check and pin each penetration: 9 referenced checks, penetration details (wall / floor, rating, size, product, tested system, label), a linked data sheet, Before / During / After photos, and Doors tab › Fire stopping register as a PDF or Excel for the customer. Earlier: Saturday timesheet reminder: opened on a Saturday, the app lists any weekday this week with no time recorded. Earlier: clear opening at 90° calculator (Tools & stock › Clear opening, and on a door marked for replacement: Replacement › Work it out), saved on the door, report and production list. Earlier: FDIS 86 point inspection as a check type (your FDIS scheme checks, 25 sections), with Section N/A on each section heading and fail items quoting the FDIS R.N. repair numbers. Earlier: name your areas and wall runs (e.g. Corridor ceiling): asked when you finish one, or Select › Name. The PDF report lists each drawing\'s areas and measurements with their m², length or perimeter and the total area. Earlier: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
