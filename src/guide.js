@@ -5,7 +5,7 @@ import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 
-export const GUIDE_REV = '34';
+export const GUIDE_REV = '36';
 export const GUIDE_DATE = '10 Dec 2026';
 
 export const GUIDE = [
@@ -47,6 +47,11 @@ export const GUIDE = [
         ['By job number', 'Inside Used on jobs: your quote / job numbers A-040 to A-150 and B-001 to B-200 in fold-outs of 25. Open a job, pick the stock item and quantity, tick the box to record it (it comes off stock). Other item, site or date… opens the full form with the job filled in.'],
         ['Suppliers', 'Address, main contact and phone; edit from the stock item too; old details kept under Previous details.'],
       ]],
+      ['Forms', 'Fill in a form on the phone, sign it and get a PDF: End of service, Post-installation checklist (BWF-Certifire guide) and Installation handover (your handover booklet) come built in. Each item shows its reference. Forms in progress are saved as you go; signed ones are listed with their PDF (site Files › Forms, or My files › Forms when not for a site).', [
+        ['Fill in a form', 'Pick the form, then the site, drawing and door it is for (all optional) and the date. Yes / No / N/A and Pass / Fail / N/A buttons, All pass per section, text, numbers, dates, drop-downs, tick lists, photos and signatures.'],
+        ['Sign and make the PDF', 'Signs the form and saves the PDF. Change and sign again makes a new PDF in its place. Delete removes the form, its photos and PDF.'],
+        ['Form templates', 'Owner only. New template: name, sections and items of any type, each with its reference (left blank = FSCF practice, source to be confirmed). Offer it when a visit starts or a service ends, for any work or one kind. Copy a built-in form to change it, or Hide it.'],
+      ]],
       ['Useful links', 'Websites by group: trade bodies (BWF, ASDMA, DHF, GGF, GAI, ASFP), certification and testing, manufacturers (e.g. Nullifire, Halspan, Gyproc) and regulations (TGDs, HSA). Search; tap a link to open it. The owner adds, edits (pencil) and deletes links; operatives can only open them.'],
       ['My files', 'Owner PIN. Your own private files in folders.', [
         ['Training', 'Your 37 training modules, one PDF each (Rev 142), plus Update training modules for a new revision of the manual.'],
@@ -62,6 +67,7 @@ export const GUIDE = [
     ['… (site details)', 'Name, client, address, customer, share on the customer portal, frequency of inspection, Delete.'],
     ['Directions (map pin, top right)', 'Opens Google Maps with directions to the site (its saved location, or its address). With no address yet, it asks you to add one in the site details.'],
     ['Plans tab', 'The drawings, in collections and sections. Add drawings (PDF or photo); each drawing\'s check type and building type; Start service on a drawing.', [
+      ['Sketch a plan', 'No drawing for the site? Tap Sketch a plan (beside Upload drawings), pick the check and a name, then draw each room as a rough box with one finger: it is straightened into walls with square corners (an L-shape stays an L), the next room snaps onto the walls already there, and rooms never overlap. Tap a wall to type its real length (the first one sets the scale; until then sizes show ≈). Tap a room to name it (its m² shows). Move corner drags a corner; Door puts a single LH / RH or double door in a wall (LH / RH: stand on the side the door opens away from you; hinges on your left = LH). Two fingers zoom, Undo, Fit to screen, Save. The sketch becomes a drawing: pins, markups, measuring, services and reports work as on any drawing. Drawing menu › Edit sketch… changes it later; pins move with the walls when you type a length.'],
       ['A drawing', 'Tap Add and tap the drawing to drop a numbered pin (001, 002…). Tap a pin to open it. The check name in the Add bar picks the check for new pins.'],
       ['Drawing menu › Copy pins to…', 'Copies all the drawing\'s pins (or picked ones) to another drawing as the same doors, with all their details; tick Start each copy as Not inspected to clear the answers. Pins already on that drawing are skipped.'],
       ['Markup › line thickness', 'The Thin / Medium / Thick button beside the colours sets the thickness of new lines, arrows, pen, boxes, areas and measure lines. With a markup selected it changes that one. Shown on screen and in PDFs.'],
@@ -73,6 +79,7 @@ export const GUIDE = [
     ['Doors tab', 'Every door on the site as a list, with search. Import from Excel, Template, and Add door (no drawing), which asks which check the door gets. Doors with a label fitted show a Label tag.', [
       ['Door logbook', 'One PDF with each door\'s whole history: details, every inspection (the latest and the earlier ones) with checks, fail items and remedials, repairs done and who checked them, signs, products, photos, the same door on other services and the change log. All doors or picked ones. No prices and no access codes. Saved in the site\'s Files › Logbooks; Save PDF or Share.'],
       ['Door labels', 'Makes QR door labels for the site\'s doors: all, only those with no label yet, or picked ones; on 36 mm or 24 mm label-printer tape or A4 sticker sheets (21 per sheet). Each label has the FSCF logo, the QR code, door number, place, site and rating. The PDF is saved in the site\'s Files › Labels; Print shares it to the printer\'s app (e.g. Brother iPrint). Also in each drawing\'s menu (Door labels…) for that drawing only. A label opens the newest copy of its door (the latest service).'],
+      ['Forms', 'The Forms page for this site: its forms in progress and signed, and Fill in a form with the site filled in.'],
       ['Fire stopping register', 'Shows when the site has fire stopping pins. One register of every penetration: number, location, service, wall / floor, required rating, size, product, tested system / ETA, label, work done, result, fail items and data sheet, as a PDF (with the before / during / after photos) or Excel. No prices. Saved in the site\'s Files › Reports; Save or Share.'],
     ]],
     ['Repairs tab', 'Remedial and replacement work, kept separate from inspections, with its own photos and sheet.'],
@@ -83,6 +90,7 @@ export const GUIDE = [
     ['Door label fitted (Info)', 'Tick when the QR label is stuck on the door; the date is kept and the door shows a Label tag in the Doors list.'],
     ['Copy to… (bottom of the pin)', 'Copies the pin to another drawing. Same door, another service (e.g. next month\'s drawing): keeps its pin number, ref and all details, and the door label opens the newest copy. A different door like this one: new pin number and ref, same details.'],
     ['History › Door logbook (PDF)', 'The logbook for this one door: its whole history in one PDF, saved in the site\'s Files › Logbooks.'],
+    ['History › Fill in a form', 'Starts a form (pick which) for this door, with the site and drawing filled in.'],
     ['History › This door on other services', 'Every other copy of this door (other months / drawings), with its result; tap one to open it.'],
     ['Check name (under the pin number)', 'Changes the check for this pin only. The drawing and other pins keep theirs.'],
     ['Info', 'Pin ref, zone no. and leaf / swing on one line; location, door type (e.g. E30Sa (FD30S)) and fire alarm zone name full width; access (none / code / swipe). What the door type and leaf letters mean is printed on the PDF report for the client.'],
@@ -135,6 +143,7 @@ export const OWNER_ONLY = [
   'Home › Locked / Unlocked button (beside Notes)',
   'Home › Quote',
   'Home › Tiles: Ask Claude, Health & safety, Tools, My files › My files',
+  'Home › Tiles: Ask Claude, Health & safety, Tools, My files › Forms › Form templates',
   'Schedule tab › Remind your clients',
   'Business tab',
   'Settings › Inspection checks',

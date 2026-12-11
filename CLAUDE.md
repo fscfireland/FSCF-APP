@@ -976,3 +976,27 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   the lightbox. Site › Doors tab › Fire stopping register (only when fstop pins exist) → `fstopRegister`: PDF (landscape table +
   photo record, stage tags, refs footer) or Excel → site Files › Reports. Report + logbook detail row "Penetration"
   (fstopLine). GUIDE_REV 34.
+- v0.92.0 (11 Dec 2026, item 3 of "all four"): FORMS. `src/forms.js` (ITEM_TYPES yesno / passfail / text / long / number /
+  date / select / checks / photo / signature; BUILTIN_FORMS: End of service (closeout questions, mostly FSCF practice),
+  Post-installation checklist (BWF-Certifire guide pp.33–34 items, BS 8214:2026 10.5 and 14, as cited in rams.js fd:inst),
+  Installation handover (owner's FSCF Fire Door Handover Booklet - Template, Google Doc 1HLHak9C…); formPdf with headCaps labels
+  + "Ref:" per item, photos, signature items, signers). main.js: views `forms` (renderForms; filter by state.projectId),
+  `form` (renderFormFill; autosave, All pass per section, photos = files in Files › Forms with formId, signature items,
+  Sign and make the PDF, Change and sign again, Delete), `formTpl` (renderFormTpl builder, owner only; blank refs saved as
+  "FSCF practice, source to be confirmed"). Settings rows kind 'formTpl' (own templates) and 'form' (ref FORM-YYYY-NNN, tpl
+  snapshot, answers, photos, sigs, status draft/signed, fileId). lists.hiddenForms hides built-ins. Entry: Home tile Forms
+  (beside Useful links, both half width now), site Doors tab › Forms, pin History › Fill in a form. offerForms('start'|'end')
+  after startVisit and after End service for templates with offer / offerWork (built-in post-install + handover: end, install).
+  GUIDE_REV 35 (Form templates in OWNER_ONLY).
+- v0.93.0 (11 Dec 2026, item 4 of "all four"): SKETCH A PLAN (mock-up mockups/sketch-plan.html approved 8 Dec 2026).
+  `src/sketch.js`: geometry from the mock-up (tidy: stroke → straight walls / right angles, near-square → square, L kept;
+  snapPoly to existing walls; carve = a new room cut back to the free space, rooms never overlap; corner drag / wall length
+  that would overlap is undone), `openSketchEditor` (full-screen overlay .sk-wrap: Draw room, Move corner, Door (single LH /
+  RH, double; LH / RH = owner's definition), Undo, Fit, How to; pinch / wheel zoom; tap a wall = real length, the first sets
+  the scale; tap a room = name; pins shown as dots and moved with the walls when a length is typed), `renderSketch` → PNG
+  image + frame {x0, y0, ppm} (world metres → image px). Plan record: plan.sketch {rooms, doors, scale, frame}, blob/thumb/
+  width/height from the render, plan.scale = 1/ppm once the scale is set (so Measure / Areas / reports use it). main.js:
+  Plans tab card "Sketch a plan" (#plan-sketch → newSketchPlan: check type, name, editor, plan in the current collection);
+  drawing menu "Edit sketch…" (editSketch: pins and markups converted to metres and back, so they keep their place when the
+  sketch grows). The app's error box now ignores the browser's "ResizeObserver loop" notice. GUIDE_REV 36.
+  Not built yet (mock-up "later"): stairs, fire-safety symbols on sketches.

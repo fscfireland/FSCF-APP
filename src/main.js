@@ -16,6 +16,7 @@ import { exportProjectXlsx, exportRemedialXlsx, exportPricingXlsx, exportProduct
 import { startCaps, setHeadTexts, capsPdf, capsWorkbook } from './caps.js';
 import { ARTS, suggestArt, artRemedial } from './arts.js';
 import { registerPdf, registerXlsx, PHOTO_STAGES, stageLabel } from './fstop.js';
+import { BUILTIN_FORMS, FORMS_FOLDER, ITEM_TYPES, OFFER_AT, OFFER_WORK, ANS, newItem, newTemplate, isAnswered, countItems, formPdf } from './forms.js';
 import { REPLACEMENTS, SUPPLY, FIELD_TYPES, DEFAULT_FIELD_SECTIONS, QMARK_SECTION, MFSS_SECTION, FSTOP_SECTION, switchSectionsFor, sectionsFor, ratingOf, swingOf, missingFor, readFwAttrs } from './fields.js';
 import { exportProjectPdf, exportRemedialPdf, loadJsPdf as loadJsPdfLib } from './report.js';
 import { readWorkbook, nextNumbers, totals, tabName, quotePdf, quoteXlsx, sellPrice, money, priceDoors, nextPd, pdName, pad3, WORK_TYPES, STATUSES as Q_STATUSES, VAT_RATES, isInspection, suggestCustomerId, readableTag } from './quotes.js';
@@ -71,6 +72,7 @@ import { LABEL_KINDS, labelsPdf, monoLogo, doorIdFrom, startCamera, decodePhoto 
 import { LIB, DEFAULT_LIB_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
 import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
 import { fmtSize as fmtBytes } from './media.js';
+import { newSketch, renderSketch, openSketchEditor } from './sketch.js';
 import { icon, $, $$, esc, toast, dialog, confirmBox, busy, fmtDate, today, makeSortable } from './ui.js';
 
 const app = document.getElementById('app');
@@ -420,6 +422,9 @@ async function render() {
     else if (state.view === 'hs') await renderHealthSafety();
     else if (state.view === 'tools') await renderTools();
     else if (state.view === 'links') await renderLinks();
+    else if (state.view === 'forms') await renderForms();
+    else if (state.view === 'form') await renderFormFill();
+    else if (state.view === 'formTpl') await renderFormTpl();
     else if (state.view === 'cdocs') await renderCompanyDocs();
     else if (state.view === 'spend') await renderSpend();
     else if (state.view === 'notes') await renderNotes();
@@ -572,7 +577,8 @@ async function renderProjects() {
         <button class="lib-card tile" id="my-hs">${icon('shield')}<span><b>Health &amp; safety</b><small id="my-hs-sub">RAMS · ladder checks</small></span></button>
         <button class="lib-card tile" id="my-tools">${icon('wrench')}<span><b>Tools &amp; stock</b><small id="my-tools-sub">Tool log · photos · checks</small></span></button>
         <button class="lib-card tile" id="my-files">${icon('folder')}<span><b>My files</b><small>${libCount} file${libCount === 1 ? '' : 's'} · private${lists.libPin ? ' · PIN' : ''}</small></span></button>
-        <button class="lib-card tile tile-wide" id="my-links">${icon('link')}<span><b>Useful links</b><small>Trade bodies, manufacturers, regulations</small></span></button>
+        <button class="lib-card tile" id="my-forms">${icon('check')}<span><b>Forms</b><small>Fill in, sign, PDF</small></span></button>
+        <button class="lib-card tile" id="my-links">${icon('link')}<span><b>Useful links</b><small>Trade bodies, makers, regs</small></span></button>
       </div>
       ${projects.length ? `<h1 class="h1">Projects <span class="muted">${projects.length}</span></h1>
       <div class="home-tools">
@@ -604,6 +610,7 @@ async function renderProjects() {
   $('#my-hs')?.addEventListener('click', () => go({ view: 'hs' }));
   $('#my-tools')?.addEventListener('click', () => go({ view: 'tools' }));
   $('#my-links')?.addEventListener('click', () => go({ view: 'links' }));
+  $('#my-forms')?.addEventListener('click', () => go({ view: 'forms' }));
   drawTimeBar().catch(() => {});
   toolsTile().catch(() => {});
   hsTile().catch(() => {});
@@ -1709,7 +1716,7 @@ async function bookArchives() {
 // Hidden on a site, on a drawing and while a pin is open, so field work keeps
 // the whole screen. Business asks for the owner PIN.
 // Settings itself is the cog at the top of Home; the last tab is the defect list (owner, 26 Nov 2026)
-const TAB_OF = { projects: 'home', library: 'home', notes: 'home', assistant: 'home', hs: 'home', tools: 'home', stock: 'home', time: 'home', portalAdmin: 'business', schedule: 'schedule', repairsAll: 'repairs', bizhub: 'business', spend: 'business', customers: 'business', business: 'business', quotes: 'business', pricing: 'business', settings: 'defects' };
+const TAB_OF = { forms: 'home', form: 'home', formTpl: 'home', projects: 'home', library: 'home', notes: 'home', assistant: 'home', hs: 'home', tools: 'home', stock: 'home', time: 'home', portalAdmin: 'business', schedule: 'schedule', repairsAll: 'repairs', bizhub: 'business', spend: 'business', customers: 'business', business: 'business', quotes: 'business', pricing: 'business', settings: 'defects' };
 const TABS = [
   ['home', 'Home', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', { view: 'projects' }],
   ['schedule', 'Schedule', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', { view: 'schedule' }],
@@ -5138,6 +5145,337 @@ async function incidentForm(formKey) {
   return rec;
 }
 
+// ---------- Forms (forms.js; roadmap 3 Dec 2026, built 11 Dec 2026) ----------
+// Templates: the built-in ones (BUILTIN_FORMS) + the owner's own (settings rows kind 'formTpl'). Filled forms: settings
+// rows kind 'form' (draft → signed), autosaved while filling; photos are files in Files › Forms; the signed PDF too.
+const formTpls = async () => {
+  const own = (await db.all('settings')).filter((x) => x.kind === 'formTpl' && !x.deleted).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  const hidden = new Set(lists.hiddenForms || []);
+  return [...BUILTIN_FORMS.filter((t) => !hidden.has(t.id)), ...own];
+};
+const formRecs = async () => (await db.all('settings')).filter((x) => x.kind === 'form' && !x.deleted);
+const formWhere = (rec) => [rec.site, rec.planName, rec.doorRef ? 'Door ' + rec.doorRef : ''].filter(Boolean).join(' · ');
+
+// pick the site / drawing / door a form is for, then open it
+async function startForm(tpl, ctx = {}) {
+  const projects = (await db.all('projects')).filter((p) => !p.deleted).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
+  const plansOf = async (pid) => (pid ? (await db.projectPlans(pid)).filter((p) => !p.deleted) : []);
+  const doorsOf = async (pid, plid) => (pid ? (await db.projectDoors(pid)).filter((d) => !d.deleted && (!plid || d.planId === plid)).sort((a, b) => (a.pinNo || 0) - (b.pinNo || 0)) : []);
+  const fill = async (f) => {
+    const pid = f.elements.pid.value;
+    const pls = await plansOf(pid);
+    const cur = f.elements.plid.value || ctx.planId || '';
+    f.elements.plid.innerHTML = `<option value="">${pid ? 'Whole site (no drawing)' : '–'}</option>${pls.map((p) => `<option value="${esc(p.id)}" ${p.id === cur ? 'selected' : ''}>${esc(p.name || 'Drawing')}</option>`).join('')}`;
+    const ds = await doorsOf(pid, f.elements.plid.value);
+    const dcur = f.elements.did.value || ctx.doorId || '';
+    f.elements.did.innerHTML = `<option value="">${pid ? 'No particular door' : '–'}</option>${ds.map((d) => `<option value="${esc(d.id)}" ${d.id === dcur ? 'selected' : ''}>${esc(d.ref || padNo(d.pinNo))}${d.location ? ' · ' + esc(d.location) : ''}</option>`).join('')}`;
+    f.elements.plid.disabled = !pid; f.elements.did.disabled = !pid;
+  };
+  const r = await dialog({
+    title: tpl.name,
+    body: `${tpl.intro ? `<p class="small muted">${esc(tpl.intro)}</p>` : ''}
+      <label class="field"><span>Site</span><select name="pid"><option value="">Not a site in the app (My files)</option>${projects.map((p) => `<option value="${esc(p.id)}" ${p.id === ctx.projectId ? 'selected' : ''}>${esc(p.site || p.client || 'Site')}</option>`).join('')}</select></label>
+      <label class="field"><span>Drawing</span><select name="plid"></select></label>
+      <label class="field"><span>Door / pin</span><select name="did"></select></label>
+      <label class="field"><span>Date</span><input type="date" name="date" value="${today()}"></label>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Start the form', value: true, kind: 'primary' }],
+    onOpen: (f) => { fill(f); f.elements.pid.onchange = () => { f.elements.plid.value = ''; f.elements.did.value = ''; fill(f); }; f.elements.plid.onchange = () => { f.elements.did.value = ''; fill(f); }; },
+  });
+  if (r.value !== true) return null;
+  const rec = await newFormRec(tpl, { projectId: r.data.pid || '', planId: r.data.plid || '', doorId: r.data.did || '', date: r.data.date || today() });
+  go({ view: 'form', formId: rec.id });
+  return rec;
+}
+async function newFormRec(tpl, { projectId = '', planId = '', doorId = '', date = today(), work = '' } = {}) {
+  const p = projectId ? await db.get('projects', projectId) : null;
+  const pl = planId ? await db.get('plans', planId) : null;
+  const d = doorId ? await db.get('doors', doorId) : null;
+  const year = new Date().getFullYear();
+  const n = (await db.all('settings')).filter((x) => x.kind === 'form' && (x.ref || '').startsWith(`FORM-${year}-`)).length + 1;
+  const { id: tplId, builtin, kind, updatedAt, ...snap } = tpl;
+  const rec = {
+    id: 'form-' + db.uid(), kind: 'form', ref: `FORM-${year}-${String(n).padStart(3, '0')}`, tplId, tpl: JSON.parse(JSON.stringify(snap)),
+    projectId: p?.id || '', site: p?.site || '', client: p?.client || '', planId: pl?.id || '', planName: pl?.name || '', doorId: d?.id || '', doorRef: d ? (d.ref || padNo(d.pinNo)) + (d.location ? ' ' + d.location : '') : '',
+    date, work, answers: {}, photos: {}, sigs: {}, status: 'draft', createdAt: new Date().toISOString(), by: lists.inspector || '',
+  };
+  await db.put('settings', rec);
+  return rec;
+}
+// offered when a visit starts / a service ends (template setting "Offer")
+async function offerForms(when, project, planId, work) {
+  const tpls = (await formTpls()).filter((t) => t.offer === when && (!t.offerWork || t.offerWork === work));
+  if (!tpls.length) return;
+  const r = await dialog({
+    title: when === 'start' ? 'Forms for this visit' : 'Forms to finish the service',
+    body: `<p class="small">Tick the forms to fill in. They are kept under Forms until signed.</p>${tpls.map((t) => `<label class="check-line"><input type="checkbox" name="t-${esc(t.id)}" checked> <span>${esc(t.name)}</span></label>`).join('')}`,
+    buttons: [{ label: 'Not now', value: false }, { label: 'Add forms', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true) return;
+  const made = [];
+  for (const t of tpls) if (r.data['t-' + t.id]) made.push(await newFormRec(t, { projectId: project.id, planId, work }));
+  if (!made.length) return;
+  if (await confirmBox(`${made.length} form${made.length === 1 ? '' : 's'} added`, 'Fill in now? They are also on the Forms page (Home › Forms).', 'Fill in now', false)) go({ view: 'form', formId: made[0].id });
+}
+
+async function renderForms() {
+  const tpls = await formTpls();
+  const recs = (await formRecs()).filter((x) => !state.projectId || x.projectId === state.projectId).sort((a, b) => (b.signedAt || b.createdAt || '').localeCompare(a.signedAt || a.createdAt || ''));
+  const site = state.projectId ? await db.get('projects', state.projectId) : null;
+  const owner = !isOperative();
+  const own = tpls.filter((t) => !t.builtin);
+  const row = (x) => `<button type="button" class="form-row" data-form="${esc(x.id)}"><span><b>${esc(x.tpl?.name || 'Form')}</b><small>${esc([x.ref, formWhere(x), x.date ? fmtDate(x.date) : ''].filter(Boolean).join(' · '))}</small></span><span class="status-pill" style="--c:${x.status === 'signed' ? 'var(--st-pass, #2f8a4a)' : 'var(--accent, #c2672c)'}">${x.status === 'signed' ? 'Signed' : 'Draft'}</span></button>`;
+  const drafts = recs.filter((x) => x.status !== 'signed');
+  const signed = recs.filter((x) => x.status === 'signed');
+  app.innerHTML = `
+    <header class="bar">
+      <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>Forms</b><small>${site ? esc(site.site || 'Site') : 'Fill in, sign, PDF'}</small></div>
+    </header>
+    <main class="page forms-page">
+      ${site ? `<p class="small">Forms for this site. <button type="button" class="link-btn" id="forms-all">Show every site</button></p>` : ''}
+      <h2 class="h2">Fill in a form</h2>
+      <div class="form-tpls">${tpls.map((t) => `<button type="button" class="form-tpl" data-tpl="${esc(t.id)}">${icon('check')}<span><b>${esc(t.name)}</b><small>${countItems(t)} item${countItems(t) === 1 ? '' : 's'}${t.builtin ? '' : ' · your template'}</small></span></button>`).join('')}</div>
+      <h2 class="h2">In progress <span class="muted">${drafts.length}</span></h2>
+      ${drafts.length ? `<div class="form-list">${drafts.map(row).join('')}</div>` : '<p class="muted small">None.</p>'}
+      <h2 class="h2">Signed <span class="muted">${signed.length}</span></h2>
+      ${signed.length ? `<div class="form-list">${signed.map(row).join('')}</div>` : '<p class="muted small">None yet.</p>'}
+      ${owner ? `<details class="ffold"><summary>${icon('gear')}<b>Form templates</b><span class="muted">${tpls.length}</span></summary>
+        <p class="small muted">Build your own forms: sections and items (Yes / No / N/A, Pass / Fail / N/A, text, number, date, drop-down, tick list, photo, signature), each with its reference. The built-in ones can be copied and changed.</p>
+        <div class="row-btns"><button type="button" class="btn primary sm" id="tpl-new">${icon('plus')} New template</button></div>
+        ${BUILTIN_FORMS.map((t) => `<div class="tpl-row"><span><b>${esc(t.name)}</b><small>Built in${(lists.hiddenForms || []).includes(t.id) ? ' · hidden' : ''}</small></span><span class="row-btns"><button type="button" class="btn sm" data-copy="${esc(t.id)}">Copy</button><button type="button" class="btn ghost sm" data-hide="${esc(t.id)}">${(lists.hiddenForms || []).includes(t.id) ? 'Show' : 'Hide'}</button></span></div>`).join('')}
+        ${own.map((t) => `<div class="tpl-row"><span><b>${esc(t.name)}</b><small>${countItems(t)} items${t.offer ? ' · ' + esc((OFFER_AT.find(([k]) => k === t.offer) || [])[1] || '') : ''}</small></span><span class="row-btns"><button type="button" class="btn sm" data-edit="${esc(t.id)}">Edit</button></span></div>`).join('')}
+      </details>` : ''}
+    </main>`;
+  $('#back').onclick = back;
+  $('#forms-all')?.addEventListener('click', () => go({ view: 'forms' }, { replace: true }));
+  $$('[data-tpl]').forEach((b) => (b.onclick = () => startForm(tpls.find((t) => t.id === b.dataset.tpl), { projectId: state.projectId || '' })));
+  $$('[data-form]').forEach((b) => (b.onclick = () => go({ view: 'form', formId: b.dataset.form })));
+  $('#tpl-new')?.addEventListener('click', () => { tplDraft = newTemplate(); go({ view: 'formTpl', tplId: 'new' }); });
+  $$('[data-copy]').forEach((b) => (b.onclick = () => { const t = BUILTIN_FORMS.find((x) => x.id === b.dataset.copy); const { id, builtin, ...rest } = JSON.parse(JSON.stringify(t)); tplDraft = { ...rest, name: rest.name + ' (copy)' }; go({ view: 'formTpl', tplId: 'new' }); }));
+  $$('[data-hide]').forEach((b) => (b.onclick = async () => { const h = new Set(lists.hiddenForms || []); if (h.has(b.dataset.hide)) h.delete(b.dataset.hide); else h.add(b.dataset.hide); await saveLists({ hiddenForms: [...h] }); renderForms(); }));
+  $$('[data-edit]').forEach((b) => (b.onclick = () => { tplDraft = JSON.parse(JSON.stringify(own.find((t) => t.id === b.dataset.edit))); go({ view: 'formTpl', tplId: b.dataset.edit }); }));
+}
+
+async function renderFormFill() {
+  const rec = await db.get('settings', state.formId);
+  if (!rec || rec.deleted) { toast('That form is no longer here'); return go({ view: 'forms' }, { replace: true }); }
+  const T = rec.tpl || { sections: [] };
+  const signed = rec.status === 'signed';
+  const files = Object.fromEntries((await Promise.all(Object.values(rec.photos || {}).flat().map((id) => db.get('files', id)))).filter(Boolean).map((f) => [f.id, f]));
+  const all = (T.sections || []).flatMap((s) => s.items || []);
+  const done = all.filter((i) => isAnswered(i, rec)).length;
+  const dis = signed ? 'disabled' : '';
+  const itemHtml = (i) => {
+    const v = rec.answers?.[i.id];
+    const ref = i.ref ? `<small class="muted keep-case fi-ref">Ref: ${esc(i.ref)}</small>` : '';
+    const head = `<div class="fi-label hc">${esc(i.label || 'Item')}</div>${ref}`;
+    if (ANS[i.type]) return `<div class="fi" data-item="${esc(i.id)}">${head}<div class="fi-seg">${ANS[i.type].map(([k, l]) => {
+      const good = i.type === 'yesno' ? k === (i.passIs || 'yes') : k === 'pass';
+      const cls = k === 'na' ? 'is-na' : good ? 'is-pass' : 'is-fail';
+      return `<button type="button" class="fi-opt ${cls} ${v === k ? 'is-on' : ''}" data-v="${k}" ${dis}>${l}</button>`;
+    }).join('')}</div></div>`;
+    if (i.type === 'long') return `<div class="fi" data-item="${esc(i.id)}">${head}<textarea data-in rows="3" ${dis}>${esc(v || '')}</textarea></div>`;
+    if (i.type === 'number') return `<div class="fi" data-item="${esc(i.id)}">${head}<span class="unit-in"><input data-in inputmode="decimal" value="${esc(v ?? '')}" ${dis}>${i.unit ? `<em>${esc(i.unit)}</em>` : ''}</span></div>`;
+    if (i.type === 'date') return `<div class="fi" data-item="${esc(i.id)}">${head}<input data-in type="date" value="${esc(v || '')}" ${dis}></div>`;
+    if (i.type === 'select') return `<div class="fi" data-item="${esc(i.id)}">${head}<select data-in ${dis}><option value="">Select…</option>${(i.options || []).map((o) => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+    if (i.type === 'checks') return `<div class="fi" data-item="${esc(i.id)}">${head}${(i.options || []).map((o) => `<label class="check-line"><input type="checkbox" data-chk value="${esc(o)}" ${(v || []).includes(o) ? 'checked' : ''} ${dis}> <span>${esc(o)}</span></label>`).join('')}</div>`;
+    if (i.type === 'photo') return `<div class="fi" data-item="${esc(i.id)}">${head}<div class="fi-pics">${(rec.photos?.[i.id] || []).map((id) => files[id] ? `<span class="inc-pic"><img src="${objUrl(files[id].thumb || files[id].blob)}" alt="" data-open="${esc(id)}">${signed ? '' : `<button type="button" class="icon-btn sm" data-rm="${esc(id)}" aria-label="Remove photo">${icon('close')}</button>`}</span>` : '').join('')}</div>
+      ${signed ? '' : `<div class="row-btns"><label class="btn sm">${icon('camera')} Photo<input type="file" accept="image/*" capture="environment" data-cam hidden></label><label class="btn sm">${icon('image')} Gallery<input type="file" accept="image/*" multiple data-cam hidden></label></div>`}</div>`;
+    if (i.type === 'signature') { const s = rec.sigs?.[i.id]; return `<div class="fi" data-item="${esc(i.id)}">${head}${s ? `<div class="fi-sig"><img src="${s.data}" alt="Signature"><small>${esc(s.name || '')} · ${esc(fmtDate(String(s.at || '').slice(0, 10)))}</small></div>` : ''}${signed ? '' : `<button type="button" class="btn sm" data-sign>${s ? 'Sign again' : 'Sign'}</button>`}</div>`; }
+    return `<div class="fi" data-item="${esc(i.id)}">${head}<input data-in value="${esc(v || '')}" autocomplete="off" ${dis}></div>`;
+  };
+  app.innerHTML = `
+    <header class="bar">
+      <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>${esc(T.name || 'Form')}</b><small>${esc(rec.ref)} · <span id="fm-n">${done}</span> of ${all.length} answered</small></div>
+    </header>
+    <main class="page form-fill">
+      ${signed ? `<div class="form-signed">${icon('check')} <span>Signed by <b>${esc(rec.signers?.[0]?.name || '')}</b> on ${esc(fmtDate(String(rec.signedAt || '').slice(0, 10)))}</span></div>` : ''}
+      <p class="small">${esc(formWhere(rec) || 'Not linked to a site (saved in My files › Forms)')}</p>
+      <label class="field"><span>Date</span><input type="date" id="fm-date" value="${esc(rec.date || '')}" ${dis}></label>
+      ${T.intro ? `<p class="small muted">${esc(T.intro)}</p>` : ''}
+      ${(T.sections || []).map((s, si) => `<section class="block fm-sec"><div class="block-head"><h3>${esc(s.title || 'Section')}</h3>${!signed && (s.items || []).some((i) => ANS[i.type]) ? `<button type="button" class="btn ghost sm" data-allpass="${si}">All pass</button>` : ''}</div>${(s.items || []).map(itemHtml).join('')}</section>`).join('')}
+      <div class="row-btns fm-actions">
+        ${signed ? `${rec.fileId ? `<button type="button" class="btn primary" id="fm-pdf">${icon('report')} Open PDF</button>` : ''}<button type="button" class="btn" id="fm-reopen">Change and sign again</button>`
+    : `<button type="button" class="btn primary" id="fm-sign">${icon('check')} Sign and make the PDF</button>`}
+        <button type="button" class="btn ghost danger-text" id="fm-del">${icon('trash')} Delete</button>
+      </div>
+    </main>`;
+  $('#back').onclick = back;
+  let t0 = null;
+  const save = (now) => { clearTimeout(t0); const run = async () => { const cur = await db.get('settings', rec.id); await db.put('settings', { ...cur, answers: rec.answers, photos: rec.photos, sigs: rec.sigs, date: rec.date }); }; if (now) return run(); t0 = setTimeout(run, 400); };
+  const count = () => { const el = $('#fm-n'); if (el) el.textContent = all.filter((i) => isAnswered(i, rec)).length; };
+  const item = (el) => all.find((i) => i.id === el.closest('[data-item]').dataset.item);
+  $('#fm-date')?.addEventListener('change', (e) => { rec.date = e.target.value; save(); });
+  $$('.fi-opt').forEach((b) => (b.onclick = () => {
+    const i = item(b); const on = rec.answers[i.id] === b.dataset.v;
+    rec.answers = { ...rec.answers, [i.id]: on ? '' : b.dataset.v };
+    $$('.fi-opt', b.parentElement).forEach((x) => x.classList.toggle('is-on', !on && x === b));
+    save(); count();
+  }));
+  $$('[data-in]').forEach((inp) => inp.addEventListener(inp.tagName === 'SELECT' || inp.type === 'date' ? 'change' : 'input', () => { const i = item(inp); rec.answers = { ...rec.answers, [i.id]: i.type === 'number' && inp.value.trim() !== '' && Number.isFinite(Number(inp.value.replace(',', '.'))) ? Number(inp.value.replace(',', '.')) : inp.value }; save(); count(); }));
+  $$('[data-chk]').forEach((c) => (c.onchange = () => { const i = item(c); rec.answers = { ...rec.answers, [i.id]: $$('[data-chk]', c.closest('.fi')).filter((x) => x.checked).map((x) => x.value) }; save(); count(); }));
+  $$('[data-allpass]').forEach((b) => (b.onclick = async () => {
+    const s = T.sections[+b.dataset.allpass];
+    for (const i of s.items || []) if (ANS[i.type] && !rec.answers[i.id]) rec.answers[i.id] = i.type === 'yesno' ? (i.passIs || 'yes') : 'pass';
+    await save(true); renderFormFill();
+  }));
+  $$('[data-cam]').forEach((inp) => (inp.onchange = async (e) => {
+    const i = item(inp); const list = [...e.target.files]; e.target.value = '';
+    const bz = busy('Saving photo…');
+    try {
+      for (const file of list) {
+        const c = await compressImage(file, 1600, 0.8);
+        const n2 = (rec.photos[i.id] || []).length + 1;
+        const f = await addBlob(rec.projectId || LIB, c.blob, `${rec.ref} ${(i.label || 'photo').split(':')[0]} ${n2}.jpg`, FORMS_FOLDER, { formId: rec.id });
+        rec.photos = { ...rec.photos, [i.id]: [...(rec.photos[i.id] || []), f.id] };
+      }
+      await save(true);
+    } catch (err) { toast('Could not save the photo: ' + err.message, 'error'); }
+    bz.done(); renderFormFill();
+  }));
+  $$('[data-rm]').forEach((b) => (b.onclick = async () => {
+    const i = item(b);
+    rec.photos = { ...rec.photos, [i.id]: (rec.photos[i.id] || []).filter((x) => x !== b.dataset.rm) };
+    await db.remove('files', b.dataset.rm).catch(() => {});
+    await save(true); renderFormFill();
+  }));
+  $$('[data-open]').forEach((im) => (im.onclick = () => { const f = files[im.dataset.open]; if (f) openFile(f); }));
+  $$('[data-sign]').forEach((b) => (b.onclick = async () => {
+    const i = item(b);
+    const sg = await signaturePad({ title: i.label || 'Sign', name: '' });
+    if (!sg) return;
+    rec.sigs = { ...rec.sigs, [i.id]: { name: sg.name, data: sg.data, w: sg.w, h: sg.h, at: new Date().toISOString() } };
+    await save(true); renderFormFill();
+  }));
+  $('#fm-del').onclick = async () => {
+    if (!(await confirmBox('Delete this form?', signed ? 'The form and its PDF are removed (the PDF also from Files).' : 'The draft and its photos are removed.', 'Delete', true))) return;
+    for (const id of [...Object.values(rec.photos || {}).flat(), ...(rec.fileId ? [rec.fileId] : [])]) await db.remove('files', id).catch(() => {});
+    await db.remove('settings', rec.id);
+    toast('Form deleted'); back();
+  };
+  $('#fm-reopen')?.addEventListener('click', async () => {
+    if (!(await confirmBox('Change this form?', 'It goes back to a draft. Sign it again to make a new PDF (the old one is replaced).', 'Change it', false))) return;
+    const cur = await db.get('settings', rec.id);
+    await db.put('settings', { ...cur, status: 'draft' }); renderFormFill();
+  });
+  $('#fm-pdf')?.addEventListener('click', async () => { const f = await db.get('files', rec.fileId); if (f) openFile(f); else toast('The PDF is not on this device'); });
+  $('#fm-sign')?.addEventListener('click', async () => {
+    await save(true);
+    const left = all.filter((i) => !isAnswered(i, rec)).length;
+    if (left && !(await confirmBox(`${left} item${left === 1 ? '' : 's'} not answered`, 'Sign the form anyway? Unanswered items are left blank on the PDF.', 'Sign anyway', false))) return;
+    const sg = await signaturePad({ title: 'Sign the form', name: lists.inspector || '', saved: lists.signature });
+    if (!sg) return;
+    const bz = busy('Making the PDF…');
+    try {
+      const now = new Date().toISOString();
+      const cur = { ...(await db.get('settings', rec.id)), answers: rec.answers, photos: rec.photos, sigs: rec.sigs, date: rec.date };
+      cur.signers = [{ role: 'Completed by', name: sg.name, at: now, sig: { data: sg.data, w: sg.w, h: sg.h } }];
+      cur.signedAt = now; cur.status = 'signed';
+      const ph = {};
+      for (const [k, ids] of Object.entries(cur.photos || {})) {
+        for (const id of ids) {
+          const f = await db.get('files', id); if (!f?.blob) continue;
+          let w = 4; let h = 3; try { const bm = await createImageBitmap(f.blob); w = bm.width; h = bm.height; bm.close?.(); } catch { /* 4:3 */ }
+          (ph[k] ||= []).push({ data: await blobToDataUrl(f.blob), w, h });
+        }
+      }
+      const blob = await formPdf(cur, ph);
+      if (cur.fileId) await db.remove('files', cur.fileId).catch(() => {});
+      const name = `${cur.ref} ${cur.tpl.name} ${cur.site || ''}`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.pdf';
+      const f = await addBlob(cur.projectId || LIB, blob, name, FORMS_FOLDER, { formId: cur.id });
+      cur.fileId = f.id;
+      await db.put('settings', cur);
+      bz.done();
+      toast(`${cur.ref} signed · PDF in ${cur.projectId ? "the site's" : 'My'} Files › ${FORMS_FOLDER}`);
+      await renderFormFill();
+      if (await confirmBox('Open the PDF?', 'Open it to check, print or send it.', 'Open', false)) openFile(f).catch(() => {});
+    } catch (err) { bz.done(); toast('Could not make the PDF: ' + err.message, 'error'); }
+  });
+}
+
+// ---- template builder (owner) ----
+let tplDraft = null;
+async function renderFormTpl() {
+  if (isOperative()) return go({ view: 'forms' }, { replace: true });
+  if (!tplDraft) {
+    const t = state.tplId && state.tplId !== 'new' ? await db.get('settings', state.tplId) : null;
+    tplDraft = t ? JSON.parse(JSON.stringify(t)) : newTemplate();
+  }
+  const T = tplDraft;
+  const typeOpts = (cur) => ITEM_TYPES.map(([k, l]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  app.innerHTML = `
+    <header class="bar">
+      <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>${state.tplId === 'new' ? 'New form template' : 'Edit form template'}</b><small>${countItems(T)} items</small></div>
+    </header>
+    <main class="page tpl-edit">
+      <label class="field"><span>Form name</span><input id="tp-name" value="${esc(T.name || '')}" autocomplete="off"></label>
+      <label class="field"><span>Note at the top (optional)</span><textarea id="tp-intro" rows="2">${esc(T.intro || '')}</textarea></label>
+      <div class="grid2">
+        <label class="field"><span>Offer it</span><select id="tp-offer">${OFFER_AT.map(([k, l]) => `<option value="${k}" ${k === (T.offer || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+        <label class="field"><span>For</span><select id="tp-work">${OFFER_WORK.map(([k, l]) => `<option value="${k}" ${k === (T.offerWork || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+      </div>
+      ${(T.sections || []).map((s, si) => `<section class="block tp-sec" data-si="${si}">
+        <div class="tp-sec-head"><input class="tp-stitle" value="${esc(s.title || '')}" placeholder="Section title" aria-label="Section title">
+          <span class="row-btns"><button type="button" class="icon-btn sm" data-smove="-1" aria-label="Move section up">↑</button><button type="button" class="icon-btn sm" data-smove="1" aria-label="Move section down">↓</button><button type="button" class="icon-btn sm" data-sdel aria-label="Delete section">${icon('trash')}</button></span></div>
+        ${(s.items || []).map((i, ii) => `<div class="tp-item" data-ii="${ii}">
+          <div class="tp-item-top"><select class="tp-type" aria-label="Item type">${typeOpts(i.type)}</select>
+            <span class="row-btns"><button type="button" class="icon-btn sm" data-imove="-1" aria-label="Move up">↑</button><button type="button" class="icon-btn sm" data-imove="1" aria-label="Move down">↓</button><button type="button" class="icon-btn sm" data-idel aria-label="Delete item">${icon('close')}</button></span></div>
+          <textarea class="tp-label" rows="2" placeholder="HEADING: the question or item">${esc(i.label || '')}</textarea>
+          <input class="tp-ref" value="${esc(i.ref || '')}" placeholder="Reference, e.g. BS 8214:2026, 10.5" autocomplete="off">
+          ${i.type === 'select' || i.type === 'checks' ? `<textarea class="tp-opts" rows="3" placeholder="One choice per line">${esc((i.options || []).join('\n'))}</textarea>` : ''}
+          ${i.type === 'number' ? `<input class="tp-unit" value="${esc(i.unit || '')}" placeholder="Unit, e.g. mm" autocomplete="off">` : ''}
+          ${i.type === 'yesno' ? `<select class="tp-pass"><option value="yes" ${(i.passIs || 'yes') === 'yes' ? 'selected' : ''}>Yes is the good answer</option><option value="no" ${i.passIs === 'no' ? 'selected' : ''}>No is the good answer</option></select>` : ''}
+        </div>`).join('')}
+        <button type="button" class="btn sm" data-iadd>${icon('plus')} Add item</button>
+      </section>`).join('')}
+      <div class="row-btns"><button type="button" class="btn" id="tp-sadd">${icon('plus')} Add section</button></div>
+      <p class="small muted">Every item needs its reference (a standard, regulation, guide, data sheet or FSCF document). Items left without one are saved as "FSCF practice, source to be confirmed".</p>
+      <div class="row-btns fm-actions"><button type="button" class="btn primary" id="tp-save">${icon('check')} Save template</button>${state.tplId !== 'new' ? `<button type="button" class="btn ghost danger-text" id="tp-del">${icon('trash')} Delete template</button>` : ''}</div>
+    </main>`;
+  const sync = () => {
+    T.name = $('#tp-name').value; T.intro = $('#tp-intro').value; T.offer = $('#tp-offer').value; T.offerWork = $('#tp-work').value;
+    $$('.tp-sec').forEach((sec) => {
+      const s = T.sections[+sec.dataset.si];
+      s.title = $('.tp-stitle', sec).value;
+      $$('.tp-item', sec).forEach((el) => {
+        const i = s.items[+el.dataset.ii];
+        i.type = $('.tp-type', el).value; i.label = $('.tp-label', el).value; i.ref = $('.tp-ref', el).value;
+        const o = $('.tp-opts', el); if (o) i.options = o.value.split('\n').map((x) => x.trim()).filter(Boolean);
+        const u = $('.tp-unit', el); if (u) i.unit = u.value.trim();
+        const pz = $('.tp-pass', el); if (pz) i.passIs = pz.value;
+      });
+    });
+  };
+  const redraw = () => { const y = window.scrollY; renderFormTpl().then(() => window.scrollTo(0, y)); };
+  $('#back').onclick = () => { tplDraft = null; back(); };
+  $$('.tp-type').forEach((s) => (s.onchange = () => { sync(); redraw(); }));
+  $$('[data-iadd]').forEach((b) => (b.onclick = () => { sync(); T.sections[+b.closest('.tp-sec').dataset.si].items.push(newItem()); redraw(); }));
+  $$('[data-idel]').forEach((b) => (b.onclick = () => { sync(); const s = T.sections[+b.closest('.tp-sec').dataset.si]; s.items.splice(+b.closest('.tp-item').dataset.ii, 1); redraw(); }));
+  $$('[data-imove]').forEach((b) => (b.onclick = () => { sync(); const s = T.sections[+b.closest('.tp-sec').dataset.si]; const a = +b.closest('.tp-item').dataset.ii; const z = a + +b.dataset.imove; if (z < 0 || z >= s.items.length) return; [s.items[a], s.items[z]] = [s.items[z], s.items[a]]; redraw(); }));
+  $$('[data-sdel]').forEach((b) => (b.onclick = async () => { sync(); if (!(await confirmBox('Delete this section?', 'The section and its items are removed from the template.', 'Delete', true))) return; T.sections.splice(+b.closest('.tp-sec').dataset.si, 1); redraw(); }));
+  $$('[data-smove]').forEach((b) => (b.onclick = () => { sync(); const a = +b.closest('.tp-sec').dataset.si; const z = a + +b.dataset.smove; if (z < 0 || z >= T.sections.length) return; [T.sections[a], T.sections[z]] = [T.sections[z], T.sections[a]]; redraw(); }));
+  $('#tp-sadd').onclick = () => { sync(); T.sections.push({ title: `Section ${T.sections.length + 1}`, items: [newItem()] }); redraw(); };
+  $('#tp-save').onclick = async () => {
+    sync();
+    if (!T.name.trim()) return toast('Give the form a name', 'error');
+    T.sections = T.sections.map((s) => ({ ...s, items: (s.items || []).filter((i) => i.label.trim()) })).filter((s) => s.items.length);
+    if (!T.sections.length) return toast('Add at least one item with its wording', 'error');
+    let noRef = 0;
+    for (const s of T.sections) for (const i of s.items) if (!i.ref.trim()) { i.ref = 'FSCF practice, source to be confirmed'; noRef++; }
+    const rec = { ...T, id: T.id || 'formtpl-' + db.uid(), kind: 'formTpl', name: T.name.trim() };
+    await db.put('settings', rec);
+    tplDraft = null;
+    toast(`Template saved${noRef ? ` · ${noRef} item${noRef === 1 ? '' : 's'} marked "source to be confirmed"` : ''}`);
+    back();
+  };
+  $('#tp-del')?.addEventListener('click', async () => {
+    if (!(await confirmBox('Delete this template?', 'Forms already filled in from it are kept.', 'Delete', true))) return;
+    await db.remove('settings', T.id); tplDraft = null; back();
+  });
+}
+
 // ---------- Aspergillus / infection control sign-off sheet (aspergillus.js; Business Plan 25.7, HPSC 2018) ----------
 // Stand-alone or with a RAMS. Saved as a settings row (kind 'aspSheet', syncs per record) + a PDF in the site's
 // Files › RAMS (or My files › RAMS when the job has no site in the app). Returns the record, or null.
@@ -5338,6 +5676,7 @@ async function startVisit(project, plan, plans) {
     if (a) { const p3 = await db.get('projects', project.id); await db.put('projects', { ...p3, rams: { ...p3.rams, [ramsId]: { ...p3.rams[ramsId], aspId: a.id } } }); }
   }
   if (picked.some((x) => CLINICAL.includes(x.building))) setTimeout(() => handCheck(true).catch(() => {}), 1500);
+  await offerForms('start', project, plan?.id || '', rec.work).catch(() => {});
   return true;
 }
 // (re)make the signed RAMS PDF and keep it in the site's Files › RAMS
@@ -5658,6 +5997,7 @@ async function closeService(project, plan, doors) {
     await db.put('projects', { ...p2, closeDrafts: drafts, closeouts: { ...(p2.closeouts || {}), [key]: { ...rec, reportFileId: pdfRec.id, excelFileId: xlsRec?.id || null } } });
     b.done();
     toast('Service closed. Report saved in Files › Reports');
+    await offerForms('end', p2, key.replace(/^plan:/, ''), p2.services?.[key]?.work || '').catch(() => {});
   } catch (e) {
     b.done();
     console.error(e);
@@ -6755,6 +7095,11 @@ function renderPlansTab(body, project, plans, doors, active) {
         <b>Upload drawings</b>
         <small>PDFs or photos of floor plans – pick several at once. Each PDF page becomes a plan.</small>
       </label>
+      <button type="button" class="plan-card upload sk-new" id="plan-sketch">
+        <span class="upload-ico">${icon('pencil')}</span>
+        <b>Sketch a plan</b>
+        <small>No drawing? Draw the rooms with your finger: the app straightens them, then add pins as usual.</small>
+      </button>
     </div>`;
   bindSvc(body, project, plans);
   $$('.plan-open', body).forEach((b) => (b.onclick = async () => {
@@ -6767,6 +7112,7 @@ function renderPlansTab(body, project, plans, doors, active) {
     go({ view: 'plan', projectId: project.id, planId: b.dataset.id });
   }));
   $$('.plan-menu', body).forEach((b) => (b.onclick = () => planMenu(plans.find((p) => p.id === b.dataset.id), colls)));
+  $('#plan-sketch').onclick = () => newSketchPlan(project, plans, active === '*' || isFolderPick(active) ? plansIn(plans, active)[0]?.collection || colls[0] || '' : active);
   $$('.kind-pick', body).forEach((b) => (b.onclick = async (e) => {
     e.stopPropagation();
     const pl = plans.find((p) => p.id === b.dataset.id);
@@ -7246,6 +7592,61 @@ async function copyPinsDialog(plan) {
   toast(`${n} pin${n === 1 ? '' : 's'} copied to ${to.name}${skip ? ` · ${skip} already there (skipped)` : ''}`);
   if (n) go({ view: 'plan', projectId: to.projectId, planId: to.id });
 }
+// ---------- Sketch a plan (owner, 8 Dec 2026; mock-up mockups/sketch-plan.html) ----------
+// the sketch is kept on the plan (plan.sketch) and drawn into its image, so pins, markups and reports work as usual
+async function sketchImage(sk) {
+  const { canvas, frame, width, height } = renderSketch(sk);
+  const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+  const thumb = await thumbFromCanvas(canvas);
+  return { blob, thumb, width, height, sketch: { ...sk, frame }, scale: sk.scale ? 1 / frame.ppm : null };
+}
+const sketchConfirm = () => confirmBox('Leave the sketch?', 'The changes to this sketch are not saved.', 'Leave without saving', true);
+async function newSketchPlan(project, plans, target) {
+  const picked = await pickKind('What is this sketch for?', kindIds().find((k) => kitOf(k).name === project.workType) || kindForWork(project.workType), { building: plans.find((x) => x.building)?.building || project.building || '' });
+  if (!picked) return;
+  const n = plans.filter((p) => p.sketch).length + 1;
+  const r = await dialog({
+    title: 'Sketch a plan',
+    body: `<label class="field"><span>Name of the drawing</span><input name="name" id="sk-name" value="SKETCH ${n}" autocapitalize="characters"></label>
+      <p class="small muted">Draw a rough box for each room with your finger: the app straightens it and snaps the next room on. Tap a wall to type its real length (the first one sets the scale). HOW TO in the sketch explains the rest.</p>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Start sketching', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true) return;
+  const name = (r.data.name || '').trim() || `SKETCH ${n}`;
+  const res = await openSketchEditor({ title: project.site || 'SITE', sub: name, sketch: newSketch(), confirm: sketchConfirm });
+  if (!res) return;
+  const pg = await sketchImage(res.sketch);
+  if (picked.building && picked.building !== project.building) await db.put('projects', { ...(await db.get('projects', project.id)), building: picked.building });
+  const rec = await db.put('plans', { id: db.uid(), projectId: project.id, order: plansIn(plans, target).length, sourceName: 'Sketch', collection: target, inspType: picked.kind, building: picked.building, name, ...pg });
+  toast('Sketch saved as a drawing');
+  go({ view: 'plan', projectId: project.id, planId: rec.id });
+}
+async function editSketch(plan0) {
+  const plan = await db.get('plans', plan0.id);
+  if (!plan?.sketch) return;
+  const fr = plan.sketch.frame || { x0: 0, y0: 0, ppm: 1 };
+  const toWorld = (x, y) => [x * plan.width / fr.ppm + fr.x0, y * plan.height / fr.ppm + fr.y0];
+  const pins = (await db.byIndex('doors', 'planId', plan.id)).filter((d) => !d.deleted && d.x != null);
+  const marks = pins.map((d) => { const [x, y] = toWorld(d.x, d.y); return { id: d.id, x, y, label: d.pinNo ?? '' }; });
+  const project = await db.get('projects', plan.projectId);
+  const { frame: _f, ...sk } = plan.sketch;
+  const res = await openSketchEditor({ title: project?.site || 'SITE', sub: plan.name, sketch: sk, marks, confirm: sketchConfirm });
+  if (!res) return;
+  const pg = await sketchImage(res.sketch);
+  const nf = pg.sketch.frame;
+  const toNorm = ([x, y]) => [(x - nf.x0) * nf.ppm / pg.width, (y - nf.y0) * nf.ppm / pg.height];
+  for (const m of res.marks) {
+    const d = pins.find((q) => q.id === m.id);
+    if (!d) continue;
+    const [x, y] = toNorm([m.x, m.y]);
+    await db.put('doors', { ...(await db.get('doors', d.id)), x, y });
+  }
+  // markups keep their place on the plan (in metres) when the sketch grows or shrinks
+  const markups = (plan.markups || []).map((m) => (m.pts ? { ...m, pts: m.pts.map((p) => toNorm(toWorld(p[0], p[1]))) } : m));
+  await db.put('plans', { ...plan, ...pg, markups, ...(pg.scale ? {} : { scale: plan.markups?.some((m) => m.guide) ? plan.scale : null }) });
+  toast('Sketch saved');
+  refresh();
+}
 async function scanDoor() {
   let stop = null;
   const r = await dialog({
@@ -7284,9 +7685,10 @@ async function planMenu(plan, colls = []) {
       ${buildingField(plan.building || '')}
       ${colls.length > 1 || plan.collection ? `<label class="field"><span>Collection</span>
         <select name="coll" id="plan-coll">${collOptions(colls, plan.collection || '', { folders: false })}</select></label>` : ''}`,
-    buttons: [{ label: 'Delete plan', value: 'delete', kind: 'ghost danger-text' }, { label: 'Remove pins…', value: 'pins', kind: 'ghost' }, { label: 'Find doors…', value: 'find', kind: 'ghost' }, { label: 'Door labels…', value: 'labels', kind: 'ghost' }, { label: 'Copy pins to…', value: 'copypins', kind: 'ghost' }, { label: 'Cancel', value: false }, { label: 'Save', value: 'save', kind: 'primary' }],
+    buttons: [{ label: 'Delete plan', value: 'delete', kind: 'ghost danger-text' }, { label: 'Remove pins…', value: 'pins', kind: 'ghost' }, { label: 'Find doors…', value: 'find', kind: 'ghost' }, { label: 'Door labels…', value: 'labels', kind: 'ghost' }, { label: 'Copy pins to…', value: 'copypins', kind: 'ghost' }, ...(plan.sketch ? [{ label: 'Edit sketch…', value: 'sketch', kind: 'ghost' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: 'save', kind: 'primary' }],
   });
   if (r.value === 'copypins') return copyPinsDialog(plan);
+  if (r.value === 'sketch') return editSketch(plan);
   if (r.value === 'labels') {
     const project = await db.get('projects', plan.projectId);
     await printLabels(project, (await db.byIndex('doors', 'planId', plan.id)).filter((d) => !d.deleted), plan.name);
@@ -7323,6 +7725,7 @@ function renderDoorsTab(body, project, plans, doors) {
       <button class="btn sm primary" id="add-nodraw">${icon('plus')} Add door (no drawing)</button>
       <button class="btn sm" id="door-labels">${SCAN_ICON} Door labels</button>
       <button class="btn sm" id="door-logbook">${icon('report')} Door logbook</button>
+      <button class="btn sm" id="site-forms">${icon('check')} Forms</button>
       ${doors.some((d) => kitOf(kindOfDoor(d, plans.find((p) => p.id === d.planId))).base === 'fstop') ? `<button class="btn sm" id="fs-register">${icon('sheet')} Fire stopping register</button>` : ''}
     </div>
     <div class="chips" role="group" aria-label="Filter by status">
@@ -7369,6 +7772,7 @@ function renderDoorsTab(body, project, plans, doors) {
   $('#door-labels', body)?.addEventListener('click', () => printLabels(project, doors, ''));
   $('#door-logbook', body)?.addEventListener('click', () => doorLogbook(project, doors));
   $('#fs-register', body)?.addEventListener('click', () => fstopRegister(project));
+  $('#site-forms', body)?.addEventListener('click', () => go({ view: 'forms', projectId: project.id }));
   $('#add-nodraw', body)?.addEventListener('click', async () => {
     const guess = kindIds().find((k) => kitOf(k).name === project.workType) || kindForWork(project.workType) || lists.lastNoDrawKind || 'fd';
     const kind = await pickKind('Which check for this door?', guess, { noDrawing: true });
@@ -8801,10 +9205,11 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.91.0';
+const VERSION_TAG = 'app v0.93.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New: fire stopping penetration register. Pick Fire stopping as a drawing\'s check and pin each penetration: 9 referenced checks, penetration details (wall / floor, rating, size, product, tested system, label), a linked data sheet, Before / During / After photos, and Doors tab › Fire stopping register as a PDF or Excel for the customer. Earlier: Saturday timesheet reminder: opened on a Saturday, the app lists any weekday this week with no time recorded. Earlier: clear opening at 90° calculator (Tools & stock › Clear opening, and on a door marked for replacement: Replacement › Work it out), saved on the door, report and production list. Earlier: FDIS 86 point inspection as a check type (your FDIS scheme checks, 25 sections), with Section N/A on each section heading and fail items quoting the FDIS R.N. repair numbers. Earlier: name your areas and wall runs (e.g. Corridor ceiling): asked when you finish one, or Select › Name. The PDF report lists each drawing\'s areas and measurements with their m², length or perimeter and the total area. Earlier: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
-window.addEventListener('error', (e) => showAppError(e.error || e.message));
+const WHATS_NEW = 'New: Sketch a plan (a site\'s Plans tab, beside Upload drawings): no drawing? Draw each room as a rough box with your finger and the app straightens it, snaps the next room on and never lets rooms overlap; tap a wall to type its real length, tap a room to name it, add single LH / RH or double doors. Saved as a drawing, so pins, markups and reports work as usual (drawing menu › Edit sketch… to change it). Earlier: Forms (Home › Forms, a site\'s Doors tab, or a pin\'s History): fill in on the phone, sign, PDF to Files › Forms. Built in: End of service, Post-installation checklist and Installation handover; build your own under Form templates, each item with its reference, offered when a visit starts or a service ends. Earlier: fire stopping penetration register. Pick Fire stopping as a drawing\'s check and pin each penetration: 9 referenced checks, penetration details (wall / floor, rating, size, product, tested system, label), a linked data sheet, Before / During / After photos, and Doors tab › Fire stopping register as a PDF or Excel for the customer. Earlier: Saturday timesheet reminder: opened on a Saturday, the app lists any weekday this week with no time recorded. Earlier: clear opening at 90° calculator (Tools & stock › Clear opening, and on a door marked for replacement: Replacement › Work it out), saved on the door, report and production list. Earlier: FDIS 86 point inspection as a check type (your FDIS scheme checks, 25 sections), with Section N/A on each section heading and fail items quoting the FDIS R.N. repair numbers. Earlier: name your areas and wall runs (e.g. Corridor ceiling): asked when you finish one, or Select › Name. The PDF report lists each drawing\'s areas and measurements with their m², length or perimeter and the total area. Earlier: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+// the browser's harmless "ResizeObserver loop" notice is not an app error
+window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
 const openedAt = new Set(); // pins already jumped to Inspection while open (re-draws keep their scroll)
@@ -8971,6 +9376,7 @@ async function drawSheet(door) {
         <div id="history"></div>
         <div id="fam-list"></div>
         <button class="btn sm" id="sh-logbook">${icon('report')} Door logbook (PDF)</button>
+        <button class="btn sm" id="sh-form">${icon('check')} Fill in a form</button>
       </section>
 
       <div class="sheet-actions">
@@ -10044,6 +10450,14 @@ async function drawSheet(door) {
   $('#f-zname')?.addEventListener('change', () => { saveZone(current.zoneNo || $('#f-zone')?.value, $('#f-zname').value).then(redrawZones); });
   $('#sh-dup').onclick = () => duplicateDoor(current);
   $('#sh-copyto').onclick = () => duplicateDoor(current, { other: true });
+  $('#sh-form').onclick = async () => {
+    await flushSave();
+    const tpls = await formTpls();
+    const r = await dialog({ title: 'Fill in a form for this door', body: tpls.map((t, i) => `<label class="check-line"><input type="radio" name="t" value="${esc(t.id)}" ${i === 0 ? 'checked' : ''}> <span>${esc(t.name)}</span></label>`).join(''), buttons: [{ label: 'Cancel', value: false }, { label: 'Next', value: true, kind: 'primary' }] });
+    if (r.value !== true) return;
+    const t = tpls.find((x) => x.id === r.data.t); if (!t) return;
+    startForm(t, { projectId: current.projectId, planId: current.planId || '', doorId: current.id });
+  };
   $('#sh-logbook').onclick = async () => { await flushSave(); const pr = await db.get('projects', current.projectId); doorLogbook(pr || { id: current.projectId }, [await db.get('doors', current.id)], true); };
   // History › this door on other services (copies made for other months / drawings)
   doorFamily(current).then((fam) => {
