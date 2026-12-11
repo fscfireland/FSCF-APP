@@ -1000,3 +1000,22 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   drawing menu "Edit sketch…" (editSketch: pins and markups converted to metres and back, so they keep their place when the
   sketch grows). The app's error box now ignores the browser's "ResizeObserver loop" notice. GUIDE_REV 36.
   Not built yet (mock-up "later"): stairs, fire-safety symbols on sketches.
+- v0.94.0 (11 Dec 2026, owner: "all my signage in health and safety … stop signs, direction arrow signs, the one with my details
+  and sorry for inconvenience, all with my logo and a revision number"): SITE SIGNS (`src/signs.js`, Health & safety page › Site
+  signs fold). SIGNS = 10 signs FSCF-SIGN-01…10, each with `revs [[rev, date, change]]` (all REV 0, 11/12/2026): 01 STOP emergency
+  access only (red octagon), 02 Please follow diversion (arrow), 03 {works} in progress please follow diversions, 04 Caution
+  restricted access (yellow warning triangle), 05 Please use this door only… we apologise for the inconvenience, 06 Sorry for the
+  inconvenience, 07 Direction arrow (+ optional words), 08 Follow diversion to a place (X-ray), 09 Contractor details (contact,
+  phone, optional email, site, dates), 10 Own wording (symbol choice). Wording from the owner's own 2018–2019 Drive signs (STOP.DOCX
+  had a MASTERFIRE logo: never reuse it). FSCF round logo, copper rules, footer "FSCF-SIGN-nn · REV n · date" + site. Words are
+  sized to fill the space, wrap only at word breaks. Colours: Gen App Regs 2007 Sch 9 Part A para 3 / Part B 3.2 (checked on the
+  Irish Statute Book 11 Dec 2026); diversion / info signs in charcoal, not green (FSCF practice, so not taken for escape signs).
+  Dialog: works / arrow / place / words / contact / site / A4–A3 / portrait–landscape, live preview (pdfThumb); "All signs in one
+  PDF". PDFs to the site's Files › Signs or My files › Signs (file.sign = numbers + revs). lists.signLast / signContact remembered.
+  Changing a sign = add a line to its `revs` (the new REV prints on every later copy). GUIDE_REV 37.
+- ROADMAP (owner, 11 Dec 2026, ISO): DOCUMENT CONTROL / REVISIONS. Every document template in the app (RAMS templates, forms,
+  signs, checklists / check types, reports, incident forms, ladder form, app guides, timesheets…) gets a document number and a
+  revision number (with date and what changed, kept as a history). Every document produced from it prints the revision of the
+  template it was made from (always the latest). A RAMS gets a new RAMS number per job (FSCF-RAMS-nn), but its template revision
+  stays the same until the template itself changes. A register of all controlled documents with their current revision (ISO
+  9001-style document control; clause to be confirmed). Signs (v0.94.0) already work this way.

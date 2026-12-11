@@ -10,7 +10,7 @@ import {
   DEFAULT_SIGNS, SIGN_FACES, signsNeeded, MAT_CATEGORIES, matCat, defectCat, QUESTION_DEFECT, defaultProductsFor, fillDefectProducts, uncostedFails, costAllFails, DEFAULT_KITS, KIND_IDS, kindForWork, DEFAULT_TEMPLATES,
 } from './defaults.js';
 import { PlanViewer } from './viewer.js';
-import { importDrawing, compressImage, thumbFromCanvas, loadPdfJs } from './files.js';
+import { importDrawing, compressImage, thumbFromCanvas, loadPdfJs, pdfThumb } from './files.js';
 import { TOOLS as AI_TOOLS, systemPrompt, makeRunner, activityText } from './assistant.js';
 import { exportProjectXlsx, exportRemedialXlsx, exportPricingXlsx, exportProductionXlsx } from './export.js';
 import { startCaps, setHeadTexts, capsPdf, capsWorkbook } from './caps.js';
@@ -33,6 +33,7 @@ import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS a
 import { stockPdf, toolsPdf } from './listpdf.js';
 import { coForm, coWire, coLine } from './clearop.js';
 import { markupPhoto, plainThumb } from './photomark.js';
+import { SIGNS, SIGN_FOLDER, SIGN_REF, WORKS as SIGN_WORKS, ARROWS as SIGN_ARROWS, signsPdf, signControl, signRev, signNo } from './signs.js';
 import { INC_FORMS, INC_FOLDER, REF as INC_REF, incidentPdf, incidentRegisterPdf, incAnswer } from './incidents.js';
 import { PAYEE_SEED, ROW_SEED, SEED_FILE, RCT_RATES, RCT_REF, rowKey, buildSpend, spendYears, byPayee, looksLikeRct20 } from './spend.js';
 import { CDOC_SEED, CDOC_CATS, CDOC_FOLDER, PACK_FOLDER, CDOC_WARN_DAYS, cdocStatus, contractorPackPdf } from './compdocs.js';
@@ -1987,7 +1988,7 @@ async function renderHealthSafety() {
   app.innerHTML = `
     <header class="bar">
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
-      <div class="bar-title"><b>Health &amp; safety</b><small>Incident reports · ladder checks · RAMS</small></div>
+      <div class="bar-title"><b>Health &amp; safety</b><small>Incident reports · signs · ladder checks · RAMS</small></div>
     </header>
     <main class="page">
       <h2 class="h2">Incident reports <span class="muted">${incs.length}</span></h2>
@@ -1997,6 +1998,13 @@ async function renderHealthSafety() {
         <div class="doc-list">${incs.map((x, i) => `<button type="button" class="doc-row inc-row" data-i="${i}"><span class="q-main"><b>${esc(x.ref)} · ${esc(INC_FORMS[x.form]?.short || '')}</b><small>${esc(incAnswer(x, ['date', '', 'date']))} · ${esc(x.answers?.who || x.answers?.siteName || x.answers?.place || '')}${x.answers?.hsa?.startsWith('To report') ? ' · HSA TO REPORT' : ''}</small></span></button>`).join('') || '<p class="muted small">None yet.</p>'}</div>
         ${incs.length ? '<button type="button" class="btn sm" id="inc-regpdf">' + icon('report') + ' Register PDF</button>' : ''}
         <small class="muted keep-case">Ref: ${esc(INC_REF.si370)}. Layout: FSCF Accident Book Record, Form 114.</small>
+      </div></details>
+      <h2 class="h2" id="hs-signs">Site signs <span class="muted">${SIGNS.length}</span></h2>
+      <p class="small muted">Your printable site signs, each with your logo, its sign number and revision. Tap a sign to set the arrow, works and site, then print or save the PDF.</p>
+      <details class="ffold" id="sign-fold"><summary>${icon('report')}<b>Signs</b><span class="muted">${SIGNS.length}</span></summary><div class="ffold-body">
+        <div class="doc-list">${SIGNS.map((g) => `<button type="button" class="doc-row sign-row" data-id="${g.id}"><span class="q-main"><b>${esc(g.name)}</b><small>${esc(signControl(g))}</small></span></button>`).join('')}</div>
+        <button type="button" class="btn sm" id="sign-all">${icon('report')} All signs in one PDF</button>
+        <details class="type-note fold-note"><summary>Sources and revisions</summary><small class="muted keep-case">${SIGNS.map((g) => `${esc(signNo(g))}: ${g.revs.map(([r, d, c]) => `Rev ${esc(r)} ${esc(fmtDate(d))} – ${esc(c)}`).join('; ')}`).join('<br>')}<br><br>Ref: ${Object.values(SIGN_REF).map(esc).join('. ')}.</small></details>
       </div></details>
       <h2 class="h2">Ladder checks <span class="muted">${ladders.filter((l) => !l.retired).length}</span></h2>
       <div class="doc-list">${ladders.map((l) => { const st = ladderStatus(l, lchecks); return `<button type="button" class="doc-row lad-row" data-id="${esc(l.id)}"><span class="q-main"><b>${esc(l.ref)}</b><small>${esc([l.type === 'Other' ? l.typeOther : l.type, l.make].filter(Boolean).join(' · '))}${l.kept ? ` · ${esc(l.kept)}` : ''} · ${st.last ? `last ${esc(fmtDate(st.last.at.slice(0, 10)))}` : 'never checked'}${st.next && !['out', 'retired'].includes(st.st) ? ` · next ${esc(fmtDate(st.next))}` : ''}</small></span><span class="lad-pill lp-${st.st}">${esc(LAD_STATUS[st.st])}</span></button>`; }).join('') || '<p class="muted small">No ladders yet. Add each ladder once, then check it before use and at least every 7 days.</p>'}</div>
@@ -2039,6 +2047,8 @@ async function renderHealthSafety() {
   $('#hs-make').onclick = async () => { if (await makeRams()) renderHealthSafety(); };
   $('#hs-asp').onclick = async () => { if (await aspSheet({})) renderHealthSafety(); };
   $$('[data-inc]').forEach((b) => (b.onclick = async () => { if (await incidentForm(b.dataset.inc)) renderHealthSafety(); }));
+  $$('.sign-row').forEach((b) => (b.onclick = () => signDialog(SIGNS.find((g) => g.id === b.dataset.id))));
+  $('#sign-all').onclick = () => allSignsPdf();
   $$('.inc-row').forEach((b) => (b.onclick = async () => {
     const x = incs[+b.dataset.i];
     const f = x.fileId && (await db.get('files', x.fileId));
@@ -7368,6 +7378,87 @@ async function removePins(plan) {
 
 // ---- Door labels with a QR code + Scan (owner approved the mock-up 9 Dec 2026: mockups/door-labels.html) ----
 const SCAN_ICON = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg>';
+// ---- Site signs (owner, 11 Dec 2026): printable signs with the FSCF logo, sign number and revision (src/signs.js) ----
+function signContact() {
+  const c = lists.signContact || {};
+  return { contact: c.contact ?? (lists.inspector || 'Mark Crosby'), phone: c.phone ?? '083 100 7192', email: c.email ?? 'f.s.c.f.ireland@gmail.com' };
+}
+async function signDialog(sign) {
+  if (!sign) return;
+  const projects = (await db.all('projects')).filter((p) => !p.deleted && !p.archived).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
+  const last = lists.signLast || {};
+  const c = signContact();
+  const has = (k) => (sign.opts || []).includes(k);
+  const arrowOpts = (sign.noArrowOk || sign.id === 'custom' ? [['none', 'No arrow']] : []).concat(Object.entries(SIGN_ARROWS));
+  const arrow0 = sign.noArrowOk || sign.id === 'custom' ? 'none' : last.arrow || 'right';
+  const body = `<p class="small muted">${esc(signControl(sign))}</p>
+    <div class="sign-prev" id="sg-prev"><span class="muted small">Making the preview…</span></div>
+    ${has('works') ? `<label class="field"><span>Works</span><select name="works">${SIGN_WORKS.map((w) => `<option ${w === (last.works || SIGN_WORKS[0]) ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select></label>` : ''}
+    ${has('place') ? `<label class="field"><span>Place (where the diversion goes)</span><input name="place" value="${esc(last.place || 'X-RAY')}"></label>` : ''}
+    ${has('custom') ? `<label class="field"><span>Wording (one line each)</span><textarea name="custom" rows="3">${esc(last.custom || 'PLEASE KEEP\nTHIS DOOR CLOSED')}</textarea></label>
+      <label class="field"><span>Symbol</span><select name="symbol"><option value="none">None</option><option value="arrow">Arrow</option><option value="stop">STOP</option><option value="warn">Caution triangle</option></select></label>` : ''}
+    ${has('arrow') ? `<label class="field"><span>Arrow</span><select name="arrow">${arrowOpts.map(([k, n]) => `<option value="${k}" ${k === arrow0 ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
+    ${has('word') ? '<label class="field"><span>Words with the arrow (optional)</span><input name="word" value="" placeholder="e.g. EXIT VIA RECEPTION"></label>' : ''}
+    ${has('details') ? `<label class="field"><span>Site contact</span><input name="contact" value="${esc(c.contact)}"></label>
+      <label class="field"><span>Phone</span><input name="phone" inputmode="tel" value="${esc(c.phone)}"></label>
+      <label class="lab-opt"><input type="checkbox" name="withEmail" value="1" ${last.withEmail ? 'checked' : ''}> Show the email (${esc(c.email)})</label>
+      <label class="field"><span>Dates of works (optional)</span><input name="dates" value="" placeholder="e.g. 15/12/2026 – 19/12/2026"></label>` : ''}
+    <label class="field"><span>Site (optional: printed on the sign, PDF saved in its Files › ${SIGN_FOLDER})</span><select name="pid"><option value="">No site (My files › ${SIGN_FOLDER})</option>${projects.map((p) => `<option value="${esc(p.id)}" ${p.id === state.projectId ? 'selected' : ''}>${esc(p.site || 'Site')}</option>`).join('')}</select></label>
+    <div class="grid2"><label class="field"><span>Size</span><select name="size"><option value="a4">A4</option><option value="a3" ${last.size === 'a3' ? 'selected' : ''}>A3</option></select></label>
+    <label class="field"><span>Way round</span><select name="orient"><option value="p">Portrait</option><option value="l" ${(sign.orient || 'p') === 'l' ? 'selected' : ''}>Landscape</option></select></label></div>`;
+  const read = (f) => {
+    const d = Object.fromEntries(new FormData(f).entries());
+    const p = projects.find((x) => x.id === d.pid);
+    return { ...d, site: p?.site || '', email: d.withEmail ? c.email : '' };
+  };
+  let timer = 0; let seq = 0;
+  const preview = async (f) => {
+    const my = ++seq;
+    try {
+      const blob = await signsPdf([{ sign, opts: read(f) }]);
+      const t = await pdfThumb(new File([blob], 'sign.pdf', { type: 'application/pdf' }));
+      if (my !== seq) return;
+      const box = f.querySelector('#sg-prev'); if (!box) return;
+      box.innerHTML = `<img alt="Preview of the sign" src="${URL.createObjectURL(t.thumb)}">`;
+    } catch (err) { const box = f.querySelector('#sg-prev'); if (box) box.textContent = 'No preview: ' + (err.message || err); }
+  };
+  const r = await dialog({
+    title: sign.name, body,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Make the sign', value: true, kind: 'primary' }],
+    onOpen: (f) => {
+      preview(f);
+      f.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => preview(f), 350); });
+      f.addEventListener('change', () => { clearTimeout(timer); timer = setTimeout(() => preview(f), 150); });
+    },
+  });
+  if (r.value !== true) return;
+  const o = read(r.form);
+  await saveLists({ signLast: { works: o.works || last.works, place: o.place || last.place, custom: o.custom || last.custom, arrow: o.arrow && o.arrow !== 'none' ? o.arrow : last.arrow, size: o.size, withEmail: !!o.withEmail }, ...(has('details') ? { signContact: { contact: o.contact, phone: o.phone, email: c.email } } : {}) });
+  const nm = safeName(`${signNo(sign)} REV ${signRev(sign)[0]} ${sign.name}${o.site ? ' ' + o.site : ''}`) + '.pdf';
+  await makeSignFile([{ sign, opts: o }], nm, o.pid);
+}
+async function makeSignFile(items, name, pid) {
+  const bz = busy('Making the sign…');
+  try {
+    const blob = await signsPdf(items);
+    await addBlob(pid || LIB, blob, name, SIGN_FOLDER, { sign: items.map((x) => `${signNo(x.sign)} REV ${signRev(x.sign)[0]}`).join(', ') });
+    bz.done();
+    const file = new File([blob], name, { type: 'application/pdf' });
+    const share = canShareFile(file);
+    const r2 = await dialog({
+      title: 'Sign ready',
+      body: `<p>Saved in ${pid ? "the site's" : 'My'} Files › ${SIGN_FOLDER}.</p><p class="small">${share ? 'Tap <b>Print</b>, then pick your printer (or Drive / email).' : 'Save the PDF, then print it.'} Print at actual size (100 %).</p>`,
+      buttons: [{ label: 'Save PDF', value: 'save' }, ...(share ? [{ label: 'Print', value: 'share', kind: 'primary' }] : [{ label: 'Done', value: false, kind: 'primary' }])],
+    });
+    if (r2.value === 'share') await navigator.share({ files: [file], title: name }).catch(() => {});
+    else if (r2.value === 'save') await saveFile(name, blob);
+  } catch (err) { bz.done(); toast(err.message || 'Could not make the sign', 'error'); }
+}
+async function allSignsPdf() {
+  const c = signContact(); const last = lists.signLast || {};
+  const items = SIGNS.filter((g) => g.id !== 'custom').map((g) => ({ sign: g, opts: { size: 'a4', orient: g.orient || 'p', works: last.works, place: last.place || 'X-RAY', arrow: g.noArrowOk ? 'none' : 'right', contact: c.contact, phone: c.phone } }));
+  await makeSignFile(items, safeName(`FSCF site signs (all) ${today()}`) + '.pdf', '');
+}
 const padNo = (n) => String(n || '').padStart(3, '0');
 async function printLabels(project, doors, planName = '') {
   doors = [...doors].filter((d) => !d.deleted).sort((a, b) => (a.pinNo || 0) - (b.pinNo || 0));
@@ -9205,9 +9296,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.93.0';
+const VERSION_TAG = 'app v0.94.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New: Sketch a plan (a site\'s Plans tab, beside Upload drawings): no drawing? Draw each room as a rough box with your finger and the app straightens it, snaps the next room on and never lets rooms overlap; tap a wall to type its real length, tap a room to name it, add single LH / RH or double doors. Saved as a drawing, so pins, markups and reports work as usual (drawing menu › Edit sketch… to change it). Earlier: Forms (Home › Forms, a site\'s Doors tab, or a pin\'s History): fill in on the phone, sign, PDF to Files › Forms. Built in: End of service, Post-installation checklist and Installation handover; build your own under Form templates, each item with its reference, offered when a visit starts or a service ends. Earlier: fire stopping penetration register. Pick Fire stopping as a drawing\'s check and pin each penetration: 9 referenced checks, penetration details (wall / floor, rating, size, product, tested system, label), a linked data sheet, Before / During / After photos, and Doors tab › Fire stopping register as a PDF or Excel for the customer. Earlier: Saturday timesheet reminder: opened on a Saturday, the app lists any weekday this week with no time recorded. Earlier: clear opening at 90° calculator (Tools & stock › Clear opening, and on a door marked for replacement: Replacement › Work it out), saved on the door, report and production list. Earlier: FDIS 86 point inspection as a check type (your FDIS scheme checks, 25 sections), with Section N/A on each section heading and fail items quoting the FDIS R.N. repair numbers. Earlier: name your areas and wall runs (e.g. Corridor ceiling): asked when you finish one, or Select › Name. The PDF report lists each drawing\'s areas and measurements with their m², length or perimeter and the total area. Earlier: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New: Health & safety › Site signs: STOP, diversion and direction arrows, works in progress, caution, please use this door only, sorry for the inconvenience, your contractor details sign and your own wording, all with your logo and a sign number and revision (e.g. FSCF-SIGN-01 REV 0), A4 or A3, saved in Files › Signs. Earlier: Sketch a plan (a site\'s Plans tab, beside Upload drawings): no drawing? Draw each room as a rough box with your finger and the app straightens it, snaps the next room on and never lets rooms overlap; tap a wall to type its real length, tap a room to name it, add single LH / RH or double doors. Saved as a drawing, so pins, markups and reports work as usual (drawing menu › Edit sketch… to change it). Earlier: Forms (Home › Forms, a site\'s Doors tab, or a pin\'s History): fill in on the phone, sign, PDF to Files › Forms. Built in: End of service, Post-installation checklist and Installation handover; build your own under Form templates, each item with its reference, offered when a visit starts or a service ends. Earlier: fire stopping penetration register. Pick Fire stopping as a drawing\'s check and pin each penetration: 9 referenced checks, penetration details (wall / floor, rating, size, product, tested system, label), a linked data sheet, Before / During / After photos, and Doors tab › Fire stopping register as a PDF or Excel for the customer. Earlier: Saturday timesheet reminder: opened on a Saturday, the app lists any weekday this week with no time recorded. Earlier: clear opening at 90° calculator (Tools & stock › Clear opening, and on a door marked for replacement: Replacement › Work it out), saved on the door, report and production list. Earlier: FDIS 86 point inspection as a check type (your FDIS scheme checks, 25 sections), with Section N/A on each section heading and fail items quoting the FDIS R.N. repair numbers. Earlier: name your areas and wall runs (e.g. Corridor ceiling): asked when you finish one, or Select › Name. The PDF report lists each drawing\'s areas and measurements with their m², length or perimeter and the total area. Earlier: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
