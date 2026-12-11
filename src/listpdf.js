@@ -2,6 +2,7 @@
 // when `priced` is true (owner PIN unlocked, CLAUDE.md rule 4), so a copy for an operative never shows money.
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
+import { stampDoc } from './doccontrol.js';
 
 const CHAR = [35, 40, 45]; const COPPER = [194, 103, 44]; const INK = [30, 30, 30]; const GREY = [90, 90, 90];
 const euro = (n) => '€' + (Number(n) || 0).toLocaleString('en-IE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -42,6 +43,7 @@ export async function stockPdf(rows, { priced = false } = {}) {
   if (priced) body.push(['', '', 'Total stock value', '', '', '', '', '', '', '', euro(rows.reduce((s, r) => s + (Number(r.qty) || 0) * (Number(r.cost) || 0), 0))]);
   table(doc, head, body, 32, { didParseCell: (d) => { if (d.section === 'body' && d.column.index === 7 && d.cell.raw === 'LOW') { d.cell.styles.textColor = [190, 30, 30]; d.cell.styles.fontStyle = 'bold'; } } });
   foot(doc, 'Minimum levels are set by FSCF Ireland Ltd. Low = in stock at or below the minimum.');
+  stampDoc(doc, 'oth-stock');
   return doc.output('blob');
 }
 
@@ -55,5 +57,17 @@ export async function toolsPdf(rows, { priced = false } = {}) {
   if (priced) body.push(['Total (tools in use)', '', '', '', '', '', '', '', '', euro(live.reduce((s, r) => s + (Number(r.newValue) || 0), 0)), euro(live.reduce((s, r) => s + (Number(r.usedValue) || 0), 0))]);
   table(doc, head, body, 32);
   foot(doc, doc.asWritten('Ref: Gen App Regs 2007, Reg 30: work equipment inspected, results recorded and kept 5 years. Check intervals from each tool\'s manufacturer instructions.' + (priced ? ' Tool values are the owner\'s own estimates.' : '')));
+  stampDoc(doc, 'oth-tools');
+  return doc.output('blob');
+}
+
+// Document register (document control, owner 11 Dec 2026): every controlled template with its current revision.
+// rows: [{ no, title, group, rev, date, change }]
+export async function docRegisterPdf(rows, { ref = '', practice = '' } = {}) {
+  const doc = await start('DOCUMENT REGISTER', `Printed ${fmt(new Date())} · ${rows.length} controlled documents · every document made from a template prints its number and revision at the foot of each page`);
+  table(doc, ['Document no.', 'Title', 'Group', 'Rev', 'Rev date', 'Last change'], rows.map((r) => [r.no, r.title, r.group, r.rev, r.date, r.change || '']), 32,
+    { columnStyles: { 0: { cellWidth: 32, fontStyle: 'bold' }, 2: { cellWidth: 36 }, 3: { cellWidth: 12 }, 4: { cellWidth: 22 } } });
+  foot(doc, doc.asWritten(`Ref: ${ref}. ${practice}.`));
+  stampDoc(doc, 'oth-dcreg');
   return doc.output('blob');
 }

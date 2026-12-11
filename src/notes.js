@@ -4,6 +4,7 @@
 //   projectId, doorId, where, createdAt, versions: [{ at, raw, tidy }], fileId }.
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
+import { stampDoc } from './doccontrol.js';
 
 const INK = [30, 30, 30]; const ORANGE = [194, 103, 44]; const GREY = [100, 100, 100]; const DARK = [35, 40, 45];
 
@@ -40,5 +41,6 @@ export async function notePdf(note) {
   }
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND · COPPONAGH, BAILIEBOROUGH, CO. CAVAN, A82 YK46 · NOTE · PAGE ${i} OF ${n}`, W / 2, 291, { align: 'center' }); }
+  stampDoc(doc, 'oth-note');
   return doc.output('blob');
 }

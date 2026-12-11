@@ -15,6 +15,7 @@
 //  - TGD B 2024 Vol 1 covers fire-stopping, clause not yet checked: marked "clause to be confirmed".
 //  - Labels, photo record, "no new services" and "no access" items: FSCF practice, source to be confirmed.
 import { capsPdf } from './caps.js';
+import { stampDoc } from './doccontrol.js';
 
 const BR = 'Building Regulations 1997, Second Schedule, Part B, B3(2)(b)';
 const BR3 = 'Building Regulations 1997, Second Schedule, Part B, B3(3)';
@@ -162,6 +163,7 @@ export async function registerPdf(project, rows, { logo } = {}) {
     doc.text(doc.splitTextToSize(doc.asWritten ? doc.asWritten(FSTOP_REF) : FSTOP_REF, 250), 8, 199);
     doc.text(`Page ${i} of ${n}`, W - 8, 205, { align: 'right' });
   }
+  stampDoc(doc, 'rep-fstop');
   return doc.output('blob');
 }
 

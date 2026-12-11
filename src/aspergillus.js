@@ -4,6 +4,7 @@
 // Spores", which are based on the HPSC National Guidelines for the Prevention of Nosocomial Aspergillosis (2018).
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
+import { stampDoc } from './doccontrol.js';
 
 export const ASP_TITLE = 'Aspergillus / Infection Control Precautions Checklist (Healthcare Sites)';
 export const ASP_SOURCE = 'FSCF Ireland Business Plan, section 25.7 (and 4.15), based on HPSC National Guidelines for the Prevention of Nosocomial Aspergillosis (2018)';
@@ -105,5 +106,6 @@ export async function aspPdf(rec, lists = {}) {
   para(doc.asWritten(`Source: ${ASP_SOURCE}. Official guidance: HPSC, National Guidelines for the Prevention of Nosocomial Aspergillosis (2018), hpsc.ie (activity types, risk groups and precaution classes).`), 7.8, GREY);
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND · COPPONAGH, BAILIEBOROUGH, CO. CAVAN, A82 YK46 · ${rec.ref || ''} · PAGE ${i} OF ${n}`, W / 2, 291, { align: 'center' }); }
+  stampDoc(doc, 'hs-asp', rec.docCtl);
   return doc.output('blob');
 }

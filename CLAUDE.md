@@ -1037,3 +1037,22 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   up too), `delList`, `delRowsHtml`, `undoDelivery` (bin: removes it and takes the quantity back off). Stock page fold
   "Deliveries" (all items, newest first); an item's dialog lists all its own deliveries whatever the supplier; stock search finds
   docket / despatch numbers. Supplier list counts "n preferred · n other". GUIDE_REV 39.
+- v0.96.0 (11 Dec 2026, owner: "document control would be the next thing"): DOCUMENT CONTROL (roadmap ISO 11 Dec 2026).
+  `src/doccontrol.js`: STATIC_DOCS (reports FSCF-REP-01 inspection / 02 remedial-price / 03 logbook / 04 fire stopping register;
+  RAMS templates FSCF-RAMS-T01–T13 = trade × work, key `ramsKey`; FSCF-FORM-126 incident, -114 register, -129 ladder (owner's
+  own form numbers), FSCF-HS-01 Aspergillus; built-in forms FSCF-FRM-01–03; FSCF-TS-01 timesheet, LST-01/02 stock / tools,
+  NOTE-01, DC-01 register), all REV 0 dated 11/12/2026 "First controlled issue". main.js `setDocExtra` adds checklists
+  (FSCF-CHK-nn from CHK_NOS; own check types get kit.docNo FSCF-CHK-101+), own form templates (formTpl.docNo FSCF-FRM-101+),
+  signs (their revs) and app guides (FSCF-GD-01/02/03, rev = GUIDE_REV, no manual revs). Revision number = position in date
+  order of code revs + settings rows kind 'docRev' (manual: owner "Issue a new revision"; auto: the app, when a checklist's
+  questions or an own form's items change — fingerprint fnv, ids from the content so devices agree, `snap` keeps the wording
+  for "What changed"; base rows = starting point, not a revision). `docSweep` (start + 8 s, after saveLists of questions / kits,
+  after a form template is saved) waits for a signed-in device's first sync. caps.js capsPdf: `doc.setControl(text)` prints
+  "FSCF-REP-01 · REV 0 · 11/12/2026" at 6 pt, h − 2.4 mm, on every page when output; `stampDoc(doc, key, snap, extra)` used in
+  every PDF module (report adds the checklists' numbers + revs). Records keep `docCtl` = docSnap(key) when made (RAMS rec,
+  form rec, incident, ladder check, aspSheet), so their PDFs keep the revision they were made on; RAMS PDF has a "Made from
+  template" row. signs.js setSignControl hook (owner revs on signs). View `docreg` (Health & safety › Document control card):
+  folds per group, search, history dialog (owner: Issue a new revision), Register PDF (listpdf docRegisterPdf, My files ›
+  Document control). Ref ISO 9001:2015 7.5 / 7.5.2 / 7.5.3 (clause numbers to be confirmed); numbering FSCF practice.
+  RULE: when a code template changes (RAMS template, report layout, built-in form…), add a line to its `revs` in doccontrol.js.
+  Not stamped: quotes, statements, labels, contractor pack, sign PDFs (signs already print their own control line).

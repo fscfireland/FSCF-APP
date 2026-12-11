@@ -11,6 +11,7 @@
 //  - Handover: the owner's FSCF Fire Door Handover Booklet - Template (Google Doc 1HLHak9CgDl-6WxFhi-XEqFk7URd7M7MRgEbcWrBDiVI):
 //    project details, declaration, product documents, photographic record, RAMS used, aftercare.
 import { capsPdf, headCaps } from './caps.js';
+import { stampDoc } from './doccontrol.js';
 
 export const FORMS_FOLDER = 'Forms';
 export const ITEM_TYPES = [
@@ -221,5 +222,6 @@ export async function formPdf(rec, photos = {}) {
   });
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND · COPPONAGH, BAILIEBOROUGH, CO. CAVAN, A82 YK46 · ${rec.ref} · PAGE ${i} OF ${pages}`, W / 2, 291, { align: 'center' }); }
+  stampDoc(doc, 'frm-' + (rec.tplId || ''), rec.docCtl);
   return doc.output('blob');
 }

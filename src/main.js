@@ -30,10 +30,11 @@ import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
-import { stockPdf, toolsPdf } from './listpdf.js';
+import { stockPdf, toolsPdf, docRegisterPdf } from './listpdf.js';
+import { DC_FIRST, DC_REF, DC_PRACTICE, DC_GROUPS, CHK_NOS, fnv, dcDate, setDocRows, setDocExtra, docEntries, docEntry, docHistory, docCurrent, docSnap, stampText, sweepRows, changeLines, ramsKey } from './doccontrol.js';
 import { coForm, coWire, coLine } from './clearop.js';
 import { markupPhoto, plainThumb } from './photomark.js';
-import { SIGNS, STOP_WORDS, SIGN_FOLDER, SIGN_REF, WORKS as SIGN_WORKS, ARROWS as SIGN_ARROWS, signsPdf, signControl, signRev, signNo } from './signs.js';
+import { SIGNS, STOP_WORDS, SIGN_FOLDER, SIGN_REF, WORKS as SIGN_WORKS, ARROWS as SIGN_ARROWS, signsPdf, signControl, signRev, signNo, setSignControl } from './signs.js';
 import { INC_FORMS, INC_FOLDER, REF as INC_REF, incidentPdf, incidentRegisterPdf, incAnswer } from './incidents.js';
 import { PAYEE_SEED, ROW_SEED, SEED_FILE, RCT_RATES, RCT_REF, rowKey, buildSpend, spendYears, byPayee, looksLikeRct20 } from './spend.js';
 import { CDOC_SEED, CDOC_CATS, CDOC_FOLDER, PACK_FOLDER, CDOC_WARN_DAYS, cdocStatus, contractorPackPdf } from './compdocs.js';
@@ -67,7 +68,7 @@ const aiDoors = async (...a) => (await reader()).aiDoors(...a);
 const testKey = async (...a) => (await reader()).testKey(...a);
 const tidyNote = async (...a) => (await reader()).tidyNote(...a);
 import { notePdf } from './notes.js';
-import { guidePdf, GUIDE, GUIDE_REV, AUDIENCES } from './guide.js';
+import { guidePdf, GUIDE, GUIDE_REV, GUIDE_DATE, AUDIENCES } from './guide.js';
 import { BRAND_BANNER, BRAND_ROUND } from './brandlogo.js';
 import { LABEL_KINDS, labelsPdf, monoLogo, doorIdFrom, startCamera, decodePhoto } from './labels.js';
 import { LIB, DEFAULT_LIB_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
@@ -356,6 +357,7 @@ async function saveLists(patch) {
   setActor(lists.inspector);
   setCustomSchemes(lists.customSchemes);
   registerHeadTexts();
+  if ('questions' in patch || 'kits' in patch || 'customKits' in patch || 'hiddenKits' in patch) docSweepSoon();
 }
 
 // Questions, defects and remedials keep "HEADING: rest as written" in reports
@@ -421,6 +423,7 @@ async function render() {
     else if (state.view === 'assistant') await renderAssistant();
     else if (state.view === 'customers') await renderCustomers();
     else if (state.view === 'hs') await renderHealthSafety();
+    else if (state.view === 'docreg') await renderDocReg();
     else if (state.view === 'tools') await renderTools();
     else if (state.view === 'links') await renderLinks();
     else if (state.view === 'forms') await renderForms();
@@ -1976,6 +1979,146 @@ async function renderBizHub() {
 }
 
 // ---------- Health & safety: RAMS templates and every signed RAMS ----------
+// ---------- Document control (owner, 11 Dec 2026, for ISO; doccontrol.js) ----------
+// Every template has a document number and revision; every PDF made from it prints them at the foot of each page.
+// The register (Health & safety › Document control) lists them all with their history.
+let docOwnForms = []; // the owner's own form templates, kept for the register
+async function refreshDocs() {
+  const all = await db.all('settings');
+  setDocRows(all.filter((x) => x.kind === 'docRev'));
+  docOwnForms = all.filter((x) => x.kind === 'formTpl' && !x.deleted);
+}
+const kitSnap = (k) => (kitOf(k).questions || []).filter((q) => q.text?.trim() && !q.hidden).map((q) => q.text.trim());
+const formSnap = (t) => [`FORM: ${t.name || ''}`, ...(t.intro ? [`INTRO: ${t.intro}`] : []), ...(t.sections || []).flatMap((s) => [`SECTION: ${s.title || ''}`,
+  ...(s.items || []).map((i) => `${i.type}: ${i.label || ''}${i.options?.length ? ` [${[].concat(i.options).join(' / ')}]` : ''}${i.ref ? ` (Ref: ${i.ref})` : ''}`)])];
+const isoOfText = (s) => { const d = new Date(s); return Number.isNaN(d.getTime()) ? DC_FIRST : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const GUIDE_NOS = { owner: 'FSCF-GD-01', operative: 'FSCF-GD-02', client: 'FSCF-GD-03' };
+setDocExtra(() => {
+  const out = [];
+  for (const k of kindIds()) {
+    const own = (lists.customKits || []).find((x) => x.id === k);
+    const snap = kitSnap(k);
+    out.push({ key: 'chk-' + k, no: CHK_NOS[k] ? 'FSCF-CHK-' + CHK_NOS[k] : own?.docNo || 'FSCF-CHK-' + k.toUpperCase().slice(0, 10), group: 'chk', title: `Checklist: ${kitOf(k).name} (${snap.length} checks)`, revs: [[0, DC_FIRST, 'First controlled issue: the checklist as it is in the app']], fp: fnv(snap.join('\n')), snap, what: 'questions' });
+  }
+  for (const t of docOwnForms) {
+    const snap = formSnap(t);
+    out.push({ key: 'frm-' + t.id, no: t.docNo || 'FSCF-FRM-1??', group: 'frm', title: `Form: ${t.name || 'own form'} (your own)`, revs: [[0, (t.createdAt || '').slice(0, 10) > DC_FIRST ? t.createdAt.slice(0, 10) : DC_FIRST, 'First issue']], fp: fnv(snap.join('\n')), snap, what: 'items' });
+  }
+  for (const g of SIGNS) out.push({ key: 'sign-' + g.no, no: signNo(g), group: 'sign', title: `Sign: ${g.name}`, revs: g.revs.map(([r, d, c]) => [r, d, c]) });
+  const gd = isoOfText(GUIDE_DATE);
+  for (const [k, A] of Object.entries(AUDIENCES)) out.push({ key: 'guide-' + k, no: GUIDE_NOS[k], group: 'guide', title: A.title, fixedRev: String(GUIDE_REV), fixedDate: gd, fixedNote: 'The guide goes up one revision with every app release that changes a screen (GUIDE_REV)' });
+  out.push({ key: 'guide-all', no: GUIDE_NOS.owner, group: 'guide', hide: true, title: AUDIENCES.owner.title, fixedRev: String(GUIDE_REV), fixedDate: gd });
+  return out;
+});
+setSignControl((g) => stampText(docCurrent('sign-' + g.no)));
+
+let docSweepT = 0;
+function docSweepSoon(ms = 3000) { clearTimeout(docSweepT); docSweepT = setTimeout(() => docSweep().catch((err) => console.error(err)), ms); }
+// numbers for the owner's own check types and forms, then the app's own revisions (a checklist's questions or an
+// own form's items changed since the last revision). Waits for a signed-in device's first sync, so this device's
+// starting lists are never taken for a change.
+async function docSweep() {
+  if (myRole === 'customer') return;
+  const st = await sync.status().catch(() => ({}));
+  if (st.user && !st.lastSync) return;
+  const ck = lists.customKits || [];
+  if (ck.some((x) => !x.docNo)) {
+    let n = Math.max(100, ...ck.map((x) => Number(/(\d+)$/.exec(x.docNo || '')?.[1]) || 0));
+    await saveLists({ customKits: ck.map((x) => (x.docNo ? x : { ...x, docNo: `FSCF-CHK-${++n}` })) });
+  }
+  let all = await db.all('settings');
+  const tpls = all.filter((x) => x.kind === 'formTpl' && !x.deleted);
+  if (tpls.some((x) => !x.docNo)) {
+    let n = Math.max(100, ...tpls.map((x) => Number(/(\d+)$/.exec(x.docNo || '')?.[1]) || 0));
+    for (const t of tpls.filter((x) => !x.docNo).sort((a, b) => String(a.createdAt || a.updatedAt || '').localeCompare(String(b.createdAt || b.updatedAt || '')))) await db.put('settings', { ...t, docNo: `FSCF-FRM-${++n}` });
+    all = await db.all('settings');
+  }
+  setDocRows(all.filter((x) => x.kind === 'docRev'));
+  docOwnForms = all.filter((x) => x.kind === 'formTpl' && !x.deleted);
+  const add = sweepRows(all.filter((x) => x.kind === 'docRev'), docEntries(), { by: lists.inspector || '' });
+  for (const x of add) await db.put('settings', x);
+  if (add.length) await refreshDocs();
+}
+
+const dcGroupName = (g) => DC_GROUPS.find(([k]) => k === g)?.[1] || g;
+async function renderDocReg() {
+  await docSweep().catch((err) => console.error(err));
+  await refreshDocs();
+  const ents = docEntries().filter((e) => !e.hide);
+  const q = (state.dcQ || '').trim().toLowerCase();
+  const match = (e) => !q || `${e.no} ${e.title}`.toLowerCase().includes(q);
+  const open = state.dcOpen || (state.dcOpen = new Set());
+  const row = (e) => {
+    const c = docCurrent(e);
+    const h = docHistory(e);
+    const last = h[h.length - 1];
+    return `<button type="button" class="doc-row dc-row" data-key="${esc(e.key)}"><span class="q-main"><b>${esc(e.no)} · ${esc(e.title)}</b><small>REV ${esc(c.rev)} · ${esc(dcDate(c.date))}${last?.change && c.rev !== '0' ? ' · ' + esc(last.change.length > 90 ? last.change.slice(0, 88) + '…' : last.change) : ''}</small></span><span class="dc-rev">REV ${esc(c.rev)}</span></button>`;
+  };
+  app.innerHTML = `
+    <header class="bar">
+      <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>Document control</b><small>${ents.length} controlled documents</small></div>
+    </header>
+    <main class="page">
+      <p class="small muted">Every template the app makes documents from has a document number and a revision. Every PDF made from it prints them at the foot of each page, e.g. <b>FSCF-RAMS-T01 · REV 0</b>. A RAMS gets its own number for every job, but keeps its template's revision until the template itself changes.</p>
+      <p class="small muted">When you change a checklist's questions or one of your own forms, the app raises its revision by itself and keeps what changed. Tap a document to see its history${isOperative() ? '' : ' or issue a new revision (e.g. after a review)'}.</p>
+      <label class="field"><span>Search</span><input id="dc-q" type="search" placeholder="Number or name" value="${esc(state.dcQ || '')}"></label>
+      ${DC_GROUPS.map(([g, gn]) => { const list = ents.filter((e) => e.group === g && match(e)); if (!list.length) return ''; return `<details class="ffold dc-fold" data-g="${g}" ${open.has(g) || q ? 'open' : ''}><summary>${icon('report')}<b>${esc(gn)}</b><span class="muted">${list.length}</span></summary><div class="ffold-body"><div class="doc-list">${list.map(row).join('')}</div></div></details>`; }).join('') || '<p class="muted small">Nothing matches.</p>'}
+      <div class="row-btns"><button type="button" class="btn" id="dc-pdf">${icon('report')} Register PDF</button></div>
+      <details class="type-note fold-note"><summary>Sources</summary><small class="muted keep-case">Ref: ${esc(DC_REF)}. ${esc(DC_PRACTICE)}. Your own form numbers kept as you use them: Form 114 (accident book), Form 126 (accident report), Form 129 (ladder check).</small></details>
+    </main>`;
+  $('#back').onclick = back;
+  $('#dc-q').oninput = (e) => { state.dcQ = e.target.value; clearTimeout(renderDocReg.t); renderDocReg.t = setTimeout(async () => { await renderDocReg(); const i = $('#dc-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); };
+  $$('.dc-fold').forEach((d) => d.addEventListener('toggle', () => { if (d.open) open.add(d.dataset.g); else open.delete(d.dataset.g); }));
+  $$('.dc-row').forEach((b) => (b.onclick = async () => { if (await docDialog(b.dataset.key)) renderDocReg(); }));
+  $('#dc-pdf').onclick = async () => {
+    const bz = busy('Making the register…');
+    try {
+      const rows = ents.map((e) => { const c = docCurrent(e); const h = docHistory(e); return { no: e.no, title: e.title, group: dcGroupName(e.group), rev: c.rev, date: dcDate(c.date), change: h[h.length - 1]?.change || '' }; });
+      const blob = await docRegisterPdf(rows, { ref: DC_REF, practice: DC_PRACTICE });
+      bz.done();
+      const name = `FSCF document register ${today()}.pdf`;
+      await addBlob(LIB, blob, name, 'Document control', {});
+      await saveFile(name, blob);
+    } catch (err) { bz.done(); toast(err.message, 'error'); }
+  };
+}
+// one document: its history (with what changed, where the app recorded it) and, for the owner, a new revision
+async function docDialog(key) {
+  const e = docEntry(key);
+  if (!e) return false;
+  const h = docHistory(e);
+  const rows = (await db.all('settings')).filter((x) => x.kind === 'docRev' && x.key === key && x.fp).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const diff = (x) => {
+    if (x.src !== 'auto') return '';
+    const i = rows.findIndex((r) => r.id === x.id);
+    if (i < 1) return '';
+    const { added, removed } = changeLines(rows[i - 1].snap || [], rows[i].snap || []);
+    if (!added.length && !removed.length) return '';
+    return `<details class="dc-diff"><summary>What changed</summary>${removed.map((t) => `<div class="dc-out hc">− ${esc(t)}</div>`).join('')}${added.map((t) => `<div class="dc-in hc">+ ${esc(t)}</div>`).join('')}</details>`;
+  };
+  const canIssue = !isOperative() && !e.fixedRev;
+  const r = await dialog({
+    title: `${e.no} · REV ${docCurrent(e).rev}`,
+    body: `<p class="small"><b>${esc(e.title)}</b></p>
+      <div class="dc-hist">${h.slice().reverse().map((x) => `<div class="dc-h"><b>REV ${esc(x.rev)}</b> · ${esc(dcDate(x.date))}${x.by ? ' · ' + esc(x.by) : ''}<br><span class="small">${esc(x.change || '')}</span>${x.src === 'auto' ? ' <small class="muted">(recorded by the app)</small>' : ''}${diff(x)}</div>`).join('')}</div>
+      ${canIssue ? `<details class="ffold" id="dc-new"><summary>${icon('plus')}<b>Issue a new revision</b></summary><div class="ffold-body">
+        <label class="field"><span>What changed (or "Reviewed, no change")</span><textarea name="change" rows="3"></textarea></label>
+        <label class="field"><span>Date</span><input type="date" name="date" value="${today()}"></label>
+        <small class="muted">Every document made from now on prints the new revision. Documents already made keep the revision they were made from.</small>
+      </div></details>` : ''}`,
+    buttons: canIssue ? [{ label: 'Close', value: false }, { label: 'Issue revision', value: true, kind: 'primary' }] : [{ label: 'Close', value: false }],
+  });
+  if (r.value !== true) return false;
+  const change = String(r.data.change || '').trim();
+  if (!change) { toast('Say what changed (or "Reviewed, no change")', 'error'); return false; }
+  const date = r.data.date || today();
+  await db.put('settings', { id: `docrev-${key}-m-${db.uid()}`, kind: 'docRev', key, manual: true, change, date, at: `${date}T${new Date().toISOString().slice(11)}`, by: lists.inspector || '' });
+  await refreshDocs();
+  toast(`${e.no} is now REV ${docCurrent(e).rev}`);
+  return true;
+}
+
 async function renderHealthSafety() {
   const projects = await db.all('projects');
   const { ladders, checks: lchecks } = await ladderData(true);
@@ -1991,6 +2134,7 @@ async function renderHealthSafety() {
       <div class="bar-title"><b>Health &amp; safety</b><small>Incident reports · signs · ladder checks · RAMS</small></div>
     </header>
     <main class="page">
+      <button type="button" class="doc-row dc-card" id="hs-dc"><span class="q-main"><b>${icon('report')} Document control</b><small>Number and revision of every template, with its history · register PDF</small></span></button>
       <h2 class="h2">Incident reports <span class="muted">${incs.length}</span></h2>
       <p class="small muted">Report an accident, a near miss or a vehicle accident on the day. Each form is signed, saved as a PDF with its photos and listed in the register (accident book).</p>
       <div class="hs-make inc-btns">${Object.entries(INC_FORMS).map(([k, F]) => `<button type="button" class="btn ${k === 'accident' ? 'primary' : ''}" data-inc="${k}">${icon(k === 'vehicle' ? 'pin' : 'shield')} ${esc(F.name)}</button>`).join('')}</div>
@@ -2004,7 +2148,7 @@ async function renderHealthSafety() {
       <details class="ffold" id="sign-fold"><summary>${icon('report')}<b>Signs</b><span class="muted">${SIGNS.length}</span></summary><div class="ffold-body">
         <div class="doc-list">${SIGNS.map((g) => `<button type="button" class="doc-row sign-row" data-id="${g.id}"><span class="q-main"><b>${esc(g.name)}</b><small>${esc(signControl(g))}${g.bp ? ' · Business Plan 15.5' : ''}</small></span></button>`).join('')}</div>
         <button type="button" class="btn sm" id="sign-all">${icon('report')} All signs in one PDF</button>
-        <details class="type-note fold-note"><summary>Sources and revisions</summary><small class="muted keep-case">${SIGNS.map((g) => `${esc(signNo(g))}: ${g.revs.map(([r, d, c]) => `Rev ${esc(r)} ${esc(fmtDate(d))} – ${esc(c)}`).join('; ')}`).join('<br>')}<br><br>Ref: ${Object.values(SIGN_REF).map(esc).join('. ')}.</small></details>
+        <details class="type-note fold-note"><summary>Sources and revisions</summary><small class="muted keep-case">${SIGNS.map((g) => `${esc(signNo(g))}: ${docHistory(docEntry('sign-' + g.no)).map((x) => `Rev ${esc(x.rev)} ${esc(fmtDate(x.date))} – ${esc(x.change)}`).join('; ')}`).join('<br>')}<br><br>Ref: ${Object.values(SIGN_REF).map(esc).join('. ')}.</small></details>
       </div></details>
       <h2 class="h2">Ladder checks <span class="muted">${ladders.filter((l) => !l.retired).length}</span></h2>
       <div class="doc-list">${ladders.map((l) => { const st = ladderStatus(l, lchecks); return `<button type="button" class="doc-row lad-row" data-id="${esc(l.id)}"><span class="q-main"><b>${esc(l.ref)}</b><small>${esc([l.type === 'Other' ? l.typeOther : l.type, l.make].filter(Boolean).join(' · '))}${l.kept ? ` · ${esc(l.kept)}` : ''} · ${st.last ? `last ${esc(fmtDate(st.last.at.slice(0, 10)))}` : 'never checked'}${st.next && !['out', 'retired'].includes(st.st) ? ` · next ${esc(fmtDate(st.next))}` : ''}</small></span><span class="lad-pill lp-${st.st}">${esc(LAD_STATUS[st.st])}</span></button>`; }).join('') || '<p class="muted small">No ladders yet. Add each ladder once, then check it before use and at least every 7 days.</p>'}</div>
@@ -2015,7 +2159,7 @@ async function renderHealthSafety() {
       <div class="hs-make"><button type="button" class="btn primary" id="hs-make">${icon('report')} Make a RAMS</button><button type="button" class="btn" id="hs-asp">${icon('shield')} Aspergillus sign-off sheet</button></div>
       <h2 class="h2">RAMS templates</h2>
       <p class="small muted">The generic part of every RAMS. Starting a visit fills in the site, customer, drawings and check, adds your notes, and asks for it to be read and signed.</p>
-      ${Object.entries(TRADES).map(([t, tn]) => `<details class="ffold"><summary>${icon('shield')}<b>${esc(tn)}</b><span class="muted">${Object.keys(WORKS).length}</span></summary><div class="ffold-body"><div class="doc-list">${Object.entries(WORKS).map(([w, wn]) => `<button type="button" class="doc-row hs-tpl" data-t="${t}" data-w="${w}"><span class="q-main"><b>${esc(wn)}</b><small>${t === 'fd' ? 'From your own RAMS' : 'Industry standards in your format · review before first issue'}</small></span></button>`).join('')}</div></div></details>`).join('')}
+      ${Object.entries(TRADES).map(([t, tn]) => `<details class="ffold"><summary>${icon('shield')}<b>${esc(tn)}</b><span class="muted">${Object.keys(WORKS).length}</span></summary><div class="ffold-body"><div class="doc-list">${Object.entries(WORKS).map(([w, wn]) => `<button type="button" class="doc-row hs-tpl" data-t="${t}" data-w="${w}"><span class="q-main"><b>${esc(wn)}</b><small>${esc(stampText(docCurrent(ramsKey(t, w))))} · ${t === 'fd' ? 'From your own RAMS' : 'Industry standards in your format · review before first issue'}</small></span></button>`).join('')}</div></div></details>`).join('')}
       <label class="field"><span>Next RAMS number</span><input id="hs-next" type="number" inputmode="numeric" min="1" value="${esc(lists.ramsNext || 22)}"><small class="muted">Your last numbered RAMS in Drive is FSCF-RAMS-21 (Dunboyne). Change this if you've issued others since.</small></label>
       <h2 class="h2">Signed RAMS <span class="muted">${signed.length}</span></h2>
       <div class="doc-list">${signed.map((r, i) => `<button type="button" class="doc-row hs-signed" data-i="${i}"><span class="q-main"><b>${esc(r.ref)} · ${esc(r.p.site || r.siteName || 'Site')}</b><small>${esc(WORKS[r.work] || '')} · ${esc(fmtDate((r.startedAt || '').slice(0, 10)))} · signed by ${esc(r.signers.map((x) => x.name).join(', '))}${r.aspId ? ' · with Aspergillus sheet' : ''}</small></span></button>`).join('') || '<p class="muted small">None yet. Tap Make a RAMS, or start a visit on a drawing.</p>'}</div>
@@ -2023,6 +2167,7 @@ async function renderHealthSafety() {
       <div class="doc-list">${asps.map((a, i) => `<button type="button" class="doc-row hs-aspdoc" data-i="${i}"><span class="q-main"><b>${esc(a.ref)} · ${esc(a.site || 'Site')}</b><small>${esc(a.date || '')}${a.ramsRef ? ' · with ' + esc(a.ramsRef) : ' · stand-alone'}</small></span></button>`).join('') || '<p class="muted small">None yet.</p>'}</div>
     </main>`;
   $('#back').onclick = back;
+  $('#hs-dc').onclick = () => go({ view: 'docreg' });
   $('#hs-next').onchange = (e) => saveLists({ ramsNext: Math.max(1, Number(e.target.value) || 22) });
   $('#lad-add').onclick = async () => { const l = await editLadder(); if (l && (await ladderCheck(l)) !== undefined) {} renderHealthSafety(); };
   $$('.lad-row').forEach((b) => (b.onclick = async () => { await ladderPanel(b.dataset.id); renderHealthSafety(); }));
@@ -2229,7 +2374,7 @@ async function ladderCheck(l) {
   const items = LAD_ITEMS.map((_, i) => ({ r: v['i' + i], note: (v['n' + i] || '').trim() }));
   const defects = items.map((x, i) => (x.r === 'fail' ? `${LAD_ITEMS[i][0]}${x.note ? ': ' + x.note : ''}` : '')).filter(Boolean).join('; ');
   const c = {
-    id: 'lcheck-' + db.uid(), kind: 'ladderCheck', ladderId: l.id, at: new Date().toISOString(),
+    id: 'lcheck-' + db.uid(), kind: 'ladderCheck', ladderId: l.id, docCtl: docSnap('hs-ladder'), at: new Date().toISOString(),
     where: v.where, whereOther: v.whereOther || '', forWho: v.forWho || '', address: v.address || '', contact: v.contact || '', inspector: v.inspector || '', position: v.position || '',
     method: v.method, methodOther: v.methodOther || '', items, damage: (v.damage || '').trim(), fit: v.fit, used: v.used, details: v.details || '',
     result: failed ? 'fail' : 'pass', repairable: failed ? v.repairable : '', defects, corrective: v.corrective || '', further: v.further || '',
@@ -2858,6 +3003,7 @@ async function runSync(loud = false) {
     if (role !== myRole) { myRole = role; if (!r.got) render(); }
     if (r.got) {
       await loadLists();
+      await refreshDocs().catch(() => {});
       const editing = state.doorId || document.querySelector('.modal-wrap');
       if (!editing) render();
       else toast(`${r.got} change${r.got === 1 ? '' : 's'} from your other devices: they show when you close this`);
@@ -5246,7 +5392,7 @@ async function incidentForm(formKey) {
   const sig = await signaturePad({ title: 'Signed by the person making the report', name: lists.inspector || '', saved: lists.signature });
   if (!sig) return null;
   const now = new Date().toISOString();
-  const rec = { id: 'inc-' + db.uid(), kind: 'incident', form: formKey, at: now, ref: (r.data.ref || ref).trim(), answers, signers: [{ role: 'Reported by', name: sig.name, at: now, sig: { data: sig.data, w: sig.w, h: sig.h } }] };
+  const rec = { id: 'inc-' + db.uid(), kind: 'incident', form: formKey, docCtl: docSnap('hs-inc'), at: now, ref: (r.data.ref || ref).trim(), answers, signers: [{ role: 'Reported by', name: sig.name, at: now, sig: { data: sig.data, w: sig.w, h: sig.h } }] };
   const projectId = Object.entries(answers).find(([k, v]) => v && projects.some((p) => p.id === v && (k === 'site' || k === 'journey')))?.[1] || '';
   const bz = busy('Making the report…');
   try {
@@ -5318,7 +5464,7 @@ async function newFormRec(tpl, { projectId = '', planId = '', doorId = '', date 
   const n = (await db.all('settings')).filter((x) => x.kind === 'form' && (x.ref || '').startsWith(`FORM-${year}-`)).length + 1;
   const { id: tplId, builtin, kind, updatedAt, ...snap } = tpl;
   const rec = {
-    id: 'form-' + db.uid(), kind: 'form', ref: `FORM-${year}-${String(n).padStart(3, '0')}`, tplId, tpl: JSON.parse(JSON.stringify(snap)),
+    id: 'form-' + db.uid(), kind: 'form', ref: `FORM-${year}-${String(n).padStart(3, '0')}`, tplId, tpl: JSON.parse(JSON.stringify(snap)), docCtl: docSnap('frm-' + tplId),
     projectId: p?.id || '', site: p?.site || '', client: p?.client || '', planId: pl?.id || '', planName: pl?.name || '', doorId: d?.id || '', doorRef: d ? (d.ref || padNo(d.pinNo)) + (d.location ? ' ' + d.location : '') : '',
     date, work, answers: {}, photos: {}, sigs: {}, status: 'draft', createdAt: new Date().toISOString(), by: lists.inspector || '',
   };
@@ -5416,6 +5562,7 @@ async function renderFormFill() {
     <main class="page form-fill">
       ${signed ? `<div class="form-signed">${icon('check')} <span>Signed by <b>${esc(rec.signers?.[0]?.name || '')}</b> on ${esc(fmtDate(String(rec.signedAt || '').slice(0, 10)))}</span></div>` : ''}
       <p class="small">${esc(formWhere(rec) || 'Not linked to a site (saved in My files › Forms)')}</p>
+      ${rec.docCtl ? `<p class="small muted">Form ${esc(stampText(rec.docCtl))}</p>` : ''}
       <label class="field"><span>Date</span><input type="date" id="fm-date" value="${esc(rec.date || '')}" ${dis}></label>
       ${T.intro ? `<p class="small muted">${esc(T.intro)}</p>` : ''}
       ${(T.sections || []).map((s, si) => `<section class="block fm-sec"><div class="block-head"><h3>${esc(s.title || 'Section')}</h3>${!signed && (s.items || []).some((i) => ANS[i.type]) ? `<button type="button" class="btn ghost sm" data-allpass="${si}">All pass</button>` : ''}</div>${(s.items || []).map(itemHtml).join('')}</section>`).join('')}
@@ -5588,8 +5735,9 @@ async function renderFormTpl() {
     if (!T.sections.length) return toast('Add at least one item with its wording', 'error');
     let noRef = 0;
     for (const s of T.sections) for (const i of s.items) if (!i.ref.trim()) { i.ref = 'FSCF practice, source to be confirmed'; noRef++; }
-    const rec = { ...T, id: T.id || 'formtpl-' + db.uid(), kind: 'formTpl', name: T.name.trim() };
+    const rec = { ...T, id: T.id || 'formtpl-' + db.uid(), kind: 'formTpl', name: T.name.trim(), createdAt: T.createdAt || new Date().toISOString() };
     await db.put('settings', rec);
+    docSweepSoon(500); // its document number, and a new revision when its items changed
     tplDraft = null;
     toast(`Template saved${noRef ? ` · ${noRef} item${noRef === 1 ? '' : 's'} marked "source to be confirmed"` : ''}`);
     back();
@@ -5634,7 +5782,7 @@ async function aspSheet({ project = null, site = '', ramsRef = '', date = '' } =
     if (s2) signers.push({ name: s2.name, role: 'IPCT / Estates', at: new Date().toISOString(), sig: { data: s2.data, w: s2.w, h: s2.h } });
   }
   const rec = {
-    id: 'asp-' + db.uid(), kind: 'aspSheet', at: now, ref: (d.ref || ref).trim(), projectId: project?.id || '', site: d.site || '', ward: d.ward || '',
+    id: 'asp-' + db.uid(), kind: 'aspSheet', docCtl: docSnap('hs-asp'), at: now, ref: (d.ref || ref).trim(), projectId: project?.id || '', site: d.site || '', ward: d.ward || '',
     date: d.date ? fmtDate(d.date) : '', near: d.near || '', ipct: d.ipct || '', ramsRef,
     steps: Object.fromEntries(ASP_STEPS.map(([k]) => [k, d['st_' + k] || ''])),
     items: Object.fromEntries(ASP_ITEMS.flatMap(([, it]) => it.map(([k]) => [k, d['it_' + k] || '']))), notes: d.notes || '', signers,
@@ -5713,7 +5861,7 @@ async function makeRams() {
   if (!sig) return false;
   const now = new Date().toISOString();
   const planIds = p ? (await db.projectPlans(p.id)).filter((x) => tradeOf(x) === d.trade && d['d_' + x.id]).map((x) => x.id) : [];
-  const rec = { id: db.uid(), ref: (d.ref || nextRamsRef()).trim(), work: d.work || 'insp', trade: d.trade || 'fd', kitId: d.kit || kitId, planIds, persons: d.persons || '', ae: d.ae || '', siteNotes: d.siteNotes || '', visitNotes: d.visitNotes || '', dates: d.dates || '', startedAt: now, standalone: true, signers: [{ name: sig.name || d.persons || '', role: 'Person in charge', at: now, sig: { data: sig.data, w: sig.w, h: sig.h } }] };
+  const rec = { id: db.uid(), ref: (d.ref || nextRamsRef()).trim(), work: d.work || 'insp', trade: d.trade || 'fd', docCtl: docSnap(ramsKey(d.trade || 'fd', d.work || 'insp')), kitId: d.kit || kitId, planIds, persons: d.persons || '', ae: d.ae || '', siteNotes: d.siteNotes || '', visitNotes: d.visitNotes || '', dates: d.dates || '', startedAt: now, standalone: true, signers: [{ name: sig.name || d.persons || '', role: 'Person in charge', at: now, sig: { data: sig.data, w: sig.w, h: sig.h } }] };
   const m = /(\d+)\s*$/.exec(rec.ref);
   if (m && Number(m[1]) >= (lists.ramsNext || 22)) await saveLists({ ramsNext: Number(m[1]) + 1 });
   let fileId = '';
@@ -5725,7 +5873,7 @@ async function makeRams() {
   } else {
     const bz = busy('Making the RAMS…');
     try {
-      const rr = buildRams({ trade: rec.trade, work: rec.work, kit: kitOf(rec.kitId), site: d.site, address: d.address || '', client: d.client || '', visitPath: d.site, drawings: [], ref: rec.ref, persons: rec.persons, ae: rec.ae, siteNotes: rec.siteNotes, visitNotes: rec.visitNotes, signers: rec.signers, date: fmtDate(today()), dates: rec.dates });
+      const rr = buildRams({ trade: rec.trade, work: rec.work, kit: kitOf(rec.kitId), site: d.site, address: d.address || '', client: d.client || '', visitPath: d.site, drawings: [], ref: rec.ref, persons: rec.persons, ae: rec.ae, siteNotes: rec.siteNotes, visitNotes: rec.visitNotes, signers: rec.signers, date: fmtDate(today()), dates: rec.dates, docCtl: rec.docCtl });
       const blob = await ramsPdf(rr, await pdfLists());
       const f = await addBlob(LIB, blob, `${rec.ref} ${d.site} ${rr.workName} ${now.slice(0, 10)}.pdf`.replace(/[\\/:*?"<>|]+/g, ' '), 'RAMS', { ramsId: rec.id });
       fileId = f.id;
@@ -5785,7 +5933,7 @@ async function startVisit(project, plan, plans) {
   if (!sig) return false;
   const ramsId = db.uid();
   const now = new Date().toISOString();
-  const rec = { id: ramsId, ref: (r.data.ref || nextRamsRef()).trim(), work: r.data.work || work, trade: tradeOf(plan), planIds: picked.map((x) => x.id), persons: r.data.persons || '', ae: r.data.ae || '', siteNotes: r.data.siteNotes || '', visitNotes: r.data.visitNotes || '', startedAt: now, signers: [{ name: sig.name || r.data.persons || '', role: 'Person in charge', at: now, sig: { data: sig.data, w: sig.w, h: sig.h } }] };
+  const rec = { id: ramsId, ref: (r.data.ref || nextRamsRef()).trim(), work: r.data.work || work, trade: tradeOf(plan), docCtl: docSnap(ramsKey(tradeOf(plan), r.data.work || work)), planIds: picked.map((x) => x.id), persons: r.data.persons || '', ae: r.data.ae || '', siteNotes: r.data.siteNotes || '', visitNotes: r.data.visitNotes || '', startedAt: now, signers: [{ name: sig.name || r.data.persons || '', role: 'Person in charge', at: now, sig: { data: sig.data, w: sig.w, h: sig.h } }] };
   for (const x of picked) await startService(project.id, planKey(x.id), await whoAmINow());
   const p1 = await db.get('projects', project.id);
   const services = { ...p1.services };
@@ -5810,7 +5958,7 @@ async function saveRamsPdf(projectId, ramsId) {
     const rec = p.rams?.[ramsId];
     if (!rec) return;
     const plans = (await db.projectPlans(projectId)).filter((x) => rec.planIds.includes(x.id));
-    const r = await ramsContext(p, plans.length ? plans : [{}], rec.work, { ref: rec.ref, persons: rec.persons, ae: rec.ae, siteNotes: rec.siteNotes, visitNotes: rec.visitNotes, signers: rec.signers, date: fmtDate(rec.startedAt.slice(0, 10)), dates: rec.dates || fmtDate(rec.startedAt.slice(0, 10)), ...(rec.standalone ? { trade: rec.trade, kit: kitOf(rec.kitId || rec.trade), drawings: plans.map((x) => x.name || 'Drawing') } : {}) });
+    const r = await ramsContext(p, plans.length ? plans : [{}], rec.work, { ref: rec.ref, docCtl: rec.docCtl, persons: rec.persons, ae: rec.ae, siteNotes: rec.siteNotes, visitNotes: rec.visitNotes, signers: rec.signers, date: fmtDate(rec.startedAt.slice(0, 10)), dates: rec.dates || fmtDate(rec.startedAt.slice(0, 10)), ...(rec.standalone ? { trade: rec.trade, kit: kitOf(rec.kitId || rec.trade), drawings: plans.map((x) => x.name || 'Drawing') } : {}) });
     const blob = await ramsPdf(r, await pdfLists());
     const name = `${rec.ref} ${p.site || 'Site'} ${r.workName} ${rec.startedAt.slice(0, 10)}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
     if (rec.fileId) { const f = await db.get('files', rec.fileId); if (f) await db.remove('files', rec.fileId); }
@@ -9410,9 +9558,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.95.0';
+const VERSION_TAG = 'app v0.96.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New on the Stock list: Book in a delivery with its delivery docket and / or despatch note number (quantity, date, supplier, photo of the docket; adds to stock). Every item keeps all its past deliveries whichever supplier they came from, the Deliveries list shows them all, and search finds a docket number. Each item can now have three suppliers. Earlier: site signs now follow your Business Plan 15.5: the FSCF Ireland banner logo on every sign, STOP / No access, Apologies for inconvenience, Directional arrow, and the FSCF information sign (works in progress, apology, email, office phone, site foreman line), A4 / A3 / A5; all signs are now REV 1. Earlier: Health & safety › Site signs: STOP, diversion and direction arrows, works in progress, caution, please use this door only, sorry for the inconvenience, your contractor details sign and your own wording, all with your logo and a sign number and revision (e.g. FSCF-SIGN-01 REV 0), A4 or A3, saved in Files › Signs. Earlier: Sketch a plan (a site\'s Plans tab, beside Upload drawings): no drawing? Draw each room as a rough box with your finger and the app straightens it, snaps the next room on and never lets rooms overlap; tap a wall to type its real length, tap a room to name it, add single LH / RH or double doors. Saved as a drawing, so pins, markups and reports work as usual (drawing menu › Edit sketch… to change it). Earlier: Forms (Home › Forms, a site\'s Doors tab, or a pin\'s History): fill in on the phone, sign, PDF to Files › Forms. Built in: End of service, Post-installation checklist and Installation handover; build your own under Form templates, each item with its reference, offered when a visit starts or a service ends. Earlier: fire stopping penetration register. Pick Fire stopping as a drawing\'s check and pin each penetration: 9 referenced checks, penetration details (wall / floor, rating, size, product, tested system, label), a linked data sheet, Before / During / After photos, and Doors tab › Fire stopping register as a PDF or Excel for the customer. Earlier: Saturday timesheet reminder: opened on a Saturday, the app lists any weekday this week with no time recorded. Earlier: clear opening at 90° calculator (Tools & stock › Clear opening, and on a door marked for replacement: Replacement › Work it out), saved on the door, report and production list. Earlier: FDIS 86 point inspection as a check type (your FDIS scheme checks, 25 sections), with Section N/A on each section heading and fail items quoting the FDIS R.N. repair numbers. Earlier: name your areas and wall runs (e.g. Corridor ceiling): asked when you finish one, or Select › Name. The PDF report lists each drawing\'s areas and measurements with their m², length or perimeter and the total area. Earlier: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New: Document control (Health & safety › Document control). Every template has a document number and revision (RAMS templates FSCF-RAMS-T01…, checklists FSCF-CHK-…, forms, reports, signs, your Forms 114 / 126 / 129), printed at the foot of every PDF made from it. A RAMS keeps its own number per job and shows its template revision. Change a checklist or one of your forms and the app raises its revision and keeps what changed; you can issue a revision yourself (e.g. after a review). Register PDF for your ISO file. Earlier: on the Stock list: Book in a delivery with its delivery docket and / or despatch note number (quantity, date, supplier, photo of the docket; adds to stock). Every item keeps all its past deliveries whichever supplier they came from, the Deliveries list shows them all, and search finds a docket number. Each item can now have three suppliers. Earlier: site signs now follow your Business Plan 15.5: the FSCF Ireland banner logo on every sign, STOP / No access, Apologies for inconvenience, Directional arrow, and the FSCF information sign (works in progress, apology, email, office phone, site foreman line), A4 / A3 / A5; all signs are now REV 1. Earlier: Health & safety › Site signs: STOP, diversion and direction arrows, works in progress, caution, please use this door only, sorry for the inconvenience, your contractor details sign and your own wording, all with your logo and a sign number and revision (e.g. FSCF-SIGN-01 REV 0), A4 or A3, saved in Files › Signs. Earlier: Sketch a plan (a site\'s Plans tab, beside Upload drawings): no drawing? Draw each room as a rough box with your finger and the app straightens it, snaps the next room on and never lets rooms overlap; tap a wall to type its real length, tap a room to name it, add single LH / RH or double doors. Saved as a drawing, so pins, markups and reports work as usual (drawing menu › Edit sketch… to change it). Earlier: Forms (Home › Forms, a site\'s Doors tab, or a pin\'s History): fill in on the phone, sign, PDF to Files › Forms. Built in: End of service, Post-installation checklist and Installation handover; build your own under Form templates, each item with its reference, offered when a visit starts or a service ends. Earlier: fire stopping penetration register. Pick Fire stopping as a drawing\'s check and pin each penetration: 9 referenced checks, penetration details (wall / floor, rating, size, product, tested system, label), a linked data sheet, Before / During / After photos, and Doors tab › Fire stopping register as a PDF or Excel for the customer. Earlier: Saturday timesheet reminder: opened on a Saturday, the app lists any weekday this week with no time recorded. Earlier: clear opening at 90° calculator (Tools & stock › Clear opening, and on a door marked for replacement: Replacement › Work it out), saved on the door, report and production list. Earlier: FDIS 86 point inspection as a check type (your FDIS scheme checks, 25 sections), with Section N/A on each section heading and fail items quoting the FDIS R.N. repair numbers. Earlier: name your areas and wall runs (e.g. Corridor ceiling): asked when you finish one, or Select › Name. The PDF report lists each drawing\'s areas and measurements with their m², length or perimeter and the total area. Earlier: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -12151,6 +12299,8 @@ async function start() {
   setTimeout(() => autoTimesheets().catch((err) => console.error(err)), 6000);
   setTimeout(() => { if (!document.querySelector('.modal-wrap')) tsSaturday().catch((err) => console.error(err)); }, 9000);
   setTimeout(() => autoGuides().catch((err) => console.error(err)), 12000);
+  refreshDocs().catch(() => {});
+  docSweepSoon(8000);
   // Inside the Claude app a published update can't announce itself while the app is open,
   // so tell the owner once, the first time the app opens on a new version.
   try {

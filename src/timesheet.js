@@ -11,6 +11,7 @@
 // Organisation of Working Time Act 1997, s.12, source to be confirmed against the Act).
 
 import { sessionsOf } from './closeout.js';
+import { stampDoc } from './doccontrol.js';
 
 export const TS_DEFAULTS = { weekStart: 1, radius: 100 };
 // what the time was spent on (owner, 30 Nov 2026: jobs, admin, office, travel, annual leave, vehicle maintenance, meetings,
@@ -178,5 +179,6 @@ export async function timesheetPdf(sheet, { jsPDF, capsPdf }) {
   }
   doc.setFontSize(8); doc.setTextColor(90, 90, 90);
   for (const ln of doc.splitTextToSize(`Signed = signed in to signed out, plus time added by hand. Paid = signed minus breaks. Leave = annual leave, sick leave and public holidays added by hand. On site work = time on services started in the FSCF Ireland app (from each service's own work sessions). Lines marked Edited or Added by hand were changed by hand in the app; Edited shows what was recorded first. ${TS_NOTE}`, 182)) { doc.text(ln, M, y); y += 3.8; }
+  stampDoc(doc, 'oth-ts');
   return doc.output('blob');
 }

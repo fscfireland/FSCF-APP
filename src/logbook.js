@@ -12,6 +12,7 @@ import { fstopLine } from './fstop.js';
 import { remedialItems } from './remedial.js';
 import { isVideo } from './media.js';
 import { fmtDate } from './ui.js';
+import { stampDoc } from './doccontrol.js';
 
 const A4 = { w: 210, h: 297 };
 const M = 16;
@@ -154,5 +155,6 @@ export async function logbookPdf(project, doors, lists, opts = {}) {
     doc.text(t(`Page ${p} of ${n}`), A4.w - M, A4.h - 8, { align: 'right' });
     doc.text(t('FSCF Ireland · door logbook made by the FSCF Ireland app'), M, A4.h - 8);
   }
+  stampDoc(doc, 'rep-log');
   return doc.output('blob');
 }

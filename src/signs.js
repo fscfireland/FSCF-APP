@@ -60,7 +60,10 @@ export const SIGNS = [
 export const signRev = (s) => s.revs[s.revs.length - 1];
 export const signNo = (s) => `FSCF-SIGN-${s.no}`;
 const fmt = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('en-IE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
-export const signControl = (s) => { const [r, d] = signRev(s); return `${signNo(s)} · REV ${r} · ${fmt(d)}`; };
+// document control (doccontrol.js) can add the owner's own revisions to a sign's history: main.js sets this hook
+let controlHook = null;
+export const setSignControl = (f) => { controlHook = f; };
+export const signControl = (s) => controlHook?.(s) || (() => { const [r, d] = signRev(s); return `${signNo(s)} · REV ${r} · ${fmt(d)}`; })();
 
 // the words on the sign for these options
 export function signLines(s, o = {}) {

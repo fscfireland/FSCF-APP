@@ -136,6 +136,28 @@ export function capsPdf(doc) {
   // regulation quotations and references are printed exactly as written (owner, 27 Nov 2026: "if it's a reg the
   // caps rule does not apply")
   doc.asWritten = (s) => { styled.add(s); written.push(s); return s; };
+  // document control (doccontrol.js): "FSCF-REP-01 · REV 0 · 11/12/2026" in small print at the foot of every page,
+  // drawn under the document's own footer when the PDF is output
+  let control = '';
+  doc.setControl = (s) => { control = String(s || ''); };
+  const output = doc.output.bind(doc);
+  doc.output = (...a) => {
+    if (control) {
+      const cur = doc.getCurrentPageInfo?.().pageNumber || 1;
+      const n = doc.getNumberOfPages();
+      for (let i = 1; i <= n; i++) {
+        doc.setPage(i);
+        const w = doc.internal.pageSize.getWidth(); const h = doc.internal.pageSize.getHeight();
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(6); doc.setTextColor(120, 120, 120);
+        const t = smartCaps(control);
+        styled.add(t);
+        text(t, w / 2, h - 2.4, { align: 'center', maxWidth: w - 16 });
+      }
+      doc.setPage(cur);
+      control = '';
+    }
+    return output(...a);
+  };
   // table plug-ins measure with these
   if (doc.getStringUnitWidth) {
     const unit = doc.getStringUnitWidth.bind(doc);

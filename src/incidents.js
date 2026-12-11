@@ -17,6 +17,7 @@
 //  - FSCF toolbox talk 2.1.1 Importance of Reporting Accidents / Near Misses (Drive).
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
+import { stampDoc } from './doccontrol.js';
 
 export const INC_FOLDER = 'Incident reports';
 
@@ -156,6 +157,7 @@ export async function incidentPdf(rec, photos = []) {
   doc.autoTable({ startY: y + 2, margin: { left: M, right: M }, theme: 'grid', body: [...used].map((r) => [doc.asWritten(REF[r])]), styles: { fontSize: 7.6, cellPadding: 1.4, textColor: INK, lineColor: [60, 60, 60], lineWidth: 0.15 } });
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND · COPPONAGH, BAILIEBOROUGH, CO. CAVAN, A82 YK46 · ${rec.ref} · PAGE ${i} OF ${n}`, W / 2, 291, { align: 'center' }); }
+  stampDoc(doc, 'hs-inc', rec.docCtl);
   return doc.output('blob');
 }
 
@@ -179,5 +181,6 @@ export async function incidentRegisterPdf(recs) {
   for (const ln of doc.splitTextToSize(doc.asWritten(`Layout: FSCF Accident Book Record, Form 114 Rev 000. Ref: ${REF.si370}. ${REF.act8}.`), W - 2 * M)) { doc.text(ln, M, y); y += 3.4; }
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) { doc.setPage(i); doc.text(`FSCF IRELAND · ACCIDENT AND INCIDENT REGISTER · PAGE ${i} OF ${n}`, W / 2, 203, { align: 'center' }); }
+  stampDoc(doc, 'hs-increg');
   return doc.output('blob');
 }

@@ -18,6 +18,7 @@
 
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
+import { stampDoc, docSnap, ramsKey, stampText } from './doccontrol.js';
 
 export const WORKS = { insp: 'Inspection', rem: 'Remedial repairs', inst: 'Replacement / install' };
 export const TRADES = { fd: 'Fire doors', dampers: 'Fire dampers', alarm: 'Fire alarm', emlight: 'Emergency lighting', ext: 'Fire extinguishers', fstop: 'Fire stopping' };
@@ -295,6 +296,7 @@ export function ramsHtml(r, esc) {
   const list = (a) => `<ul>${a.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
   return `
     <p class="small muted">Made from ${esc(r.source)}.</p>
+    <p class="small muted">Template ${esc(ramsTplLine(r))}</p>
     <h4>1. Scope of works</h4>${list(r.scope)}
     <h4>2. Legislation &amp; standards</h4>${list(r.legislation)}
     <h4>3. Risk assessment</h4><p>${esc(MATRIX_NOTE[0])}</p>
@@ -323,6 +325,9 @@ const band = (n) => (n >= 15 ? BAND.high : n >= 8 ? BAND.med : BAND.low);
 const LIK = ['1 Rare', '2 Unlikely', '3 Possible', '4 Likely', '5 Almost Certain'];
 const SEV = ['1 Negligible', '2 Minor', '3 Moderate', '4 Major', '5 Severe'];
 
+// the RAMS template this RAMS was made from (document control): the RAMS number changes for every job, the template
+// revision only when the template itself changes
+export const ramsTplLine = (r) => stampText(r.docCtl || docSnap(ramsKey(r.trade, r.work)));
 export async function ramsPdf(r, lists) {
   const JsPDF = await loadJsPdf();
   const doc = new JsPDF({ unit: 'mm', format: 'a4' });
@@ -348,7 +353,7 @@ export async function ramsPdf(r, lists) {
   y += 2;
   table({
     body: [
-      ['RAMS Reference', r.ref || ''], ['Revision / Date', `${r.rev || 'Rev 0'} — ${r.date || ''}`], ['Site Name', r.site || ''], ['Site Address', r.address || '[TO BE CONFIRMED]'],
+      ['RAMS Reference', r.ref || ''], ['Revision / Date', `${r.rev || 'Rev 0'} — ${r.date || ''}`], ['Made from template', ramsTplLine(r)], ['Site Name', r.site || ''], ['Site Address', r.address || '[TO BE CONFIRMED]'],
       ['Client / Organisation', [r.client, r.customer ? `customer ID ${r.customer}` : ''].filter(Boolean).join(' — ') || '[TO BE CONFIRMED]'],
       ['Client Contact', [r.contact, r.phone, r.email].filter(Boolean).join(' — ') || '[TO BE CONFIRMED]'],
       ['Visit', [r.visitPath, (r.drawings || []).join(', ')].filter(Boolean).join(' — ')],
@@ -440,5 +445,6 @@ export async function ramsPdf(r, lists) {
     font('normal', 7.6, ORANGE); doc.text(`FSCF Ireland  |  ${r.ref || 'RAMS'}`, M, 11);
     font('normal', 7.4, GREY); doc.text(`${FSCF_ADDR}  ·  Page ${i} of ${n}`, W / 2, 290, { align: 'center' });
   }
+  stampDoc(doc, ramsKey(r.trade, r.work), r.docCtl);
   return doc.output('blob');
 }

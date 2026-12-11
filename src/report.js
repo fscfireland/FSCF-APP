@@ -16,6 +16,7 @@ import { remedialItems } from './remedial.js';
 import { gpsText } from './geo.js';
 import { fmtDate } from './ui.js';
 import { weatherLine, WEATHER_CREDIT } from './closeout.js';
+import { stampDoc, docCurrent } from './doccontrol.js';
 
 const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 const AUTOTABLE = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js';
@@ -962,6 +963,9 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
     text(`Page ${i} of ${total}`, pw - M, ph - 8, { align: 'right' });
   }
 
+  // document control: the report's revision and the revision of each checklist used
+  const kinds = [...new Set([...plans.map((p) => p.inspType || 'fd'), ...doors.map((d) => d.kind).filter(Boolean)])];
+  stampDoc(doc, 'rep-insp', null, kinds.map((k) => docCurrent('chk-' + k)).filter(Boolean).map((c) => `${c.no} REV ${c.rev}`).join(', '));
   onProgress('Saving PDF…');
   const blob = doc.output('blob');
   const filename = `FSCF_Report_${safeName(project.site || project.client)}_${project.date || new Date().toISOString().slice(0, 10)}${opts.filterText ? '_filtered' : ''}.pdf`;
@@ -1334,6 +1338,7 @@ export async function exportRemedialPdf(project, lists, opts = {}, onProgress = 
     text(`${isPrice ? 'Pricing schedule' : 'Remedial works'} · ${project.site || ''}`, fx, ph - 8);
     text(`Page ${i} of ${total2}`, pw - M, ph - 8, { align: 'right' });
   }
+  stampDoc(doc, 'rep-rem');
   onProgress('Saving PDF…');
   const blob = doc.output('blob');
   return saveFile(`FSCF_${isPrice ? 'Pricing_schedule' : isReport ? 'Remedial_completion_report' : 'Remedial_works_sheet'}_${safeName(project.site || project.client)}_${new Date().toISOString().slice(0, 10)}.pdf`, blob);

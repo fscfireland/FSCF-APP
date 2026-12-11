@@ -12,6 +12,7 @@
 
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
+import { stampDoc } from './doccontrol.js';
 
 export const FORM_REF = 'FSCF Form 129 rev 000; HSA GA3; S.I. No. 299 of 2007 (Gen App Regs), Regs 30, 114, 118, 119 and Schedule 5';
 // the documents every reference below points to (names as in the owner's Google Drive)
@@ -181,5 +182,6 @@ export async function ladderPdf(ladder, c) {
     const lines = doc.splitTextToSize(doc.asWritten(`${FOOT} Page ${i} of ${n}`), CW);
     lines.forEach((ln, k) => doc.text(ln, W / 2, 284 + k * 3.4, { align: 'center' }));
   }
+  stampDoc(doc, 'hs-ladder', c.docCtl);
   return doc.output('blob');
 }
