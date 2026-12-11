@@ -13,9 +13,10 @@ import { PlanViewer } from './viewer.js';
 import { importDrawing, compressImage, thumbFromCanvas, loadPdfJs } from './files.js';
 import { TOOLS as AI_TOOLS, systemPrompt, makeRunner, activityText } from './assistant.js';
 import { exportProjectXlsx, exportRemedialXlsx, exportPricingXlsx, exportProductionXlsx } from './export.js';
-import { startCaps, setHeadTexts, capsPdf } from './caps.js';
+import { startCaps, setHeadTexts, capsPdf, capsWorkbook } from './caps.js';
 import { ARTS, suggestArt, artRemedial } from './arts.js';
-import { REPLACEMENTS, SUPPLY, FIELD_TYPES, DEFAULT_FIELD_SECTIONS, QMARK_SECTION, MFSS_SECTION, switchSectionsFor, sectionsFor, ratingOf, swingOf, missingFor, readFwAttrs } from './fields.js';
+import { registerPdf, registerXlsx, PHOTO_STAGES, stageLabel } from './fstop.js';
+import { REPLACEMENTS, SUPPLY, FIELD_TYPES, DEFAULT_FIELD_SECTIONS, QMARK_SECTION, MFSS_SECTION, FSTOP_SECTION, switchSectionsFor, sectionsFor, ratingOf, swingOf, missingFor, readFwAttrs } from './fields.js';
 import { exportProjectPdf, exportRemedialPdf, loadJsPdf as loadJsPdfLib } from './report.js';
 import { readWorkbook, nextNumbers, totals, tabName, quotePdf, quoteXlsx, sellPrice, money, priceDoors, nextPd, pdName, pad3, WORK_TYPES, STATUSES as Q_STATUSES, VAT_RATES, isInspection, suggestCustomerId, readableTag } from './quotes.js';
 import { parseDoorFile, downloadTemplate, matchListValue } from './importer.js';
@@ -51,7 +52,7 @@ import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive,
 import { readChecklistFile, guessDefect, downloadChecklist } from './checkimport.js';
 import { readFieldwire, ratingToType } from './fieldwire.js';
 import { textDoors, readerEstimate, readerGrid } from './drawingtext.js';
-import { loadScript, saveFile, safeName } from './files.js';
+import { loadScript, saveFile, safeName, loadSheetJS } from './files.js';
 import { startVoice } from './voice.js';
 import { statementRows, statementPdf } from './statement.js';
 import { writeIntoWorkbook } from './bookwriter.js';
@@ -139,10 +140,11 @@ async function loadLists() {
     id: 'lists', doorTypes: DEFAULT_DOOR_TYPES, defects: DEFAULT_DEFECTS, actions: DEFAULT_ACTIONS,
     questions: DEFAULT_QUESTIONS, materials: DEFAULT_MATERIALS, risks: DEFAULT_RISKS, categories: DEFAULT_CATEGORIES, workTypes: DEFAULT_WORK_TYPES, fieldSections: DEFAULT_FIELD_SECTIONS, inspector: '', logoBanner: BRAND_BANNER, logoRound: BRAND_ROUND, ...(s || {}),
   };
-  if (lists.qmSecAdded !== 3) {
-    // BM TRADA grade level on every fire door; architrave survey switched on per door (Nov 2026)
-    lists.fieldSections = [...(lists.fieldSections || DEFAULT_FIELD_SECTIONS).filter((x) => x.id !== 'qm' && x.id !== 'mfss'), QMARK_SECTION, MFSS_SECTION];
-    lists.qmSecAdded = 3;
+  if (lists.qmSecAdded !== 4) {
+    // BM TRADA grade level on every fire door; architrave survey switched on per door (Nov 2026);
+    // penetration details on every fire stopping pin (11 Dec 2026)
+    lists.fieldSections = [...(lists.fieldSections || DEFAULT_FIELD_SECTIONS).filter((x) => x.id !== 'qm' && x.id !== 'mfss' && x.id !== 'fs'), QMARK_SECTION, MFSS_SECTION, FSTOP_SECTION];
+    lists.qmSecAdded = 4;
   }
   setActor(lists.inspector);
   setCustomSchemes(lists.customSchemes);
@@ -4723,7 +4725,7 @@ async function editProject(existing) {
   const clientNames = [...new Set(allProjects.map((x) => x.client).filter(Boolean))].sort();
   // every type of work: the saved list, plus each checklist (inspection type) by name
   const wtNow = p.workType ?? (existing ? '' : 'Fire door inspection');
-  const workTypeOpts = [...new Set([...(lists.workTypes || DEFAULT_WORK_TYPES), ...kindIds().filter((k) => !['fd', 'dampers', 'alarm', 'emlight', 'ext'].includes(k)).map((k) => kitOf(k).name), ...(wtNow ? [wtNow] : []), ...(existing ? [''] : [])])];
+  const workTypeOpts = [...new Set([...(lists.workTypes || DEFAULT_WORK_TYPES), ...kindIds().filter((k) => !['fd', 'dampers', 'alarm', 'emlight', 'ext', 'fstop'].includes(k)).map((k) => kitOf(k).name), ...(wtNow ? [wtNow] : []), ...(existing ? [''] : [])])];
   setTimeout(() => {
     const sel = $('#pf-type');
     const other = $('#pf-type-other');
@@ -7068,6 +7070,63 @@ async function printLabels(project, doors, planName = '') {
   } catch (err) { bz.done(); toast(err.message || 'Could not make the labels', 'error'); }
 }
 // ---- Door logbook (roadmap, owner 1 Dec 2026): one PDF with each door's whole history, per door or per site ----
+// ---- Fire stopping penetration register (roadmap 1 Dec 2026): every fire stopping pin on the site, PDF or Excel ----
+async function fstopRegister(project, planId = '') {
+  const plans = await db.projectPlans(project.id);
+  const planOf = Object.fromEntries(plans.map((p) => [p.id, p]));
+  const all = (await db.projectDoors(project.id)).filter((d) => !d.deleted && kitOf(kindOfDoor(d, planOf[d.planId])).base === 'fstop' && (!planId || d.planId === planId))
+    .sort((a, b) => (planOf[a.planId]?.name || '').localeCompare(planOf[b.planId]?.name || '') || (a.pinNo || 0) - (b.pinNo || 0));
+  if (!all.length) return toast('No fire stopping pins here yet');
+  const r = await dialog({
+    title: 'Fire stopping register',
+    body: `<p class="small">${all.length} penetration${all.length === 1 ? '' : 's'}: number, location, service, wall / floor, rating, size, product, tested system, label, result, fail items and data sheet, with the before / after photos in the PDF. No prices.</p>
+      <label class="check-line"><input type="checkbox" name="ph" checked> Photo record in the PDF (before / during / after)</label>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Excel', value: 'xlsx' }, { label: 'PDF', value: 'pdf', kind: 'primary' }],
+  });
+  if (!r.value) return;
+  const bz = busy('Making the register…');
+  try {
+    const toUrl = (b) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(''); fr.readAsDataURL(b); });
+    const photos = await db.byIndex('photos', 'projectId', project.id);
+    const fileName = {};
+    for (const d of all) if (d.fsDocId && !(d.fsDocId in fileName)) { const f = await db.get('files', d.fsDocId); fileName[d.fsDocId] = f && !f.deleted ? f.name : ''; }
+    const rows = [];
+    for (const d of all) {
+      const mine = photos.filter((p) => p.doorId === d.id && !isVideo(p) && photoInView(p, { ...d, _current: true }));
+      const order = { before: 0, during: 1, after: 2, '': 3 };
+      const pick = r.value === 'pdf' && r.data.ph ? [...mine].sort((a, b) => order[a.stage || ''] - order[b.stage || '']).slice(0, 6) : [];
+      const ph = [];
+      for (const p of pick) { const src = p.thumb || p.blob; const url = await toUrl(src); if (!url) continue; let w = 4; let h = 3; try { const bm = await createImageBitmap(src); w = bm.width; h = bm.height; bm.close?.(); } catch { /* keep 4:3 */ } ph.push({ stage: p.stage || '', url, w, h }); }
+      rows.push({
+        ref: d.ref || padNo(d.pinNo), location: d.location || '', drawing: planOf[d.planId]?.name || '', type: d.doorType || '', a: d.attrs || {},
+        status: statusById[d.status || 'not_inspected']?.label || '', fails: (d.defects || []).map((x) => x.label),
+        before: mine.filter((p) => p.stage === 'before').length, after: mine.filter((p) => p.stage === 'after').length, photos: ph, doc: fileName[d.fsDocId] || '',
+      });
+    }
+    const base = safeName(`Fire stopping register ${project.site || 'site'}${planId ? ' ' + (planOf[planId]?.name || '') : ''} ${today()}`);
+    let blob; let name;
+    if (r.value === 'xlsx') {
+      const XLSX = await loadSheetJS();
+      const wb = await registerXlsx(XLSX, project, rows);
+      blob = new Blob([XLSX.write(capsWorkbook(wb), { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      name = base + '.xlsx';
+    } else {
+      blob = await registerPdf(project, rows, { logo: lists.logoRound });
+      name = base + '.pdf';
+    }
+    await addBlob(project.id, blob, name, 'Reports');
+    bz.done();
+    const file = new File([blob], name, { type: blob.type });
+    const share = canShareFile(file);
+    const r2 = await dialog({
+      title: 'Register ready',
+      body: `<p>${rows.length} penetration${rows.length === 1 ? '' : 's'} · saved in the site's Files › Reports.</p>`,
+      buttons: [{ label: r.value === 'pdf' ? 'Save PDF' : 'Save file', value: 'save' }, ...(share ? [{ label: 'Share', value: 'share', kind: 'primary' }] : [{ label: 'Done', value: false, kind: 'primary' }])],
+    });
+    if (r2.value === 'share') await navigator.share({ files: [file], title: name }).catch(() => {});
+    else if (r2.value === 'save') await saveFile(name, blob);
+  } catch (err) { bz.done(); toast(err.message || 'Could not make the register', 'error'); }
+}
 async function doorLogbook(project, doors, one = false) {
   doors = [...doors].filter((d) => !d.deleted).sort((a, b) => (a.pinNo || 0) - (b.pinNo || 0));
   if (!doors.length) return toast('No doors here yet');
@@ -7264,6 +7323,7 @@ function renderDoorsTab(body, project, plans, doors) {
       <button class="btn sm primary" id="add-nodraw">${icon('plus')} Add door (no drawing)</button>
       <button class="btn sm" id="door-labels">${SCAN_ICON} Door labels</button>
       <button class="btn sm" id="door-logbook">${icon('report')} Door logbook</button>
+      ${doors.some((d) => kitOf(kindOfDoor(d, plans.find((p) => p.id === d.planId))).base === 'fstop') ? `<button class="btn sm" id="fs-register">${icon('sheet')} Fire stopping register</button>` : ''}
     </div>
     <div class="chips" role="group" aria-label="Filter by status">
       <button class="chip ${filter === 'all' ? 'is-on' : ''}" data-f="all">All <b>${doors.length}</b></button>
@@ -7308,6 +7368,7 @@ function renderDoorsTab(body, project, plans, doors) {
   // a door with no drawing, like a task (owner, 28 Nov 2026): buildings with no drawings
   $('#door-labels', body)?.addEventListener('click', () => printLabels(project, doors, ''));
   $('#door-logbook', body)?.addEventListener('click', () => doorLogbook(project, doors));
+  $('#fs-register', body)?.addEventListener('click', () => fstopRegister(project));
   $('#add-nodraw', body)?.addEventListener('click', async () => {
     const guess = kindIds().find((k) => kitOf(k).name === project.workType) || kindForWork(project.workType) || lists.lastNoDrawKind || 'fd';
     const kind = await pickKind('Which check for this door?', guess, { noDrawing: true });
@@ -8740,9 +8801,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.90.1';
+const VERSION_TAG = 'app v0.91.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New: Saturday timesheet reminder: opened on a Saturday, the app lists any weekday this week with no time recorded. Earlier: clear opening at 90° calculator (Tools & stock › Clear opening, and on a door marked for replacement: Replacement › Work it out), saved on the door, report and production list. Earlier: FDIS 86 point inspection as a check type (your FDIS scheme checks, 25 sections), with Section N/A on each section heading and fail items quoting the FDIS R.N. repair numbers. Earlier: name your areas and wall runs (e.g. Corridor ceiling): asked when you finish one, or Select › Name. The PDF report lists each drawing\'s areas and measurements with their m², length or perimeter and the total area. Earlier: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New: fire stopping penetration register. Pick Fire stopping as a drawing\'s check and pin each penetration: 9 referenced checks, penetration details (wall / floor, rating, size, product, tested system, label), a linked data sheet, Before / During / After photos, and Doors tab › Fire stopping register as a PDF or Excel for the customer. Earlier: Saturday timesheet reminder: opened on a Saturday, the app lists any weekday this week with no time recorded. Earlier: clear opening at 90° calculator (Tools & stock › Clear opening, and on a door marked for replacement: Replacement › Work it out), saved on the door, report and production list. Earlier: FDIS 86 point inspection as a check type (your FDIS scheme checks, 25 sections), with Section N/A on each section heading and fail items quoting the FDIS R.N. repair numbers. Earlier: name your areas and wall runs (e.g. Corridor ceiling): asked when you finish one, or Select › Name. The PDF report lists each drawing\'s areas and measurements with their m², length or perimeter and the total area. Earlier: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
 window.addEventListener('error', (e) => showAppError(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
@@ -8779,7 +8840,7 @@ async function drawSheet(door) {
     </header>
     <div class="sheet-body">
       ${door.planId ? `<button type="button" class="door-map" id="door-map" aria-label="Show on the drawing"><img alt="Where this door is on ${esc(plan?.name || 'the drawing')}" id="door-map-img"><span>${icon('plan')} ${esc(plan?.name || 'Drawing')} · tap to view</span></button>` : ''}
-      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to">${[['sj-info', 'Info'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['rep-block', 'Replacement'], ['sj-defs', 'Defects', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Materials'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
+      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to">${[['sj-info', 'Info'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['rep-block', kitOf(kindNow).base === 'fstop' ? 'Penetration' : 'Replacement'], ['sj-defs', 'Defects', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Materials'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
       <div class="dup-row" id="sj-info">
         <button type="button" class="btn" id="sh-dup" title="Duplicate this pin here">${icon('plus')} Duplicate</button>
         <button type="button" class="btn" id="sh-copyto" title="Copy this pin to another drawing">${icon('plan')} Copy to…</button>
@@ -8836,11 +8897,12 @@ async function drawSheet(door) {
             <label class="btn sm">${icon('image')} Gallery<input type="file" accept="image/*,video/*" multiple id="ph-lib" hidden></label>
           </div>
         </div>
+        ${kitOf(kindNow).base === 'fstop' ? `<div class="ph-stage" role="group" aria-label="New photos are">${PHOTO_STAGES.map(([v, l]) => `<button type="button" class="chip ${v === 'before' ? 'is-on' : ''}" data-stage="${v}">${l}</button>`).join('')}<small class="muted">New photos are tagged with this</small></div>` : ''}
         <div class="photo-strip" id="photos"></div>
       </section>
 
       <section class="block rep-block" id="rep-block">
-        <label class="field"><span>Replacement</span>
+        ${kitOf(kindNow).base === 'fstop' ? '<div id="fs-doc"></div>' : ''}<label class="field" ${kitOf(kindNow).base === 'fstop' ? 'hidden' : ''}><span>Replacement</span>
           <select id="f-repl">${REPLACEMENTS.map(([v, l]) => `<option value="${v}" ${v === (door.replacement || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
         ${kitOf(kindNow).base === 'fd' ? `<label class="field"><span>Fire door status</span>
           <select id="f-fds" data-k="fdStatus">${['', ...FD_STATUSES.map(([v]) => v)].map((v) => `<option value="${esc(v)}" ${v === (door.fdStatus || '') ? 'selected' : ''}>${esc(v || 'Select…')}</option>`).join('')}</select>
@@ -9819,12 +9881,13 @@ async function drawSheet(door) {
     $('#photos').innerHTML = photos.length
       ? photos.map((p) => isVideo(p)
         ? `<button class="photo is-video" data-id="${p.id}" aria-label="Play video"><img alt="" src="${objUrl(p.thumb)}"><span class="play">${icon('play')}</span><span class="dur">${esc(fmtDuration(p.duration))}</span>${p.link ? `<span class="has-link">${icon('link')}</span>` : ''}</button>`
-        : `<button class="photo ${p.defectKey ? 'is-def' : ''}" data-id="${p.id}"><img alt="Door photo" src="${objUrl(p.thumb)}">${p.defectKey ? '<span class="ph-def-tag">Fail</span>' : ''}</button>`).join('')
+        : `<button class="photo ${p.defectKey ? 'is-def' : ''}" data-id="${p.id}"><img alt="Door photo" src="${objUrl(p.thumb)}">${p.defectKey ? '<span class="ph-def-tag">Fail</span>' : ''}${p.stage ? `<span class="ph-stage-tag st-${esc(p.stage)}">${esc(stageLabel(p.stage))}</span>` : ''}</button>`).join('')
       : '<p class="muted small">No photos or videos yet.</p>';
-    $$('.photo', el).forEach((b) => (b.onclick = () => openPhoto(photos.find((p) => p.id === b.dataset.id), drawPhotos)));
+    $$('.photo', el).forEach((b) => (b.onclick = () => openPhoto(photos.find((p) => p.id === b.dataset.id), drawPhotos, { stages: kitOf(kindNow).base === 'fstop' })));
   };
   drawPhotos();
   drawPhotosRef = () => { drawPhotos(); };
+  $$('.ph-stage .chip', el).forEach((c) => (c.onclick = () => $$('.ph-stage .chip', el).forEach((x) => x.classList.toggle('is-on', x === c))));
   const addPhotos = async (files) => {
     if (!files.length) return;
     const bz = busy('Saving…');
@@ -9843,7 +9906,8 @@ async function drawSheet(door) {
           bz.update('Saving photo…');
           const { blob, thumb, width, height } = await compressImage(f, 1600, 0.8);
           const gps = lists.gps !== false ? await getPosition({ timeout: 4000 }) : null;
-          await db.put('photos', { id: db.uid(), projectId: door.projectId, doorId: door.id, inspection: current.inspectedOn || '', blob, thumb, width, height, ...(gps ? { gps } : {}) });
+          const stage = $('.ph-stage .chip.is-on', el)?.dataset.stage || '';
+          await db.put('photos', { id: db.uid(), projectId: door.projectId, doorId: door.id, inspection: current.inspectedOn || '', blob, thumb, width, height, ...(gps ? { gps } : {}), ...(stage ? { stage } : {}) });
         }
       }
       bz.done();
@@ -9993,6 +10057,7 @@ async function drawSheet(door) {
 
   // Replacement: one drop-down; choosing a replacement opens its fields
   const openSecs = new Set();
+  const closedSecs = new Set();
   const drawClear = () => {
     const box = $('#rep-clear');
     if (!box) return;
@@ -10011,8 +10076,33 @@ async function drawSheet(door) {
       drawClear();
     };
   };
+  const drawFsDoc = async () => {
+    const box = $('#fs-doc');
+    if (!box) return;
+    const f = current.fsDocId ? (await db.get('files', current.fsDocId)) : null;
+    box.innerHTML = `<div class="fs-doc"><span>${icon('file')} <b>Data sheet / certificate:</b> ${f && !f.deleted ? esc(f.name) : '<span class="muted">none linked</span>'}</span>
+      <span class="row-btns">${f && !f.deleted ? '<button type="button" class="btn sm" id="fs-doc-open">Open</button>' : ''}<button type="button" class="btn sm" id="fs-doc-pick">${f ? 'Change' : 'Link a file'}</button></span></div>`;
+    $('#fs-doc-open', box)?.addEventListener('click', () => openFile(f));
+    $('#fs-doc-pick', box).onclick = async () => {
+      const files = [...(await projectFiles(current.projectId)).map((x) => ({ ...x, _where: 'This site' })), ...(await projectFiles(LIB)).map((x) => ({ ...x, _where: 'My files' }))].filter((x) => !x.deleted && !x.appGuide);
+      if (!files.length) return toast('No files yet: add the data sheet in My files › Technical guidance or the site\'s Files first.');
+      const r = await dialog({
+        title: 'Link a data sheet / certificate',
+        body: `<p class="small">The product data sheet, test report, ETA or certificate for this seal. Its name goes on the register.</p>
+          <input type="search" id="fsd-q" placeholder="Search files" autocomplete="off">
+          <div class="fsd-list">${files.map((x) => `<label class="lab-opt" data-n="${esc((x.name + ' ' + (x.folder || '')).toLowerCase())}"><input type="radio" name="fid" value="${esc(x.id)}" ${x.id === current.fsDocId ? 'checked' : ''}> ${esc(x.name)} <small class="muted">${esc(x._where)}${x.folder ? ' › ' + esc(x.folder) : ''}</small></label>`).join('')}</div>`,
+        buttons: [...(current.fsDocId ? [{ label: 'Remove link', value: 'clear' }] : []), { label: 'Cancel', value: false }, { label: 'Link', value: true, kind: 'primary' }],
+        onOpen: (fm) => { $('#fsd-q', fm).oninput = (e) => { const t = e.target.value.toLowerCase(); $$('.fsd-list .lab-opt', fm).forEach((l) => (l.hidden = !l.dataset.n.includes(t))); }; },
+      });
+      if (r.value === 'clear') queue({ fsDocId: '' });
+      else if (r.value === true && r.data.fid) queue({ fsDocId: r.data.fid });
+      else return;
+      drawFsDoc();
+    };
+  };
   const drawRep = () => {
     drawClear();
+    drawFsDoc();
     const box = $('#rep-fields');
     if (!box) return;
     const secs = sectionsFor(lists.fieldSections || DEFAULT_FIELD_SECTIONS, current, kitOf(kindNow), kindNow);
@@ -10040,7 +10130,7 @@ async function drawSheet(door) {
     };
     const filled = (sc) => sc.fields.filter((f) => (a[f.id] ?? '') !== '').length;
     box.innerHTML = secs.map((sc) => sc.when !== 'replacement' ? `
-      <details class="rep-sec rep-fold" data-sec="${esc(sc.id)}" ${filled(sc) || openSecs.has(sc.id) ? 'open' : ''}>
+      <details class="rep-sec rep-fold" data-sec="${esc(sc.id)}" ${filled(sc) || openSecs.has(sc.id) || (sc.open && !closedSecs.has(sc.id)) ? 'open' : ''}>
         <summary><span>${esc(sc.name)}</span><small>${filled(sc)} of ${sc.fields.length} filled</small></summary>
         <div class="grid2">${sc.fields.map(fieldHtml).join('')}</div>
       </details>` : `
@@ -10050,7 +10140,7 @@ async function drawSheet(door) {
         <div class="grid2">${sc.fields.map(fieldHtml).join('')}</div>
         ${sc.when === 'replacement' ? '<button type="button" class="btn sm" id="rep-copy">Copy sizes from another door…</button>' : ''}
       </div>`).join('');
-    $$('.rep-fold', box).forEach((d) => d.addEventListener('toggle', () => { if (d.open) openSecs.add(d.dataset.sec); else openSecs.delete(d.dataset.sec); }));
+    $$('.rep-fold', box).forEach((d) => d.addEventListener('toggle', () => { if (d.open) { openSecs.add(d.dataset.sec); closedSecs.delete(d.dataset.sec); } else { openSecs.delete(d.dataset.sec); closedSecs.add(d.dataset.sec); } }));
     $$('[data-attr]', box).forEach((inp) => {
       const ev = inp.tagName === 'SELECT' ? 'change' : 'input';
       inp.addEventListener(ev, async () => {
@@ -10430,7 +10520,7 @@ async function viewInspection(door, h, allPhotos, onDelete) {
   if (r.value === 'delete' && (await confirmBox('Delete this inspection record?', `The inspection of ${h.inspectedOn ? fmtDate(h.inspectedOn) : '(no date)'} and its ${photos.length} photo(s) will be removed. This cannot be undone.`))) onDelete();
 }
 
-function openPhoto(photo, onChange) {
+function openPhoto(photo, onChange, opts = {}) {
   const video = isVideo(photo);
   const wrap = document.createElement('div');
   wrap.className = 'lightbox' + (video ? ' is-video' : '');
@@ -10445,6 +10535,7 @@ function openPhoto(photo, onChange) {
            <small>${esc([fmtDuration(photo.duration), fmtSize(photo.size)].filter(Boolean).join(' · '))}. With a link, the video's thumbnail in the PDF can be tapped to play it. Once cloud sync is set up, links will be filled in automatically.</small>
          </div>`
       : `<img alt="Door photo" src="${u}">`}
+    ${opts.stages && !video ? `<div class="lb-stage">${PHOTO_STAGES.map(([v, l]) => `<button type="button" class="chip ${photo.stage === v ? 'is-on' : ''}" data-stage="${v}">${l}</button>`).join('')}</div>` : ''}
     <div class="lb-bar">
       <button class="btn ghost danger-text" id="lb-del">${icon('trash')} Delete</button>
       ${video ? '' : `<button class="btn" id="lb-mark">${icon('pencil')} ${photo.marks?.length ? 'Edit markup' : 'Mark up'}</button>`}
@@ -10470,6 +10561,12 @@ function openPhoto(photo, onChange) {
     close();
   };
   $('img', wrap)?.addEventListener('click', close);
+  $$('.lb-stage .chip', wrap).forEach((c) => (c.onclick = async () => {
+    const stage = photo.stage === c.dataset.stage ? '' : c.dataset.stage;
+    Object.assign(photo, await db.put('photos', { ...photo, stage }));
+    $$('.lb-stage .chip', wrap).forEach((x) => x.classList.toggle('is-on', x.dataset.stage === stage));
+    onChange();
+  }));
   $('#lb-mark', wrap)?.addEventListener('click', async () => {
     const r = await markupPhoto(photo);
     if (!r) return;
@@ -10525,6 +10622,7 @@ const KIND_CATS = {
   alarm: ['Fire alarm'],
   emlight: ['Emergency lighting'],
   ext: ['Extinguishers', 'Signs'],
+  fstop: ['Fire stopping'],
 };
 async function renderSettings() {
   kindNow = state.setKind || 'fd';

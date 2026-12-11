@@ -5,7 +5,7 @@ import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 
-export const GUIDE_REV = '33';
+export const GUIDE_REV = '34';
 export const GUIDE_DATE = '10 Dec 2026';
 
 export const GUIDE = [
@@ -73,6 +73,7 @@ export const GUIDE = [
     ['Doors tab', 'Every door on the site as a list, with search. Import from Excel, Template, and Add door (no drawing), which asks which check the door gets. Doors with a label fitted show a Label tag.', [
       ['Door logbook', 'One PDF with each door\'s whole history: details, every inspection (the latest and the earlier ones) with checks, fail items and remedials, repairs done and who checked them, signs, products, photos, the same door on other services and the change log. All doors or picked ones. No prices and no access codes. Saved in the site\'s Files › Logbooks; Save PDF or Share.'],
       ['Door labels', 'Makes QR door labels for the site\'s doors: all, only those with no label yet, or picked ones; on 36 mm or 24 mm label-printer tape or A4 sticker sheets (21 per sheet). Each label has the FSCF logo, the QR code, door number, place, site and rating. The PDF is saved in the site\'s Files › Labels; Print shares it to the printer\'s app (e.g. Brother iPrint). Also in each drawing\'s menu (Door labels…) for that drawing only. A label opens the newest copy of its door (the latest service).'],
+      ['Fire stopping register', 'Shows when the site has fire stopping pins. One register of every penetration: number, location, service, wall / floor, required rating, size, product, tested system / ETA, label, work done, result, fail items and data sheet, as a PDF (with the before / during / after photos) or Excel. No prices. Saved in the site\'s Files › Reports; Save or Share.'],
     ]],
     ['Repairs tab', 'Remedial and replacement work, kept separate from inspections, with its own photos and sheet.'],
     ['Files tab', 'The site\'s documents in folders: Reports, Certificates, RAMS, Notes and more. Tap a file › Move to another folder or site moves it to another folder, or to another site.'],
@@ -90,6 +91,7 @@ export const GUIDE = [
     ['Result, category and risk (above History)', 'Not inspected / Pass / Fail and the other results, the Category and the Risk rating.'],
     ['Inspection', 'The check\'s questions: Pass / Fail / N/A, notes, All pass / All fail. On a door with no drawing, Change check sits here.'],
     ['Final exits', 'A door typed Final exit – emergency gets the EN 179 checklist, Final exit – panic the EN 1125 checklist (Gen App Regs 2007 Regs 11–12, DHF guide). On a drawing set to another check, tap the check name under the pin number to change it. The location starts with Final exit (emergency) or Final exit (panic) by itself: type the place after it.'],
+    ['Fire stopping (penetrations)', 'A check type for fire stopping: pick Fire stopping for a drawing (or one pin) and pin each penetration, linear gap or void. 9 checks citing the Building Regulations (Part B, B3), I.S. EN 1366-3 / 1366-4 and I.S. EN 13501-2, each linked to its fail item and remedial. Penetration details: wall / floor, construction, required rating, size, services, product, tested system / ETA, classification, label no. and work done. Link a data sheet / certificate from My files or the site\'s Files. Photos: tap Before, During or After before taking them; tap a photo to change its tag.'],
     ['FDIS 86 point inspection', 'A check type (pick it for a drawing, or tap the check name for one pin): your FDIS scheme checks, 25 sections and 86 checks, each citing its FDIS number. Each section has a heading with Section N/A (e.g. no panic set or floor spring): tap it to answer the whole section N/A, tap again to undo. Each fail gives an FDIS fail item whose remedial quotes the R.N. repair numbers of the FDIS inspection sheet (Rev 3).'],
     ['Photos', 'Photo, Video, Gallery.'],
     ['Defects', 'Each fail item with its remedial and references, and a photo per fail item.'],

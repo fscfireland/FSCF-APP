@@ -20,7 +20,7 @@ import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 
 export const WORKS = { insp: 'Inspection', rem: 'Remedial repairs', inst: 'Replacement / install' };
-export const TRADES = { fd: 'Fire doors', dampers: 'Fire dampers', alarm: 'Fire alarm', emlight: 'Emergency lighting', ext: 'Fire extinguishers' };
+export const TRADES = { fd: 'Fire doors', dampers: 'Fire dampers', alarm: 'Fire alarm', emlight: 'Emergency lighting', ext: 'Fire extinguishers', fstop: 'Fire stopping' };
 
 const FSCF_ADDR = 'FSCF Ireland — Copponagh, Bailieborough, Co. Cavan, A82 YK46';
 const SRC = {
@@ -208,6 +208,13 @@ const T = {
 
 // The other trades: inspection, and one for repairs / replacement of devices
 const OTHER = {
+  fstop: {
+    std: 'Building Regulations 1997, Second Schedule, Part B, B3; I.S. EN 1366-3 / I.S. EN 1366-4 (tested seals); I.S. EN 13501-2; manufacturer\'s ETA and installation instructions',
+    legislation: ['Building Regulations 1997 (S.I. No. 497 of 1997), Second Schedule, Part B, B3(2)(b) and B3(3)', 'I.S. EN 1366-3 — Fire resistance tests for service installations: penetration seals', 'I.S. EN 1366-4 — Fire resistance tests for service installations: linear joint seals', 'I.S. EN 13501-2 — Fire classification of construction products and building elements', 'Regulation (EU) No 305/2011 (Construction Products Regulation): Declaration of Performance'],
+    scope: { insp: 'Survey / inspection of the fire stopping at the penetrations and linear gaps shown on the drawing(s) listed above: each one numbered by its pin, photographed, its service, size, wall / floor and product recorded, and checked against the tested system for that service and wall / floor.', rem: 'Fire stopping of the penetrations and linear gaps listed for the drawing(s) above with systems tested for each service, size and wall / floor, installed as the manufacturer\'s instructions, with before and after photographs and a label at each seal.' },
+    extra: [['Ceiling voids, risers and service ducts — sharp edges, dust, mineral wool fibres, live cables and hot pipes', 'Operative', 'Cut-resistant gloves, FFP3 respirator and eye protection when opening ceilings or risers; services treated as live and hot until confirmed otherwise', 12, 'Torch and mirror used; no climbing into ceiling voids; tiles and hatches replaced before moving on; damaged cables reported to the site contact', 4], ['Fire stopping products — sealants, batts, sprays and collars (skin and eye irritants, dust when cutting)', 'Operative', 'Safety data sheet of each product read before use; gloves and eye protection; batts cut with a knife, not a saw', 9, 'Products used as the manufacturer\'s instructions; waste bagged and removed', 3]],
+    plant: ['Torch, inspection mirror, tape measure', 'Stepladder / podium (checked, FSCF Form 129)', 'Sealant gun, knives, mineral wool and batt cutting tools (works)', 'Identification labels', 'Camera / FSCF Ireland app'],
+  },
   dampers: {
     std: 'I.S. EN 15650; I.S. EN 1366-2; BS 9999 (inspection and maintenance of fire dampers); BESA DW/145',
     legislation: ['I.S. EN 15650 — Ventilation for buildings: fire dampers', 'I.S. EN 1366-2 — Fire resistance tests for service installations: fire dampers', 'BS 9999 — Fire safety in the design, management and use of buildings (inspection and maintenance of fire dampers)', 'BESA DW/145 — Guide to good practice for the installation of fire and smoke dampers'],

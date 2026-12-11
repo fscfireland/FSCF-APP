@@ -1,4 +1,5 @@
 import { FDIS_TEMPLATE } from './fdis.js';
+import { FSTOP_KIT } from './fstop.js';
 // Default lists. Door types and defects can be edited in Settings;
 // these are only the starting point.
 
@@ -763,7 +764,8 @@ export const DEFAULT_KITS = {
     ]),
   },
 };
-export const KIND_IDS = ['fd', 'dampers', 'alarm', 'emlight', 'ext'];
+DEFAULT_KITS.fstop = FSTOP_KIT; // fire stopping penetration register (11 Dec 2026)
+export const KIND_IDS = ['fd', 'dampers', 'alarm', 'emlight', 'ext', 'fstop'];
 // Which kind a project's type of work suggests for new drawings
 export function kindForWork(workType) {
   const w = (workType || '').toLowerCase();
@@ -771,6 +773,7 @@ export function kindForWork(workType) {
   if (/alarm/.test(w)) return 'alarm';
   if (/emergency|lighting/.test(w)) return 'emlight';
   if (/extinguisher/.test(w)) return 'ext';
+  if (/fire.?stop|penetration|compartment/.test(w)) return 'fstop';
   return 'fd';
 }
 

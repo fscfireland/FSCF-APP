@@ -2114,3 +2114,19 @@ body.sheet-open .scan-fab { display: none; }
 .co-pin > span { display: flex; flex-direction: column; min-width: 0; }
 .co-pin .co-ok { color: var(--pass, #14683a); }
 .co-pin .co-bad { color: var(--fail, #c0392b); }
+
+/* v0.91.0 fire stopping penetration register */
+.kind-chip.k-fstop { background: #fbe9dc; color: #9a4a17; }
+.ph-stage { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
+.ph-stage small { flex-basis: 100%; }
+.ph-stage-tag { position: absolute; right: 3px; bottom: 3px; background: var(--brand, #23282d); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 6px; }
+.ph-stage-tag.st-before { background: var(--accent, #c2672c); }
+.ph-stage-tag.st-after { background: #2f8a4a; }
+.lb-stage { display: flex; justify-content: center; gap: 8px; padding: 8px; background: #000; }
+.lb-stage .chip { background: #222; color: #fff; border-color: #555; }
+.lb-stage .chip.is-on { background: var(--accent, #c2672c); border-color: var(--accent, #c2672c); }
+.fs-doc { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--line, #ddd); border-radius: 10px; }
+.fs-doc > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.fs-doc .row-btns { margin: 0; }
+.fsd-list { max-height: 45vh; overflow: auto; margin-top: 8px; }
+.fsd-list .lab-opt { display: block; overflow-wrap: anywhere; }

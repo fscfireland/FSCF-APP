@@ -18,7 +18,7 @@ export const IRON_MAINT = {
   label: 'IRONMONGERY: maintenance required',
   remedial: 'Clean the hinges of oil and filings and monitor them for signs of wear; lightly oil the keeper plate so the door latches as required (BM TRADA Q-Mark Fire Door Maintenance, ART 10 Operational maintenance, rev 7, ART index Iss 10, issued 01/01/2026; GAI Specifier\'s Guide, Ironmongery for Fire and Escape Doors, section 8 Maintenance of ironmongery)',
 };
-const NON_DOOR = ['dampers', 'alarm', 'emlight', 'ext'];
+const NON_DOOR = ['dampers', 'alarm', 'emlight', 'ext', 'fstop'];
 export function ironMaintOn(d) {
   if (d.ironMaint === false || NON_DOOR.includes(d.kind)) return false;
   if (['not_inspected', 'no_access', 'na'].includes(d.status || 'not_inspected')) return false;

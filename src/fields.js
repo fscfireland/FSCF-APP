@@ -56,6 +56,9 @@ export const MFSS_SECTION = {
   ],
 };
 
+import { FSTOP_SECTION } from './fstop.js';
+export { FSTOP_SECTION };
+
 export const DEFAULT_FIELD_SECTIONS = [
   {
     id: 'rep', name: 'Replacement details', when: 'replacement', base: 'fd',
@@ -78,6 +81,7 @@ export const DEFAULT_FIELD_SECTIONS = [
   },
   QMARK_SECTION,
   MFSS_SECTION,
+  FSTOP_SECTION,
 ];
 
 // Sections that show on this door (kit: the door's checklist kit, kitId its id)

@@ -962,3 +962,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   days up to today with nothing recorded (no signed time, leave or service, from sheetFor / weekSheet) → dialog Later / Open
   timesheet. "Not filled in" = FSCF practice, source to be confirmed. Phone notification while the app is closed: NOT built
   (needs web push on the web address). __qa.tsSat for tests. GUIDE_REV 33.
+- v0.91.0 (11 Dec 2026, owner "do all four", item 2): FIRE STOPPING PENETRATION REGISTER. `src/fstop.js`: base kit `fstop`
+  (DEFAULT_KITS.fstop, KIND_IDS, kindForWork /fire stop|penetration|compartment/, rams TRADES + OTHER.fstop marked review,
+  remedial NON_DOOR, KIND_CATS 'Fire stopping'). Item = Penetration; item types = service types (owner's old 2019 register
+  had Void / Beam / Other, FR 30/60, width, height). 9 checks each linked to a fail item; refs: Building Regulations 1997
+  Second Schedule Part B, B3(2)(b) and B3(3) (text checked on irishstatutebook.ie, as made), I.S. EN 1366-3 / 1366-4 (named in
+  his test evidence: Warringtonfire WF 349127 Fire Mate Fireseal 300, Nullifire FS702 ETA), I.S. EN 13501-2, Reg (EU) 305/2011
+  DoP; TGD B 2024 fire-stopping clause NOT checked ("clause to be confirmed"); labels / condition / new services / no access =
+  FSCF practice. FSTOP_SECTION (field section id 'fs', base fstop, open by default; forced in by loadLists flag qmSecAdded 4):
+  wall/floor, construction, required rating, size, services, product, tested system / ETA, classification, label no., work
+  done. Pin: Replacement select hidden, jump chip "Penetration", data sheet / certificate link (door.fsDocId → a file in the
+  site's Files or My files). Photos on fstop pins: Before / During / After chips (photo.stage), tag on the thumbnail, change in
+  the lightbox. Site › Doors tab › Fire stopping register (only when fstop pins exist) → `fstopRegister`: PDF (landscape table +
+  photo record, stage tags, refs footer) or Excel → site Files › Reports. Report + logbook detail row "Penetration"
+  (fstopLine). GUIDE_REV 34.
