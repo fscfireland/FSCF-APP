@@ -81,10 +81,24 @@ export function toast(msg, kind = '') {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (el.className = 'toast'), 2800);
 }
+// A note with one button (e.g. "Open"), instead of a yes / no pop-up: nothing to close if it isn't wanted
+// (owner, 12 Dec 2026: as few taps as possible). Stays 7 s.
+export function toastAction(msg, label, fn) {
+  toast(msg);
+  const el = $('#toast');
+  el.classList.add('has-act');
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'toast-act'; b.textContent = label;
+  b.onclick = () => { el.className = 'toast'; fn(); };
+  el.append(' ', b);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.className = 'toast'), 7000);
+}
 
 // In-page modal dialog. Returns a promise of the button value clicked.
 // `body` is HTML; inputs inside it can be read from the returned form.
-export function dialog({ title, body = '', buttons = [{ label: 'OK', value: true, kind: 'primary' }], onOpen }) {
+// pickOnTap: name of a radio group; tapping one of its options chooses it at once (no extra OK tap; owner, 12 Dec 2026).
+export function dialog({ title, body = '', buttons = [{ label: 'OK', value: true, kind: 'primary' }], onOpen, pickOnTap }) {
   return new Promise((resolve) => {
     const wrap = document.createElement('div');
     wrap.className = 'modal-wrap';
@@ -112,6 +126,7 @@ export function dialog({ title, body = '', buttons = [{ label: 'OK', value: true
     wrap.addEventListener('pointerdown', (e) => {
       if (e.target === wrap) done(null);
     });
+    if (pickOnTap) form.addEventListener('change', (e) => { if (e.target.type === 'radio' && e.target.name === pickOnTap) setTimeout(() => form.isConnected && form.requestSubmit(), 160); });
     onOpen?.(form);
     setTimeout(() => $('input, select, textarea', form)?.focus(), 50);
   });

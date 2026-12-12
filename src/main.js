@@ -76,7 +76,7 @@ import { LIB, DEFAULT_LIB_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABE
 import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
 import { fmtSize as fmtBytes } from './media.js';
 import { newSketch, renderSketch, openSketchEditor } from './sketch.js';
-import { icon, $, $$, esc, toast, dialog, confirmBox, busy, fmtDate, today, makeSortable } from './ui.js';
+import { icon, $, $$, esc, toast, toastAction, dialog, confirmBox, busy, fmtDate, today, makeSortable } from './ui.js';
 
 const app = document.getElementById('app');
 const sheetRoot = document.getElementById('sheet-root');
@@ -125,7 +125,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -5778,9 +5778,8 @@ async function incidentForm(formKey) {
     rec.fileId = f.id; rec.projectId = projectId;
     await db.put('settings', rec);
     bz.done();
-    toast(`${rec.ref} saved in Files › ${INC_FOLDER}`);
+    toastAction(`${rec.ref} saved in Files › ${INC_FOLDER}`, 'Open', () => openFile(f).catch(() => {}));
     if (answers.hsa?.startsWith('To report')) await confirmBox('Report it to the HSA', 'You marked this as one to report. Report it to the Health and Safety Authority on its website (IR1 form for accidents; the dangerous occurrence form for a dangerous occurrence), then open the report again to note the date.', 'OK', false);
-    if (await confirmBox('Open the report?', 'Open the PDF to check, print or send it.', 'Open', false)) openFile(f).catch(() => {});
   } catch (err) { bz.done(); toast('Could not make the report: ' + err.message, 'error'); return null; }
   return rec;
 }
@@ -6028,9 +6027,8 @@ async function renderFormFill() {
       cur.fileId = f.id;
       await db.put('settings', cur);
       bz.done();
-      toast(`${cur.ref} signed · PDF in ${cur.projectId ? "the site's" : 'My'} Files › ${FORMS_FOLDER}`);
       await renderFormFill();
-      if (await confirmBox('Open the PDF?', 'Open it to check, print or send it.', 'Open', false)) openFile(f).catch(() => {});
+      toastAction(`${cur.ref} signed · PDF in ${cur.projectId ? "the site's" : 'My'} Files › ${FORMS_FOLDER}`, 'Open', () => openFile(f).catch(() => {}));
     } catch (err) { bz.done(); toast('Could not make the PDF: ' + err.message, 'error'); }
   });
 }
@@ -6164,8 +6162,7 @@ async function aspSheet({ project = null, site = '', ramsRef = '', date = '' } =
     rec.fileId = f.id;
     await db.put('settings', rec);
     bz.done();
-    toast('Aspergillus sheet signed and saved in Files › RAMS');
-    if (await confirmBox('Open the sheet?', 'Open the PDF to check, print or send it.', 'Open', false)) openFile(f).catch(() => {});
+    toastAction('Aspergillus sheet signed and saved in Files › RAMS', 'Open', () => openFile(f).catch(() => {}));
   } catch (err) { bz.done(); toast('Could not make the sheet: ' + err.message, 'error'); return null; }
   return rec;
 }
@@ -6260,7 +6257,7 @@ async function makeRams() {
     }
   } else if (fileId) {
     const f = await db.get('files', fileId);
-    if (f && (await confirmBox('Open the RAMS?', 'Open the PDF to check, print or send it.', 'Open', false))) openFile(f).catch(() => {});
+    if (f) toastAction('RAMS saved', 'Open', () => openFile(f).catch(() => {}));
   }
   return true;
 }
@@ -6978,6 +6975,7 @@ async function moveFilePicker(project, rec, folders, lib) {
       <div class="mv-list">${opts.map((o) => `<label class="check-line mv-opt"><input type="radio" name="to" value="${esc(o.v)}" ${o.cur ? 'checked' : ''}> ${esc(o.label)}${o.cur ? ' <span class="muted">(now)</span>' : ''}</label>`).join('')}
       <label class="check-line mv-opt"><input type="radio" name="to" value="@site"> ${lib ? 'A site (Send to a project)…' : 'Another site…'}</label></div>`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Move', value: true, kind: 'primary' }],
+    pickOnTap: 'to',
   });
   if (r.value !== true || !r.data.to) return false;
   if (r.data.to === '@site') return sendToProject(rec);
@@ -8055,6 +8053,7 @@ async function pickKind(title, current, opts = {}) {
       <div class="kind-list">${kindIds().map((k) => `<label class="kind-opt ${kcls(k)}"><input type="radio" name="kind" value="${k}" ${k === current ? 'checked' : ''}><span><b>${esc(kitOf(k).name)}</b><small>Each pin is ${/^[aeiou]/i.test(kitOf(k).item) ? 'an' : 'a'} ${esc(kitOf(k).item.toLowerCase())} · ${(kitOf(k).questions || []).filter((q) => q.text?.trim() && !q.hidden).length} checks</small></span></label>`).join('')}</div>
       ${'building' in opts ? buildingField(opts.building) : ''}`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Use this type', value: true, kind: 'primary' }],
+    pickOnTap: 'building' in opts ? null : 'kind',
   });
   if ('building' in opts) return r.value === true ? { kind: r.data.kind || current, building: r.data.building || '' } : null;
   return r.value === true ? r.data.kind || current : null;
@@ -9068,6 +9067,7 @@ async function pickDoorToPlace() {
         ${ds.map((d) => `<label class="pick"><input type="radio" name="door" value="${d.id}">
           <span><b>${esc(d.pinNo + (d.ref ? ' · ' + d.ref : ''))}</b><small>${esc([d.location, d.doorType].filter(Boolean).join(' · '))}</small></span></label>`).join('')}`).join('')}</div>`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Start placing', value: true, kind: 'primary' }],
+    pickOnTap: 'door',
   });
   if (r.value !== true) return;
   const d = list.find((x) => x.id === r.data?.door);
@@ -10063,9 +10063,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.97.2';
+const VERSION_TAG = 'app v0.97.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New: Shed is now called Stores on the tools list too; every tool and stock item that was in the Shed now says Stores. Earlier: stock items have the same Kept at drop-down as tools: Stores, Van, Office, a site (job number and name) or other. Earlier: timesheets emailed as a Gmail draft to the addresses you set, weekly / fortnightly / monthly (Timesheet › Email timesheets); operatives can correct their own times (you see every change); a map of all your sites (Home › Map); your Gmail emails for a site or customer, saved to the site or answered as a draft; NFC door tags (write on the pin, tap in Scan; web address on Android); fire safety symbols on drawings with counts in the report (Markup › Symbols); customer portal: report a fault, accept or decline a quote with a signature, next inspection due, logbooks and quotes, which service on a scanned door, and Business › Customer portal › From customers for you. Earlier: Document control (Health & safety › Document control). Every template has a document number and revision (RAMS templates FSCF-RAMS-T01…, checklists FSCF-CHK-…, forms, reports, signs, your Forms 114 / 126 / 129), printed at the foot of every PDF made from it. A RAMS keeps its own number per job and shows its template revision. Change a checklist or one of your forms and the app raises its revision and keeps what changed; you can issue a revision yourself (e.g. after a review). Register PDF for your ISO file. Earlier: on the Stock list: Book in a delivery with its delivery docket and / or despatch note number (quantity, date, supplier, photo of the docket; adds to stock). Every item keeps all its past deliveries whichever supplier they came from, the Deliveries list shows them all, and search finds a docket number. Each item can now have three suppliers. Earlier: site signs now follow your Business Plan 15.5: the FSCF Ireland banner logo on every sign, STOP / No access, Apologies for inconvenience, Directional arrow, and the FSCF information sign (works in progress, apology, email, office phone, site foreman line), A4 / A3 / A5; all signs are now REV 1. Earlier: Health & safety › Site signs: STOP, diversion and direction arrows, works in progress, caution, please use this door only, sorry for the inconvenience, your contractor details sign and your own wording, all with your logo and a sign number and revision (e.g. FSCF-SIGN-01 REV 0), A4 or A3, saved in Files › Signs. Earlier: Sketch a plan (a site\'s Plans tab, beside Upload drawings): no drawing? Draw each room as a rough box with your finger and the app straightens it, snaps the next room on and never lets rooms overlap; tap a wall to type its real length, tap a room to name it, add single LH / RH or double doors. Saved as a drawing, so pins, markups and reports work as usual (drawing menu › Edit sketch… to change it). Earlier: Forms (Home › Forms, a site\'s Doors tab, or a pin\'s History): fill in on the phone, sign, PDF to Files › Forms. Built in: End of service, Post-installation checklist and Installation handover; build your own under Form templates, each item with its reference, offered when a visit starts or a service ends. Earlier: fire stopping penetration register. Pick Fire stopping as a drawing\'s check and pin each penetration: 9 referenced checks, penetration details (wall / floor, rating, size, product, tested system, label), a linked data sheet, Before / During / After photos, and Doors tab › Fire stopping register as a PDF or Excel for the customer. Earlier: Saturday timesheet reminder: opened on a Saturday, the app lists any weekday this week with no time recorded. Earlier: clear opening at 90° calculator (Tools & stock › Clear opening, and on a door marked for replacement: Replacement › Work it out), saved on the door, report and production list. Earlier: FDIS 86 point inspection as a check type (your FDIS scheme checks, 25 sections), with Section N/A on each section heading and fail items quoting the FDIS R.N. repair numbers. Earlier: name your areas and wall runs (e.g. Corridor ceiling): asked when you finish one, or Select › Name. The PDF report lists each drawing\'s areas and measurements with their m², length or perimeter and the total area. Earlier: Markup › Walls: measure around walls (scale set first): tap each corner, each wall length and the total show; corners can be moved. Areas and boxes now show their perimeter with the m², and their corners can be dragged. The markup tools scroll sideways on phones. Earlier: three short app guides, for you, an operative and a client (customer portal), each showing only what that person sees: in My files › App guides (made again by themselves whenever the app changes) and Settings › App guide. Earlier: Schedule › Remind your clients: sites with doors due within 30 days (or overdue), with an Email client button that makes the reminder ready for you to check and send (Gmail draft or a new Gmail message; never sent by the app). Earlier: Door logbook: one PDF with each door\'s whole history (every inspection, fail items, repairs done and checked, photos, other services, change log). Site › Doors tab › Door logbook for all or picked doors, or a pin › History › Door logbook (PDF) for one door; saved in the site\'s Files › Logbooks. Earlier: Business tab › Suppliers & subcontractors: what you spent with each one this year from the FSCF tab of your workbook, with RCT kept back; import your workbook again (latest REV) to fill it, then tell it who the unknown payments were. Earlier: Tools & stock › Stock list › Used on jobs › By job number: jobs A-040 to A-150 and B-001 to B-200 in fold-outs of 25; open a job, pick the item and quantity and tick the box to record it. Earlier: My files › Technical guidance has a State Claims Agency section and an Insurers\' fire guidance (RISCAuthority / FPA) section, from your Google Drive; the Training folder now starts closed. Earlier: Health & safety › Incident reports: workplace accident, near miss / dangerous occurrence and vehicle accident forms with photos and a signature, each section citing the Irish law it comes from, and a register (accident book). My files › Technical guidance has two new sections: Irish fire safety law & guidance and Health & safety law, from your Google Drive. The App guide PDF (Settings) now has a picture of every button it describes. Earlier: Business › Company documents: insurance, tax clearance, Safe Pass, manual handling, diploma, CPD and safety statement from your Google Drive, with expiry warnings 30 days ahead, and a Contractor pack button that makes one PDF of them for a main contractor or tender. Earlier: Date at the top is now as dark as the time. Tidier Home: customer groups start folded (Important and live sites stay open), the top bar is just logo, name, time and settings, Scan is the round copper button bottom right, and Rev is at the bottom of Home. Earlier: Web address: everyone must now sign in to an FSCF staff account to open the app (the open-without-signing-in button is gone). Monthly copies: Copy to… on a pin asks Same door (another service) or A different door; a drawing\'s menu has Copy pins to… for all pins at once. A door label now opens the newest copy of that door; earlier months are under History › This door on other services. Also: door QR labels: Doors tab (or a drawing\'s menu) › Door labels makes labels with your logo for a label printer or A4 sheets. The copper Scan button at the top of Home reads a label and opens that door at its inspection. Tick Door label fitted on each door'
+const WHATS_NEW = 'New: more space between buttons that were too close (drawing card, pin photos and materials, settings, Home), and fewer taps: choosing a check type, moving a file or picking a form now takes one tap, and after a PDF is made an Open button shows instead of a pop-up to close.'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -11330,7 +11330,8 @@ async function drawSheet(door) {
   $('#sh-form').onclick = async () => {
     await flushSave();
     const tpls = await formTpls();
-    const r = await dialog({ title: 'Fill in a form for this door', body: tpls.map((t, i) => `<label class="check-line"><input type="radio" name="t" value="${esc(t.id)}" ${i === 0 ? 'checked' : ''}> <span>${esc(t.name)}</span></label>`).join(''), buttons: [{ label: 'Cancel', value: false }, { label: 'Next', value: true, kind: 'primary' }] });
+    if (tpls.length === 1) { startForm(tpls[0], { projectId: current.projectId, planId: current.planId || '', doorId: current.id }); return; }
+    const r = await dialog({ pickOnTap: 't', title: 'Fill in a form for this door', body: tpls.map((t, i) => `<label class="check-line"><input type="radio" name="t" value="${esc(t.id)}" ${i === 0 ? 'checked' : ''}> <span>${esc(t.name)}</span></label>`).join(''), buttons: [{ label: 'Cancel', value: false }, { label: 'Next', value: true, kind: 'primary' }] });
     if (r.value !== true) return;
     const t = tpls.find((x) => x.id === r.data.t); if (!t) return;
     startForm(t, { projectId: current.projectId, planId: current.planId || '', doorId: current.id });

@@ -3,6 +3,9 @@
 // Full screen sweep: every page and the main pop-ups, phone + tablet, light + dark.
 // Reports anything wider than the screen, page errors, and saves a screenshot per page.
 const { chromium, devices } = require('playwright');
+const spacing = require('./spacing.cjs'); // button spacing / alignment (owner, 12 Dec 2026)
+const VIEWS = process.env.VIEWS ? process.env.VIEWS.split(',') : null; // only these pages (quick re-checks)
+const SCHEMES = process.env.SCHEMES ? process.env.SCHEMES.split(',') : ['light', 'dark'];
 const fs = require('fs');
 const SP = process.argv[2];
 const ONLY = process.argv[3];
@@ -54,6 +57,8 @@ const overflow = (p) => p.evaluate(() => {
     await p.click('#demo'); await p.waitForTimeout(2500);
     const closeModals = async () => { for (let i = 0; i < 4 && await p.locator('.modal-wrap').count(); i++) { await p.evaluate(() => { const w = [...document.querySelectorAll('.modal-wrap')].pop(); (w.querySelector('.modal-actions button') || w.querySelector('button')).click(); }); await p.waitForTimeout(500); } };
     await closeModals();
+    // no Saturday timesheet reminder in the way (it opens 9 s after the app starts on a Saturday)
+    await p.evaluate(() => { const d = new Date(); window.__qa.saveLists({ tsRemindDay: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }); }); await p.waitForTimeout(300);
     // workbook for the Business pages
     await p.goto(U); await p.waitForTimeout(1500);
     await p.evaluate(() => window.__qa.go({ view: 'business' })); await p.waitForTimeout(1200);
@@ -108,9 +113,10 @@ const overflow = (p) => p.evaluate(() => {
       'site-files': ['#file-newf'],
       'site-export': ['#pdf'],
     };
-    for (const scheme of ['light', 'dark']) {
+    for (const scheme of SCHEMES) {
       await p.emulateMedia({ colorScheme: scheme });
       for (const [name, st, prep] of views) {
+        if (VIEWS && !VIEWS.includes(name)) continue;
         await closeModals();
         await p.evaluate((st) => window.__qa.go(st), st); await p.waitForTimeout(1300);
         if (prep) await prep();
@@ -125,6 +131,7 @@ const overflow = (p) => p.evaluate(() => {
           o = [...new Set(o)];
           await p.evaluate(() => document.getElementById('sheet').scrollTo(0, 0));
         }
+        if (scheme === 'light') { let sp = await spacing(p); if (name === 'pin') { const H2 = await p.evaluate(() => document.getElementById('sheet')?.scrollHeight || 0); for (let y = 600; y < H2; y += 600) { await p.evaluate((y) => document.getElementById('sheet').scrollTo(0, y), y); await p.waitForTimeout(60); sp = sp.concat(await spacing(p)); } await p.evaluate(() => document.getElementById('sheet').scrollTo(0, 0)); } o = o.concat([...new Set(sp)].map((x) => 'SPACING ' + x)); }
         if (scheme === 'light' || o.length) await p.screenshot({ path: `${OUT}/${tag}.png`, fullPage: name !== 'pin' && name !== 'drawing' });
         report.push([tag, o]);
         if (scheme === 'light') for (const sel of dialogs[name] || []) {
@@ -134,7 +141,7 @@ const overflow = (p) => p.evaluate(() => {
           if (!(await btn.count()) || !(await btn.isVisible().catch(() => false))) { report.push([`${tag} dialog ${sel}`, ['(button not found)']]); continue; }
           await btn.click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(900);
           const has = await p.locator('.modal-wrap').count();
-          const d = has ? await overflow(p) : ['(no dialog opened)'];
+          const d = has ? (await overflow(p)).concat((await spacing(p)).map((x) => 'SPACING ' + x)) : ['(no dialog opened)'];
           report.push([`${tag} dialog ${sel}`, d]);
           if (has) await p.screenshot({ path: `${OUT}/${tag}-dlg-${sel.replace(/\W+/g, '')}.png` });
           await closeModals();

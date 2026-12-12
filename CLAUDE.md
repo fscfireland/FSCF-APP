@@ -1085,3 +1085,14 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.97.2 (12 Dec 2026, owner: "anything marked shed also on tools list should now be marked stores"): LOC_TYPES = Stores / Van /
   Office / Site / Other for tools AND stock (STOCK_LOC_TYPES = LOC_TYPES); one-off sweep (flag shedStores1) rewrites kept /
   keptType "Shed" → "Stores" on every tool and stock row (move log left as it was); any old "Shed" still reads as Stores. GUIDE_REV 43.
+- v0.97.3 (12 Dec 2026, owner: "check spacing between all buttons, make sure all alignments are good and app clicks are as few as
+  possible"): `tests/spacing.cjs` = button spacing check, run by tests/screen-check.cjs on every page / dialog (light pass; lines start
+  SPACING): TOUCH (side by side < 6 px), STACK (stacked < 6 px), ALIGN (boxed buttons on one row with different tops / heights),
+  FIELD (button < 8 px under a box), SMALL (< 32 × 32). Skips hidden / clipped / covered buttons, segmented controls (tabs, Today
+  strip), floating bars vs page, plain icon buttons side by side. screen-check also takes VIEWS=a,b and SCHEMES=light for quick
+  re-checks. Fixed: Settings › Fields move / edit buttons, Home Projects heading vs search and group heading vs first card, pin
+  block-head buttons (photos / materials), drawing card Live · timer · Pause same height, library Save to app / Open. Fewer taps:
+  ui.js dialog({pickOnTap: name}) = tapping a radio in that group chooses at once (pickKind without building field, Move file,
+  Place on this drawing, Fill in a form); a door with one form template starts it straight away; `toastAction(msg, label, fn)` =
+  note with one button (7 s) replaces the "Open the PDF?" pop-ups after incident report, form, Aspergillus sheet and RAMS PDFs.
+
