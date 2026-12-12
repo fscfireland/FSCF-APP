@@ -65,7 +65,7 @@ export async function splitModules(file, rev, known = {}) {
       doc.addPage(pg);
       if (top === 0) pg.drawText(title, { x: 40, y: height - 22, size: 8, font, color: rgb(0.14, 0.16, 0.18) });
     });
-    doc.setTitle(title); doc.setAuthor('FSCF Ireland');
+    doc.setTitle(title); doc.setAuthor('FSCF Ireland Ltd');
     const blob = new Blob([await doc.save()], { type: 'application/pdf' });
     out.push({ mod: h.mod, subject, title, blob, pages: idx.length });
   }

@@ -19,7 +19,7 @@ export async function notePdf(note) {
   const para = (t, z = 10, c = INK, style = 'normal', indent = 0) => { font(style, z, c); for (const ln of doc.splitTextToSize(String(t), CW - indent)) { need(5.5); doc.text(ln, M + indent, y); y += z * 0.47; } y += 1.5; };
   const bullet = (t) => { font('normal', 10); const lines = doc.splitTextToSize(String(t), CW - 7); need(lines.length * 4.8 + 1); doc.text('•', M + 1.5, y); lines.forEach((ln, k) => doc.text(ln, M + 7, y + k * 4.8)); y += lines.length * 4.8 + 1.2; };
   const T = note.tidy || null;
-  font('bold', 20, ORANGE); doc.text('FSCF IRELAND', M, y); y += 6;
+  font('bold', 20, ORANGE); doc.text('FSCF IRELAND LTD', M, y); y += 6;
   font('normal', 8.4, GREY); doc.text('Fire Door Inspection · Remedial Repair · Fire Stopping · Installation', M, y); y += 5;
   doc.setDrawColor(...ORANGE); doc.setLineWidth(0.6); doc.line(M, y, W - M, y); y += 8;
   para(T?.title || note.title || 'Note', 15, INK, 'bold');
@@ -40,7 +40,7 @@ export async function notePdf(note) {
     para(note.raw || '', 10.5);
   }
   const n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND · COPPONAGH, BAILIEBOROUGH, CO. CAVAN, A82 YK46 · NOTE · PAGE ${i} OF ${n}`, W / 2, 291, { align: 'center' }); }
+  for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND LTD · COPPONAGH, BAILIEBOROUGH, CO. CAVAN, A82 YK46 · NOTE · PAGE ${i} OF ${n}`, W / 2, 291, { align: 'center' }); }
   stampDoc(doc, 'oth-note');
   return doc.output('blob');
 }

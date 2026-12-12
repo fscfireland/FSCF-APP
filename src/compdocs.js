@@ -31,13 +31,13 @@ export const CDOC_SEED = [
     'Awarded 25 November 2015. No expiry.', true],
   ['cpd1', 'Qualifications & CPD', 'CPD: What does competency look like for a fire door inspector? (1 hour)', 'FDIS Limited · CPD Certification Service', '', '2026-03-27', '', '1ABR6_J5GxRK59Ohz5bzYTeDx37Wiugl9', '', true],
   ['cpd2', 'Qualifications & CPD', 'CPD: Escape Door Systems (EN 13637), RIBA CPD webinar', 'ABLOY', 'Certificate 056', '2026-11-19', '', '1eEQeXsGw2-oPUA5jgLbigkWVeEshu-8U', '', true],
-  ['safety', 'Health & safety', 'Health and safety statement – FSCF Ireland (Form 002, Rev 2.0)', 'FSCF Ireland', 'Form 002 Rev 002', '2026-03-01', '', '1cZ8TkkgnIK2POMqNzCwCJgimG98RiRFZ',
+  ['safety', 'Health & safety', 'Health and safety statement – FSCF Ireland Ltd (Form 002, Rev 2.0)', 'FSCF Ireland Ltd', 'Form 002 Rev 002', '2026-03-01', '', '1cZ8TkkgnIK2POMqNzCwCJgimG98RiRFZ',
     'Review it when there is a significant change in the work or it is no longer valid (SHWW Act 2005, s.20). A newer Word copy (30 Sep 2026) is in Drive: FSCF_Ireland_Safety_Statement.docx.', true],
-  ['flyer', 'Company profile', 'FSCF Ireland company flyer (V9)', 'FSCF Ireland', 'V9', '2026-11-12', '', '187jJYEBYqYAWEJ8S_DRXETW1rz8Sh8i4', '', true],
+  ['flyer', 'Company profile', 'FSCF Ireland Ltd company flyer (V9)', 'FSCF Ireland Ltd', 'V9', '2026-11-12', '', '187jJYEBYqYAWEJ8S_DRXETW1rz8Sh8i4', '', true],
 ];
 
 export const COMPANY = {
-  name: 'FSCF Ireland',
+  name: 'FSCF Ireland Ltd',
   tag: 'Independent Fire Door Inspection, Remedial & Fire-Stopping',
   lines: ['Copponagh, Bailieborough, Co. Cavan, A82 YK46', 'Phone: 083 100 7192', 'Email: f.s.c.f.ireland@gmail.com', 'VAT No. 7345019I', 'Contact: Mark Crosby DipFD'],
 };
@@ -66,7 +66,7 @@ export async function contractorPackPdf(docs, { forWho = '', logo = '' } = {}) {
   doc.setFillColor(...COPPER); doc.rect(0, 34, W, 1.4, 'F');
   let x0 = 14;
   if (logo) { try { doc.addImage(logo, logo.includes('image/png') ? 'PNG' : 'JPEG', 12, 6, 22, 22); x0 = 38; } catch { /* no logo */ } }
-  doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.text('FSCF IRELAND', x0, 17);
+  doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.text('FSCF IRELAND LTD', x0, 17);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.text(COMPANY.tag, x0, 24);
   let y = 50;
   doc.setTextColor(...INK); doc.setFont('helvetica', 'bold'); doc.setFontSize(17); doc.text('CONTRACTOR DOCUMENT PACK', 14, y); y += 8;
@@ -92,7 +92,7 @@ export async function contractorPackPdf(docs, { forWho = '', logo = '' } = {}) {
   });
   y = doc.lastAutoTable.finalY + 8;
   doc.setFontSize(8.4); doc.setTextColor(...GREY);
-  doc.text(doc.splitTextToSize('Copies of the documents follow in the order listed. Originals are held by FSCF Ireland and are available on request. Expiry dates are as shown on each document at the date of this pack.', W - 28), 14, y);
+  doc.text(doc.splitTextToSize('Copies of the documents follow in the order listed. Originals are held by FSCF Ireland Ltd and are available on request. Expiry dates are as shown on each document at the date of this pack.', W - 28), 14, y);
   const cover = new Uint8Array(doc.output('arraybuffer'));
 
   await loadScript(PDFLIB);
@@ -101,7 +101,7 @@ export async function contractorPackPdf(docs, { forWho = '', logo = '' } = {}) {
   const font = await out.embedFont(StandardFonts.HelveticaBold);
   const stamp = (page, n, title) => {
     const { width, height } = page.getSize();
-    const s = `FSCF IRELAND CONTRACTOR PACK · ${n}. ${title}`.toUpperCase().slice(0, 110);
+    const s = `FSCF IRELAND LTD CONTRACTOR PACK · ${n}. ${title}`.toUpperCase().slice(0, 110);
     page.drawRectangle({ x: 0, y: height - 14, width, height: 14, color: rgb(1, 1, 1), opacity: 0.85 });
     page.drawText(s, { x: 18, y: height - 10, size: 7, font, color: rgb(0.76, 0.4, 0.17) });
   };

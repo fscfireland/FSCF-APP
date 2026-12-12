@@ -1,7 +1,7 @@
 {
-  "name": "FSCF Ireland",
-  "short_name": "FSCF Ireland",
-  "description": "FSCF Ireland: fire safety compliance & facilities — inspections, remedial works and reports",
+  "name": "FSCF Ireland Ltd",
+  "short_name": "FSCF Ireland Ltd",
+  "description": "FSCF Ireland Ltd: fire safety compliance & facilities — inspections, remedial works and reports",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

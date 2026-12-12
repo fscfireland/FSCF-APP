@@ -206,7 +206,7 @@ export function reportBanner(doc, lists, title, { bandH = 64, titleSize = 26 } =
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(bandH > 40 ? 12 : 10);
     doc.setTextColor(255, 255, 255);
-    doc.text('FSCF IRELAND', M, bandH > 40 ? 22 : 12);
+    doc.text('FSCF IRELAND LTD', M, bandH > 40 ? 22 : 12);
     if (bandH > 40) {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9.5);
@@ -967,7 +967,7 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
     const rl = lists.logoRound || lists.logoBanner;
     if (rl) hx += fitImage(doc, rl, M, M - 5.5, lists.logoRound ? 7 : 24, 7).w + 2.5;
     font('bold', 8, C.copper);
-    text('FSCF IRELAND', hx, M);
+    text('FSCF IRELAND LTD', hx, M);
     font('normal', 8, C.ink2);
     text(t(`${opts.title ? opts.title.replace(/ report$/i, '') : project.workType || 'Inspection'} · ${project.site || ''}`), hx + 26, M);
     doc.setDrawColor(...C.line);

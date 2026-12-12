@@ -2,7 +2,7 @@
 // Hardware Federation, ASDMA guidance and the technical guidance documents and put them into the app").
 // The documents stay in the owner's Google Drive (mostly 07 TECHNICAL REFERENCE › FIRE DOOR & DOORSET GUIDANCE, … › ASDMA,
 // … › TECHNICAL GUIDANCE DOCUMENTS and BEST PRACTICE GUIDES); only the titles and Drive ids are in the app, like the training
-// modules, so they open only for someone signed in to the FSCF Ireland Google account. Titles and editions are as printed on
+// modules, so they open only for someone signed in to the FSCF Ireland Ltd Google account. Titles and editions are as printed on
 // each document's cover (read from Drive, 8 Dec 2026). One copy of each document is listed (Drive holds several duplicates).
 // Shown in My files › Technical guidance, in the section of the same key (TGD A–M, DHF, GGF, ASDMA, GAI).
 // Not found in Drive (8 Dec 2026): TGD D, TGD E, TGD K; the TGD M files in Drive are empty (92-byte) uploads.

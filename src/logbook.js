@@ -153,7 +153,7 @@ export async function logbookPdf(project, doors, lists, opts = {}) {
     font('normal', 7.5, C.muted);
     if (p > 1) doc.text(t(`DOOR LOGBOOK · ${project.site || ''}`), M, M);
     doc.text(t(`Page ${p} of ${n}`), A4.w - M, A4.h - 8, { align: 'right' });
-    doc.text(t('FSCF Ireland · door logbook made by the FSCF Ireland app'), M, A4.h - 8);
+    doc.text(t('FSCF Ireland Ltd · door logbook made by the FSCF app'), M, A4.h - 8);
   }
   stampDoc(doc, 'rep-log');
   return doc.output('blob');

@@ -77,7 +77,7 @@ const icsText = (t) => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;
 const fold = (line) => { const out = []; let s = line; while (s.length > 74) { out.push(s.slice(0, 74)); s = ' ' + s.slice(74); } out.push(s); return out.join('\r\n'); };
 export function icsOf(items) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FSCF Ireland//FSCF app//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FSCF Ireland Ltd//FSCF app//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
   for (const it of items) {
     const d = it.date.replace(/-/g, '');
     const d2 = addDays(it.date, 1).replace(/-/g, '');
@@ -185,19 +185,19 @@ export function chaseEmail(e, company = {}) {
   const person = words.length >= 2 && words.length <= 4 && !/[\d/&@,()]/.test(e.contact) && !/\b(LTD|LIMITED|SERVICES?|PAYMENTS?|HSE|HOSPITAL|HOMES?|HOUSE|DIRECTOR|MANAGER|NURSING|COUNCIL|GROUP|CENTRE|CENTER|PROTECTION|CONTRACTS?|BUILDERS?|ACCOUNTS?|DEPARTMENT|OFFICE|IRELAND|COMPANY|CO|PLC|UNIT|WARD|C\/O)\b/i.test(e.contact);
   const name = person ? words[0] : '';
   return {
-    subject: `Invoice ${ref} – FSCF Ireland – payment reminder`,
+    subject: `Invoice ${ref} – FSCF Ireland Ltd – payment reminder`,
     body: [`${name ? `Hi ${name.charAt(0).toUpperCase() + name.slice(1).toLowerCase()},` : 'Hi,'}`, '',
       `I hope you are well. This is a reminder that invoice ${ref}${e.quote ? ` (quote ${e.quote})` : ''}${e.site ? ` for ${e.site}` : ''}, dated ${fmt(e.date)}, for ${money(e.total)} including VAT, was due for payment on ${fmt(e.due)}.`, '',
       'Could you let me know when payment will be made? If it has already been paid, please ignore this email, and thank you.', '',
       company.iban ? `Bank details: IBAN ${company.iban}${company.bic ? `, BIC ${company.bic}` : ''}.` : '', '',
-      'Kind regards,', 'Mark Crosby', 'FSCF Ireland'].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n'),
+      'Kind regards,', 'Mark Crosby', 'FSCF Ireland Ltd'].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n'),
   };
 }
 export function listEmail(items, todayIso) {
   const sec = (k, h) => { const l = items.filter((i) => i.kind === k); return l.length ? [h, ...l.map((i) => `- ${fmt(i.date)}: ${i.title}`), ''] : []; };
   return {
     subject: `FSCF to-do list – ${fmt(todayIso)}`,
-    body: [`FSCF Ireland to-do list made by the FSCF app on ${fmt(todayIso)}.`, '',
+    body: [`FSCF Ireland Ltd to-do list made by the FSCF app on ${fmt(todayIso)}.`, '',
       ...sec('chase', 'Invoices to chase'), ...sec('send', 'Invoices not sent yet (WIP)'), ...sec('inspect', 'Inspections due'),
       'Taken from the INVOICES AND QUOTES workbook (SUMMARY register) and the doors\' Next inspection due dates in the app.'].join('\n'),
   };

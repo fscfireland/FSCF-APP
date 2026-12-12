@@ -13,7 +13,12 @@ const RATING = /\b(E[IW]?\d{2,3}S)A(\d?)\b/g;
 //    Reg 30(b)(iii), Reg 114(e)(ii), Reg 12(f), Reg 119(1)(b)(i) (owner's referencing rule, CLAUDE.md rule 1).
 const CLAUSE = /(\d)((?:\((?:\d{1,3}|[A-Z]{1,4})\))+)/g;
 const clauseCase = (s) => s.replace(CLAUSE, (m, d, g) => d + g.replace(/\(([A-Z]{1,4})\)/g, (x, l) => `(${l.toLowerCase()})`));
-export const caps = (s) => clauseCase(s.toUpperCase().replace(RATING, '$1a$2'));
+// 4. The company is FSCF Ireland Ltd (owner, 12 Dec 2026: "every mention of FSCF Ireland changed to FSCF Ireland Ltd
+//    everywhere across the app and documents"). Applied to every screen text, PDF and Excel cell, so names saved in older
+//    records come out right too. Google Drive folder / file names and document titles stay as they are in Drive.
+const LTD_KEEP = /^(?:\s+(?:LTD|LIMITED)\b|\s+APP BACKUPS|\s+DOCUMENT HUB|\s+BUSINESS PLAN|\s+RAMS ST JOSEPH|\s+DOOR TYPE|_)/i;
+export const ltd = (s) => (typeof s === 'string' && /fscf ireland/i.test(s) ? s.replace(/FSCF Ireland/gi, (m, off, str) => (LTD_KEEP.test(str.slice(off + m.length)) ? m : m + (m === m.toUpperCase() ? ' LTD' : ' Ltd'))) : s);
+export const caps = (s) => clauseCase(ltd(s).toUpperCase().replace(RATING, '$1a$2'));
 export function headCaps(s) {
   const m = /^(\s*)([^:\n]{2,40}):(\s*)/.exec(s);
   return m ? m[1] + caps(m[2]) + ':' + m[3] + s.slice(m[0].length) : s;
@@ -25,11 +30,12 @@ const done = new WeakMap(); // text node -> the text we set, so we don't redo it
 
 function fixText(node) {
   const el = node.parentElement;
-  if (!el || done.get(node) === node.nodeValue || !/[a-z]/.test(node.nodeValue)) return;
-  if (el.closest(SKIP)) return;
+  if (!el || done.get(node) === node.nodeValue) return;
+  if (!/[a-z]/.test(node.nodeValue)) { const l = ltd(node.nodeValue); if (l !== node.nodeValue && !el.closest('script, style, textarea, input, svg, [contenteditable]')) node.nodeValue = l; done.set(node, node.nodeValue); return; }
+  if (el.closest(SKIP)) { const l = ltd(node.nodeValue); if (l !== node.nodeValue && !el.closest('script, style, textarea, input, svg, [contenteditable]')) node.nodeValue = l; done.set(node, node.nodeValue); return; }
   if (el.tagName === 'OPTION' && !el.hasAttribute('value')) el.setAttribute('value', el.textContent); // keep the stored value as written
   const head = el.closest(HEAD);
-  const v = head ? (node === firstText(head) ? headCaps(node.nodeValue) : node.nodeValue) : caps(node.nodeValue);
+  const v = head ? (node === firstText(head) ? headCaps(ltd(node.nodeValue)) : ltd(node.nodeValue)) : caps(node.nodeValue);
   if (v !== node.nodeValue) node.nodeValue = v;
   done.set(node, node.nodeValue);
 }
@@ -70,6 +76,7 @@ export function setHeadTexts(list) {
 }
 export function smartCaps(s) {
   if (typeof s !== 'string') return s;
+  s = ltd(s);
   if (!/[a-z]/.test(s)) return clauseCase(s.replace(RATING, '$1a$2'));
   if (/https?:\/\/|www\.|@[\w-]+\./i.test(s)) return s;
   const k = s.trim();
@@ -110,7 +117,7 @@ export function capsPdf(doc) {
   const styled = new Set();
   const written = []; // texts kept as written; tables split them into lines, so their pieces count too
   const asIs = (v) => styled.has(v) || (v.trim().length >= 12 && written.some((w) => w.includes(v.trim())));
-  const map = (v) => (Array.isArray(v) ? v.map(map) : typeof v === 'string' && !asIs(v) ? smartCaps(v) : v);
+  const map = (v) => (Array.isArray(v) ? v.map(map) : typeof v === 'string' ? (asIs(v) ? (styled.has(v) && !written.includes(v) ? v : ltd(v)) : smartCaps(v)) : v);
   const text = doc.text.bind(doc);
   const split = doc.splitTextToSize.bind(doc);
   const width = doc.getTextWidth.bind(doc);

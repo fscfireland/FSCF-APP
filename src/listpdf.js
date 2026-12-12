@@ -14,7 +14,7 @@ async function start(title, sub) {
   capsPdf(doc);
   doc.setFillColor(...CHAR); doc.rect(0, 0, 297, 20, 'F');
   doc.setFillColor(...COPPER); doc.rect(0, 20, 297, 1.2, 'F');
-  doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('FSCF IRELAND', 12, 13);
+  doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('FSCF IRELAND LTD', 12, 13);
   doc.setFontSize(12); doc.text(title, 285, 13, { align: 'right' });
   doc.setTextColor(...GREY); doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
   doc.text(sub, 12, 28);

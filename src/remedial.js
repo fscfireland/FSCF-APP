@@ -10,7 +10,7 @@ export const DEFAULT_REMEDIAL_TEXT = `All remedial works are to be carried out b
 
 Repairs must maintain the tested fire resistance and smoke control of each door set (I.S. EN 1634-1 / I.S. EN 13501-2) and follow the door and component manufacturers' instructions. Use only CE-marked components compatible with the door set: intumescent and smoke seals, hinges (EN 1935), closers (EN 1154) and hold-open devices (EN 1155).
 
-Tick each item when it is complete. Photograph every door after repair and report anything that cannot be repaired to FSCF Ireland before proceeding.`;
+Tick each item when it is complete. Photograph every door after repair and report anything that cannot be repaired to FSCF Ireland Ltd before proceeding.`;
 
 // Ironmongery maintenance: standard on every inspected fire door / exit door
 // (switch off per door). Wording from FSCF's remedial reports, recommendation (10).

@@ -106,7 +106,7 @@ export async function registerPdf(project, rows, { logo } = {}) {
     doc.setFillColor(...CHAR); doc.rect(0, 0, W, 20, 'F');
     doc.setFillColor(...COPPER); doc.rect(0, 20, W, 1.2, 'F');
     if (logo) { try { doc.addImage(logo, 'PNG', 8, 3, 14, 14); } catch { /* logo optional */ } }
-    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('FSCF IRELAND', logo ? 25 : 12, 13);
+    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('FSCF IRELAND LTD', logo ? 25 : 12, 13);
     doc.setFontSize(12); doc.text('FIRE STOPPING PENETRATION REGISTER', W - 12, 13, { align: 'right' });
   };
   header();
@@ -169,7 +169,7 @@ export async function registerPdf(project, rows, { logo } = {}) {
 
 export async function registerXlsx(XLSX, project, rows) {
   const top = [
-    ['FSCF IRELAND — FIRE STOPPING PENETRATION REGISTER'],
+    ['FSCF IRELAND LTD — FIRE STOPPING PENETRATION REGISTER'],
     [`Site: ${project.site || ''}${project.address ? ` (${project.address})` : ''} · Client: ${project.client || ''} · ${new Date().toLocaleDateString('en-IE')}`],
     [],
     registerHead(),

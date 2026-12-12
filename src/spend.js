@@ -11,7 +11,7 @@ export const RCT_RATES = [0, 20, 35];
 export const RCT_REF = 'Revenue, Relevant Contracts Tax: deduction rates 0 %, 20 % and 35 % (Taxes Consolidation Act 1997, Part 18, Chapter 2; section to be confirmed)';
 
 // Payees found in the FSCF tab of INVOICES AND QUOTES REV 46 (10 Dec 2026). Words are matched as whole words in the
-// description and the "notes for FSCF Ireland" column. rct: % the owner deducts ('' = not set).
+// description and the "notes for FSCF Ireland Ltd" column. rct: % the owner deducts ('' = not set).
 // TR Carpentry 20 %: invoices 306 (€475) + 307 (€600) = €1,075 were paid €380 + €480 = €860 (80 %), Drive
 // "THOMAS REILLY CARPENTRY - INV 301-303-306-307 (SEPT-OCT).pdf".
 export const PAYEE_SEED = [

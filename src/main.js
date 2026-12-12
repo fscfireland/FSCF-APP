@@ -1,4 +1,4 @@
-// FSCF Ireland — main app: screens, navigation and the door record.
+// FSCF Ireland Ltd — main app: screens, navigation and the door record.
 
 import * as db from './db.js';
 import { logbookPdf } from './logbook.js';
@@ -13,7 +13,7 @@ import { PlanViewer } from './viewer.js';
 import { importDrawing, compressImage, thumbFromCanvas, loadPdfJs, pdfThumb } from './files.js';
 import { TOOLS as AI_TOOLS, systemPrompt, makeRunner, activityText } from './assistant.js';
 import { exportProjectXlsx, exportRemedialXlsx, exportPricingXlsx, exportProductionXlsx } from './export.js';
-import { startCaps, setHeadTexts, capsPdf, capsWorkbook } from './caps.js';
+import { startCaps, setHeadTexts, capsPdf, capsWorkbook, ltd } from './caps.js';
 import { ARTS, suggestArt, artRemedial } from './arts.js';
 import { registerPdf, registerXlsx, PHOTO_STAGES, stageLabel } from './fstop.js';
 import { BUILTIN_FORMS, FORMS_FOLDER, ITEM_TYPES, OFFER_AT, OFFER_WORK, ANS, newItem, newTemplate, isAnswered, countItems, formPdf } from './forms.js';
@@ -554,7 +554,7 @@ async function renderProjects() {
 
   app.innerHTML = `
     <header class="bar">
-      <div class="brand"><span class="brand-mark ${lists.logoRound || lists.logoBanner ? 'has-logo' : ''}">${lists.logoRound || lists.logoBanner ? `<img alt="" src="${(lists.logoRound || lists.logoBanner).data}">` : icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland</b><small>Fire safety compliance &amp; facilities</small></div></div>
+      <div class="brand"><span class="brand-mark ${lists.logoRound || lists.logoBanner ? 'has-logo' : ''}">${lists.logoRound || lists.logoBanner ? `<img alt="" src="${(lists.logoRound || lists.logoBanner).data}">` : icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland Ltd</b><small>Fire safety compliance &amp; facilities</small></div></div>
       <span class="bar-btns">
         <span class="bar-clock" id="bar-clock" aria-label="Date and time">${clockText()}</span>
         <button class="icon-btn" id="settings" aria-label="Settings">${icon('gear')}</button>
@@ -1882,7 +1882,7 @@ function clientEmail(x) {
   const n = x.doors.length;
   const freq = freqText(x.project.frequency);
   return {
-    subject: `Fire door inspection due – ${site} – FSCF Ireland`,
+    subject: `Fire door inspection due – ${site} – FSCF Ireland Ltd`,
     body: [first ? `Hi ${first.charAt(0).toUpperCase() + first.slice(1).toLowerCase()},` : 'Hi,', '',
       (() => {
         const t = today();
@@ -1896,7 +1896,7 @@ function clientEmail(x) {
       freq ? `The inspection frequency recorded for the site is: ${freq.toLowerCase()}.` : '',
       'The due dates are taken from the next inspection date recorded for each door at the last inspection.', '',
       'Would you like us to book the inspection? Please let me know a date that suits you.', '',
-      'Kind regards,', lists.inspector || 'Mark Crosby', 'FSCF Ireland'].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n'),
+      'Kind regards,', lists.inspector || 'Mark Crosby', 'FSCF Ireland Ltd'].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n'),
   };
 }
 async function drawClientReminders() {
@@ -2263,7 +2263,7 @@ async function seedLadders() {
     if (await db.getRaw('settings', id)) continue;
     await db.put('settings', {
       id, kind: 'ladderCheck', ladderId: idOf[key], at: new Date(`${date}T12:00:00`).toISOString(), dateOnly: true, imported: file,
-      where: 'Other', whereOther: 'Home (pre-work check)', forWho: 'FSCF Ireland', address: 'Copponagh, Bailieborough, Co. Cavan, A82 YK46', contact: '',
+      where: 'Other', whereOther: 'Home (pre-work check)', forWho: 'FSCF Ireland Ltd', address: 'Copponagh, Bailieborough, Co. Cavan, A82 YK46', contact: '',
       inspector: 'Mark Crosby', position: 'Director', method: 'Visual', methodOther: '',
       items: [...pat].map((c) => ({ r: R[c], note: '' })), damage: '', fit: 'Yes', used: 'Yes', details: '',
       result: pat.includes('f') ? 'fail' : 'pass', repairable: '', defects: '', corrective: '', further: '', reinspect,
@@ -2334,7 +2334,7 @@ async function ladderCheck(l) {
   const prev = ladderStatus(l, checks).last;
   const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   let v = {
-    where: prev?.where || 'FSCF Ireland', whereOther: prev?.whereOther || '', forWho: prev?.forWho || 'FSCF Ireland', address: prev?.address || 'Copponagh, Bailieborough, Co. Cavan, A82 YK46', contact: '',
+    where: /^FSCF Ireland/i.test(prev?.where || 'FSCF Ireland') ? 'FSCF Ireland Ltd' : prev.where, whereOther: prev?.whereOther || '', forWho: ltd(prev?.forWho || 'FSCF Ireland Ltd'), address: prev?.address || 'Copponagh, Bailieborough, Co. Cavan, A82 YK46', contact: '',
     inspector: prev?.inspector || lists.inspector || 'Mark Crosby', position: prev?.position || 'Director', method: prev?.method || 'Visual', methodOther: '',
     fit: 'Yes', used: 'Yes', reinspect: day(l.interval || INTERVAL_DAYS),
   };
@@ -2345,7 +2345,7 @@ async function ladderCheck(l) {
       title: `Ladder check: ${l.ref}`,
       body: `<p class="small muted">${esc(LAD_REF)}. Answer every item.</p>
         <h3 class="h3">1. Inspection details</h3>
-        <div class="lc-opts">${radio('where', v.where, [['FSCF Ireland', 'FSCF Ireland'], ['Other', 'Other']])}</div>
+        <div class="lc-opts">${radio('where', v.where, [['FSCF Ireland Ltd', 'FSCF Ireland Ltd'], ['Other', 'Other']])}</div>
         <label class="field"><span>If other: where</span><input name="whereOther" value="${esc(v.whereOther)}" placeholder="e.g. Home (pre-work check), site name"></label>
         <div class="grid2">
           <label class="field"><span>Carried out for</span><input name="forWho" value="${esc(v.forWho)}"></label>
@@ -3742,7 +3742,7 @@ async function autoGuides(force = false) {
   const old = (await projectFiles(LIB)).filter((f) => f.appGuide);
   for (const [k, a] of Object.entries(AUDIENCES)) {
     const blob = await guidePdf(k);
-    await addBlob(LIB, blob, `FSCF Ireland app guide - ${a.file} - rev ${GUIDE_REV}.pdf`, 'App guides', { appGuide: k, guideRev: GUIDE_REV });
+    await addBlob(LIB, blob, `FSCF Ireland Ltd app guide - ${a.file} - rev ${GUIDE_REV}.pdf`, 'App guides', { appGuide: k, guideRev: GUIDE_REV });
   }
   for (const f of old) await db.remove('files', f.id);
   await saveLists({ appGuidesRev: GUIDE_REV });
@@ -3803,8 +3803,8 @@ async function tsMailSend(per, { quiet = false } = {}) {
   bz.done();
   if (!files.length) { if (!quiet) toast(`No time recorded for ${per.label}`); await saveLists({ tsMail: { ...cfg, lastKey: per.key, lastAt: new Date().toISOString() } }); return false; }
   const people = [...new Set(files.map((f) => f.who))];
-  const subject = `FSCF Ireland timesheets – ${per.label}`;
-  const body = ['Hi,', '', `Please find attached the FSCF Ireland timesheets for ${per.label} (${people.join(', ')}).`, '', 'Kind regards,', 'Mark Crosby', 'FSCF Ireland'].join('\n');
+  const subject = `FSCF Ireland Ltd timesheets – ${per.label}`;
+  const body = ['Hi,', '', `Please find attached the FSCF Ireland Ltd timesheets for ${per.label} (${people.join(', ')}).`, '', 'Kind regards,', 'Mark Crosby', 'FSCF Ireland Ltd'].join('\n');
   const conn = await connectorStatus();
   const canDraft = !!conn.mcp && conn.gmail === 'ok';
   const fileObjs = files.map((f) => new File([f.blob], f.name, { type: 'application/pdf' }));
@@ -4100,11 +4100,11 @@ async function needsGate() {
 }
 async function renderGate(st) {
   const signed = !!st.user;
-  app.innerHTML = `<header class="bar"><div class="brand"><span class="brand-mark">${icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland</b><small>${signed ? esc(st.user.email || '') : 'Sign in'}</small></div></div></header>
+  app.innerHTML = `<header class="bar"><div class="brand"><span class="brand-mark">${icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland Ltd</b><small>${signed ? esc(st.user.email || '') : 'Sign in'}</small></div></div></header>
     <main class="page gate-page">${signed ? `
       <div class="panel"><h2 class="h2">Your account is not set up yet</h2>
-        <p>You are signed in as <b class="keep-case">${esc(st.user.email || '')}</b>, but FSCF Ireland has not given this account access yet.</p>
-        <p class="muted small">If you are a customer, FSCF Ireland will share your sites with you and you will see them here the next time you open this page. Nothing else is shown until then.</p>
+        <p>You are signed in as <b class="keep-case">${esc(st.user.email || '')}</b>, but FSCF Ireland Ltd has not given this account access yet.</p>
+        <p class="muted small">If you are a customer, FSCF Ireland Ltd will share your sites with you and you will see them here the next time you open this page. Nothing else is shown until then.</p>
         <div class="row-btns"><button type="button" class="btn primary" id="gt-again">Check again</button><button type="button" class="btn" id="gt-out">Sign out</button></div></div>` : `
       <div class="panel"><h2 class="h2">Sign in</h2>
         <label class="field"><span>Email</span><input id="gt-email" type="email" autocomplete="username" value="${esc(lists.syncEmail || '')}"></label>
@@ -4137,7 +4137,7 @@ async function renderGate(st) {
 let pendingPortalDoor = ''; // a #door= link opened by a customer: shown on the portal, not in the app
 async function renderPortal() {
   const st = await sync.status();
-  app.innerHTML = `<header class="bar"><div class="brand"><span class="brand-mark">${icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland</b><small>Customer portal · ${esc(st.user?.email || '')}</small></div></div><span class="bar-btns"><button class="icon-btn" id="pt-out" aria-label="Sign out">${icon('close')}</button></span></header><main class="page" id="pt-main"><p class="muted">Loading your sites…</p></main>`;
+  app.innerHTML = `<header class="bar"><div class="brand"><span class="brand-mark">${icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland Ltd</b><small>Customer portal · ${esc(st.user?.email || '')}</small></div></div><span class="bar-btns"><button class="icon-btn" id="pt-out" aria-label="Sign out">${icon('close')}</button></span></header><main class="page" id="pt-main"><p class="muted">Loading your sites…</p></main>`;
   $('#pt-out').onclick = async () => { if (await confirmBox('Sign out?', 'You can sign in again any time.')) { await sync.signOut(); myRole = null; portalCache = null; render(); } };
   let reqs = [];
   try {
@@ -4162,10 +4162,10 @@ async function renderPortal() {
   const families = (doors) => { const m = new Map(); for (const d of doors) { const r = famRoot(doors, d); if (!m.has(r)) m.set(r, []); m.get(r).push(d); } for (const l of m.values()) l.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))); return [...m.values()]; };
   const nextDueOf = (x) => families(x.doors).map((l) => l[0].nextDue).filter(Boolean).sort()[0] || '';
   const svcName = (d) => [d.collection, d.plan].filter(Boolean).join(' · ') || 'Service';
-  const reqLine = (r) => `<div class="doc-row pt-req"><span class="q-main"><b>${r.kind === 'fault' ? 'Fault reported' : r.decision === 'accept' ? 'Quote accepted' : 'Quote declined'}${r.quote_ref ? ' · ' + esc(r.quote_ref) : ''}</b><small>${esc(fmtDate(String(r.created_at).slice(0, 10)))} · ${r.status === 'new' ? 'Sent to FSCF Ireland' : r.status === 'seen' ? 'Seen by FSCF Ireland' : 'Done'}</small>${r.text ? `<small class="muted keep-case">${esc(r.text)}</small>` : ''}${r.reply ? `<small class="keep-case"><b>FSCF Ireland:</b> ${esc(r.reply)}</small>` : ''}</span></div>`;
+  const reqLine = (r) => `<div class="doc-row pt-req"><span class="q-main"><b>${r.kind === 'fault' ? 'Fault reported' : r.decision === 'accept' ? 'Quote accepted' : 'Quote declined'}${r.quote_ref ? ' · ' + esc(r.quote_ref) : ''}</b><small>${esc(fmtDate(String(r.created_at).slice(0, 10)))} · ${r.status === 'new' ? 'Sent to FSCF Ireland Ltd' : r.status === 'seen' ? 'Seen by FSCF Ireland Ltd' : 'Done'}</small>${r.text ? `<small class="muted keep-case">${esc(r.text)}</small>` : ''}${r.reply ? `<small class="keep-case"><b>FSCF Ireland Ltd:</b> ${esc(r.reply)}</small>` : ''}</span></div>`;
   if (!site) {
     main.innerHTML = `<h1 class="h1">Your sites <span class="muted">${sites.length}</span></h1>
-      <div class="doc-list">${sites.map((x) => { const fams = families(x.doors).map((l) => l[0]); const n = (k) => fams.filter((d) => (d.status || 'not_inspected') === k).length; const due = nextDueOf(x); return `<button type="button" class="doc-row pt-site" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.site || 'Site')}</b><small>${fams.length} doors · ${n('pass')} pass · ${n('fail')} fail${due ? ` · next inspection due ${esc(fmtDate(due))}${due < t0 ? ' (overdue)' : ''}` : ''}</small></span>${icon('down')}</button>`; }).join('') || '<p class="muted">No sites have been shared with you yet. FSCF Ireland will let you know when they are.</p>'}</div>
+      <div class="doc-list">${sites.map((x) => { const fams = families(x.doors).map((l) => l[0]); const n = (k) => fams.filter((d) => (d.status || 'not_inspected') === k).length; const due = nextDueOf(x); return `<button type="button" class="doc-row pt-site" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.site || 'Site')}</b><small>${fams.length} doors · ${n('pass')} pass · ${n('fail')} fail${due ? ` · next inspection due ${esc(fmtDate(due))}${due < t0 ? ' (overdue)' : ''}` : ''}</small></span>${icon('down')}</button>`; }).join('') || '<p class="muted">No sites have been shared with you yet. FSCF Ireland Ltd will let you know when they are.</p>'}</div>
       ${reqs.length ? `<h2 class="h2">Your messages <span class="muted">${reqs.length}</span></h2><div class="doc-list">${reqs.slice(0, 20).map(reqLine).join('')}</div>` : ''}`;
     $$('.pt-site', main).forEach((b) => (b.onclick = () => go({ ...state, ptSite: b.dataset.id })));
     return;
@@ -4189,7 +4189,7 @@ async function renderPortal() {
     <h2 class="h2">Doors <span class="muted">${fams.length}</span></h2>
     <div class="doc-list">${fams.map((l) => { const d = l[0]; return `<div class="doc-row pt-door" id="ptd-${esc(d.id)}"><span class="q-main"><b>${esc(d.ref || '')}${d.location ? ' · ' + esc(d.location) : ''}</b><small>${esc(d.doorType || '')}${d.inspectedOn ? ' · inspected ' + esc(fmtDate(d.inspectedOn)) : ''} · <b>${esc(statusOf(d).label)}</b>${d.nextDue ? ' · next due ' + esc(fmtDate(d.nextDue)) : ''}</small>${l.length > 1 ? `<small class="muted">${esc(svcName(d))} · also on ${l.length - 1} earlier service${l.length > 2 ? 's' : ''} <button type="button" class="link-btn pt-svc" data-root="${esc(d.id)}">Choose service</button></small>` : ''}${(d.defects || []).map((x) => `<small class="pt-def"><span class="hc">${esc(x.label || '')}</span>${x.remedial ? ` → <span class="hc">${esc(x.remedial)}</span>` : ''}</small>`).join('')}<small><button type="button" class="link-btn pt-dfault" data-id="${esc(d.id)}">Report a fault on this door</button></small></span></div>`; }).join('')}</div>
     ${siteReqs.length ? `<h2 class="h2">Your messages <span class="muted">${siteReqs.length}</span></h2><div class="doc-list">${siteReqs.map(reqLine).join('')}</div>` : ''}
-    <p class="small muted">Defects show the remedial work recommended in the inspection report. Prices are only shown on quotes FSCF Ireland has sent you.</p>`;
+    <p class="small muted">Defects show the remedial work recommended in the inspection report. Prices are only shown on quotes FSCF Ireland Ltd has sent you.</p>`;
   $('#pt-back').onclick = () => go({ ...state, ptSite: '' });
   $$('.pt-file', main).forEach((b) => (b.onclick = async () => {
     if (!b.dataset.path) return toast('This file is not online yet', 'error');
@@ -4214,7 +4214,7 @@ async function renderPortal() {
       body: `<p class="small muted">${door ? esc(door.location || '') : esc(site.site || '')}</p>
         <label class="field"><span>What is wrong?</span><textarea name="text" rows="4" required placeholder="e.g. door does not close fully, closer leaking"></textarea></label>
         <label class="field"><span>Photo (optional)</span><input type="file" name="photo" id="pt-ph" accept="image/*" capture="environment"></label>
-        <p class="small muted">Sent to FSCF Ireland. You will see here when it has been seen and done.</p>`,
+        <p class="small muted">Sent to FSCF Ireland Ltd. You will see here when it has been seen and done.</p>`,
       buttons: [{ label: 'Cancel', value: false }, { label: 'Send', value: true, kind: 'primary' }],
     });
     if (!r.value) return;
@@ -4228,7 +4228,7 @@ async function renderPortal() {
       await sync.portalRequest({ kind: 'fault', project: site.id, door: door?.id || null, text, photo });
       bz.done();
       sync.logActivity('fault reported', { site: site.id, door: door?.id || '', detail: text.slice(0, 120) });
-      toast('Sent to FSCF Ireland');
+      toast('Sent to FSCF Ireland Ltd');
       renderPortal();
     } catch (err) { bz.done(); toast('Not sent: ' + err.message, 'error'); }
   };
@@ -4309,8 +4309,8 @@ async function renderPortalAdmin() {
   const shared = (code) => projects.filter((p) => (p.customerCode || '').toUpperCase() === code && p.portalShare);
   const nameOf = (uid) => { const x = ppl.find((p) => p.user_id === uid); return x ? (x.name || x.email) : 'Customer'; };
   const webAddr = appWebAddress();
-  const INVITE_SU = 'FSCF Ireland customer portal';
-  const inviteBody = (nm) => `Hi${nm ? ' ' + nm.split(' ')[0] : ''},\n\nYou can now see your fire door inspection results and reports online. Tap this link to open the FSCF Ireland portal:\n\n${webAddr}\n\n1. Tap the link above (or copy it into your phone's browser, Chrome or Safari, in the address bar at the top, not the Google search box).\n2. Tap Create account and use this email address and a password of your choice.\n3. Open the confirmation email from the portal and tap the link in it.\n4. Sign in. You will see the sites FSCF Ireland has shared with you.\n\nTip: in Chrome tap the menu (three dots) › Add to Home screen to keep it as an app.\n\nRegards,\nFSCF Ireland`;
+  const INVITE_SU = 'FSCF Ireland Ltd customer portal';
+  const inviteBody = (nm) => `Hi${nm ? ' ' + nm.split(' ')[0] : ''},\n\nYou can now see your fire door inspection results and reports online. Tap this link to open the FSCF Ireland Ltd portal:\n\n${webAddr}\n\n1. Tap the link above (or copy it into your phone's browser, Chrome or Safari, in the address bar at the top, not the Google search box).\n2. Tap Create account and use this email address and a password of your choice.\n3. Open the confirmation email from the portal and tap the link in it.\n4. Sign in. You will see the sites FSCF Ireland Ltd has shared with you.\n\nTip: in Chrome tap the menu (three dots) › Add to Home screen to keep it as an app.\n\nRegards,\nFSCF Ireland Ltd`;
   const allDoors = await db.all('doors');
   const reqHtml = (r) => {
     const pr = projects.find((p) => p.id === r.project_id);
@@ -4363,7 +4363,7 @@ async function renderPortalAdmin() {
     renderPortalAdmin();
   }));
   $('#pa-copy').onclick = async () => { try { await navigator.clipboard.writeText(webAddr); toast('Link copied: paste it into a text or email'); } catch { toast(webAddr); } };
-  if ($('#pa-share')) $('#pa-share').onclick = () => navigator.share({ title: 'FSCF Ireland', text: 'FSCF Ireland customer portal', url: webAddr }).catch(() => {});
+  if ($('#pa-share')) $('#pa-share').onclick = () => navigator.share({ title: 'FSCF Ireland Ltd', text: 'FSCF Ireland Ltd customer portal', url: webAddr }).catch(() => {});
   $('#pa-add').onclick = async () => {
     const r = await dialog({ title: 'Give a customer access', body: `<label class="field"><span>Customer</span><select name="code">${custs.map((c) => `<option value="${esc(c.code)}">${esc(customerLabel(c))}</option>`).join('')}</select></label><label class="field"><span>Their email (the one they signed up with)</span><input name="email" type="email" required autocomplete="off"></label><label class="field"><span>Name</span><input name="name" autocomplete="off"></label>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Give access', value: true, kind: 'primary' }] });
     if (r.value !== true || !r.data.email?.trim()) return;
@@ -4577,7 +4577,7 @@ async function statementFor(custId, ledger, book, conn) {
     const lt = await conn.mcp.listTools().catch(() => null);
     const canAttach = !!lt?.fileArgs;
     const toList = String(r.data.to_email || '').split(/[,;\s]+/).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
-    const body = [`Hi,`, '', `Please find attached our statement of account for ${monthName(to)}.`, '', `Balance outstanding: ${money(st.out)}${st.overdue ? ` (of which ${money(st.overdue)} is overdue)` : ''}.`, '', 'Please quote the invoice number with all payments. If you have any questions, just let me know.', '', 'Kind regards,', 'Mark Crosby', 'FSCF Ireland'].join('\n');
+    const body = [`Hi,`, '', `Please find attached our statement of account for ${monthName(to)}.`, '', `Balance outstanding: ${money(st.out)}${st.overdue ? ` (of which ${money(st.overdue)} is overdue)` : ''}.`, '', 'Please quote the invoice number with all payments. If you have any questions, just let me know.', '', 'Kind regards,', 'Mark Crosby', 'FSCF Ireland Ltd'].join('\n');
     const bz2 = busy('Making a Gmail draft…');
     try {
       const d = await gmailDraft(conn.mcp, { to: toList, subject: `Statement of account – ${name} – ${monthName(to)}`, body, file: canAttach ? { blob, name: fname, type: 'application/pdf' } : null });
@@ -6141,10 +6141,10 @@ async function aspSheet({ project = null, site = '', ramsRef = '', date = '' } =
   });
   if (r.value !== true) return null;
   const d = r.data;
-  const sig = await signaturePad({ title: 'Sign for FSCF Ireland', name: lists.inspector || 'Mark Crosby', saved: lists.signature });
+  const sig = await signaturePad({ title: 'Sign for FSCF Ireland Ltd', name: lists.inspector || 'Mark Crosby', saved: lists.signature });
   if (!sig) return null;
   const now = new Date().toISOString();
-  const signers = [{ name: sig.name, role: 'FSCF Ireland', at: now, sig: { data: sig.data, w: sig.w, h: sig.h } }];
+  const signers = [{ name: sig.name, role: 'FSCF Ireland Ltd', at: now, sig: { data: sig.data, w: sig.w, h: sig.h } }];
   if (d.ipctSign) {
     const s2 = await signaturePad({ title: 'Countersign (IPCT / Estates)', name: d.ipct || '' });
     if (s2) signers.push({ name: s2.name, role: 'IPCT / Estates', at: new Date().toISOString(), sig: { data: s2.data, w: s2.w, h: s2.h } });
@@ -7080,7 +7080,7 @@ function trainingHtml(files) {
     : MODULES.map(([m, t, id]) => row(moduleTitle(m, t, TRAINING_REV), `<a class="btn ghost sm" href="${esc(fileUrl(id))}" target="_blank" rel="noopener">Open</a><a class="btn ghost sm" href="${esc(fileDownload(id))}" target="_blank" rel="noopener">${icon('download')} PDF</a>`)).join('');
   const rev = cur.length ? cur[0].trainingRev : TRAINING_REV;
   return { count: cur.length || MODULES.length, html: `<div class="trn-box">
-    <p class="muted small">Training modules · Rev ${esc(rev)} · ${cur.length || MODULES.length} modules${cur.length ? '' : ' (in your Google Drive: they open when you are signed in to the FSCF Ireland Google account)'}</p>
+    <p class="muted small">Training modules · Rev ${esc(rev)} · ${cur.length || MODULES.length} modules${cur.length ? '' : ' (in your Google Drive: they open when you are signed in to the FSCF Ireland Ltd Google account)'}</p>
     <label class="btn sm trn-up-btn">${icon('upload')} Update training modules<input type="file" id="trn-up" accept="application/pdf,.pdf" hidden></label>
     <div class="doc-list trn-list">${list}</div>
     ${old.length || cur.length ? `<details class="trn-old"><summary class="muted small">Earlier revisions (superseded) ${old.length + (cur.length ? MODULES.length : 0)}</summary><div class="doc-list">${old.map((x) => local({ ...x, trainingTitle: (x.trainingTitle || x.name) + ' (SUPERSEDED)' })).join('')}${cur.length ? `<p class="muted small">Rev ${TRAINING_REV}: <a href="https://drive.google.com/drive/folders/${TRAINING_DRIVE_FOLDER}" target="_blank" rel="noopener">open the folder in Google Drive</a></p>` : ''}</div></details>` : ''}
@@ -10063,9 +10063,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.97.3';
+const VERSION_TAG = 'app v0.97.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New: more space between buttons that were too close (drawing card, pin photos and materials, settings, Home), and fewer taps: choosing a check type, moving a file or picking a form now takes one tap, and after a PDF is made an Open button shows instead of a pop-up to close.'
+const WHATS_NEW = 'The company name is now FSCF Ireland Ltd on every screen, report, PDF, Excel file and email the app makes (older records too).'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -12066,7 +12066,7 @@ async function renderSettings() {
         <p class="muted small">Runs whenever the app is open on this device (it can't run while the app is closed). Turns on after your first Google Drive backup on this device.${lists.autoBackupIssue ? ` <b class="warn-text">Last automatic backup didn't run: ${esc(DRIVE_REASONS[lists.autoBackupIssue] || DRIVE_REASONS.error)}</b>` : ''}</p>
         <p class="muted small">Google Drive backups go in the <b>16 FSCF IRELAND APP BACKUPS</b> folder: every site, drawing, pin, photo, file, quote and your settings. Big backups are split into parts; to restore, pick all the parts together. Videos over 50 MB stay on the phone. Last upload to Google Drive: <b>${(lists.lastDriveAt || (lists.driveBackupFolder && lists.lastBackupAt)) ? esc(new Date(lists.lastDriveAt || lists.lastBackupAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })) : 'never from this device'}</b>.${lists.lastFileAt ? ` Last backup file saved on this phone: ${esc(new Date(lists.lastFileAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}.` : ''}${lists.autoBackupIssue ? ` Why Drive didn't work: ${esc(DRIVE_REASONS[lists.autoBackupIssue] || DRIVE_REASONS.error)}` : ''}</p>
       </section>
-      <p class="muted small pad">FSCF Ireland app · data stays on this device until cloud sync is set up.</p>
+      <p class="muted small pad">FSCF Ireland Ltd app · data stays on this device until cloud sync is set up.</p>
     </main>`;
   $('#back').onclick = back;
   drawSyncPanel().catch((err) => console.error(err));
@@ -12484,11 +12484,11 @@ async function renderSettings() {
   $$('[data-guide]').forEach((b) => (b.onclick = async () => {
     const aud = b.dataset.guide;
     const bz = busy('Making the guide…');
-    try { const blob = await guidePdf(aud); bz.done(); await saveFile(`FSCF Ireland app guide - ${AUDIENCES[aud].file} - rev ${GUIDE_REV}.pdf`, blob); } catch (err) { bz.done(); toast(err.message, 'error'); }
+    try { const blob = await guidePdf(aud); bz.done(); await saveFile(`FSCF Ireland Ltd app guide - ${AUDIENCES[aud].file} - rev ${GUIDE_REV}.pdf`, blob); } catch (err) { bz.done(); toast(err.message, 'error'); }
   }));
   $('#s-guide')?.addEventListener('click', async () => {
     const bz = busy('Making the guide…');
-    try { const blob = await guidePdf(); bz.done(); await saveFile(`FSCF Ireland app guide rev ${GUIDE_REV}.pdf`, blob); } catch (err) { bz.done(); toast(err.message, 'error'); }
+    try { const blob = await guidePdf(); bz.done(); await saveFile(`FSCF Ireland Ltd app guide rev ${GUIDE_REV}.pdf`, blob); } catch (err) { bz.done(); toast(err.message, 'error'); }
   });
   $('#s-backup-drive').onclick = () => backupEverythingToDrive(projects);
   $('#s-autobk').onchange = async (e) => {
@@ -12697,7 +12697,7 @@ async function importSiteFile(file) {
   const b = busy('Loading the site…');
   try {
     let first = null;
-    try { first = JSON.parse(await file.text())?.projects?.find((x) => !x.deleted)?.id || null; } catch { throw new Error('That file is not an FSCF Ireland site or backup file (.json). Pick the file again.'); }
+    try { first = JSON.parse(await file.text())?.projects?.find((x) => !x.deleted)?.id || null; } catch { throw new Error('That file is not an FSCF Ireland Ltd site or backup file (.json). Pick the file again.'); }
     const n = await restoreBackup(file);
     await loadLists();
     b.done();

@@ -98,7 +98,7 @@ function splitBackup(data, limit) {
 // route isn't available here, so the caller can save a file instead.
 const DRIVE = 'Google Drive';
 const FOLDER = '16 FSCF IRELAND APP BACKUPS';
-// the folder in FSCF Ireland's Google Drive that every device backs up to
+// the folder in FSCF Ireland Ltd's Google Drive that every device backs up to
 const DRIVE_FOLDER_ID = '1NOIIZ0iNsIFQB8zUYQeGTtOCWubN2w7H';
 // Can this view reach Google Drive? { mcp } when it can, else { reason }
 export async function driveStatus() {
@@ -198,7 +198,7 @@ export function driveError(e) {
 // newer on this device is overwritten, and settings are merged key by key.
 export async function restoreBackup(file) {
   const data = JSON.parse(await file.text());
-  if (data.format !== FORMAT) throw new Error('This file is not an FSCF Ireland app backup.');
+  if (data.format !== FORMAT) throw new Error('This file is not an FSCF Ireland Ltd app backup.');
   let n = 0;
   // a device with no sites of its own yet takes the backup's settings (its own are only defaults)
   const fresh = !(await db.all('projects')).some((p) => !p.demo);

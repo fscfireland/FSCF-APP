@@ -23,7 +23,7 @@ import { stampDoc, docSnap, ramsKey, stampText } from './doccontrol.js';
 export const WORKS = { insp: 'Inspection', rem: 'Remedial repairs', inst: 'Replacement / install' };
 export const TRADES = { fd: 'Fire doors', dampers: 'Fire dampers', alarm: 'Fire alarm', emlight: 'Emergency lighting', ext: 'Fire extinguishers', fstop: 'Fire stopping' };
 
-const FSCF_ADDR = 'FSCF Ireland — Copponagh, Bailieborough, Co. Cavan, A82 YK46';
+const FSCF_ADDR = 'FSCF Ireland Ltd — Copponagh, Bailieborough, Co. Cavan, A82 YK46';
 const SRC = {
   fdInsp: 'FSCF-RAMS-21 Rev 0 (Dunboyne Health Centre, 17/11/2026)',
   fdRem: 'FSCF-RAMS-14 Rev 1 (Dromore Unit, St Mary\'s Castleblayney, 22/10/2026) and FSCF-RAMS-04 Rev 2 (Hawthorns, Stillorgan, 02/09/2026)',
@@ -93,11 +93,11 @@ const T = {
     legislation: [...LEGIS_BASE, ...LEGIS_FD],
     risks: [R.privacy, R.infection, R.rooms, R.lone, R.wah, R.plant, R.escape, R.alarm, R.slips, R.manual, R.fingers],
     before: ['Before the first visit, agree the dates and daily times with the client contact, including who provides keys and access to plant rooms and other locked rooms.', 'On arrival each day, sign in with the site contact, wear ID at all times, confirm the areas for the day and any restrictions, and confirm the fire alarm and evacuation arrangements.', 'Before entering any room in use, check with the manager that it is suitable to enter; if privacy is needed, move on and return later.'],
-    setup: ['Each door is identified by its numbered pin on the FSCF Ireland app drawing; door references and findings are entered in capitals.', 'Work-in-progress signage is used where a door is in a busy corridor. Ladders are set up only when needed and only in controlled areas.'],
+    setup: ['Each door is identified by its numbered pin on the FSCF Ireland Ltd app drawing; door references and findings are entered in capitals.', 'Work-in-progress signage is used where a door is in a busy corridor. Ladders are set up only when needed and only in controlled areas.'],
     after: ['No destructive testing is carried out. The client provides evidence of fire stopping between frame and substrate where available. The scope of corrective actions is outlined in the final report.', 'Final exit and external doors are checked for free and easy operation of the exit hardware from inside.', 'Plant rooms: only the door and frame are inspected; nothing inside is touched.', 'Findings are recorded against each door reference; no names or service-user details are recorded. Photographs show the door only.', 'Areas are left clean and clear; at the end of each session the operative signs out and confirms every door has been returned to its closed position.', 'A written report and door-by-door schedule is issued to the client after the inspection.'],
     ppe: PPE_BASE,
     training: ['FDIS Diploma in Fire Door Inspection (DipFD) — Mark Crosby', ...TRAIN_BASE],
-    plant: ['Calibrated gap gauge (feeler gauge)', 'Tape measure', 'Torch', 'Tablet / phone with the FSCF Ireland app (door photographs, door only)', 'Extendable mirror', 'Stepladder (checked, FSCF Form 129)', 'Anti-bacterial wipes'],
+    plant: ['Calibrated gap gauge (feeler gauge)', 'Tape measure', 'Torch', 'Tablet / phone with the FSCF Ireland Ltd app (door photographs, door only)', 'Extendable mirror', 'Stepladder (checked, FSCF Form 129)', 'Anti-bacterial wipes'],
   },
   'fd:rem': {
     source: SRC.fdRem,
@@ -214,35 +214,35 @@ const OTHER = {
     legislation: ['Building Regulations 1997 (S.I. No. 497 of 1997), Second Schedule, Part B, B3(2)(b) and B3(3)', 'I.S. EN 1366-3 — Fire resistance tests for service installations: penetration seals', 'I.S. EN 1366-4 — Fire resistance tests for service installations: linear joint seals', 'I.S. EN 13501-2 — Fire classification of construction products and building elements', 'Regulation (EU) No 305/2011 (Construction Products Regulation): Declaration of Performance'],
     scope: { insp: 'Survey / inspection of the fire stopping at the penetrations and linear gaps shown on the drawing(s) listed above: each one numbered by its pin, photographed, its service, size, wall / floor and product recorded, and checked against the tested system for that service and wall / floor.', rem: 'Fire stopping of the penetrations and linear gaps listed for the drawing(s) above with systems tested for each service, size and wall / floor, installed as the manufacturer\'s instructions, with before and after photographs and a label at each seal.' },
     extra: [['Ceiling voids, risers and service ducts — sharp edges, dust, mineral wool fibres, live cables and hot pipes', 'Operative', 'Cut-resistant gloves, FFP3 respirator and eye protection when opening ceilings or risers; services treated as live and hot until confirmed otherwise', 12, 'Torch and mirror used; no climbing into ceiling voids; tiles and hatches replaced before moving on; damaged cables reported to the site contact', 4], ['Fire stopping products — sealants, batts, sprays and collars (skin and eye irritants, dust when cutting)', 'Operative', 'Safety data sheet of each product read before use; gloves and eye protection; batts cut with a knife, not a saw', 9, 'Products used as the manufacturer\'s instructions; waste bagged and removed', 3]],
-    plant: ['Torch, inspection mirror, tape measure', 'Stepladder / podium (checked, FSCF Form 129)', 'Sealant gun, knives, mineral wool and batt cutting tools (works)', 'Identification labels', 'Camera / FSCF Ireland app'],
+    plant: ['Torch, inspection mirror, tape measure', 'Stepladder / podium (checked, FSCF Form 129)', 'Sealant gun, knives, mineral wool and batt cutting tools (works)', 'Identification labels', 'Camera / FSCF Ireland Ltd app'],
   },
   dampers: {
     std: 'I.S. EN 15650; I.S. EN 1366-2; BS 9999 (inspection and maintenance of fire dampers); BESA DW/145',
     legislation: ['I.S. EN 15650 — Ventilation for buildings: fire dampers', 'I.S. EN 1366-2 — Fire resistance tests for service installations: fire dampers', 'BS 9999 — Fire safety in the design, management and use of buildings (inspection and maintenance of fire dampers)', 'BESA DW/145 — Guide to good practice for the installation of fire and smoke dampers'],
     scope: { insp: 'Inspection and drop / function test of the fire and smoke dampers shown on the drawing(s) listed above: access through the inspection hatch, visual check of the blade, fusible link / actuator, seals and fixings, drop test and reset, and recording each damper by its pin.', rem: 'Repair or replacement of damper components (fusible links, springs, actuators, access hatches) and resetting of dampers as itemised in the inspection report.' },
     extra: [['Spring-loaded damper blade closing during the drop test — trapped fingers and hands', 'Operative', 'Hands kept out of the damper path; blade released only by the fusible link / test mechanism, never by hand inside the duct', 9, 'Reset tool used; damper checked locked open before hands enter the hatch', 3], ['Ceiling voids and ductwork — sharp edges, dust, mineral wool fibres, confined access', 'Operative', 'Cut-resistant gloves, FFP3 respirator and eye protection when opening hatches or ceiling tiles', 9, 'Torch used; no climbing into ceiling voids; hatches and tiles replaced before moving on', 4], ['Motorised dampers linked to the fire alarm / BMS — unwanted activation, live 230V supplies', 'Occupants, operative', 'Fire alarm / BMS interface and test times agreed with the site contact and alarm company; actuators treated as live', 9, 'Any isolation done only by a competent person with the site contact\'s agreement; systems restored and confirmed before leaving', 4]],
-    plant: ['Hatch keys / screwdrivers', 'Damper reset tool', 'Torch and inspection mirror', 'Stepladder / podium (checked, FSCF Form 129)', 'Camera / FSCF Ireland app', 'Replacement fusible links of the correct rating (repairs)'],
+    plant: ['Hatch keys / screwdrivers', 'Damper reset tool', 'Torch and inspection mirror', 'Stepladder / podium (checked, FSCF Form 129)', 'Camera / FSCF Ireland Ltd app', 'Replacement fusible links of the correct rating (repairs)'],
   },
   alarm: {
     std: 'I.S. 3218 (fire detection and alarm systems for buildings — system design, installation, servicing and maintenance)',
     legislation: ['I.S. 3218 — Fire detection and alarm systems for buildings: system design, installation, servicing and maintenance', 'National Rules for Electrical Installations (ET 101), as amended'],
     scope: { insp: 'Service / inspection of the fire detection and alarm system: control panel, power supplies and batteries, call points, detectors and sounders, with a sample of devices tested on each visit and every device tested over the year, recorded in the logbook and on the drawing by pin.', rem: 'Repair or replacement of fire alarm devices, batteries and panel components as itemised in the service report.' },
     extra: [['Unwanted alarm activation, evacuation or brigade call-out during testing', 'Occupants, client', 'Test times agreed with the site contact; alarm receiving centre (monitoring) told before testing and again when finished; occupants warned', 12, 'Zones / outputs disabled only as needed and restored and confirmed before leaving; logbook entry made', 4], ['Smoke / heat test equipment — aerosols, heated heads at height', 'Operative, occupants', 'Approved test aerosols per the safety data sheet; test pole used from the floor where possible', 6, 'Area ventilated; aerosol not used near occupants with breathing difficulties', 3], ['Standby batteries — heavy, acid, short-circuit', 'Operative', 'Two-person lift for large batteries; insulated tools; terminals covered', 8, 'Old batteries kept for licensed disposal', 3]],
-    plant: ['Detector test pole with smoke / heat heads', 'Approved smoke test aerosol', 'Multimeter and insulated tools', 'Call point test key', 'Stepladder / podium (checked, FSCF Form 129)', 'Logbook / FSCF Ireland app'],
+    plant: ['Detector test pole with smoke / heat heads', 'Approved smoke test aerosol', 'Multimeter and insulated tools', 'Call point test key', 'Stepladder / podium (checked, FSCF Form 129)', 'Logbook / FSCF Ireland Ltd app'],
   },
   emlight: {
     std: 'I.S. 3217 (emergency lighting); I.S. EN 1838; I.S. EN 50172',
     legislation: ['I.S. 3217 — Emergency lighting', 'I.S. EN 1838 — Lighting applications: emergency lighting', 'I.S. EN 50172 — Emergency escape lighting systems', 'National Rules for Electrical Installations (ET 101), as amended'],
     scope: { insp: 'Inspection and test of the emergency lighting luminaires and exit signs shown on the drawing(s): functional (short) test and, where due, full rated-duration test, with results recorded by pin and in the logbook.', rem: 'Repair or replacement of emergency luminaires, batteries, lamps and exit signs as itemised in the test report.' },
     extra: [['Building left with reduced emergency lighting while batteries recharge after a full-duration test', 'Occupants', 'Full-duration tests done at times agreed with the site contact (low occupancy); occupants told', 9, 'Tests done in alternate areas where possible so part of the building keeps cover; recharge period (normally 24 hours) recorded', 4], ['Simulating mains failure — isolating circuits', 'Operative, occupants', 'Test key switches used where fitted; circuits isolated only by a competent person with the site contact\'s agreement', 9, 'All circuits and normal lighting restored and confirmed before leaving', 4]],
-    plant: ['Test key / isolation tools', 'Lux meter', 'Multimeter and insulated tools', 'Stepladder / podium (checked, FSCF Form 129)', 'Logbook / FSCF Ireland app'],
+    plant: ['Test key / isolation tools', 'Lux meter', 'Multimeter and insulated tools', 'Stepladder / podium (checked, FSCF Form 129)', 'Logbook / FSCF Ireland Ltd app'],
   },
   ext: {
     std: 'I.S. 291 (selection, commissioning, installation, inspection and maintenance of portable fire extinguishers); I.S. EN 3',
     legislation: ['I.S. 291 — Selection, commissioning, installation, inspection and maintenance of portable fire extinguishers', 'I.S. EN 3 — Portable fire extinguishers'],
     scope: { insp: 'Annual inspection and basic service of the portable fire extinguishers and fire blankets at the positions shown on the drawing(s): access, signage, condition, pressure, seals and service labels, recorded by pin.', rem: 'Replacement, refilling or re-siting of extinguishers and fire blankets as itemised in the service report, with old units removed for licensed disposal / recharge.' },
     extra: [['Pressurised cylinders — accidental discharge, CO₂ in small rooms (asphyxiation, cold burns)', 'Operative, occupants', 'Safety pins and tamper seals checked before handling; units carried by the body, not the handle', 8, 'No discharge testing on site; CO₂ never discharged in enclosed spaces', 3], ['Manual handling — carrying several extinguishers', 'Operative', 'Trolley used; no more than two units carried at once', 6, 'Route cleared before carrying', 2]],
-    plant: ['Extinguisher trolley', 'Weighing scales (CO₂)', 'Service labels and tamper seals', 'Signage', 'FSCF Ireland app'],
+    plant: ['Extinguisher trolley', 'Weighing scales (CO₂)', 'Service labels and tamper seals', 'Signage', 'FSCF Ireland Ltd app'],
   },
 };
 
@@ -272,7 +272,7 @@ export function buildRams(ctx) {
       legislation: [...LEGIS_BASE, ...o.legislation],
       risks: [...o.extra, R.wah, R.electric, R.rooms, R.privacy, R.lone, R.slips, R.alarm, ...(isInsp ? [] : [R.tools, R.waste])],
       before: ['Before the first visit, agree the dates, times and access with the client contact, and any interface with other systems (fire alarm, BMS, monitoring centre).', 'On arrival each day, sign in with the site contact, wear ID, confirm the areas for the day and any restrictions, and the fire alarm and evacuation arrangements.'],
-      setup: [`Each ${TRADES[trade].toLowerCase().replace(/s$/, '')} is identified by its numbered pin on the FSCF Ireland app drawing.`, 'Work-in-progress signage is used where needed; ladders are set up only in controlled areas.'],
+      setup: [`Each ${TRADES[trade].toLowerCase().replace(/s$/, '')} is identified by its numbered pin on the FSCF Ireland Ltd app drawing.`, 'Work-in-progress signage is used where needed; ladders are set up only in controlled areas.'],
       after: ['Findings are recorded against each pin reference, with photographs of the item only.', 'Every system and item is left as found or working, and the site contact told of anything left out of service and why.', 'Areas are left clean and clear; sign out with the site contact.', isInsp ? 'A written report is issued to the client after the visit.' : 'A completion record is issued to the client after the works.'],
       ppe: PPE_BASE,
       training: ['Competent person for the system concerned (trained and experienced in its inspection / servicing)', ...TRAIN_BASE],
@@ -345,7 +345,7 @@ export async function ramsPdf(r, lists) {
   const table = (opts) => { need(18); doc.autoTable({ rowPageBreak: 'avoid', margin: { left: M, right: M }, theme: 'grid', styles: { fontSize: 8.4, cellPadding: 1.6, textColor: INK, lineColor: [60, 60, 60], lineWidth: 0.15, valign: 'top' }, headStyles: { fillColor: DARK, textColor: 255, fontStyle: 'bold' }, ...opts, startY: y }); y = doc.lastAutoTable.finalY + 6; };
 
   // title block, as the owner's RAMS
-  font('bold', 22, ORANGE); doc.text('FSCF IRELAND', M, y); y += 6;
+  font('bold', 22, ORANGE); doc.text('FSCF IRELAND LTD', M, y); y += 6;
   font('normal', 8.6, GREY); doc.text('Fire Door Inspection · Remedial Repair · Fire Stopping · Installation', M, y); y += 9;
   font('bold', 14, INK); doc.text('RISK ASSESSMENT & METHOD STATEMENT', M, y); y += 7;
   font('bold', 10.5, INK);
@@ -436,13 +436,13 @@ export async function ramsPdf(r, lists) {
     },
   });
   if (r.refs?.length) { head('Sources for the method statement'); para('Each step of the method statement names its source in brackets. The documents:'); bullets(r.refs.map((x) => doc.asWritten(x))); }
-  font('normal', 7.4, GREY); for (const ln of doc.splitTextToSize(`Generic part made from ${r.source}. Site details, drawings, notes and signatures added for this visit in the FSCF Ireland app.`, CW)) { need(4); doc.text(ln, M, y); y += 3.6; }
+  font('normal', 7.4, GREY); for (const ln of doc.splitTextToSize(`Generic part made from ${r.source}. Site details, drawings, notes and signatures added for this visit in the FSCF Ireland Ltd app.`, CW)) { need(4); doc.text(ln, M, y); y += 3.6; }
 
   // running header and footer on every page, as the owner's RAMS
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     doc.setPage(i);
-    font('normal', 7.6, ORANGE); doc.text(`FSCF Ireland  |  ${r.ref || 'RAMS'}`, M, 11);
+    font('normal', 7.6, ORANGE); doc.text(`FSCF Ireland Ltd  |  ${r.ref || 'RAMS'}`, M, 11);
     font('normal', 7.4, GREY); doc.text(`${FSCF_ADDR}  ·  Page ${i} of ${n}`, W / 2, 290, { align: 'center' });
   }
   stampDoc(doc, ramsKey(r.trade, r.work), r.docCtl);

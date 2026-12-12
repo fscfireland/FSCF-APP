@@ -248,7 +248,7 @@ export async function tidyNote(apiKey, raw, context = '') {
     max_tokens: 8000,
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
-    system: 'You tidy dictated work notes for FSCF Ireland (fire door inspection, remedial repairs, replacements and fire stopping in Ireland). Fix the speech-to-text mistakes, remove repeats and filler words, and arrange what was said under clear headings with short bullet points, plus a list of actions. Keep every fact, number, name, door reference, room, date and measurement exactly as said. Never add facts, advice, standards or clause numbers that were not said. Irish and British spelling.',
+    system: 'You tidy dictated work notes for FSCF Ireland Ltd (fire door inspection, remedial repairs, replacements and fire stopping in Ireland). Fix the speech-to-text mistakes, remove repeats and filler words, and arrange what was said under clear headings with short bullet points, plus a list of actions. Keep every fact, number, name, door reference, room, date and measurement exactly as said. Never add facts, advice, standards or clause numbers that were not said. Irish and British spelling.',
     output_config: { effort: 'low', format: { type: 'json_schema', schema: NOTE_SCHEMA } },
     messages: [{ role: 'user', content: `${context ? `Context: ${context}\n\n` : ''}Dictated note:\n${raw}` }],
   });

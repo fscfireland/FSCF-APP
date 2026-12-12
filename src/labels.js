@@ -1,6 +1,6 @@
 // Door labels with a QR code, and scanning them (owner approved the mock-up 9 Dec 2026: mockups/door-labels.html).
 // A label = round logo, QR (the door's link on the app's web address, #door=<id>), DOOR nnn, place, site · drawing,
-// rating box, "SCAN TO OPEN · FSCF IRELAND". Kinds: 36 mm tape and 24 mm tape (label printer, e.g. Brother PT-P910BT /
+// rating box, "SCAN TO OPEN · FSCF IRELAND LTD". Kinds: 36 mm tape and 24 mm tape (label printer, e.g. Brother PT-P910BT /
 // PT-P710BT, black only, one label per PDF page) and an A4 sheet of 21 labels 63.5 × 38.1 mm (3 × 7) in colour.
 // Scanning: live camera where the browser allows it (BarcodeDetector, else jsQR on video frames), otherwise a photo of
 // the label taken with the phone camera (file input), decoded with jsQR. The QR holds only the door's link: no codes,
@@ -73,6 +73,7 @@ export async function monoLogo(dataUrl) {
   return c.toDataURL('image/png');
 }
 
+const FOOT = 'SCAN TO OPEN · FSCF IRELAND LTD';
 // items: [{ id, no, place, where, rating }]; opts: { kind, base, logo (colour data URL), mono (b/w data URL) }
 export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) {
   const JsPDF = await loadJsPdf();
@@ -85,7 +86,7 @@ export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) 
   // label length: long enough for the longest line (up to 90 mm of text, longer lines wrap)
   const w = (t, size, bold) => { probe.setFont('helvetica', bold ? 'bold' : 'normal'); probe.setFontSize(size); return probe.getTextWidth(String(t || '').toUpperCase()); };
   let textW = 30;
-  for (const it of items) textW = Math.max(textW, w('DOOR ' + it.no, L.no, true), w(it.place, L.place, true), L.where ? w(it.where, L.where) : 0, w(it.rating, L.rate, true) + 3);
+  for (const it of items) textW = Math.max(textW, w('DOOR ' + it.no, L.no, true), w(it.place, L.place, true), L.where ? w(it.where, L.where) : 0, w(it.rating, L.rate, true) + 3, L.foot ? w(FOOT, L.foot) : 0);
   textW = Math.min(textW, 90);
   const len = Math.ceil(L.tx + textW + 4);
   const doc = new JsPDF({ unit: 'mm', format: [H, len], orientation: 'landscape' });
@@ -117,7 +118,7 @@ export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) 
       doc.text(it.rating, L.tx + 1.2, y - 0.6, { maxWidth: textW + 2 });
       y += 1;
     }
-    if (L.foot) { doc.setFont('helvetica', 'normal'); doc.setFontSize(L.foot); y += lh(L.foot); doc.text('SCAN TO OPEN · FSCF IRELAND', L.tx, y - 0.4, { maxWidth: textW + 2 }); }
+    if (L.foot) { doc.setFont('helvetica', 'normal'); doc.setFontSize(L.foot); y += lh(L.foot); doc.text(FOOT, L.tx, y - 0.4, { maxWidth: textW + 2 }); }
   });
   return doc.output('blob');
 }
@@ -146,7 +147,7 @@ function a4Sheet(JsPDF, items, { base, logo }) {
       doc.text(it.rating, tx, ty); ty += 3.4;
     }
     doc.setTextColor(90, 90, 90); doc.setFont('helvetica', 'normal'); doc.setFontSize(5.4);
-    doc.text('SCAN TO OPEN · FSCF IRELAND', tx, y + H - 2.6);
+    doc.text(FOOT, tx, y + H - 2.6);
   });
   return doc.output('blob');
 }

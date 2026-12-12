@@ -197,7 +197,7 @@ export async function businessXlsx(s, label) {
   const wb = XLSX.utils.book_new();
   const add = (name, aoa, cols) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = cols.map((wch) => ({ wch })); XLSX.utils.book_append_sheet(wb, ws, name); };
   add('Summary', [
-    [`FSCF IRELAND BUSINESS SUMMARY ${label}`],
+    [`FSCF IRELAND LTD BUSINESS SUMMARY ${label}`],
     [],
     ['Work invoiced (ex VAT)', s.invoiced], ['Invoiced inc VAT', s.invoicedInc], ['Received (inc VAT)', s.received],
     ['Owed now, all years (inc VAT)', s.owed], ['Overdue now (inc VAT)', s.overdueTotal], ['Overdue invoices', s.overdue.length],

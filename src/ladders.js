@@ -100,15 +100,15 @@ export async function ladderPdf(ladder, c) {
   const label = { 0: { cellWidth: 62, fontStyle: 'bold', fillColor: PEACH } };
   const yn = (v, opts) => opts.map((o) => `${o === v ? '[X]' : '[  ]'} ${o}`).join('   ');
 
-  font('bold', 22, ORANGE); doc.text('FSCF IRELAND', M, y); y += 6;
+  font('bold', 22, ORANGE); doc.text('FSCF IRELAND LTD', M, y); y += 6;
   font('normal', 8.4, GREY); for (const ln of doc.splitTextToSize(ADDR, CW)) { doc.text(ln, M, y); y += 4; } y += 4;
   font('bold', 14, INK); doc.text('LADDER INSPECTION CHECK', M, y); y += 6;
   font('normal', 9.4, INK); for (const ln of doc.splitTextToSize('Report of Results of Inspection – Work Equipment for Work at a Height (Ladders)', CW)) { doc.text(ln, M, y); y += 4.6; } y += 3;
 
   head('1. Inspection details'); ref('Gen App Regs 2007, Schedule 5, items 1, 2, 4 and 8; HSA GA3; Form 129');
   table({ body: [
-    ['Location of inspection', c.where === 'FSCF Ireland' ? 'FSCF Ireland' : `Other: ${c.whereOther || ''}`],
-    ['Inspection carried out for (person / company)', c.forWho || 'FSCF Ireland'],
+    ['Location of inspection', /^FSCF Ireland/i.test(c.where || '') ? 'FSCF Ireland Ltd' : `Other: ${c.whereOther || ''}`],
+    ['Inspection carried out for (person / company)', c.forWho || 'FSCF Ireland Ltd'],
     ['Address where inspection was carried out', c.address || ''],
     ['Client / site contact', c.contact || ''],
     ['Date & time of inspection', fmt(c.at, !c.dateOnly)],
@@ -177,7 +177,7 @@ export async function ladderPdf(ladder, c) {
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     doc.setPage(i);
-    font('normal', 7.6, ORANGE); doc.text(`FSCF Ireland  |  Ladder check ${ladder.ref || ''}  |  ${fmt(c.at)}`, M, 11);
+    font('normal', 7.6, ORANGE); doc.text(`FSCF Ireland Ltd  |  Ladder check ${ladder.ref || ''}  |  ${fmt(c.at)}`, M, 11);
     font('normal', 7, GREY);
     const lines = doc.splitTextToSize(doc.asWritten(`${FOOT} Page ${i} of ${n}`), CW);
     lines.forEach((ln, k) => doc.text(ln, W / 2, 284 + k * 3.4, { align: 'center' }));

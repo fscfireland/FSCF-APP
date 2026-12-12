@@ -1,6 +1,6 @@
 // The owner's two ladders and their past checks, read from his signed ladder check PDFs in Google Drive
 // (Ladder_Checks_2026.zip: Waku 4-step, 36 weekly checks 02/03–02/11/2026; "Ladder Check WK2207B-3J 2026-11-17.pdf").
-// Every one: location Other – Home (pre-work check), for FSCF Ireland, Mark Crosby (Director), method Visual, item 6
+// Every one: location Other – Home (pre-work check), for FSCF Ireland Ltd, Mark Crosby (Director), method Visual, item 6
 // (timber only) N/A and the rest Pass, no damage, fit for use: Yes, used in accordance: Yes, result Passed.
 // Added once per device by main.js (seedLadders); a ladder the owner already added with the same number is reused.
 export const SEED_LADDERS = [

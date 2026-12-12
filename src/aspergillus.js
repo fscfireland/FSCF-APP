@@ -16,7 +16,7 @@ export const ASP_STEPS = [
     ['A1', 'Type A1: minimal dust (visual inspection only)'],
     ['A2', 'Type A2: minor dust, containable (most fire door remedials)'],
     ['B', 'Type B: major internal, moderate/heavy dust'],
-  ], 'FSCF Ireland’s typical fire door remedial work (drilling for hinges/closers, minor timber repairs, sealant application) is usually Type A2. Larger installation jobs involving frame removal, wall cutting, or multi-door works over more than one shift may be Type B: confirm with the IPCT if unsure. (Business Plan 25.7)'],
+  ], 'FSCF Ireland Ltd’s typical fire door remedial work (drilling for hinges/closers, minor timber repairs, sealant application) is usually Type A2. Larger installation jobs involving frame removal, wall cutting, or multi-door works over more than one shift may be Type B: confirm with the IPCT if unsure. (Business Plan 25.7)'],
   ['group', 'Step 2: Patient risk group nearby (HPSC Section 2.2, to be confirmed by the IPCT, not the contractor)', [
     ['1', 'Group 1: no evidence of risk'], ['2', 'Group 2: increased risk'], ['3', 'Group 3: high risk'], ['4', 'Group 4: very high risk'],
   ], ''],
@@ -65,7 +65,7 @@ export async function aspPdf(rec, lists = {}) {
   const para = (t, z = 8.8, c = INK) => { font('normal', z, c); for (const ln of doc.splitTextToSize(t, CW)) { need(5); doc.text(ln, M, y); y += 4.2; } y += 1.5; };
   const table = (opts) => { need(16); doc.autoTable({ rowPageBreak: 'avoid', margin: { left: M, right: M }, theme: 'grid', styles: { fontSize: 8.4, cellPadding: 1.6, textColor: INK, lineColor: [60, 60, 60], lineWidth: 0.15, valign: 'top' }, headStyles: { fillColor: DARK, textColor: 255, fontStyle: 'bold' }, ...opts, startY: y }); y = doc.lastAutoTable.finalY + 5; };
 
-  font('bold', 20, ORANGE); doc.text('FSCF IRELAND', M, y); y += 6;
+  font('bold', 20, ORANGE); doc.text('FSCF IRELAND LTD', M, y); y += 6;
   font('normal', 8.4, GREY); doc.text('Fire Door Inspection · Remedial Repair · Fire Stopping · Installation', M, y); y += 8;
   font('bold', 12.5, INK); for (const ln of doc.splitTextToSize(ASP_TITLE, CW)) { doc.text(ln, M, y); y += 6; }
   y += 1;
@@ -81,10 +81,10 @@ export async function aspPdf(rec, lists = {}) {
     table({ head: [[h, 'Yes / No / N/A']], body: items.map(([k, t]) => [t, ASP_ANS[rec.items?.[k]] || '']), columnStyles: { 1: { cellWidth: 30, halign: 'center', fontStyle: 'bold' } } });
   }
   if (rec.notes) table({ head: [['Notes']], body: [[rec.notes]] });
-  // sign-off: FSCF Ireland, countersigned by the IPCT / Estates
+  // sign-off: FSCF Ireland Ltd, countersigned by the IPCT / Estates
   need(52);
   font('bold', 10.5, ORANGE); doc.text('Sign-off', M, y); y += 5;
-  const rows = [['FSCF Ireland', 'Signed (FSCF Ireland)'], ['IPCT / Estates', 'Countersigned (IPCT/Estates)']].map(([role, label]) => {
+  const rows = [['FSCF Ireland Ltd', 'Signed (FSCF Ireland Ltd)'], ['IPCT / Estates', 'Countersigned (IPCT/Estates)']].map(([role, label]) => {
     const s = (rec.signers || []).find((x) => x.role === role);
     return [label, s?.name || '', '', s ? new Date(s.at).toLocaleDateString('en-IE') : ''];
   });
@@ -94,7 +94,7 @@ export async function aspPdf(rec, lists = {}) {
     headStyles: { fillColor: DARK, textColor: 255, minCellHeight: 6 }, columnStyles: { 0: { cellWidth: 46, fontStyle: 'bold' }, 2: { cellWidth: 52 }, 3: { cellWidth: 26 } },
     didDrawCell: (d) => {
       if (d.section !== 'body' || d.column.index !== 2) return;
-      const role = d.row.index === 0 ? 'FSCF Ireland' : 'IPCT / Estates';
+      const role = d.row.index === 0 ? 'FSCF Ireland Ltd' : 'IPCT / Estates';
       const s = (rec.signers || []).find((x) => x.role === role);
       if (!s?.sig?.data) return;
       const h = d.cell.height - 3; const w = Math.min(d.cell.width - 3, (h * (s.sig.w || 3)) / (s.sig.h || 1));
@@ -105,7 +105,7 @@ export async function aspPdf(rec, lists = {}) {
   need(20);
   para(doc.asWritten(`Source: ${ASP_SOURCE}. Official guidance: HPSC, National Guidelines for the Prevention of Nosocomial Aspergillosis (2018), hpsc.ie (activity types, risk groups and precaution classes).`), 7.8, GREY);
   const n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND · COPPONAGH, BAILIEBOROUGH, CO. CAVAN, A82 YK46 · ${rec.ref || ''} · PAGE ${i} OF ${n}`, W / 2, 291, { align: 'center' }); }
+  for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND LTD · COPPONAGH, BAILIEBOROUGH, CO. CAVAN, A82 YK46 · ${rec.ref || ''} · PAGE ${i} OF ${n}`, W / 2, 291, { align: 'center' }); }
   stampDoc(doc, 'hs-asp', rec.docCtl);
   return doc.output('blob');
 }

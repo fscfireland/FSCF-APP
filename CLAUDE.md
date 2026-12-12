@@ -1096,3 +1096,14 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Place on this drawing, Fill in a form); a door with one form template starts it straight away; `toastAction(msg, label, fn)` =
   note with one button (7 s) replaces the "Open the PDF?" pop-ups after incident report, form, Aspergillus sheet and RAMS PDFs.
 
+- v0.97.4 (12 Dec 2026, owner: "every mention of FSCF Ireland changed to FSCF Ireland Ltd everywhere across the app and
+  documents"): RULE: the company name is **FSCF Ireland Ltd** (FSCF IRELAND LTD in capitals). caps.js `ltd()` adds "Ltd"
+  wherever FSCF Ireland appears without it, inside caps() / smartCaps() / capsPdf (asWritten text too) and the screen
+  text walker (keep-case text too), so every screen, PDF and Excel cell, and names saved in older records, show it. Kept as
+  they are (LTD_KEEP): Drive names "16 FSCF IRELAND APP BACKUPS", "10 FSCF IRELAND DOCUMENT HUB", "FSCF Ireland Business
+  Plan", "FSCF IRELAND RAMS ST JOSEPH…", file names with "_", the "FSCF Ireland Door Type" import column. All source
+  wording, email drafts, file names, page title and manifest changed. Ladder check "Location: FSCF Ireland" on old checks
+  still counts (regex). Workbook footer / company lines matched with or without Ltd (quotes.js, statement.js). Tape door
+  labels are long enough for "SCAN TO OPEN · FSCF IRELAND LTD". Every STATIC_DOCS template got a revision line
+  "Company name changed to FSCF Ireland Ltd" (doccontrol.js). The logo images (round logo, banner) still read "FSCF
+  Ireland": they are pictures; the owner would need to send new logo files. GUIDE_REV 44 (text only).

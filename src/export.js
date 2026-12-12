@@ -54,7 +54,7 @@ export async function exportProjectXlsx(project, questions = [], opts = {}) {
   const defectRows = doors.flatMap((d) => d.defects || []);
   const matTotal = doors.reduce((t, d) => t + materialsTotal(d), 0);
   const summary = [
-    ['FSCF Ireland – ' + (project.workType || 'Inspection')],
+    ['FSCF Ireland Ltd – ' + (project.workType || 'Inspection')],
     [],
     ['Client', project.client || ''],
     ['Site', project.site || ''],
@@ -311,7 +311,7 @@ export async function exportRemedialXlsx(project, opts = {}) {
   const done = rows.filter((r) => r[10] === 'Yes').length;
   const wb = XLSX.utils.book_new();
   const summary = [
-    ['FSCF Ireland – Remedial works'],
+    ['FSCF Ireland Ltd – Remedial works'],
     [],
     ['Client', project.client || ''],
     ['Site', project.site || ''],
@@ -372,7 +372,7 @@ export async function exportPricingXlsx(project, opts = {}) {
   const readme = [
     ['Pricing schedule – remedial works to fire doors'],
     [],
-    ['Issued by', 'FSCF Ireland'],
+    ['Issued by', 'FSCF Ireland Ltd'],
     ['Client', project.client || ''],
     ['Site', project.site || ''],
     ['Address', project.address || ''],
@@ -478,7 +478,7 @@ export async function exportProductionXlsx(project, opts = {}) {
   ]);
   const total = rows.reduce((t, r) => t + (Number(r[r.length - 1]) || 0), 0);
   const top = [
-    ['FSCF IRELAND — FIRE DOOR PRODUCTION LIST'],
+    ['FSCF IRELAND LTD — FIRE DOOR PRODUCTION LIST'],
     [`Site: ${project.site || ''}${project.address ? ` (${project.address})` : ''} · Client: ${project.client || ''} · ${new Date().toLocaleDateString('en-IE')}${opts.filterText ? ` · ${opts.filterText}` : ''}`],
     [],
     head,

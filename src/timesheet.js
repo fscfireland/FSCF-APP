@@ -133,7 +133,7 @@ export async function timesheetPdf(sheet, { jsPDF, capsPdf }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   capsPdf(doc);
   const M = 14; let y = 18;
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(194, 103, 44); doc.text('FSCF IRELAND', M, y); y += 7;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(194, 103, 44); doc.text('FSCF IRELAND LTD', M, y); y += 7;
   doc.setFontSize(13); doc.setTextColor(30, 30, 30); doc.text('Timesheet', M, y); y += 6;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
   const wk = `${sheet.from.toLocaleDateString('en-IE', { dateStyle: 'medium' })} – ${new Date(sheet.to.getTime() - 1).toLocaleDateString('en-IE', { dateStyle: 'medium' })}`;
@@ -180,7 +180,7 @@ export async function timesheetPdf(sheet, { jsPDF, capsPdf }) {
     y = doc.lastAutoTable.finalY + 6;
   }
   doc.setFontSize(8); doc.setTextColor(90, 90, 90);
-  for (const ln of doc.splitTextToSize(`Signed = signed in to signed out, plus time added by hand. Paid = signed minus breaks. Leave = annual leave, sick leave and public holidays added by hand. On site work = time on services started in the FSCF Ireland app (from each service's own work sessions). Lines marked Edited or Added by hand were changed by hand in the app; Edited shows what was recorded first. ${TS_NOTE}`, 182)) { doc.text(ln, M, y); y += 3.8; }
+  for (const ln of doc.splitTextToSize(`Signed = signed in to signed out, plus time added by hand. Paid = signed minus breaks. Leave = annual leave, sick leave and public holidays added by hand. On site work = time on services started in the FSCF Ireland Ltd app (from each service's own work sessions). Lines marked Edited or Added by hand were changed by hand in the app; Edited shows what was recorded first. ${TS_NOTE}`, 182)) { doc.text(ln, M, y); y += 3.8; }
   stampDoc(doc, 'oth-ts');
   return doc.output('blob');
 }

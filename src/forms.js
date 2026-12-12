@@ -146,7 +146,7 @@ export async function formPdf(rec, photos = {}) {
   let y = 20;
   const font = (s, z, c = INK) => { doc.setFont('helvetica', s); doc.setFontSize(z); doc.setTextColor(...c); };
   const need = (h) => { if (y + h > BOTTOM) { doc.addPage(); y = 20; } };
-  font('bold', 20, ORANGE); doc.text('FSCF IRELAND', M, y); y += 6;
+  font('bold', 20, ORANGE); doc.text('FSCF IRELAND LTD', M, y); y += 6;
   font('normal', 8.4, GREY); doc.text('Fire Door Inspection · Remedial Repair · Fire Stopping · Installation', M, y); y += 8;
   font('bold', 13, INK); doc.text(T.name, M, y); y += 5;
   font('normal', 9, GREY); doc.text(`Ref ${rec.ref}${rec.signedAt ? ' · signed ' + new Date(rec.signedAt).toLocaleString('en-IE', { dateStyle: 'short', timeStyle: 'short' }) : ''}`, M, y); y += 4;
@@ -221,7 +221,7 @@ export async function formPdf(rec, photos = {}) {
     },
   });
   const pages = doc.getNumberOfPages();
-  for (let i = 1; i <= pages; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND · COPPONAGH, BAILIEBOROUGH, CO. CAVAN, A82 YK46 · ${rec.ref} · PAGE ${i} OF ${pages}`, W / 2, 291, { align: 'center' }); }
+  for (let i = 1; i <= pages; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND LTD · COPPONAGH, BAILIEBOROUGH, CO. CAVAN, A82 YK46 · ${rec.ref} · PAGE ${i} OF ${pages}`, W / 2, 291, { align: 'center' }); }
   stampDoc(doc, 'frm-' + (rec.tplId || ''), rec.docCtl);
   return doc.output('blob');
 }

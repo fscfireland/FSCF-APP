@@ -47,8 +47,8 @@ export const INC_FORMS = {
     name: 'Workplace accident / injury', short: 'Accident',
     intro: 'Fill this in as soon as possible after anyone is hurt at work (FSCF staff, subcontractors, the public or client staff). It is also the entry in the accident book.',
     sections: [
-      ['Injured person', ['form126'], [['who', 'Name', 'text'], ['address', 'Address', 'area'], ['phone', 'Phone', 'text'], ['status', 'The injured person is', 'one', STATUS], ['occupation', 'Occupation', 'text'], ['dob', 'Date of birth (optional)', 'date'], ['employer', 'Employer name and address (if not FSCF Ireland)', 'area']]],
-      ['The accident', ['act8', 'form126'], [['date', 'Date of the accident', 'date'], ['time', 'Time', 'time'], ['site', 'Site', 'site'], ['place', 'Exact location (floor, room, door number)', 'text'], ['task', 'Work being done at the time', 'text'], ['ourWork', 'Was the person doing work for FSCF Ireland at the time?', 'yn', YN], ['ppe', 'PPE being worn', 'many', PPE], ['ppeOk', 'Was the PPE right for the job?', 'yn', YN], ['what', 'What happened (in order)', 'area'], ['cause', 'Cause: what led to it', 'area']]],
+      ['Injured person', ['form126'], [['who', 'Name', 'text'], ['address', 'Address', 'area'], ['phone', 'Phone', 'text'], ['status', 'The injured person is', 'one', STATUS], ['occupation', 'Occupation', 'text'], ['dob', 'Date of birth (optional)', 'date'], ['employer', 'Employer name and address (if not FSCF Ireland Ltd)', 'area']]],
+      ['The accident', ['act8', 'form126'], [['date', 'Date of the accident', 'date'], ['time', 'Time', 'time'], ['site', 'Site', 'site'], ['place', 'Exact location (floor, room, door number)', 'text'], ['task', 'Work being done at the time', 'text'], ['ourWork', 'Was the person doing work for FSCF Ireland Ltd at the time?', 'yn', YN], ['ppe', 'PPE being worn', 'many', PPE], ['ppeOk', 'Was the PPE right for the job?', 'yn', YN], ['what', 'What happened (in order)', 'area'], ['cause', 'Cause: what led to it', 'area']]],
       ['The injury', ['form126'], [['injury', 'Type of injury (the main one)', 'one', INJURY], ['body', 'Part of the body most seriously hurt', 'one', BODY], ['firstAid', 'First aid given on site?', 'yn', YN], ['firstAidBy', 'First aid given by', 'text'], ['hospital', 'Hospital / doctor (name)', 'text'], ['admitted', 'Hospital', 'one', ['Not taken to hospital', 'Out patient', 'Admitted (in patient)']], ['stopped', 'Date and time the person stopped work', 'text'], ['absence', 'Time off work expected', 'one', ABSENCE], ['backAt', 'Date back at work', 'date']]],
       ['Reporting', ['si370', 'act8', 'insurer'], [['reportedTo', 'Reported to (name)', 'text'], ['reportedAt', 'Date reported', 'date'], ['hsa', 'Reported to the HSA (IR1)?', 'one', ['Not reportable', 'Yes, reported', 'To report (more than 3 days off, or a death)']], ['hsaDate', 'Date the HSA was notified', 'date'], ['hsaBy', 'HSA notified by', 'text'], ['insurer', 'Insurer notified?', 'yn', YN], ['insurerDate', 'Date the insurer was notified / claim number', 'text'], ['claim', 'Has a claim been made?', 'yn', YN]]],
       ['Witnesses', ['form126'], [['witnesses', 'Names, addresses and phone numbers of witnesses (attach statements where possible)', 'area']]],
@@ -71,7 +71,7 @@ export const INC_FORMS = {
     sections: [
       ['Our vehicle and driver', ['driving'], [['reg', 'Vehicle registration', 'text'], ['make', 'Make and model', 'text'], ['who', 'Driver', 'text'], ['passengers', 'Passengers', 'text'], ['journey', 'Purpose of the journey (site / job)', 'site']]],
       ['The accident', ['rta'], [['date', 'Date', 'date'], ['time', 'Time', 'time'], ['place', 'Where (road, town, Eircode)', 'text'], ['conditions', 'Road and weather', 'many', ['Dry', 'Wet', 'Ice / snow', 'Fog', 'Dark', 'Street lights on', 'Daylight', 'Roadworks']], ['speed', 'Our speed (km/h) and the speed limit', 'text'], ['what', 'What happened (in order; a sketch can go in the photos)', 'area']]],
-      ['Injuries', ['si370', 'act8'], [['injured', 'Was anyone hurt?', 'yn', YN], ['injuries', 'Who was hurt and how (fill in a workplace accident report too for anyone working for FSCF Ireland)', 'area'], ['ambulance', 'Ambulance called?', 'yn', YN]]],
+      ['Injuries', ['si370', 'act8'], [['injured', 'Was anyone hurt?', 'yn', YN], ['injuries', 'Who was hurt and how (fill in a workplace accident report too for anyone working for FSCF Ireland Ltd)', 'area'], ['ambulance', 'Ambulance called?', 'yn', YN]]],
       ['Other vehicles and people', ['rta'], [['others', 'Other driver(s): name, address, phone, vehicle registration, make, insurer and policy number', 'area'], ['owner', 'Owner of the other vehicle (if not the driver)', 'text'], ['witnesses', 'Witnesses: names and phone numbers', 'area']]],
       ['Gardaí', ['rta'], [['garda', 'Gardaí at the scene or told?', 'one', ['Gardaí attended', 'Reported at a Garda station', 'Not reported']], ['station', 'Garda station, Garda name / number, and date reported', 'text']]],
       ['Damage and insurance', ['insurer'], [['ourDamage', 'Damage to our vehicle', 'area'], ['otherDamage', 'Damage to other vehicles / property', 'area'], ['dashcam', 'Dash cam footage saved?', 'yn', YN], ['driveable', 'Our vehicle driveable?', 'yn', YN], ['insurer', 'Insurer notified?', 'yn', YN], ['insurerDate', 'Date notified / claim number', 'text']]],
@@ -102,7 +102,7 @@ export async function incidentPdf(rec, photos = []) {
   const font = (s, z, c = INK) => { doc.setFont('helvetica', s); doc.setFontSize(z); doc.setTextColor(...c); };
   const need = (h) => { if (y + h > BOTTOM) { doc.addPage(); y = 20; } };
   const para = (t, z = 8.6, c = INK) => { font('normal', z, c); for (const ln of doc.splitTextToSize(t, CW)) { need(5); doc.text(ln, M, y); y += 4; } y += 1.5; };
-  font('bold', 20, ORANGE); doc.text('FSCF IRELAND', M, y); y += 6;
+  font('bold', 20, ORANGE); doc.text('FSCF IRELAND LTD', M, y); y += 6;
   font('normal', 8.4, GREY); doc.text('Fire Door Inspection · Remedial Repair · Fire Stopping · Installation', M, y); y += 8;
   font('bold', 13, INK); doc.text(`${F.name} report`, M, y); y += 5;
   font('normal', 9, GREY); doc.text(`Ref ${rec.ref} · made ${new Date(rec.at).toLocaleString('en-IE', { dateStyle: 'short', timeStyle: 'short' })}`, M, y); y += 4;
@@ -156,7 +156,7 @@ export async function incidentPdf(rec, photos = []) {
   font('bold', 10.5, ORANGE); doc.text('Sources', M, y); y += 1;
   doc.autoTable({ startY: y + 2, margin: { left: M, right: M }, theme: 'grid', body: [...used].map((r) => [doc.asWritten(REF[r])]), styles: { fontSize: 7.6, cellPadding: 1.4, textColor: INK, lineColor: [60, 60, 60], lineWidth: 0.15 } });
   const n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND · COPPONAGH, BAILIEBOROUGH, CO. CAVAN, A82 YK46 · ${rec.ref} · PAGE ${i} OF ${n}`, W / 2, 291, { align: 'center' }); }
+  for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND LTD · COPPONAGH, BAILIEBOROUGH, CO. CAVAN, A82 YK46 · ${rec.ref} · PAGE ${i} OF ${n}`, W / 2, 291, { align: 'center' }); }
   stampDoc(doc, 'hs-inc', rec.docCtl);
   return doc.output('blob');
 }
@@ -167,7 +167,7 @@ export async function incidentRegisterPdf(recs) {
   const doc = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
   capsPdf(doc);
   const W = 297; const M = 12;
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(...ORANGE); doc.text('FSCF IRELAND', M, 16);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(...ORANGE); doc.text('FSCF IRELAND LTD', M, 16);
   doc.setFontSize(12); doc.setTextColor(...INK); doc.text('Accident and incident register (accident book)', M, 23);
   doc.autoTable({
     startY: 28, margin: { left: M, right: M }, theme: 'grid',
@@ -180,7 +180,7 @@ export async function incidentRegisterPdf(recs) {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor(...GREY);
   for (const ln of doc.splitTextToSize(doc.asWritten(`Layout: FSCF Accident Book Record, Form 114 Rev 000. Ref: ${REF.si370}. ${REF.act8}.`), W - 2 * M)) { doc.text(ln, M, y); y += 3.4; }
   const n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.text(`FSCF IRELAND · ACCIDENT AND INCIDENT REGISTER · PAGE ${i} OF ${n}`, W / 2, 203, { align: 'center' }); }
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.text(`FSCF IRELAND LTD · ACCIDENT AND INCIDENT REGISTER · PAGE ${i} OF ${n}`, W / 2, 203, { align: 'center' }); }
   stampDoc(doc, 'hs-increg');
   return doc.output('blob');
 }

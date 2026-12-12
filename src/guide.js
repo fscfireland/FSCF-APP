@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '43';
+export const GUIDE_REV = '44';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -40,7 +40,7 @@ export const GUIDE = [
         ['Incident reports', 'Workplace accident / injury, Near miss / dangerous occurrence, Vehicle accident. Fill in on the day, add photos, sign; the PDF is saved in the site\'s Files › Incident reports (or My files) and every section names its Irish legal source (Safety, Health and Welfare at Work Act 2005, accident reporting regulations S.I. 370 of 2016, Road Traffic Act 1961 s.106). Marking it "To report" reminds you to report it to the HSA.', [
           ['Register (accident book)', 'Every report in date order, with the ones still to report to the HSA marked; tap one to open its PDF; Register PDF prints the accident book.'],
         ]],
-        ['Site signs', 'Your printable site signs with the FSCF Ireland banner logo, laid out as in your Business Plan 15.5: STOP / No access, Apologies for inconvenience, Directional arrow and the FSCF information sign for the main entrance (works in progress, apology, email, office phone, site foreman), plus Please follow diversion, Works in progress, Caution (restricted access), Please use this door only, Diversion to a place (e.g. X-ray) and Own wording. Each has its sign number and revision (e.g. FSCF-SIGN-01 REV 1) printed on it. Tap a sign to pick the arrow, works and site (A4 / A3 / A5, portrait / landscape) with a preview; All signs in one PDF prints the set. Saved in the site\'s Files › Signs or My files › Signs.'],
+        ['Site signs', 'Your printable site signs with the FSCF Ireland Ltd banner logo, laid out as in your Business Plan 15.5: STOP / No access, Apologies for inconvenience, Directional arrow and the FSCF information sign for the main entrance (works in progress, apology, email, office phone, site foreman), plus Please follow diversion, Works in progress, Caution (restricted access), Please use this door only, Diversion to a place (e.g. X-ray) and Own wording. Each has its sign number and revision (e.g. FSCF-SIGN-01 REV 1) printed on it. Tap a sign to pick the arrow, works and site (A4 / A3 / A5, portrait / landscape) with a preview; All signs in one PDF prints the set. Saved in the site\'s Files › Signs or My files › Signs.'],
         ['Ladder checks', 'Each ladder with its status. Add ladder, then check it (FSCF Form 129, every item referenced). PDF saved in My files › Ladder checks.'],
         ['Make a RAMS', 'A signed RAMS for any site, or a job not in the app, without starting a visit. Tick to add the Aspergillus sheet.'],
         ['Aspergillus sign-off sheet', 'Infection control checklist for healthcare sites (Business Plan 25.7, HPSC 2018), signed by you and optionally the IPCT / Estates.'],
@@ -172,28 +172,28 @@ export const OWNER_ONLY = [
 ];
 // The customer portal, as a customer sees it on the web address (renderGate, renderPortal)
 export const CLIENT_GUIDE = [
-  ['Signing in', 'Open the FSCF Ireland web address that FSCF Ireland sent you, on your phone, tablet or computer.', [
+  ['Signing in', 'Open the FSCF Ireland Ltd web address that FSCF Ireland Ltd sent you, on your phone, tablet or computer.', [
     ['Create account (first time)', 'Type your email and a password (at least 8 characters) and tap Create account. Open the confirmation email, tap the link in it, then come back and tap Sign in.'],
-    ['Sign in', 'Your email and password. Use the same email FSCF Ireland has for you: they give that email access to your sites.'],
-    ['Your account is not set up yet', 'Shown until FSCF Ireland has shared your sites with you. Tap Check again later, or ask FSCF Ireland.'],
+    ['Sign in', 'Your email and password. Use the same email FSCF Ireland Ltd has for you: they give that email access to your sites.'],
+    ['Your account is not set up yet', 'Shown until FSCF Ireland Ltd has shared your sites with you. Tap Check again later, or ask FSCF Ireland Ltd.'],
   ]],
-  ['Your sites', 'Every site FSCF Ireland has shared with you, with how many doors passed, failed or are not inspected yet. Tap a site to open it.'],
+  ['Your sites', 'Every site FSCF Ireland Ltd has shared with you, with how many doors passed, failed or are not inspected yet. Tap a site to open it.'],
   ['A site', 'The site\'s address and its doors at a glance.', [
     ['Next inspection due', 'The date the next inspection of the site falls due (red when overdue).'],
     ['Pass / Fail / Not inspected', 'How many doors are in each result at the last inspection.'],
-    ['Report a fault', 'Tell FSCF Ireland about a problem on the site, or on one door (Report a fault on this door), with words and a photo if you like. It shows under Your messages with Sent / Seen / Done and any reply.'],
-    ['Quotes', 'Quotes FSCF Ireland has sent you for the site: Open to read it, Accept or decline with your name and signature.'],
+    ['Report a fault', 'Tell FSCF Ireland Ltd about a problem on the site, or on one door (Report a fault on this door), with words and a photo if you like. It shows under Your messages with Sent / Seen / Done and any reply.'],
+    ['Quotes', 'Quotes FSCF Ireland Ltd has sent you for the site: Open to read it, Accept or decline with your name and signature.'],
     ['Reports, certificates & logbooks', 'The inspection reports, certificates, RAMS and door logbooks for the site. Tap one to save or open it.'],
     ['Doors', 'Each door with its number, location, door type, inspection date and result. A failed door lists its defects with the remedial work recommended in the inspection report and the reference it comes from. A door inspected on more than one service (e.g. monthly) shows its latest; Choose service shows another. Scanning a door label opens that door and asks which service.'],
     ['All sites', 'Back to your list of sites.'],
   ]],
   ['Sign out', 'The button at the top right. You can sign in again any time.'],
-  ['Prices', 'Prices are never shown in the portal. Ask FSCF Ireland for a quote.'],
+  ['Prices', 'Prices are never shown in the portal. Ask FSCF Ireland Ltd for a quote.'],
 ];
 export const AUDIENCES = {
   owner: { title: 'App guide for the owner', file: 'Owner', intro: 'Everything in the app, screen by screen.' },
   operative: { title: 'App guide for operatives', file: 'Operative', intro: 'What an operative signed in to their own FSCF account sees. Prices, costs, the Business tab, My files and the owner\'s settings are for the owner only and do not appear.' },
-  client: { title: 'Customer portal guide', file: 'Client', intro: 'For FSCF Ireland customers: how to sign in to the customer portal and what it shows. Prices are never shown.' },
+  client: { title: 'Customer portal guide', file: 'Client', intro: 'For FSCF Ireland Ltd customers: how to sign in to the customer portal and what it shows. Prices are never shown.' },
 };
 const dropOwner = (entries, pre = '') => entries
   .map(([n, w, k]) => { const path = pre ? pre + ' › ' + n : n; return OWNER_ONLY.includes(path) ? null : [n, w, k ? dropOwner(k, path) : k]; })
@@ -209,7 +209,7 @@ export async function guidePdf(aud = '') {
   let y = 20;
   const font = (s, z, c = INK) => { doc.setFont('helvetica', s); doc.setFontSize(z); doc.setTextColor(...c); };
   const need = (h) => { if (y + h > BOTTOM) { doc.addPage(); y = 20; } };
-  font('bold', 20, ORANGE); doc.text('FSCF IRELAND', M, y); y += 7;
+  font('bold', 20, ORANGE); doc.text('FSCF IRELAND LTD', M, y); y += 7;
   font('bold', 14, INK); doc.text(A ? A.title : 'App guide: what each button does', M, y); y += 6;
   font('normal', 8.6, GREY); doc.text(`Rev ${GUIDE_REV} · ${GUIDE_DATE} · ${aud === 'client' ? 'each screen of the portal and what is on it' : 'each screen with the buttons on it (outlined in copper in the pictures), and what opens below them'}`, M, y); y += 4;
   doc.setDrawColor(...ORANGE); doc.setLineWidth(0.6); doc.line(M, y, W - M, y); y += 8;
@@ -257,7 +257,7 @@ export async function guidePdf(aud = '') {
   };
   walk(guideFor(aud), 0, '');
   const n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND · ${A ? A.title.toUpperCase() : 'APP GUIDE'} · REV ${GUIDE_REV} · PAGE ${i} OF ${n}`, W / 2, 291, { align: 'center' }); }
+  for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7.4, GREY); doc.text(`FSCF IRELAND LTD · ${A ? A.title.toUpperCase() : 'APP GUIDE'} · REV ${GUIDE_REV} · PAGE ${i} OF ${n}`, W / 2, 291, { align: 'center' }); }
   stampDoc(doc, 'guide-' + (aud || 'all'));
   return doc.output('blob');
 }

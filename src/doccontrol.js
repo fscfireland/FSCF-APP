@@ -58,6 +58,8 @@ export const STATIC_DOCS = [
   { key: 'oth-note', no: 'FSCF-NOTE-01', group: 'oth', title: 'Voice note (tidied PDF)', revs: r0() },
   { key: 'oth-dcreg', no: 'FSCF-DC-01', group: 'oth', title: 'Document register (this list)', revs: r0() },
 ];
+// 12 Dec 2026 (owner): the company name on every document is now FSCF Ireland Ltd
+for (const d of STATIC_DOCS) d.revs.push([d.revs.length, '2026-12-12', 'Company name changed to FSCF Ireland Ltd']);
 
 export const DC_GROUPS = [
   ['rep', 'Reports'],

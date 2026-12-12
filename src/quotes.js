@@ -208,7 +208,7 @@ export async function readWorkbook(file, onProgress = () => {}) {
     iban: (sRows.map((r) => str(r?.[0])).find((t) => /^IBAN/i.test(t)) || '').replace(/^IBAN:?\s*/i, ''),
     bic: (sRows.map((r) => str(r?.[0])).find((t) => /^BIC/i.test(t)) || '').replace(/^BIC:?\s*/i, ''),
     contact: sRows.map((r) => str(r?.[0])).find((t) => /^\[.*@/.test(t)) || '',
-    footer: sRows.map((r) => str(r?.[0])).find((t) => /^FSCF Ireland ·/.test(t)) || '',
+    footer: sRows.map((r) => str(r?.[0])).find((t) => /^FSCF Ireland( Ltd)? ·/.test(t)) || '',
   };
 
   // the FSCF tab: the owner's bank ledger (every payment out and money in) → spend by supplier / subcontractor
@@ -416,7 +416,7 @@ export async function quotePdf(doc, ctx) {
       pdf.text('Purchase order / instruction reference: ____________________', M, ty + 24);
     }
     set('normal', 7.5, GREY);
-    pdf.text(co.footer || 'FSCF Ireland · Copponagh · Bailieborough · Co. Cavan · A82 YK46', W / 2, 287, { align: 'center' });
+    pdf.text(co.footer || 'FSCF Ireland Ltd · Copponagh · Bailieborough · Co. Cavan · A82 YK46', W / 2, 287, { align: 'center' });
   }
   return pdf.output('blob');
 }

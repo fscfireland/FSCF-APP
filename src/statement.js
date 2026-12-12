@@ -37,9 +37,9 @@ export async function statementPdf({ jsPDF, lists, book, cust, custLines, from, 
   const lg = lists.logoBanner || lists.logoRound;
   let y = 14;
   if (lg) { const k = Math.min(62 / lg.w, 16 / lg.h); pdf.addImage(lg.data, 'PNG', M, 10, lg.w * k, lg.h * k, undefined, 'FAST'); y = 30; }
-  set('bold', 12); pdf.text('FSCF Ireland', M, y);
+  set('bold', 12); pdf.text('FSCF Ireland Ltd', M, y);
   set('normal', 8.5);
-  const co = book?.company?.lines?.length ? book.company.lines.filter((l) => !/^FSCF Ireland$/i.test(l)) : ['Copponagh', 'Bailieborough', 'Co. Cavan', 'A82YK46'];
+  const co = book?.company?.lines?.length ? book.company.lines.filter((l) => !/^FSCF Ireland( Ltd)?$/i.test(l)) : ['Copponagh', 'Bailieborough', 'Co. Cavan', 'A82YK46'];
   const addr = co.filter((l) => !/prepared by|phone|v\.?a\.?t/i.test(l)).slice(0, 4).join(', ');
   pdf.text(pdf.splitTextToSize(addr, 100), M, y + 5);
   set('bold', 18, NAVY); pdf.text('STATEMENT OF ACCOUNT', W - M, 22, { align: 'right' });

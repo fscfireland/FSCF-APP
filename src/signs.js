@@ -31,7 +31,7 @@ export const SIGN_REF = {
   colours: 'Gen App Regs 2007, Sch 9 Part A para 3: red = prohibition, stop; yellow or amber = warning, be careful, take precautions; green = emergency escape, first aid, doors, exits, routes',
   warn: 'Gen App Regs 2007, Sch 9 Part B para 3.2: warning signs are triangular, black pictogram on a yellow background with black edging (yellow at least 50 % of the area); words go on a supplementary signboard',
   noGreen: 'Diversion and information signs use the FSCF colours, not green, so they are not taken for emergency escape signs (FSCF practice, based on Sch 9 Part A para 3)',
-  bp: 'FSCF Business Plan rev 142, 15.5 Site Signage During Works: the standard set (Apologies for Inconvenience at the entrance to the work area; Stop / No Access at the work area boundary; Directional Arrows to redirect foot traffic) and the FSCF Ireland information sign at the main entrance for the duration of works (printed A4 / A5, laminated)',
+  bp: 'FSCF Business Plan rev 142, 15.5 Site Signage During Works: the standard set (Apologies for Inconvenience at the entrance to the work area; Stop / No Access at the work area boundary; Directional Arrows to redirect foot traffic) and the FSCF Ireland Ltd information sign at the main entrance for the duration of works (printed A4 / A5, laminated)',
   own: 'Wording from the owner\'s own site signs in Google Drive (STOP, Please follow diversion, Caution carpentry works in progress, Please use this door only, X-ray diversion, Arrow; 2018–2019)',
   iso: 'I.S. EN ISO 7010 (registered safety signs) is cited on FSCF signage quotes; the pictograms here are drawn by the app and are not copies of the registered signs (FSCF practice, source to be confirmed)',
 };
@@ -53,7 +53,7 @@ export const SIGNS = [
   { id: 'sorry', no: '06', name: 'Apologies for inconvenience', bp: true, sym: 'info', tone: 'brand', lines: ['{works} IN PROGRESS'], sub: 'WE APOLOGISE FOR ANY INCONVENIENCE CAUSED', opts: ['works'], refs: ['bp', 'noGreen'], revs: [R0('First issue in the app'), R1('Apologies for Inconvenience with the info icon and banner logo (Business Plan rev 142, 15.5)')] },
   { id: 'arrow', no: '07', name: 'Directional arrow', bp: true, sym: 'arrow', tone: 'brand', lines: [], big: true, opts: ['arrow', 'word'], orient: 'l', refs: ['bp', 'noGreen', 'own'], revs: [R0('First issue in the app (from ARROW.DOCX)'), R1()] },
   { id: 'place', no: '08', name: 'Follow diversion to a place (e.g. X-ray)', sym: 'arrow', tone: 'brand', lines: ['{place}', 'FOLLOW DIVERSIONS', 'FOR ACCESS'], opts: ['place', 'arrow'], refs: ['noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from X RAY DIVERSION.DOCX)'), R1()] },
-  { id: 'details', no: '09', name: 'FSCF information sign (main entrance)', bp: true, sym: 'none', tone: 'brand', details: true, opts: ['details'], refs: ['bp'], revs: [R0('First issue in the app (contractor details)'), R1('Rebuilt to the FSCF Ireland information sign in Business Plan rev 142, 15.5: works in progress, apology, email, office phone, site foreman')] },
+  { id: 'details', no: '09', name: 'FSCF information sign (main entrance)', bp: true, sym: 'none', tone: 'brand', details: true, opts: ['details'], refs: ['bp'], revs: [R0('First issue in the app (contractor details)'), R1('Rebuilt to the FSCF Ireland Ltd information sign in Business Plan rev 142, 15.5: works in progress, apology, email, office phone, site foreman')] },
   { id: 'custom', no: '10', name: 'Own wording', sym: 'none', tone: 'brand', lines: [], opts: ['custom', 'symbol', 'arrow'], refs: ['noGreen', 'reg160'], revs: [R0('First issue in the app'), R1()] },
 ];
 
@@ -114,7 +114,7 @@ function drawSign(doc, s, o, W, H, logo) {
   // border
   doc.setDrawColor(...edge); doc.setLineWidth(bw); doc.roundedRect(m, m, W - 2 * m, H - 2 * m, 6 * k, 6 * k, 'S');
   const X0 = m + bw + 6 * k; const X1 = W - m - bw - 6 * k; const IW = X1 - X0;
-  // header: the FSCF Ireland banner logo (Business Plan rev 142, 15.5)
+  // header: the FSCF Ireland Ltd banner logo (Business Plan rev 142, 15.5)
   let y = m + bw + 4 * k;
   const bnH = Math.min(IW / 4.43, H * 0.13); const bnW = bnH * 4.43;
   try { doc.addImage(logo, 'PNG', X0 + (IW - bnW) / 2, y, bnW, bnH); } catch { /* logo is optional */ }
@@ -186,7 +186,7 @@ function drawSign(doc, s, o, W, H, logo) {
   }
 }
 
-// FSCF Ireland information sign, as laid out in Business Plan rev 142, 15.5
+// FSCF Ireland Ltd information sign, as laid out in Business Plan rev 142, 15.5
 function drawDetails(doc, s, o, X0, IW, top, BH, k0) {
   // shrink the spacing and sizes until it all fits the page (measured first, then drawn)
   let q = 1;
