@@ -23,6 +23,7 @@ import { readWorkbook, nextNumbers, totals, tabName, quotePdf, quoteXlsx, sellPr
 import { parseDoorFile, downloadTemplate, matchListValue } from './importer.js';
 import { doorMapURL } from './minimap.js';
 import { getPosition, geoError, gpsText, mapLink } from './geo.js';
+import { mountMap } from './sitemap.js';
 import { signaturePad } from './signature.js';
 import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
@@ -432,6 +433,7 @@ async function render() {
     else if (state.view === 'cdocs') await renderCompanyDocs();
     else if (state.view === 'spend') await renderSpend();
     else if (state.view === 'notes') await renderNotes();
+    else if (state.view === 'sitemap') await renderSiteMap();
     else if (state.view === 'note') await renderNote();
     else if (state.view === 'stock') await renderStock();
     else if (state.view === 'time') await renderTimesheet();
@@ -584,7 +586,7 @@ async function renderProjects() {
         <button class="lib-card tile" id="my-forms">${icon('check')}<span><b>Forms</b><small>Fill in, sign, PDF</small></span></button>
         <button class="lib-card tile" id="my-links">${icon('link')}<span><b>Useful links</b><small>Trade bodies, makers, regs</small></span></button>
       </div>
-      ${projects.length ? `<h1 class="h1">Projects <span class="muted">${projects.length}</span></h1>
+      ${projects.length ? `<div class="proj-head"><h1 class="h1">Projects <span class="muted">${projects.length}</span></h1><button type="button" class="btn sm" id="proj-map">${icon('pin')} Map</button></div>
       <div class="home-tools">
         <div class="site-pick">
           <label class="search">${icon('search')}<input id="proj-q" type="search" placeholder="Search site, client, area or type…" value="${esc(state.projQ || '')}" autocomplete="off"><button type="button" class="icon-btn sm site-dd-btn" id="proj-dd" aria-label="Show all sites" aria-expanded="${state.siteDd ? 'true' : 'false'}">${icon('down')}</button></label>
@@ -678,6 +680,7 @@ async function renderProjects() {
     $('#proj-dd')?.setAttribute('aria-expanded', open ? 'true' : 'false');
   };
   $('#proj-dd')?.addEventListener('click', (e) => { e.preventDefault(); setDd(!state.siteDd); });
+  if ($('#proj-map')) $('#proj-map').onclick = () => go({ view: 'sitemap' });
   $$('.site-dd-row').forEach((b) => (b.onclick = () => { setDd(false); go({ view: 'project', projectId: b.dataset.id, tab: 'plans' }); }));
   const closeDd = (e) => {
     if (!state.siteDd || e.target.closest?.('.site-pick')) return;
@@ -1720,7 +1723,7 @@ async function bookArchives() {
 // Hidden on a site, on a drawing and while a pin is open, so field work keeps
 // the whole screen. Business asks for the owner PIN.
 // Settings itself is the cog at the top of Home; the last tab is the defect list (owner, 26 Nov 2026)
-const TAB_OF = { forms: 'home', form: 'home', formTpl: 'home', projects: 'home', library: 'home', notes: 'home', assistant: 'home', hs: 'home', tools: 'home', stock: 'home', time: 'home', portalAdmin: 'business', schedule: 'schedule', repairsAll: 'repairs', bizhub: 'business', spend: 'business', customers: 'business', business: 'business', quotes: 'business', pricing: 'business', settings: 'defects' };
+const TAB_OF = { sitemap: 'home', forms: 'home', form: 'home', formTpl: 'home', projects: 'home', library: 'home', notes: 'home', assistant: 'home', hs: 'home', tools: 'home', stock: 'home', time: 'home', portalAdmin: 'business', schedule: 'schedule', repairsAll: 'repairs', bizhub: 'business', spend: 'business', customers: 'business', business: 'business', quotes: 'business', pricing: 'business', settings: 'defects' };
 const TABS = [
   ['home', 'Home', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', { view: 'projects' }],
   ['schedule', 'Schedule', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', { view: 'schedule' }],
@@ -3914,6 +3917,69 @@ async function timesheetsToDrive() {
 function mapsDirections(p) {
   const dest = p.loc ? `${p.loc.lat},${p.loc.lng}` : `${(p.address || '').trim() || p.site}, Ireland`;
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
+}
+// ---------- Map of all sites (owner roadmap, 1 Dec 2026) ----------
+// Every site with a saved location as a pin (red = doors overdue for inspection, copper = the rest). Locations come from
+// sign-ins on site, "Save my position as the site location", or the owner placing the site on the map here.
+let siteMapApi = null;
+async function renderSiteMap() {
+  const projects = (await db.all('projects')).filter((p) => p.id !== LIB).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
+  const doors = await db.all('doors');
+  const t0 = today();
+  const over = new Set(doors.filter((d) => d.nextDue && d.nextDue < t0).map((d) => d.projectId));
+  const withLoc = projects.filter((p) => p.loc && isFinite(p.loc.lat) && isFinite(p.loc.lng));
+  const noLoc = projects.filter((p) => !withLoc.includes(p));
+  const canSet = !isOperative();
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Map of sites</b><small>${withLoc.length} on the map${noLoc.length ? ` · ${noLoc.length} without a location` : ''}</small></div></header>
+    <main class="page">
+      <div id="smap-place" class="smap-place" hidden></div>
+      <div id="smap" class="smap-box"></div>
+      <p class="small muted smap-key"><span class="smap-k" style="--pc:#c0392b"></span> Doors overdue for inspection <span class="smap-k" style="--pc:#c2672c"></span> Other sites. Tap a pin for the site.</p>
+      <div id="smap-card"></div>
+      ${noLoc.length ? `<details class="fold" ${withLoc.length ? '' : 'open'}><summary><b>Sites without a location</b> <span class="muted">${noLoc.length}</span></summary>
+        <p class="small muted">A site gets its location from the first sign-in on site, or ${canSet ? 'tap Place on map and then tap the map where the site is' : 'the owner places it on the map'}.</p>
+        <div class="doc-list">${noLoc.map((p) => `<div class="doc-row"><span class="q-main"><b>${esc(p.site || 'Untitled site')}</b><small>${esc([p.client, p.address].filter(Boolean).join(' · ') || 'No address')}</small></span>${canSet ? `<button type="button" class="btn sm smap-set" data-id="${esc(p.id)}">${icon('pin')} Place on map</button>` : ''}</div>`).join('')}</div></details>` : ''}
+    </main>`;
+  $('#back').onclick = () => history.back();
+  let placing = null;
+  const card = (p) => {
+    const box = $('#smap-card');
+    if (!p) { box.innerHTML = ''; return; }
+    const n = doors.filter((d) => d.projectId === p.id).length;
+    box.innerHTML = `<div class="card smap-cardin"><b>${p.important ? FLAME : ''}${esc(p.site || 'Untitled site')}</b>
+      <small class="muted">${esc([p.client, p.address].filter(Boolean).join(' · '))}</small>
+      <small>${n} door${n === 1 ? '' : 's'}${over.has(p.id) ? ' · <b class="smap-over">doors overdue</b>' : ''}${p.loc?.at ? ` · location saved ${esc(fmtDate(String(p.loc.at).slice(0, 10)))}` : ''}</small>
+      <div class="row-btns"><button type="button" class="btn sm primary" id="smap-open">Open site</button><button type="button" class="btn sm" id="smap-dir">${icon('pin')} Directions</button>${canSet ? '<button type="button" class="btn sm" id="smap-move">Move pin</button>' : ''}</div></div>`;
+    $('#smap-open').onclick = () => go({ view: 'project', projectId: p.id, tab: 'plans' });
+    $('#smap-dir').onclick = () => window.open(mapsDirections(p), '_blank', 'noopener');
+    if ($('#smap-move')) $('#smap-move').onclick = () => startPlace(p);
+  };
+  const points = () => withLoc.map((p) => ({ id: p.id, lat: p.loc.lat, lng: p.loc.lng, label: p.site || 'Site', color: over.has(p.id) ? '#c0392b' : '#c2672c' }));
+  function startPlace(p) {
+    placing = p;
+    const bar = $('#smap-place');
+    bar.hidden = false;
+    bar.innerHTML = `<span>Tap the map where <b>${esc(p.site || 'the site')}</b> is</span><button type="button" class="btn sm" id="smap-here">Use where I am</button><button type="button" class="btn sm ghost" id="smap-cancel">Cancel</button>`;
+    $('#smap-cancel').onclick = () => { placing = null; bar.hidden = true; };
+    $('#smap-here').onclick = async () => { const fix = await getPosition(); if (!fix) { toast(geoError() || 'Location not found', 'error'); return; } await savePlace(fix); };
+    $('#smap').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  async function savePlace(pt) {
+    const p = placing; if (!p) return;
+    const cur = await db.get('projects', p.id);
+    await db.put('projects', { ...cur, loc: { lat: Math.round(pt.lat * 1e6) / 1e6, lng: Math.round(pt.lng * 1e6) / 1e6, acc: pt.acc || null, at: new Date().toISOString(), by: await whoAmINow(), how: pt.acc ? 'gps' : 'map' } });
+    placing = null;
+    toast(`Location saved: ${p.site || 'site'}`);
+    renderSiteMap();
+  }
+  siteMapApi?.destroy();
+  siteMapApi = mountMap($('#smap'), {
+    points: points(),
+    onPin: (id) => card(projects.find((p) => p.id === id)),
+    onTap: (pt) => { if (placing) savePlace(pt); else card(null); },
+  });
+  $$('.smap-set').forEach((b) => (b.onclick = () => startPlace(projects.find((p) => p.id === b.dataset.id))));
 }
 const noteRows = async () => (await db.all('settings')).filter((x) => x.kind === 'note').sort((a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || ''));
 async function renderNotes() {

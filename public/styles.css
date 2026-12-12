@@ -2226,3 +2226,25 @@ body.sk-open .tabbar, body.sk-open .scan-fab { display: none !important; }
 .dc-diff summary { cursor: pointer; font-size: 13px; margin-top: 4px; color: var(--accent); }
 .dc-in { color: #1f7a3a; font-size: 13px; }
 .dc-out { color: #b3261e; font-size: 13px; text-decoration: line-through; }
+
+/* v0.97.0 map of all sites (sitemap.js) */
+.proj-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.proj-head .h1 { margin-bottom: 0; }
+.smap-box { position: relative; height: 62vh; min-height: 300px; border-radius: 14px; overflow: hidden; background-color: #e8e6df; background-image: repeating-linear-gradient(0deg, transparent 0 63px, rgba(0,0,0,.07) 63px 64px), repeating-linear-gradient(90deg, transparent 0 63px, rgba(0,0,0,.07) 63px 64px); touch-action: none; user-select: none; border: 1px solid var(--line); }
+.smap-tiles img { position: absolute; left: 0; top: 0; width: 256px; height: 256px; transform-origin: 0 0; pointer-events: none; max-width: none; }
+.smap-pins { position: absolute; inset: 0; pointer-events: none; }
+.smap-pin { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; background: none; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+.smap-dot { width: 22px; height: 22px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--pc); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); order: 2; }
+.smap-lbl { order: 1; font-size: 10px; font-weight: 700; color: #23282d; background: rgba(255,255,255,.92); border-radius: 6px; padding: 1px 5px; margin-bottom: 3px; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.smap-ctl { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.smap-b { min-width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(0,0,0,.15); background: #fff; color: #23282d; font-size: 20px; font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.smap-fit { font-size: 12px; }
+.smap-attr { position: absolute; right: 0; bottom: 0; font-size: 10px; background: rgba(255,255,255,.8); padding: 1px 5px; color: #333; }
+.smap-attr a { color: #333; }
+.smap-off { position: absolute; left: 6px; right: 6px; bottom: 20px; font-size: 11px; line-height: 1.3; background: rgba(255,255,255,.95); color: #23282d; border-radius: 8px; padding: 6px 8px; }
+.smap-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; }
+.smap-k { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--pc); }
+.smap-place { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--card, #fff); border: 2px solid var(--accent); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
+.smap-place span { flex: 1 1 100%; }
+.smap-cardin { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.smap-over { color: #c0392b; }
