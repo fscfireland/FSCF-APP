@@ -124,7 +124,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), db, pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -3653,7 +3653,8 @@ async function renderTimesheet() {
     </header>
     <main class="page">
       ${people.length > 1 ? `<label class="field"><span>Person</span><select id="ts-who">${people.map((p) => `<option ${p === who ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>` : ''}
-      <div class="row-btns"><button type="button" class="btn sm" id="ts-prev">${icon('back')} Week before</button><button type="button" class="btn sm" id="ts-next">Week after</button><button type="button" class="btn sm" id="ts-add">${icon('plus')} Add time or leave</button><button type="button" class="btn sm primary" id="ts-pdf">${icon('report')} PDF</button>${isOperative() ? '' : `<button type="button" class="btn sm" id="ts-drive">${icon('cloud')} Save to Drive</button>`}</div>
+      <div class="row-btns"><button type="button" class="btn sm" id="ts-prev">${icon('back')} Week before</button><button type="button" class="btn sm" id="ts-next">Week after</button><button type="button" class="btn sm" id="ts-add">${icon('plus')} Add time or leave</button><button type="button" class="btn sm primary" id="ts-pdf">${icon('report')} PDF</button>${isOperative() ? '' : `<button type="button" class="btn sm" id="ts-drive">${icon('cloud')} Save to Drive</button><button type="button" class="btn sm" id="ts-mail">${icon('mail')} Email timesheets</button>`}</div>
+      ${!isOperative() && lists.tsMail?.to ? `<p class="small muted ts-mailline">Emailed ${esc((TS_FREQ[lists.tsMail.freq] || '').toLowerCase())} to <span class="keep-case">${esc(lists.tsMail.to)}</span>${lists.tsMail.lastAt ? ` · last made ready ${esc(fmtDate(lists.tsMail.lastAt.slice(0, 10)))}` : ''}</p>` : ''}
       <div class="ts-tot"><span><b>${hm(sh.signed)}</b><small>Signed in</small></span><span><b>${hm(sh.brk)}</b><small>Breaks</small></span><span><b>${hm(sh.paid)}</b><small>Paid</small></span><span><b>${hm(sh.leave)}</b><small>Leave</small></span><span><b>${hm(sh.svc)}</b><small>On site work</small></span></div>
       <div class="doc-list">${sh.days.map((d, di) => { const t = (x) => new Date(x).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }); const dur = (a, b) => hm(Math.max(0, Date.parse(b) - Date.parse(a))); return `<div class="doc-row ts-day"><span class="q-main"><b>${esc(d.date.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'short' }))}</b>
         ${[...d.spans.map((s, si) => [s.start, `<small class="ts-span">${t(s.start)}–${s.outEv || s.switched ? t(s.end) : 'not signed out'} · ${esc(catLabel(s.inEv))} · ${dur(s.start, s.end)}${canEdit ? ` <button type="button" class="link-btn ts-edit" data-d="${di}" data-s="${si}">Edit</button>` : ''}</small>${s.orig ? `<small class="ts-orig">${esc(origNote(s.orig))}</small>` : ''}`]), ...d.work.map((w) => [w.start, `<small>${t(w.start)}–${t(w.end)} · On site work: ${esc(w.site)}${w.drawing ? ' › ' + esc(w.drawing) : ''} · ${dur(w.start, w.end)}</small>`])].sort((a, b) => a[0].localeCompare(b[0])).map((r) => r[1]).join('') || (d.entries.length ? '' : '<small>Not signed in</small>')}
@@ -3693,6 +3694,7 @@ async function renderTimesheet() {
     await db.remove('settings', b.dataset.id);
     renderTimesheet();
   }));
+  $('#ts-mail')?.addEventListener('click', async () => { await tsMailSettings(); renderTimesheet(); });
   $('#ts-drive')?.addEventListener('click', async () => {
     const bz = busy('Making the timesheet…');
     try {
@@ -3726,6 +3728,128 @@ async function autoGuides(force = false) {
   for (const f of old) await db.remove('files', f.id);
   await saveLists({ appGuidesRev: GUIDE_REV });
 }
+// ---------- Timesheets by email (owner, 12 Dec 2026: "enter the email addresses that it goes to in the app and the
+// frequency"). The app never sends email by itself: when a period is finished it makes the email ready with every
+// person's timesheet PDF attached (a Gmail draft inside the Claude app, or the phone's share sheet on the web address),
+// for the owner to check and send. lists.tsMail = { to: 'a@b, c@d', freq: 'week' | 'fortnight' | 'month', anchor, lastKey, lastAt }
+const TS_FREQ = { week: 'Every week', fortnight: 'Every 2 weeks', month: 'Every month' };
+const dayIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// the last finished period: { key, label, weeks: [Monday dates] } or null
+function tsMailPeriod(cfg = lists.tsMail || {}, now = new Date()) {
+  const ws = Number(lists.tsWeekStart ?? TS_DEFAULTS.weekStart);
+  const thisWeek = weekStartOf(now, ws);
+  const add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; }; // calendar days (safe over clock changes)
+  const fmtD = (d) => d.toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (cfg.freq === 'month') {
+    const m0 = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const m1 = new Date(now.getFullYear(), now.getMonth(), 1);
+    const weeks = [];
+    for (let d = weekStartOf(m0, ws); d < m1; d = add(d, 7)) weeks.push(d);
+    return { key: dayIso(m0).slice(0, 7), label: m0.toLocaleDateString('en-IE', { month: 'long', year: 'numeric' }), weeks };
+  }
+  if (cfg.freq === 'fortnight') {
+    const anchor = weekStartOf(new Date((cfg.anchor || dayIso(thisWeek)) + 'T12:00:00'), ws);
+    const wk = Math.round((thisWeek - anchor) / (7 * 864e5));
+    const n = Math.floor(wk / 2);
+    if (n < 1) return null;
+    const end = add(anchor, n * 14);
+    const a = add(end, -14); const b = add(end, -7);
+    return { key: dayIso(a), label: `${fmtD(a)} – ${fmtD(add(end, -1))}`, weeks: [a, b] };
+  }
+  const a = add(thisWeek, -7);
+  return { key: dayIso(a), label: `week of ${fmtD(a)}`, weeks: [a] };
+}
+// every person's timesheet PDF for the weeks of a period
+async function tsMailFiles(per) {
+  const rows = await timeRows();
+  const me = await whoAmINow();
+  const people = [...new Set([me, ...rows.map((e) => e.who)])].filter(Boolean);
+  const files = [];
+  for (const who of people) for (const w of per.weeks) {
+    const sh = await sheetFor(who, w);
+    if (!sh.signed && !sh.svc && !sh.leave) continue;
+    const blob = await timesheetPdf(sh, { jsPDF: await loadJsPdfLib(), capsPdf });
+    files.push({ blob, name: `Timesheet ${who} week ${dayIso(w)}.pdf`, type: 'application/pdf', who });
+  }
+  return files;
+}
+// make the email ready (draft / share), then mark the period as done
+async function tsMailSend(per, { quiet = false } = {}) {
+  const cfg = lists.tsMail || {};
+  const to = emailList(cfg.to || '');
+  if (!to.length) { if (!quiet) toast('Add the email addresses first (Timesheet › Email timesheets)', 'error'); return false; }
+  const bz = busy('Making the timesheets…');
+  let files;
+  try { files = await tsMailFiles(per); } catch (err) { bz.done(); toast(err.message, 'error'); return false; }
+  bz.done();
+  if (!files.length) { if (!quiet) toast(`No time recorded for ${per.label}`); await saveLists({ tsMail: { ...cfg, lastKey: per.key, lastAt: new Date().toISOString() } }); return false; }
+  const people = [...new Set(files.map((f) => f.who))];
+  const subject = `FSCF Ireland timesheets – ${per.label}`;
+  const body = ['Hi,', '', `Please find attached the FSCF Ireland timesheets for ${per.label} (${people.join(', ')}).`, '', 'Kind regards,', 'Mark Crosby', 'FSCF Ireland'].join('\n');
+  const conn = await connectorStatus();
+  const canDraft = !!conn.mcp && conn.gmail === 'ok';
+  const fileObjs = files.map((f) => new File([f.blob], f.name, { type: 'application/pdf' }));
+  const canShare = fileObjs.length && canShareFile(fileObjs[0]) && (!navigator.canShare || navigator.canShare({ files: fileObjs }));
+  const r = await dialog({
+    title: 'Timesheets ready to send',
+    body: `<p><b>${esc(per.label)}</b>: ${files.length} timesheet${files.length === 1 ? '' : 's'} (${esc(people.join(', '))}).</p>
+      <p class="small">To: <b class="keep-case">${esc(to.join(', '))}</b></p>
+      <p class="small muted">${canDraft ? 'Make a Gmail draft with the PDFs attached, then check it and press Send in Gmail.' : canShare ? 'Share opens your phone\'s share menu: pick Gmail and the PDFs go in as attachments (fill in the To line if Gmail doesn\'t).' : 'Save the PDFs, then attach them to an email.'} The app never sends email by itself.</p>`,
+    buttons: [{ label: 'Later', value: false }, ...(canDraft ? [{ label: 'Make Gmail draft', value: 'draft', kind: 'primary' }] : canShare ? [{ label: 'Share', value: 'share', kind: 'primary' }] : [{ label: 'Save PDFs', value: 'save', kind: 'primary' }])],
+  });
+  if (!r.value) return false;
+  try {
+    if (r.value === 'draft') {
+      const bz2 = busy('Making a Gmail draft…');
+      try {
+        const lt = await conn.mcp.listTools().catch(() => null);
+        const d = await gmailDraft(conn.mcp, { to, subject, body, files: lt?.fileArgs === false ? null : files });
+        bz2.done();
+        await dialog({ title: 'Draft in Gmail', body: `<p>The timesheets email is in your Gmail Drafts with ${files.length} PDF${files.length === 1 ? '' : 's'} attached. Check it and press Send.</p>${d.link ? `<p><a href="${esc(d.link)}" target="_blank" rel="noopener">Open the draft</a></p>` : ''}` });
+      } catch (err) { bz2.done(); await dialog({ title: 'No draft made', body: `<p>${esc(connectorError(err, CONNECTORS.GMAIL))}</p>` }); return false; }
+    } else if (r.value === 'share') {
+      try { await navigator.clipboard.writeText(to.join(', ')); } catch { /* clipboard not allowed */ }
+      await navigator.share({ files: fileObjs, title: subject, text: body });
+      toast('Addresses copied: paste them into the To line if they are not filled in');
+    } else {
+      for (const f of files) await saveFile(f.name, f.blob);
+    }
+  } catch (err) { if (err?.name !== 'AbortError') toast(err.message, 'error'); return false; }
+  await saveLists({ tsMail: { ...cfg, lastKey: per.key, lastAt: new Date().toISOString() } });
+  return true;
+}
+// on opening (owner's devices): offer the email once a period is finished
+async function tsMailDue() {
+  const cfg = lists.tsMail || {};
+  if (isOperative() || !emailList(cfg.to || '').length || !TS_FREQ[cfg.freq]) return;
+  const per = tsMailPeriod(cfg);
+  if (!per || cfg.lastKey === per.key || (cfg.since && per.key < cfg.since)) return;
+  if (document.querySelector('.modal-wrap')) return;
+  await tsMailSend(per, { quiet: true });
+}
+async function tsMailSettings() {
+  const cfg = lists.tsMail || {};
+  const r = await dialog({
+    title: 'Email timesheets',
+    body: `<p class="small muted">When each period ends, the app makes an email with every person's timesheet PDF attached, ready for you to check and send (a Gmail draft inside the Claude app, or your phone's share menu). It never sends email by itself.</p>
+      <label class="field"><span>Send to (email addresses, separated by commas)</span><input name="to" type="text" inputmode="email" autocomplete="off" class="keep-case" value="${esc(cfg.to || '')}" placeholder="you@example.ie, accountant@example.ie"></label>
+      <label class="field"><span>How often</span><select name="freq">${Object.entries(TS_FREQ).map(([k, l]) => `<option value="${k}" ${k === (cfg.freq || 'week') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><small class="muted">Weeks start on Monday. Every 2 weeks counts from this week; every month = the weeks of the month before.</small></label>
+      ${cfg.lastAt ? `<p class="small muted">Last made ready: ${esc(fmtDate(cfg.lastAt.slice(0, 10)))} (${esc(cfg.lastKey || '')}).</p>` : ''}`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Save and send the last period now', value: 'now' }, { label: 'Save', value: true, kind: 'primary' }],
+  });
+  if (!r.value) return;
+  const to = emailList(r.data.to || '');
+  const bad = String(r.data.to || '').split(/[,;\s]+/).filter((x) => x && !to.includes(x.toLowerCase()));
+  if (bad.length) return toast(`Not an email address: ${bad.join(', ')}`, 'error');
+  const freq = r.data.freq || 'week';
+  const next = { ...cfg, to: to.join(', '), freq, anchor: freq === cfg.freq && cfg.anchor ? cfg.anchor : dayIso(weekStartOf(new Date(), Number(lists.tsWeekStart ?? TS_DEFAULTS.weekStart))) };
+  // a new set-up starts with the next finished period, unless "send now"
+  if (!cfg.to || freq !== cfg.freq) { const p = tsMailPeriod(next); next.lastKey = p ? p.key : ''; }
+  await saveLists({ tsMail: next });
+  toast(to.length ? `Timesheets: ${TS_FREQ[freq].toLowerCase()} to ${to.join(', ')}` : 'Timesheet emails turned off');
+  if (r.value === 'now' && to.length) { const p = tsMailPeriod(next) || tsMailPeriod({ ...next, freq: 'week' }); if (p) await tsMailSend(p); }
+}
+
 // Saturday reminder (owner, 7 Dec 2026): opened on a Saturday, if any working day of this week (Mon–Fri) has no time
 // at all (no sign-in, no added time, no leave, no service), say which days, once that day. Counts only days up to
 // today. "Not filled in" = a day with nothing recorded (FSCF practice, source to be confirmed).
@@ -12296,7 +12420,7 @@ async function start() {
   startAutoSync();
   { const a = appWebAddress(); if (/^https?:/.test(location.protocol) && a === location.origin + location.pathname.replace(/index\.html$/, '') && lists.webAddress !== a) saveLists({ webAddress: a }).catch(() => {}); }
   sync.status().then((st) => { if (st.role !== myRole) { myRole = st.role; render(); } }).catch(() => {});
-  setTimeout(() => autoTimesheets().catch((err) => console.error(err)), 6000);
+  setTimeout(() => autoTimesheets().catch((err) => console.error(err)).then(() => setTimeout(() => tsMailDue().catch((err) => console.error(err)), 4000)), 6000);
   setTimeout(() => { if (!document.querySelector('.modal-wrap')) tsSaturday().catch((err) => console.error(err)); }, 9000);
   setTimeout(() => autoGuides().catch((err) => console.error(err)), 12000);
   refreshDocs().catch(() => {});
