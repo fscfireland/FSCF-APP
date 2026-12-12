@@ -1079,3 +1079,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   signature, Add to the door, Record on the quote = quote.portalAnswer, decline → NP, Reply / status). Tested with a stand-in
   Supabase ($S/pt.cjs). NETLIFY: owner said update Netlify although its monthly limit is reached; pushed with [skip netlify]
   (Netlify can't build at the limit); the Cloudflare address seems to rebuild on every push anyway. GUIDE_REV 41.
+- v0.97.1 (12 Dec 2026, owner: "tools kept drop down should be the same for stock but change shed to stores"): stock item
+  dialog uses locField(x, STOCK_LOC_TYPES) = Stores / Van / Office / Site (job letter + number + site name) / Other, saved with
+  locRead (kept, keptType, keptJob, keptSite, keptLog). An old stock "Shed" reads as Stores. Tools keep Shed. GUIDE_REV 42 (text only).
