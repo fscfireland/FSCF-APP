@@ -1273,6 +1273,7 @@ async function renderQuoteDoc() {
         <button class="btn primary" id="q-pdf">${icon('report')} PDF to send</button>
         <button class="btn" id="q-xlsx">${icon('sheet')} Excel tab for the workbook</button>
         ${!isInv ? `<button class="btn" id="q-toinv">${icon('plus')} Make invoice</button>` : ''}
+        ${!isInv ? `<button class="btn" id="q-portal">${icon('shield')} ${cur.portalFileId ? 'Shared on the portal · share again' : 'Customer portal: approve online'}</button>` : ''}
         <button class="btn ghost danger-text" id="q-del">${icon('trash')} Delete</button>
       </div>
       <p class="muted small pad">${cur.pd ? `The Excel file has the pricing doc <b>${esc(pdName(cur))}</b> and the quote tab, linked: the quote lines read each door's price from the PD's DOOR PRICING SUMMARY. Move <b>both</b> tabs into the workbook together (select both, then Move or Copy) so the links follow. ` : ''}The Excel file has the tab <b>${esc(tabName(cur))}</b>, in the same cells as your samples with live formulas, plus a SUMMARY ROW tab. In Excel: right-click the tab › Move or Copy › into INVOICES AND QUOTES, placed after tab ${cur.tab - 1}; then copy the SUMMARY ROW into the register.</p>`;
@@ -1327,6 +1328,7 @@ async function renderQuoteDoc() {
       toast(`Prices refreshed from the report${pd.missing ? ` · ${pd.missing} item${pd.missing === 1 ? '' : 's'} still missing a rate` : ''}`);
     });
     $('#q-toinv')?.addEventListener('click', async () => { await db.put('quotes', cur); newInvoiceFrom(cur); });
+    $('#q-portal')?.addEventListener('click', async () => { cur = await db.put('quotes', cur); const r = await shareQuoteOnPortal(cur, book); if (r) { cur = r; draw(); } });
     $('#q-del').onclick = async () => {
       if (!(await confirmBox('Delete this document?', `${tabName(cur)} is removed from the app. Its number is not reused.`))) return;
       await db.remove('quotes', cur.id);
@@ -4118,33 +4120,62 @@ async function renderGate(st) {
     } catch (err) { bz.done(); toast('Could not create the account: ' + err.message, 'error'); }
   });
 }
+let pendingPortalDoor = ''; // a #door= link opened by a customer: shown on the portal, not in the app
 async function renderPortal() {
   const st = await sync.status();
   app.innerHTML = `<header class="bar"><div class="brand"><span class="brand-mark">${icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland</b><small>Customer portal · ${esc(st.user?.email || '')}</small></div></div><span class="bar-btns"><button class="icon-btn" id="pt-out" aria-label="Sign out">${icon('close')}</button></span></header><main class="page" id="pt-main"><p class="muted">Loading your sites…</p></main>`;
   $('#pt-out').onclick = async () => { if (await confirmBox('Sign out?', 'You can sign in again any time.')) { await sync.signOut(); myRole = null; portalCache = null; render(); } };
+  let reqs = [];
   try {
     portalCache = await sync.portalData();
     if (!portalLogged) { portalLogged = true; sync.logActivity('sign in'); }
   } catch (err) { $('#pt-main').innerHTML = `<p class="warn-text">Could not load your sites: ${esc(err.message)}</p>`; return; }
+  try { reqs = await sync.portalRequests(); } catch { reqs = []; } // portal2.sql not run yet: no fault reports / quote answers
   const sites = portalCache;
+  // a door label scanned with the phone camera (#door=…): open its site, and ask which service when there are several
+  if (pendingPortalDoor) {
+    const id = pendingPortalDoor;
+    pendingPortalDoor = '';
+    const s0 = sites.find((x) => x.doors.some((d) => d.id === id));
+    if (s0) { state.ptSite = s0.id; state.ptDoor = id; state.ptAsk = true; }
+  }
   const site = sites.find((x) => x.id === state.ptSite);
   const main = $('#pt-main');
   const statusOf = (d) => (STATUSES.find((s) => s.id === (d.status || 'not_inspected')) || STATUSES[0]);
+  const t0 = today();
+  // copies of one door on other services (monthly visits): follow sourceDoorId to the first one
+  const famRoot = (doors, d) => { const by = Object.fromEntries(doors.map((x) => [x.id, x])); let cur = d; const seen = new Set(); while (cur?.sourceDoorId && by[cur.sourceDoorId] && !seen.has(cur.id)) { seen.add(cur.id); cur = by[cur.sourceDoorId]; } return cur?.id || d.id; };
+  const families = (doors) => { const m = new Map(); for (const d of doors) { const r = famRoot(doors, d); if (!m.has(r)) m.set(r, []); m.get(r).push(d); } for (const l of m.values()) l.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))); return [...m.values()]; };
+  const nextDueOf = (x) => families(x.doors).map((l) => l[0].nextDue).filter(Boolean).sort()[0] || '';
+  const svcName = (d) => [d.collection, d.plan].filter(Boolean).join(' · ') || 'Service';
+  const reqLine = (r) => `<div class="doc-row pt-req"><span class="q-main"><b>${r.kind === 'fault' ? 'Fault reported' : r.decision === 'accept' ? 'Quote accepted' : 'Quote declined'}${r.quote_ref ? ' · ' + esc(r.quote_ref) : ''}</b><small>${esc(fmtDate(String(r.created_at).slice(0, 10)))} · ${r.status === 'new' ? 'Sent to FSCF Ireland' : r.status === 'seen' ? 'Seen by FSCF Ireland' : 'Done'}</small>${r.text ? `<small class="muted keep-case">${esc(r.text)}</small>` : ''}${r.reply ? `<small class="keep-case"><b>FSCF Ireland:</b> ${esc(r.reply)}</small>` : ''}</span></div>`;
   if (!site) {
     main.innerHTML = `<h1 class="h1">Your sites <span class="muted">${sites.length}</span></h1>
-      <div class="doc-list">${sites.map((x) => { const n = (k) => x.doors.filter((d) => (d.status || 'not_inspected') === k).length; return `<button type="button" class="doc-row pt-site" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.site || 'Site')}</b><small>${esc(x.address || '')}</small><small>${x.doors.length} doors · ${n('pass')} pass · ${n('fail')} fail · ${x.files.length} report${x.files.length === 1 ? '' : 's'}</small></span>${icon('more')}</button>`; }).join('') || '<p class="muted">No sites are shared with you yet. FSCF Ireland will share them with you.</p>'}</div>`;
+      <div class="doc-list">${sites.map((x) => { const fams = families(x.doors).map((l) => l[0]); const n = (k) => fams.filter((d) => (d.status || 'not_inspected') === k).length; const due = nextDueOf(x); return `<button type="button" class="doc-row pt-site" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.site || 'Site')}</b><small>${fams.length} doors · ${n('pass')} pass · ${n('fail')} fail${due ? ` · next inspection due ${esc(fmtDate(due))}${due < t0 ? ' (overdue)' : ''}` : ''}</small></span>${icon('down')}</button>`; }).join('') || '<p class="muted">No sites have been shared with you yet. FSCF Ireland will let you know when they are.</p>'}</div>
+      ${reqs.length ? `<h2 class="h2">Your messages <span class="muted">${reqs.length}</span></h2><div class="doc-list">${reqs.slice(0, 20).map(reqLine).join('')}</div>` : ''}`;
     $$('.pt-site', main).forEach((b) => (b.onclick = () => go({ ...state, ptSite: b.dataset.id })));
     return;
   }
   sync.logActivity('site viewed', { site: site.id, detail: site.site });
+  const fams = families(site.doors);
+  const due = nextDueOf(site);
+  const reports = site.files.filter((f) => f.folder !== 'Quotes');
+  const quotes = site.files.filter((f) => f.folder === 'Quotes' && f.quoteId);
+  const answerOf = (q) => reqs.find((r) => r.kind === 'quote' && r.quote_id === q.quoteId);
+  const siteReqs = reqs.filter((r) => r.project_id === site.id);
   main.innerHTML = `<button type="button" class="btn ghost sm" id="pt-back">${icon('back')} All sites</button>
     <h1 class="h1">${esc(site.site || 'Site')}</h1><p class="muted small">${esc(site.address || '')}</p>
-    <div class="ts-tot">${['pass', 'fail', 'not_inspected'].map((k) => `<span><b>${site.doors.filter((d) => (d.status || 'not_inspected') === k).length}</b><small>${esc(STATUSES.find((s) => s.id === k)?.label || k)}</small></span>`).join('')}</div>
-    <h2 class="h2">Reports &amp; certificates <span class="muted">${site.files.length}</span></h2>
-    <div class="doc-list">${site.files.map((f) => `<button type="button" class="doc-row pt-file" data-path="${esc(f.path || '')}" data-name="${esc(f.name || 'file')}" data-type="${esc(f.type || '')}"><span class="q-main"><b>${esc(f.name || 'File')}</b><small>${esc(f.folder || '')} · ${esc(fmtDate(String(f.date || '').slice(0, 10)))}</small></span>${icon('download')}</button>`).join('') || '<p class="muted small">No reports shared yet.</p>'}</div>
-    <h2 class="h2">Doors <span class="muted">${site.doors.length}</span></h2>
-    <div class="doc-list">${site.doors.map((d) => `<div class="doc-row pt-door"><span class="q-main"><b>${esc(d.ref || '')}${d.location ? ' · ' + esc(d.location) : ''}</b><small>${esc(d.doorType || '')}${d.inspectedOn ? ' · inspected ' + esc(fmtDate(d.inspectedOn)) : ''}${d.nextDue ? ' · next due ' + esc(fmtDate(d.nextDue)) : ''}</small>${(d.defects || []).map((x) => `<small class="pt-def"><b>${esc(x.label)}</b>${x.remedial ? ': ' + esc(x.remedial) : ''}</small>`).join('')}</span><span class="status-pill" style="--c:${statusOf(d).color}">${esc(statusOf(d).label)}</span></div>`).join('')}</div>
-    <p class="small muted">Defects show the remedial work recommended in the inspection report. Prices are not shown here: ask FSCF Ireland for a quote.</p>`;
+    ${due ? `<div class="pt-due ${due < t0 ? 'is-over' : ''}">${icon('clock')} <span>Next inspection due: <b>${esc(fmtDate(due))}</b>${due < t0 ? ' (overdue)' : ''}</span></div>` : ''}
+    <div class="ts-tot">${['pass', 'fail', 'not_inspected'].map((k) => `<span><b>${fams.filter((l) => (l[0].status || 'not_inspected') === k).length}</b><small>${esc(STATUSES.find((s) => s.id === k)?.label || k)}</small></span>`).join('')}</div>
+    <div class="row-btns"><button type="button" class="btn sm primary" id="pt-fault">${icon('plus')} Report a fault</button></div>
+    ${quotes.length ? `<h2 class="h2">Quotes <span class="muted">${quotes.length}</span></h2>
+      <div class="doc-list">${quotes.map((q) => { const a = answerOf(q); return `<div class="doc-row pt-quote"><span class="q-main"><b>${esc(q.quoteRef || q.name || 'Quote')}</b><small>${q.quoteTotal ? esc(`€${Number(q.quoteTotal).toLocaleString('en-IE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} incl. VAT · `) : ''}${a ? (a.decision === 'accept' ? `Accepted by ${esc(a.name || '')} on ${esc(fmtDate(String(a.created_at).slice(0, 10)))}` : `Declined on ${esc(fmtDate(String(a.created_at).slice(0, 10)))}`) : 'Waiting for your answer'}</small></span><span class="row-btns"><button type="button" class="btn sm pt-file" data-path="${esc(q.path || '')}" data-name="${esc(q.name || 'quote.pdf')}">Open</button>${a ? '' : `<button type="button" class="btn sm primary pt-answer" data-id="${esc(q.id)}">Accept or decline</button>`}</span></div>`; }).join('')}</div>` : ''}
+    <h2 class="h2">Reports, certificates &amp; logbooks <span class="muted">${reports.length}</span></h2>
+    <div class="doc-list">${reports.map((f) => `<button type="button" class="doc-row pt-file" data-path="${esc(f.path || '')}" data-name="${esc(f.name || 'file')}" data-type="${esc(f.type || '')}"><span class="q-main"><b>${esc(f.name || 'File')}</b><small>${esc(f.folder || '')}${f.date ? ' · ' + esc(fmtDate(String(f.date).slice(0, 10))) : ''}</small></span>${icon('down')}</button>`).join('') || '<p class="muted small">No reports yet.</p>'}</div>
+    <h2 class="h2">Doors <span class="muted">${fams.length}</span></h2>
+    <div class="doc-list">${fams.map((l) => { const d = l[0]; return `<div class="doc-row pt-door" id="ptd-${esc(d.id)}"><span class="q-main"><b>${esc(d.ref || '')}${d.location ? ' · ' + esc(d.location) : ''}</b><small>${esc(d.doorType || '')}${d.inspectedOn ? ' · inspected ' + esc(fmtDate(d.inspectedOn)) : ''} · <b>${esc(statusOf(d).label)}</b>${d.nextDue ? ' · next due ' + esc(fmtDate(d.nextDue)) : ''}</small>${l.length > 1 ? `<small class="muted">${esc(svcName(d))} · also on ${l.length - 1} earlier service${l.length > 2 ? 's' : ''} <button type="button" class="link-btn pt-svc" data-root="${esc(d.id)}">Choose service</button></small>` : ''}${(d.defects || []).map((x) => `<small class="pt-def"><span class="hc">${esc(x.label || '')}</span>${x.remedial ? ` → <span class="hc">${esc(x.remedial)}</span>` : ''}</small>`).join('')}<small><button type="button" class="link-btn pt-dfault" data-id="${esc(d.id)}">Report a fault on this door</button></small></span></div>`; }).join('')}</div>
+    ${siteReqs.length ? `<h2 class="h2">Your messages <span class="muted">${siteReqs.length}</span></h2><div class="doc-list">${siteReqs.map(reqLine).join('')}</div>` : ''}
+    <p class="small muted">Defects show the remedial work recommended in the inspection report. Prices are only shown on quotes FSCF Ireland has sent you.</p>`;
   $('#pt-back').onclick = () => go({ ...state, ptSite: '' });
   $$('.pt-file', main).forEach((b) => (b.onclick = async () => {
     if (!b.dataset.path) return toast('This file is not online yet', 'error');
@@ -4152,6 +4183,95 @@ async function renderPortal() {
     try { const blob = await sync.storageBlob(b.dataset.path); bz.done(); sync.logActivity('download', { site: site.id, detail: b.dataset.name }); await saveFile(b.dataset.name, blob); }
     catch (err) { bz.done(); toast('Could not open: ' + err.message, 'error'); }
   }));
+  const chooseService = async (list) => {
+    const r = await dialog({
+      title: 'Which service?',
+      body: `<p class="small muted">This door has been inspected on more than one service. Pick the one you want to see.</p><div class="doc-list">${list.map((d, i) => `<label class="doc-row"><input type="radio" name="svc" value="${i}" ${i ? '' : 'checked'}> <span class="q-main"><b>${esc(svcName(d))}</b><small>${d.inspectedOn ? 'Inspected ' + esc(fmtDate(d.inspectedOn)) : 'Not inspected yet'} · ${esc(statusOf(d).label)}</small></span></label>`).join('')}</div>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Show', value: true, kind: 'primary' }],
+    });
+    if (!r.value) return;
+    const d = list[+r.data.svc || 0];
+    await dialog({ title: `${d.ref || 'Door'}${d.location ? ' · ' + d.location : ''}`, body: `<p><b>${esc(svcName(d))}</b></p><p>${esc(d.doorType || '')}</p><p>${d.inspectedOn ? 'Inspected ' + esc(fmtDate(d.inspectedOn)) + ' · ' : ''}<b>${esc(statusOf(d).label)}</b>${d.nextDue ? ' · next due ' + esc(fmtDate(d.nextDue)) : ''}</p>${(d.defects || []).map((x) => `<p class="small"><span class="hc">${esc(x.label || '')}</span>${x.remedial ? ` → <span class="hc">${esc(x.remedial)}</span>` : ''}</p>`).join('') || '<p class="small muted">No defects recorded.</p>'}` });
+  };
+  $$('.pt-svc', main).forEach((b) => (b.onclick = () => chooseService(fams.find((l) => l[0].id === b.dataset.root) || [])));
+  const fault = async (door) => {
+    const r = await dialog({
+      title: door ? `Report a fault: ${door.ref || 'door'}` : 'Report a fault',
+      body: `<p class="small muted">${door ? esc(door.location || '') : esc(site.site || '')}</p>
+        <label class="field"><span>What is wrong?</span><textarea name="text" rows="4" required placeholder="e.g. door does not close fully, closer leaking"></textarea></label>
+        <label class="field"><span>Photo (optional)</span><input type="file" name="photo" id="pt-ph" accept="image/*" capture="environment"></label>
+        <p class="small muted">Sent to FSCF Ireland. You will see here when it has been seen and done.</p>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Send', value: true, kind: 'primary' }],
+    });
+    if (!r.value) return;
+    const text = String(r.data.text || '').trim();
+    if (!text) return toast('Describe the fault', 'error');
+    const bz = busy('Sending…');
+    try {
+      let photo = null;
+      const file = r.form.querySelector('#pt-ph')?.files?.[0];
+      if (file) photo = await sync.uploadPortalPhoto((await compressImage(file, 1600, 0.8)).blob);
+      await sync.portalRequest({ kind: 'fault', project: site.id, door: door?.id || null, text, photo });
+      bz.done();
+      sync.logActivity('fault reported', { site: site.id, door: door?.id || '', detail: text.slice(0, 120) });
+      toast('Sent to FSCF Ireland');
+      renderPortal();
+    } catch (err) { bz.done(); toast('Not sent: ' + err.message, 'error'); }
+  };
+  $('#pt-fault').onclick = () => fault(null);
+  $$('.pt-dfault', main).forEach((b) => (b.onclick = () => fault(site.doors.find((d) => d.id === b.dataset.id))));
+  $$('.pt-answer', main).forEach((b) => (b.onclick = async () => {
+    const q = quotes.find((x) => x.id === b.dataset.id);
+    const r = await dialog({
+      title: `Quote ${q.quoteRef || ''}`,
+      body: `<p class="small">Open the quote first and read its terms.</p>
+        <label class="field"><span>Your answer</span><select name="decision"><option value="accept">Accept the quote</option><option value="decline">Decline the quote</option></select></label>
+        <label class="field"><span>Comment (optional)</span><textarea name="text" rows="3" placeholder="e.g. purchase order number, access times"></textarea></label>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Next: sign', value: true, kind: 'primary' }],
+    });
+    if (!r.value) return;
+    const sig = await signaturePad({ title: r.data.decision === 'accept' ? 'Sign to accept' : 'Sign to decline', name: '' });
+    if (!sig || !sig.name) return toast('Type your name and sign', 'error');
+    const bz = busy('Sending…');
+    try {
+      await sync.portalRequest({ kind: 'quote', project: site.id, file: q.id, quote: q.quoteId, quote_ref: q.quoteRef || '', text: r.data.text || '', name: sig.name, decision: r.data.decision, signature: sig.data });
+      bz.done();
+      sync.logActivity(r.data.decision === 'accept' ? 'quote accepted' : 'quote declined', { site: site.id, detail: q.quoteRef || '' });
+      toast(r.data.decision === 'accept' ? 'Quote accepted. Thank you' : 'Quote declined');
+      renderPortal();
+    } catch (err) { bz.done(); toast('Not sent: ' + err.message, 'error'); }
+  }));
+  if (state.ptDoor) {
+    const id = state.ptDoor; const ask = state.ptAsk; state.ptDoor = ''; state.ptAsk = false;
+    const l = fams.find((x) => x.some((d) => d.id === id));
+    if (l) { document.getElementById('ptd-' + l[0].id)?.scrollIntoView({ block: 'center' }); if (ask && l.length > 1) chooseService(l); }
+  }
+}
+// Customer portal quote approval (owner roadmap 9, 1 Dec 2026): the customer PDF of the quote goes into the site's
+// Files › Quotes; once synced, the customer sees it on the portal and accepts or declines it with a signature
+// (supabase/portal2.sql). Only the quote PDF itself is shared: never costs or margins.
+async function shareQuoteOnPortal(cur, book) {
+  let projectId = cur.projectId;
+  const projects = (await db.all('projects')).filter((p) => p.id !== LIB).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
+  if (!projectId) {
+    const r = await dialog({ title: 'Which site is this quote for?', body: `<label class="field"><span>Site</span><select name="pid">${projects.map((p) => `<option value="${esc(p.id)}">${esc(p.site || 'Site')}</option>`).join('')}</select></label><p class="small muted">The customer sees the quote on that site's portal page.</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Next', value: true, kind: 'primary' }] });
+    if (!r.value || !r.data.pid) return null;
+    projectId = r.data.pid;
+  }
+  const site = projects.find((p) => p.id === projectId);
+  const ok = await confirmBox('Share this quote on the customer portal?', `The quote PDF (customer prices only) is put in ${site?.site || 'the site'} › Files › Quotes. ${site?.portalShare ? 'The customer sees it after the next sync, and can accept or decline it with a signature.' : 'This site is NOT shared on the portal yet: tick "share on the customer portal" in the site details.'}`, 'Share');
+  if (!ok) return null;
+  const bz = busy('Making the PDF…');
+  try {
+    const blob = await quotePdf(cur, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book });
+    if (cur.portalFileId) { const old = await db.get('files', cur.portalFileId).catch(() => null); if (old) await db.remove('files', old.id).catch(() => {}); }
+    const f = await addBlob(projectId, blob, `${safeName(tabName(cur))}.pdf`, 'Quotes', { quoteId: cur.id, quoteRef: cur.quote, quoteTotal: totals(cur).total });
+    bz.done();
+    const next = await db.put('quotes', { ...cur, portalFileId: f?.id || '', portalAt: new Date().toISOString(), portalProject: projectId });
+    toast('Quote put in the site\'s Files › Quotes for the portal');
+    runSync().catch(() => {});
+    return next;
+  } catch (err) { bz.done(); toast('Not shared: ' + err.message, 'error'); return null; }
 }
 // the app's own web address (the Netlify page): this page's address when opened there, else the last one seen
 function appWebAddress() {
@@ -4168,6 +4288,8 @@ async function renderPortalAdmin() {
   let ppl = []; let acts = [];
   try { ppl = (await sync.people()).filter((x) => x.role === 'customer'); acts = await sync.activity(); }
   catch (err) { main.innerHTML = `<p class="warn-text">${esc(err.message)}. If it mentions a missing function, run supabase/portal.sql in Supabase.</p>`; return; }
+  let reqs = []; let reqErr = '';
+  try { reqs = await sync.portalRequests(); } catch (err) { reqErr = err.message; }
   const custs = await customerList();
   const projects = await db.all('projects');
   const shared = (code) => projects.filter((p) => (p.customerCode || '').toUpperCase() === code && p.portalShare);
@@ -4175,7 +4297,19 @@ async function renderPortalAdmin() {
   const webAddr = appWebAddress();
   const INVITE_SU = 'FSCF Ireland customer portal';
   const inviteBody = (nm) => `Hi${nm ? ' ' + nm.split(' ')[0] : ''},\n\nYou can now see your fire door inspection results and reports online. Tap this link to open the FSCF Ireland portal:\n\n${webAddr}\n\n1. Tap the link above (or copy it into your phone's browser, Chrome or Safari, in the address bar at the top, not the Google search box).\n2. Tap Create account and use this email address and a password of your choice.\n3. Open the confirmation email from the portal and tap the link in it.\n4. Sign in. You will see the sites FSCF Ireland has shared with you.\n\nTip: in Chrome tap the menu (three dots) › Add to Home screen to keep it as an app.\n\nRegards,\nFSCF Ireland`;
+  const allDoors = await db.all('doors');
+  const reqHtml = (r) => {
+    const pr = projects.find((p) => p.id === r.project_id);
+    const d = r.door_id ? allDoors.find((x) => x.id === r.door_id) : null;
+    return `<div class="doc-row pa-req ${r.status === 'new' ? 'is-new' : ''}"><span class="q-main"><b>${r.kind === 'fault' ? 'Fault reported' : r.decision === 'accept' ? 'Quote accepted' : 'Quote declined'}${r.quote_ref ? ' · ' + esc(r.quote_ref) : ''} · ${esc(pr?.site || 'site')}${d ? ' · ' + esc(d.ref || padNo(d.pinNo)) : ''}</b>
+      <small>${esc(new Date(r.created_at).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))} · ${esc(r.name || r.by_email || r.customer_code)} · ${r.status === 'new' ? '<b>New</b>' : r.status === 'seen' ? 'Seen' : 'Done'}</small>
+      ${r.text ? `<small class="keep-case">${esc(r.text)}</small>` : ''}${r.reply ? `<small class="keep-case">Your reply: ${esc(r.reply)}</small>` : ''}
+      <span class="row-btns">${r.photo ? `<button type="button" class="btn sm pa-ph" data-path="${esc(r.photo)}">${icon('image')} Photo</button>` : ''}${r.signature ? `<button type="button" class="btn sm pa-sig" data-id="${esc(r.id)}">Signature</button>` : ''}${d && r.kind === 'fault' ? `<button type="button" class="btn sm pa-door" data-id="${esc(r.id)}">Add to the door</button>` : ''}${r.kind === 'quote' && r.quote_id ? `<button type="button" class="btn sm pa-q" data-id="${esc(r.id)}">Record on the quote</button>` : ''}<button type="button" class="btn sm pa-st" data-id="${esc(r.id)}">Reply / status</button></span></span></div>`;
+  };
+  const nNew = reqs.filter((r) => r.status === 'new').length;
   main.innerHTML = `
+    <h2 class="h2">From customers <span class="muted">${nNew ? nNew + ' new · ' : ''}${reqs.length}</span></h2>
+    ${reqErr ? `<p class="small warn-text">Fault reports and quote answers need supabase/portal2.sql run once in Supabase (${esc(reqErr)}).</p>` : reqs.length ? `<div class="doc-list">${reqs.map(reqHtml).join('')}</div>` : '<p class="small muted">No fault reports or quote answers yet.</p>'}
     <h2 class="h2">Customers with access <span class="muted">${ppl.length}</span></h2>
     <div class="pa-link"><span class="muted small">The app's web address (send this to the customer):</span><a href="${esc(webAddr)}" target="_blank" rel="noopener" class="keep-case">${esc(webAddr)}</a>
       <div class="pa-link-btns"><button type="button" class="btn sm" id="pa-copy">${icon('copy')} Copy link</button><a class="btn sm" id="pa-mail" href="${esc(gmailCompose('', INVITE_SU, inviteBody('')))}" target="_blank" rel="noopener">${icon('mail')} Email invite</a>${navigator.share ? `<button type="button" class="btn sm" id="pa-share">${icon('share')} Share</button>` : ''}</div></div>
@@ -4184,6 +4318,36 @@ async function renderPortalAdmin() {
     <p class="muted small">The customer opens the app's web address, taps Create account and clicks the email link. Then give them access here and tick "Share this site with the customer on the customer portal" in each site's details. They see doors, results, defects and the site's reports, certificates and RAMS, never prices.</p>
     <h2 class="h2">Activity <span class="muted">${acts.length}</span></h2>
     <div class="doc-list">${acts.map((a) => `<div class="doc-row"><span class="q-main"><b>${esc(nameOf(a.user_id))} · ${esc(a.action)}</b><small>${esc(new Date(a.at).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}${a.detail ? ' · ' + esc(a.detail) : ''}</small></span></div>`).join('') || '<p class="muted small">No activity yet.</p>'}</div>`;
+  const reqOf = (id) => reqs.find((r) => r.id === id);
+  $$('.pa-ph', main).forEach((b) => (b.onclick = async () => { const bz = busy('Opening…'); try { const blob = await sync.storageBlob(b.dataset.path); bz.done(); await saveFile('customer-photo.jpg', blob); } catch (err) { bz.done(); toast(err.message, 'error'); } }));
+  $$('.pa-sig', main).forEach((b) => (b.onclick = () => { const r = reqOf(b.dataset.id); dialog({ title: `Signed by ${r.name || ''}`, body: `<p class="small">${esc(new Date(r.created_at).toLocaleString('en-IE'))}</p><img class="pa-sigimg" alt="Signature" src="${esc(String(r.signature).startsWith('data:image/') ? r.signature : '')}">` }); }));
+  $$('.pa-st', main).forEach((b) => (b.onclick = async () => {
+    const r = reqOf(b.dataset.id);
+    const d = await dialog({ title: 'Reply / status', body: `<label class="field"><span>Status</span><select name="status">${[['new', 'New'], ['seen', 'Seen'], ['done', 'Done']].map(([k, l]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="field"><span>Reply the customer sees (optional)</span><textarea name="reply" rows="3">${esc(r.reply || '')}</textarea></label>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }] });
+    if (!d.value) return;
+    try { await sync.updatePortalRequest(r.id, { status: d.data.status, reply: d.data.reply || null }); toast('Saved'); } catch (err) { toast(err.message, 'error'); }
+    renderPortalAdmin();
+  }));
+  $$('.pa-door', main).forEach((b) => (b.onclick = async () => {
+    const r = reqOf(b.dataset.id);
+    const d = await db.get('doors', r.door_id);
+    if (!d) return toast('That door is not on this device', 'error');
+    const line = `Customer reported ${fmtDate(String(r.created_at).slice(0, 10))} (${r.name || r.by_email || r.customer_code}): ${r.text}`;
+    await db.put('doors', { ...d, notes: [d.notes, line].filter(Boolean).join('\n'), customerFaults: [...(d.customerFaults || []), { id: r.id, at: r.created_at, text: r.text, by: r.by_email || '', photo: r.photo || '' }] });
+    try { if (r.status === 'new') await sync.updatePortalRequest(r.id, { status: 'seen' }); } catch { /* status stays */ }
+    toast("Added to the door's notes");
+    renderPortalAdmin();
+  }));
+  $$('.pa-q', main).forEach((b) => (b.onclick = async () => {
+    const r = reqOf(b.dataset.id);
+    const q = await db.get('quotes', r.quote_id);
+    if (!q) return toast('That quote is not on this device', 'error');
+    const ans = { decision: r.decision, name: r.name, at: r.created_at, email: r.by_email || '', comment: r.text || '', signature: r.signature || '', requestId: r.id };
+    await db.put('quotes', { ...q, portalAnswer: ans, ...(r.decision === 'decline' ? { status: 'NP' } : {}) });
+    try { if (r.status === 'new') await sync.updatePortalRequest(r.id, { status: 'seen' }); } catch { /* status stays */ }
+    toast(r.decision === 'accept' ? `Quote ${q.quote} marked accepted by ${r.name}` : `Quote ${q.quote} marked declined (Not proceeding)`);
+    renderPortalAdmin();
+  }));
   $('#pa-copy').onclick = async () => { try { await navigator.clipboard.writeText(webAddr); toast('Link copied: paste it into a text or email'); } catch { toast(webAddr); } };
   if ($('#pa-share')) $('#pa-share').onclick = () => navigator.share({ title: 'FSCF Ireland', text: 'FSCF Ireland customer portal', url: webAddr }).catch(() => {});
   $('#pa-add').onclick = async () => {
@@ -12636,7 +12800,7 @@ async function start() {
   startCaps(document.body);
   render();
   // a door label scanned with the phone's own camera opens the app at <web address>#door=<id>
-  { const id = doorIdFrom(location.hash); if (id) { history.replaceState(history.state, '', location.pathname + location.search); setTimeout(() => openDoorById(id), 300); } }
+  { const id = doorIdFrom(location.hash); if (id) { history.replaceState(history.state, '', location.pathname + location.search); pendingPortalDoor = id; setTimeout(() => { if (myRole !== 'customer') { pendingPortalDoor = ''; openDoorById(id); } }, 1200); } }
   window.addEventListener('fscf-toast', (e) => toast(e.detail));
   startVoice(); // voice notes, where Claude offers dictation
   startAutoSync();

@@ -2264,3 +2264,11 @@ body.sk-open .tabbar, body.sk-open .scan-fab { display: none !important; }
 .mk-symlbl { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mk-ctx .mk-ssize { flex: 0 0 auto; }
 .mk-panel { grid-template-columns: minmax(0, 1fr); } .mk-panel > * { min-width: 0; }
+/* v0.97.0 customer portal extras */
+.pt-due { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--card, #fff); border: 1px solid var(--line); margin: 6px 0 10px; }
+.pt-due.is-over { border-color: #c0392b; color: #c0392b; }
+.pt-quote .row-btns, .pa-req .row-btns { margin: 6px 0 0; }
+.pa-req.is-new { border-left: 4px solid var(--accent); }
+.pa-sigimg { max-width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.pa-req .row-btns, .pt-quote .row-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.pa-req .row-btns .btn { width: auto; margin: 0; }

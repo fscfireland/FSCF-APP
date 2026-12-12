@@ -117,6 +117,20 @@ export async function logActivity(action, { site = '', door = '', detail = '', c
 }
 export const activity = async () => (await http('/rest/v1/portal_activity?select=*&order=at.desc&limit=300')) || [];
 export const storageBlob = (path) => download(path);
+// ---------- portal extras (supabase/portal2.sql): fault reports and quote answers ----------
+export async function portalRequest(args) {
+  const body = Object.fromEntries(Object.entries(args).map(([k, v]) => ['p_' + k, v ?? null]));
+  return http('/rest/v1/rpc/portal_request', { method: 'POST', body });
+}
+export async function uploadPortalPhoto(blob) {
+  const s = await freshSession();
+  if (!s) throw new SyncError('Not signed in');
+  const path = `portal/${s.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  await upload(path, blob);
+  return path;
+}
+export const portalRequests = async (q = '') => (await http(`/rest/v1/portal_requests?select=*&order=created_at.desc&limit=200${q}`)) || [];
+export const updatePortalRequest = (id, patch) => http(`/rest/v1/portal_requests?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: { ...patch, updated_at: new Date().toISOString() }, headers: { Prefer: 'return=minimal' } });
 export async function status() {
   const d = await device();
   return { user: d.session?.user || null, role: d.role || null, lastSync: d.lastSync || '', lastError: d.lastError || '' };
