@@ -1082,3 +1082,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.97.1 (12 Dec 2026, owner: "tools kept drop down should be the same for stock but change shed to stores"): stock item
   dialog uses locField(x, STOCK_LOC_TYPES) = Stores / Van / Office / Site (job letter + number + site name) / Other, saved with
   locRead (kept, keptType, keptJob, keptSite, keptLog). An old stock "Shed" reads as Stores. Tools keep Shed. GUIDE_REV 42 (text only).
+- v0.97.2 (12 Dec 2026, owner: "anything marked shed also on tools list should now be marked stores"): LOC_TYPES = Stores / Van /
+  Office / Site / Other for tools AND stock (STOCK_LOC_TYPES = LOC_TYPES); one-off sweep (flag shedStores1) rewrites kept /
+  keptType "Shed" → "Stores" on every tool and stock row (move log left as it was); any old "Shed" still reads as Stores. GUIDE_REV 43.

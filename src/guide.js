@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '42';
+export const GUIDE_REV = '43';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -46,7 +46,7 @@ export const GUIDE = [
         ['Aspergillus sign-off sheet', 'Infection control checklist for healthcare sites (Business Plan 25.7, HPSC 2018), signed by you and optionally the IPCT / Estates.'],
         ['RAMS templates', 'The standard wording for each trade and type of work, with a sample PDF.'],
       ]],
-      ['Tools & stock', 'Your tool log with photos, where each tool is kept (Shed, Van, Office, a site by job number A-001… and site name, or Other; moves are remembered), check dates and (owner PIN) replacement-new and second-hand values; Tools PDF.', [
+      ['Tools & stock', 'Your tool log with photos, where each tool is kept (Stores, Van, Office, a site by job number A-001… and site name, or Other; moves are remembered), check dates and (owner PIN) replacement-new and second-hand values; Tools PDF.', [
         ['Clear opening', 'Works out the clear opening width with the door open at 90°: width between stops (from the wall opening, an existing frame or the leaf size) less the open leaf and the largest handle / closer projection, with swing-clear hinges. Minimum from TGD M 2022 Table 3 (other buildings) or Table 5 (dwellings), or a figure you type; shows Pass / Fail and the sizes needed to pass. Same method as your earlier Clear Opening Calculator.'],
         ['Stock list', 'Materials with FSCF Ireland Ltd item code and supplier code, quantity, minimum and (owner PIN) unit cost; Kept at drop-down like tools (Stores, Van, Office, a site by job number, or other); up to three suppliers per item (preferred, second, third); a photo per item; red banner when items are low with a Reorder list (quantity to order per item; email draft per supplier with a table of both codes and quantities); Stock PDF.'],
         ['Book in a delivery', 'Stock list › Book in a delivery (or inside an item): the item, delivery docket no. and / or despatch note no., quantity, date, supplier (the item\'s three suppliers first, or any other), a photo of the docket; the quantity goes into stock (untick to leave stock alone).'],
