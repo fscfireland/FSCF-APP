@@ -1107,3 +1107,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   labels are long enough for "SCAN TO OPEN · FSCF IRELAND LTD". Every STATIC_DOCS template got a revision line
   "Company name changed to FSCF Ireland Ltd" (doccontrol.js). The logo images (round logo, banner) still read "FSCF
   Ireland": they are pictures; the owner would need to send new logo files. GUIDE_REV 44 (text only).
+- v0.98.0 (12 Dec 2026, owner approved theme mock-up LCBtGB8u8wnYxsa2ruVnwi Version 10): FSCF THEME. `src/themebg.js` THEME_BG =
+  the flyer's top background (words removed, orange lines on the left removed, building = the logo building without shield /
+  tick; source image built in the session scratchpad). main.js sets CSS `--theme-bg`; header class `bar themed` on Home, a site,
+  Business, the sign-in gate and the customer portal (charcoal + picture, copper bottom rule, white / copper text); `.gate-page`
+  full-screen background. report.js `themeFill` draws it inside the charcoal title band of `reportBanner` (every report / PDF
+  using it); doccontrol FSCF-REP-* got a revs line. Pins, checklists, forms and door labels stay plain (owner agreed).
+  GUIDE_REV 45 (no new entries). Logos still read "FSCF Ireland" (pictures).

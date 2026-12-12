@@ -76,6 +76,8 @@ import { LIB, DEFAULT_LIB_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABE
 import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
 import { fmtSize as fmtBytes } from './media.js';
 import { newSketch, renderSketch, openSketchEditor } from './sketch.js';
+import { THEME_BG } from './themebg.js';
+document.documentElement.style.setProperty('--theme-bg', `url("${THEME_BG}")`);
 import { icon, $, $$, esc, toast, toastAction, dialog, confirmBox, busy, fmtDate, today, makeSortable } from './ui.js';
 
 const app = document.getElementById('app');
@@ -553,7 +555,7 @@ async function renderProjects() {
       </section>`).join('');
 
   app.innerHTML = `
-    <header class="bar">
+    <header class="bar themed">
       <div class="brand"><span class="brand-mark ${lists.logoRound || lists.logoBanner ? 'has-logo' : ''}">${lists.logoRound || lists.logoBanner ? `<img alt="" src="${(lists.logoRound || lists.logoBanner).data}">` : icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland Ltd</b><small>Fire safety compliance &amp; facilities</small></div></div>
       <span class="bar-btns">
         <span class="bar-clock" id="bar-clock" aria-label="Date and time">${clockText()}</span>
@@ -4100,7 +4102,7 @@ async function needsGate() {
 }
 async function renderGate(st) {
   const signed = !!st.user;
-  app.innerHTML = `<header class="bar"><div class="brand"><span class="brand-mark">${icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland Ltd</b><small>${signed ? esc(st.user.email || '') : 'Sign in'}</small></div></div></header>
+  app.innerHTML = `<header class="bar themed"><div class="brand"><span class="brand-mark">${icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland Ltd</b><small>${signed ? esc(st.user.email || '') : 'Sign in'}</small></div></div></header>
     <main class="page gate-page">${signed ? `
       <div class="panel"><h2 class="h2">Your account is not set up yet</h2>
         <p>You are signed in as <b class="keep-case">${esc(st.user.email || '')}</b>, but FSCF Ireland Ltd has not given this account access yet.</p>
@@ -4137,7 +4139,7 @@ async function renderGate(st) {
 let pendingPortalDoor = ''; // a #door= link opened by a customer: shown on the portal, not in the app
 async function renderPortal() {
   const st = await sync.status();
-  app.innerHTML = `<header class="bar"><div class="brand"><span class="brand-mark">${icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland Ltd</b><small>Customer portal · ${esc(st.user?.email || '')}</small></div></div><span class="bar-btns"><button class="icon-btn" id="pt-out" aria-label="Sign out">${icon('close')}</button></span></header><main class="page" id="pt-main"><p class="muted">Loading your sites…</p></main>`;
+  app.innerHTML = `<header class="bar themed"><div class="brand"><span class="brand-mark">${icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland Ltd</b><small>Customer portal · ${esc(st.user?.email || '')}</small></div></div><span class="bar-btns"><button class="icon-btn" id="pt-out" aria-label="Sign out">${icon('close')}</button></span></header><main class="page" id="pt-main"><p class="muted">Loading your sites…</p></main>`;
   $('#pt-out').onclick = async () => { if (await confirmBox('Sign out?', 'You can sign in again any time.')) { await sync.signOut(); myRole = null; portalCache = null; render(); } };
   let reqs = [];
   try {
@@ -4637,7 +4639,7 @@ async function addToWorkbook() {
 
 async function renderBusiness() {
   app.innerHTML = `
-    <header class="bar">
+    <header class="bar themed">
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
       <div class="bar-title"><b>Business</b><small>Owner only · never shown to the customer</small></div>
     </header>
@@ -5498,7 +5500,7 @@ async function renderProject() {
   state.collText = colls.length > 1 ? (coll === '*' ? 'All collections' : collLabel(coll)) : '';
 
   app.innerHTML = `
-    <header class="bar">
+    <header class="bar themed">
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
       <div class="bar-title"><b>${esc(project.site || 'Untitled site')}</b><small>${esc([project.client, fmtDate(project.date), freqText(project.frequency).toLowerCase()].filter(Boolean).join(' · '))}</small></div>
       ${project.loc || (project.address || '').trim() ? `<a class="icon-btn" id="proj-map" href="${esc(mapsDirections(project))}" target="_blank" rel="noopener" aria-label="Directions in Google Maps" title="Directions in Google Maps">${icon('pin')}</a>` : `<button type="button" class="icon-btn" id="proj-map-none" aria-label="Directions: add the site address first">${icon('pin')}</button>`}
@@ -10063,9 +10065,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.97.4';
+const VERSION_TAG = 'app v0.98.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'The company name is now FSCF Ireland Ltd on every screen, report, PDF, Excel file and email the app makes (older records too).'
+const WHATS_NEW = 'New FSCF look: your flyer background with your logo building at the top of Home, each site, Business, the sign-in page and on report covers.'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

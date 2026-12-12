@@ -60,6 +60,7 @@ export const STATIC_DOCS = [
 ];
 // 12 Dec 2026 (owner): the company name on every document is now FSCF Ireland Ltd
 for (const d of STATIC_DOCS) d.revs.push([d.revs.length, '2026-12-12', 'Company name changed to FSCF Ireland Ltd']);
+for (const d of STATIC_DOCS) if (/^FSCF-REP-/.test(d.no || d.id || '')) d.revs.push([d.revs.length, '2026-12-12', 'FSCF theme background in the title band']);
 
 export const DC_GROUPS = [
   ['rep', 'Reports'],

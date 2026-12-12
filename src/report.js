@@ -2,6 +2,7 @@
 // and one page per door with checklist, defects, actions and photos.
 // Built entirely on the phone (works offline once the library is cached).
 
+import { THEME_BG } from './themebg.js';
 import { replacementLine, mfssLine } from './fields.js';
 import { fstopLine } from './fstop.js';
 import { capsPdf } from './caps.js';
@@ -193,6 +194,18 @@ export function fitImage(doc, lg, x, y, maxW, maxH, align = 'left') {
   return { w, h };
 }
 
+// FSCF theme (owner approved 12 Dec 2026): the flyer background drawn inside a charcoal band, like CSS "cover",
+// lined up with the band's bottom right so the logo building sits at the right
+function themeFill(doc, x, y, w, h) {
+  try {
+    const iw = w, ih = w * 732 / 756;
+    doc.saveGraphicsState();
+    doc.rect(x, y, w, h, null); doc.clip(); doc.discardPath();
+    doc.addImage(THEME_BG, 'JPEG', x, y + h - ih, iw, ih, 'fscf-theme', 'FAST');
+    doc.restoreGraphicsState();
+  } catch { /* plain charcoal if the picture can't be drawn */ }
+}
+
 // The report's top band: your logos on white with a charcoal title bar and copper
 // rule (logo colours), or the plain charcoal band when no logo has been added
 export function reportBanner(doc, lists, title, { bandH = 64, titleSize = 26 } = {}) {
@@ -201,6 +214,7 @@ export function reportBanner(doc, lists, title, { bandH = 64, titleSize = 26 } =
   if (!banner && !round) {
     doc.setFillColor(...C.accent);
     doc.rect(0, 0, A4.w, bandH, 'F');
+    themeFill(doc, 0, 0, A4.w, bandH);
     doc.setFillColor(...C.copper);
     doc.rect(0, bandH, A4.w, 1.2, 'F');
     doc.setFont('helvetica', 'bold');
@@ -226,6 +240,7 @@ export function reportBanner(doc, lists, title, { bandH = 64, titleSize = 26 } =
   const barH = bandH > 40 ? 18 : 13;
   doc.setFillColor(...C.accent);
   doc.rect(0, top, A4.w, barH, 'F');
+  themeFill(doc, 0, top, A4.w, barH);
   doc.setFillColor(...C.copper);
   doc.rect(0, top + barH, A4.w, 1.2, 'F');
   doc.setFont('helvetica', 'bold');
