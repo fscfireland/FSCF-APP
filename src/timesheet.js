@@ -66,18 +66,20 @@ function spans(events, now) {
 }
 // changed by hand? Then what was recorded before the first change (owner, 2 Dec 2026: edits stay on the record)
 function spanOrig(s) {
-  if (s.inEv?.added) return { added: true };
+  if (s.inEv?.added) return { added: true, by: s.inEv.addedBy || '' };
   const a = s.inEv?.edits?.[0]?.before;
   let b = s.endEv?.edits?.[0]?.before;
   if (b && b.at === s.endEv.at) b = null; // only its type changed (a deleted activity after it), not its time
   const endAdded = !!s.endEv?.added;
   if (!a && !b && !endAdded) return null;
   const was = a || s.inEv;
-  return { start: a ? a.at : s.inEv.at, end: b ? b.at : endAdded ? null : s.endEv?.at || null, label: catLabel(was) };
+  const ed = [...(s.inEv?.edits || []), ...(s.endEv?.edits || [])].sort((x, y) => String(y.at).localeCompare(String(x.at)))[0];
+  return { start: a ? a.at : s.inEv.at, end: b ? b.at : endAdded ? null : s.endEv?.at || null, label: catLabel(was), by: ed?.by || s.endEv?.addedBy || '', on: ed?.at || '' };
 }
 export const tsTime = (iso) => new Date(iso).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' });
 // "Edited (was 08:30–13:00, Travel)" / "Added by hand"
-export const origNote = (o) => (!o ? '' : o.added ? 'Added by hand' : `Edited (was ${tsTime(o.start)}–${o.end ? tsTime(o.end) : 'not signed out'}, ${o.label})`);
+const byNote = (o) => (o.by ? ` by ${o.by}` : '') + (o.on ? ` on ${new Date(o.on).toLocaleDateString('en-IE', { day: 'numeric', month: 'short' })}` : '');
+export const origNote = (o) => (!o ? '' : o.added ? `Added by hand${byNote(o)}` : `Edited${byNote(o)} (was ${tsTime(o.start)}–${o.end ? tsTime(o.end) : 'not signed out'}, ${o.label})`);
 
 // one person's week: days with sign-in spans, service sessions and totals (ms)
 export function weekSheet({ who, events, projects, plans, from, mine = () => true, now = Date.now() }) {

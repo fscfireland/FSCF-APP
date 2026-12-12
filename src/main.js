@@ -3560,8 +3560,8 @@ async function signInOut(ev, { switching = false } = {}) {
 // away: each changed event keeps `edits [{at, by, before}]`, deleted ones are kept with `void`, added ones have `added`,
 // and the timesheet shows "Edited (was …)" / "Added by hand" on screen and in the PDF.
 async function editSpan(who, day, sp) {
-  if (isOperative()) return false;
   const me = await whoAmINow();
+  if (isOperative() && who !== me) return false; // operatives change only their own times (owner, 2 Dec 2026 roadmap)
   const hhmm = (iso) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const at = (v) => { const [h, m] = String(v || '').split(':').map(Number); if (!(h >= 0 && h < 24 && m >= 0 && m < 60)) return null; const d = new Date(day.date); d.setHours(h, m, 0, 0); return d.toISOString(); };
   const projects = (await db.all('projects')).filter((p) => p.id !== LIB).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
@@ -3582,7 +3582,7 @@ async function editSpan(who, day, sp) {
         <optgroup label="Jobs (sites)">${projects.map((p) => `<option value="${esc(p.id)}" ${cur === p.id ? 'selected' : ''}>${esc(p.site || 'Site')}</option>`).join('')}</optgroup>
       </select></label>
       ${sp?.orig ? `<p class="small muted">${esc(origNote(sp.orig))}</p>` : ''}
-      <p class="small muted">Changes are marked on the timesheet and its PDF, with what was recorded first.</p>`,
+      <p class="small muted">Changes are marked on the timesheet and its PDF, with what was recorded first${isOperative() ? ', and the owner sees every change' : ''}.</p>`,
     buttons: [...(sp ? [{ label: 'Delete', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: sp ? 'Save' : 'Add', value: true, kind: 'primary' }],
   });
   if (!r.value) return false;
@@ -3645,7 +3645,7 @@ async function renderTimesheet() {
   const who = people.includes(state.tsWho) ? state.tsWho : me;
   const from = state.tsFrom ? new Date(state.tsFrom) : weekStartOf(new Date(), Number(lists.tsWeekStart ?? TS_DEFAULTS.weekStart));
   const sh = await sheetFor(who, from);
-  const canEdit = !isOperative(); // owner only for now (owner, 2 Dec 2026; operatives on the roadmap)
+  const canEdit = !isOperative() || who === me; // owner: anyone's; operatives: their own (marked, owner sees every change)
   app.innerHTML = `
     <header class="bar">
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
