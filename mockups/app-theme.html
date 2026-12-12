@@ -96,7 +96,7 @@ h2{font:700 24px/1.15 'Inter Tight',sans-serif;letter-spacing:-.01em;margin:0 0 
 
 <section class="band"><div class="wrap">
   <h1>Your flyer's background, as the app's theme</h1>
-  <p class="lead">Redrawn from the top of your flyer: dark charcoal, fine blueprint lines, copper corner brackets, and the faint office tower from the flyer. It sits behind your logo at the top of each screen and on report covers. Every working screen keeps its plain light background. Mock-up only: the app hasn't been changed.</p>
+  <p class="lead">Redrawn from the top of your flyer: dark charcoal, fine blueprint lines, copper corner brackets, and the building from your logo drawn large and faint, as on the flyer. It sits behind your logo at the top of each screen and on report covers. Every working screen keeps its plain light background. Mock-up only: the app hasn't been changed.</p>
   <div class="phones">
     <div><div class="ph"><div class="scr">
       <div class="bp hdr" data-bp="hdr"><div class="fg" style="display:block;padding:0"><div class="sb"><span>09:41</span><span>5G ▮▮▮</span></div>
@@ -181,18 +181,36 @@ function bp(W, H, kind) {
   </svg>`;
 }
 function shield(W, H, kind) {
-  // the flyer's building: a tall tower seen at an angle, window bands across both faces, a lower block beside it
-  const bh = kind === 'gate' ? H * 0.62 : kind === 'strip' ? H * 2.4 : H * 1.1;
-  const sc = bh / 120, x = kind === 'gate' ? W - 96 * sc : kind === 'hdr' ? W * 0.58 : W - 92 * sc, y = H - 112 * sc;
+  // the building from the FSCF logo (no shield, no tick): corner tower with slatted faces, lower block in front, door, ground line
+  const bh = kind === 'gate' ? H * 0.6 : kind === 'strip' ? H * 2.4 : H * 1.05;
+  const sc = bh / 110, x = kind === 'gate' ? W - 100 * sc : kind === 'hdr' ? W * 0.56 : W - 100 * sc, y = H - 104 * sc;
   const k = 1 / Math.max(sc, .6);
-  let bands = '';
-  for (let i = 0; i < 16; i++) { const yy = 22 + i * 6; bands += `<line x1="30" y1="${yy}" x2="58" y2="${yy - 4}"/><line x1="58" y1="${yy - 4}" x2="78" y2="${yy + 2}"/>`; }
-  for (let i = 0; i < 7; i++) { const yy = 66 + i * 6; bands += `<line x1="6" y1="${yy}" x2="30" y2="${yy}"/>`; }
-  return `<g transform="translate(${x} ${y}) scale(${sc})" fill="none" stroke-linejoin="round">
-    <path d="M30 120 V16 L58 8 L78 14 V120" fill="#ffffff" fill-opacity=".035" stroke="#b9c8d3" stroke-opacity=".3" stroke-width="${1.3 * k}"/>
-    <path d="M58 8 V120" stroke="#b9c8d3" stroke-opacity=".3" stroke-width="${1.3 * k}"/>
-    <path d="M6 120 V60 H30" fill="#ffffff" fill-opacity=".025" stroke="#b9c8d3" stroke-opacity=".24" stroke-width="${1.1 * k}"/>
-    <g stroke="#b9c8d3" stroke-opacity=".16" stroke-width="${.9 * k}">${bands}</g>
+  const L = (a, b, t) => a + (b - a) * t;
+  // a face from (xa, top ya → bottom yb) to (xb, top yc → bottom yd), cut into n slats
+  const face = (xa, ya, yb, xb, yc, yd, n, gap) => {
+    let out = '';
+    for (let i = 0; i < n; i++) {
+      const t0 = i / n, t1 = (i + 1 - gap) / n;
+      out += `<polygon points="${xa},${L(ya, yb, t0)} ${xb},${L(yc, yd, t0)} ${xb},${L(yc, yd, t1)} ${xa},${L(ya, yb, t1)}"/>`;
+    }
+    return out;
+  };
+  return `<g transform="translate(${x} ${y}) scale(${sc})" stroke-linejoin="round">
+    <g fill="#ffffff" fill-opacity=".11">
+      ${face(54, 8, 84, 92, 20, 80, 11, .42)}
+      ${face(36, 15, 88, 54, 8, 84, 11, .42)}
+    </g>
+    <path d="M10 46 L26 40 L44 46 V100 H10 Z" fill="#222a31"/>
+    <g fill="#ffffff" fill-opacity=".11">
+      ${face(26, 40, 100, 44, 46, 100, 7, .4)}
+      ${face(10, 46, 100, 26, 40, 100, 7, .4)}
+    </g>
+    <g fill="none" stroke="#ffffff" stroke-opacity=".26" stroke-width="${1.2 * k}">
+      <path d="M44 86 L54 84 L92 80 V20 L54 8 L36 15 V46 M54 8 V84"/>
+      <path d="M10 46 L26 40 L44 46 V100 H10 Z M26 40 V100"/>
+      <path d="M14 100 V90 H22 V100"/>
+      <path d="M2 100 H60"/>
+    </g>
   </g>`;
 }
 function paint() { document.querySelectorAll('.bp').forEach((el) => { el.querySelector(':scope > svg.bg')?.remove(); const W = el.clientWidth, H = el.clientHeight; if (W && H) el.insertAdjacentHTML('afterbegin', bp(W, H, el.dataset.bp)); }); }
