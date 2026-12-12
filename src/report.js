@@ -968,8 +968,9 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
     if (rl) hx += fitImage(doc, rl, M, M - 5.5, lists.logoRound ? 7 : 24, 7).w + 2.5;
     font('bold', 8, C.copper);
     text('FSCF IRELAND LTD', hx, M);
+    const nameW = doc.getTextWidth('FSCF IRELAND LTD') + 4;
     font('normal', 8, C.ink2);
-    text(t(`${opts.title ? opts.title.replace(/ report$/i, '') : project.workType || 'Inspection'} · ${project.site || ''}`), hx + 26, M);
+    text(t(`${opts.title ? opts.title.replace(/ report$/i, '') : project.workType || 'Inspection'} · ${project.site || ''}`), hx + nameW, M);
     doc.setDrawColor(...C.line);
     doc.setLineWidth(0.2);
     doc.line(M, M + 2.5, pw - M, M + 2.5);
