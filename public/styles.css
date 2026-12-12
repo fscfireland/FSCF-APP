@@ -2248,3 +2248,9 @@ body.sk-open .tabbar, body.sk-open .scan-fab { display: none !important; }
 .smap-place span { flex: 1 1 100%; }
 .smap-cardin { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
 .smap-over { color: #c0392b; }
+
+/* v0.97.0 Gmail in the app */
+.site-mail { margin: 0 0 10px; }
+.mb-list { max-height: 52vh; overflow: auto; }
+.mb-snip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mb-text { white-space: pre-wrap; word-break: break-word; font: inherit; font-size: 13px; max-height: 55vh; overflow: auto; background: var(--bg, #f3f4f6); border-radius: 10px; padding: 10px; }

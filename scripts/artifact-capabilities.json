@@ -1,0 +1,11 @@
+{
+  "dictation": {},
+  "downloads": {},
+  "mcp": {
+    "servers": [
+      { "server": "Google Drive", "tools": ["create_file", "download_file_content"] },
+      { "server": "Google Calendar", "tools": ["create_event"] },
+      { "server": "Gmail", "tools": ["create_draft", "search_threads", "get_thread"] }
+    ]
+  }
+}

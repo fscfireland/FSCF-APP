@@ -4229,7 +4229,7 @@ async function editCustomer(existing, { name: name0 = '', company: company0 = ''
       </div>
       ${[...phoneList(c.phone).map((n) => ['Phone', n]), ...phoneList(c.mobile).map((n) => ['Mobile', n])].length ? `<div class="cu-mails cu-tels">${[...phoneList(c.phone).map((n) => ['Phone', n]), ...phoneList(c.mobile).map((n) => ['Mobile', n])].map(([k, n]) => `<a class="cu-mail cu-tel" href="${esc(telHref(n))}" data-n="${esc(n)}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-3 2a11 11 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg><span>${esc(n)}</span><small>${k}</small></a>`).join('')}</div>` : ''}
       <label class="field"><span>Email (several allowed, separated by commas)</span><input name="email" type="text" inputmode="email" value="${esc(c.email || '')}" autocomplete="off"><small class="muted">Used for the customer portal sign-in when it goes live.${c.gmailFound ? ` ${c.gmailFound} found in your sent Gmail.` : ''}</small></label>
-      ${emailList(c.email).length ? `<div class="cu-mails">${emailList(c.email).map((m) => `<a class="cu-mail" href="${esc(gmailCompose(m))}" target="_blank" rel="noopener">${icon('mail')}<span>${esc(m)}</span></a>`).join('')}${emailList(c.email).length > 1 ? `<a class="cu-mail cu-mail-all" href="${esc(gmailCompose(emailList(c.email)))}" target="_blank" rel="noopener">${icon('mail')}<span>Email all ${emailList(c.email).length}</span></a>` : ''}</div>` : ''}
+      ${emailList(c.email).length ? `<div class="cu-mails">${emailList(c.email).map((m) => `<a class="cu-mail" href="${esc(gmailCompose(m))}" target="_blank" rel="noopener">${icon('mail')}<span>${esc(m)}</span></a>`).join('')}<button type="button" class="cu-mail cu-inbox" id="cu-inbox">${icon('search')}<span>Recent emails</span></button>${emailList(c.email).length > 1 ? `<a class="cu-mail cu-mail-all" href="${esc(gmailCompose(emailList(c.email)))}" target="_blank" rel="noopener">${icon('mail')}<span>Email all ${emailList(c.email).length}</span></a>` : ''}</div>` : ''}
       <label class="field"><span>Address</span><input name="address" value="${esc(c.address || '')}" autocomplete="off"></label>
       <label class="field"><span>Notes</span><textarea name="notes" rows="2">${esc(c.notes || '')}</textarea></label>
       ${existing ? `<p class="small muted">${c.source === 'workbook' ? 'From your workbook. Updating keeps your changes in the app (the workbook is not changed). ' : ''}Sites: ${sites.length ? sites.map((x) => esc(x.site || 'Site')).join(', ') : 'none yet (pick this customer in a site\'s details)'}.</p>` : ''}
@@ -4245,6 +4245,7 @@ async function editCustomer(existing, { name: name0 = '', company: company0 = ''
       })() : ''}`,
     buttons: [{ label: 'Cancel', value: false }, { label: existing ? 'Update details' : 'Add customer', value: true, kind: 'primary' }],
     onOpen: (form) => {
+      if ($('#cu-inbox', form)) $('#cu-inbox', form).onclick = () => openMailbox({ title: `Emails: ${c.company || c.name || c.code}`, query: mailQuery({ emails: emailList(c.email), words: [c.code] }) });
       const code = $('#cu-code', form);
       const taken = all.filter((x) => x.code !== existing?.code).map((x) => x.code);
       const fill = () => { if (!codeTouched) code.value = (($('#cu-company', form).value + $('#cu-name', form).value).trim()) ? makeCode($('#cu-company', form).value, $('#cu-name', form).value, taken) : ''; };
@@ -5341,6 +5342,7 @@ async function renderProject() {
     custCache = await customerList().catch(() => []);
     renderPlansTab(body, project, allPlans, allDoors, coll);
     $$('[data-edit-site]', body).forEach((b) => (b.onclick = () => editProject(project)));
+    $$('[data-site-mail]', body).forEach((b) => (b.onclick = () => openMailbox({ title: `Emails: ${project.site || 'site'}`, query: siteMailQuery(project), projectId: project.id })));
     return;
   }
   if (tab === 'files') return renderFilesTab(body, project, files, { plans: allPlans });
@@ -7490,6 +7492,104 @@ async function pickCollection(project, coll) {
   refresh();
 }
 
+// ---------- Gmail in the app (owner roadmap, 1 Dec 2026) ----------
+// Recent emails for a site or a customer, read inside the Claude app through the Gmail connector (search_threads,
+// get_thread). Save an email to the site's Files › Emails; Reply makes a Gmail draft (create_draft with
+// replyToMessageId) for the owner to check and send: the app never sends email. Outside the Claude app there is no
+// connector, so it opens the same search in Gmail.
+const mailAddr = (x) => (typeof x === 'string' ? x : x?.email || x?.address || '');
+const mailWho = (x) => (typeof x === 'string' ? x : x?.name || x?.displayName || x?.email || '');
+const mailDate = (d) => { const t = Date.parse(d); return isFinite(t) ? new Date(t).toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
+function mailQuery({ emails = [], words = [] }) {
+  const parts = [...emails.map((m) => `from:${m} OR to:${m}`), ...words.filter(Boolean).map((w) => `"${String(w).replace(/"/g, '')}"`)];
+  return parts.length ? `(${parts.join(' OR ')}) newer_than:2y` : 'newer_than:30d';
+}
+function siteMailQuery(project) {
+  const c = custCache.find((x) => x.code === (project.customerCode || '').toUpperCase());
+  return mailQuery({ emails: c ? emailList(c.email) : [], words: [project.site, c?.code] });
+}
+async function openMailbox({ title = 'Emails', query, projectId = null }) {
+  if (isOperative()) return;
+  const conn = await connectorStatus();
+  const gmailSearch = (q) => `https://mail.google.com/mail/u/0/#search/${encodeURIComponent(q)}`;
+  if (!conn.mcp || conn.gmail !== 'ok') {
+    const why = conn.gmail === 'outside' ? 'Emails can be read inside the app only when it is opened in the Claude app (Gmail connector).' : conn.gmail === 'needs_reauth' ? 'Gmail needs signing in again: claude.ai › Settings › Connectors › Gmail.' : conn.gmail === 'notconnected' ? 'Gmail is not connected: claude.ai › Settings › Connectors › Gmail.' : 'Gmail can\'t be reached from here.';
+    await dialog({ title, body: `<p>${esc(why)}</p><p><a class="btn sm" href="${esc(gmailSearch(query))}" target="_blank" rel="noopener">${icon('mail')} Open this search in Gmail</a></p>` });
+    return;
+  }
+  const mcp = conn.mcp;
+  let list = [];
+  const draw = (form, msg = '') => {
+    const box = $('#mb-list', form);
+    box.innerHTML = msg ? `<p class="small muted">${esc(msg)}</p>` : list.length ? list.map((t, i) => {
+      const m = (t.messages || [])[0] || t;
+      const last = (t.messages || []).slice(-1)[0] || m;
+      return `<button type="button" class="doc-row mb-row" data-i="${i}"><span class="q-main"><b class="keep-case">${esc(m.subject || t.subject || '(no subject)')}</b><small class="keep-case">${esc(mailWho(last.sender || m.sender))} · ${esc(mailDate(last.date || m.date))}${t.messageCount > 1 ? ` · ${t.messageCount} emails` : ''}</small><small class="muted keep-case mb-snip">${esc(t.snippet || m.snippet || '')}</small></span>${icon('down')}</button>`;
+    }).join('') : '<p class="small muted">No emails found. Change the search and tap Search.</p>';
+    $$('.mb-row', form).forEach((b) => (b.onclick = () => openMailThread(mcp, list[+b.dataset.i], projectId)));
+  };
+  const run = async (form) => {
+    draw(form, 'Searching Gmail…');
+    try {
+      const r = await mcp.callTool(CONNECTORS.GMAIL, 'search_threads', { query: $('#mb-q', form).value.trim(), pageSize: 20, view: 'THREAD_VIEW_SUMMARY' });
+      list = r?.payload?.threads || [];
+      draw(form);
+    } catch (err) { draw(form, connectorError(err, CONNECTORS.GMAIL)); }
+  };
+  await dialog({
+    title,
+    body: `<label class="field"><span>Gmail search</span><input id="mb-q" type="search" class="keep-case" value="${esc(query)}" autocomplete="off"></label>
+      <div class="row-btns"><button type="button" class="btn sm primary" id="mb-go">${icon('search')} Search</button><a class="btn sm" href="${esc(gmailSearch(query))}" target="_blank" rel="noopener" id="mb-open">Open in Gmail</a></div>
+      <div class="doc-list mb-list" id="mb-list"></div>
+      <p class="small muted">Read from your Gmail. Replies are made as drafts for you to check and send; the app never sends email.</p>`,
+    buttons: [{ label: 'Close', value: false }],
+    onOpen: (form) => {
+      $('#mb-go', form).onclick = () => { $('#mb-open', form).href = gmailSearch($('#mb-q', form).value.trim()); run(form); };
+      $('#mb-q', form).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#mb-go', form).click(); } });
+      run(form);
+    },
+  });
+}
+async function openMailThread(mcp, t, projectId) {
+  const bz = busy('Opening the email…');
+  let th;
+  try { th = (await mcp.callTool(CONNECTORS.GMAIL, 'get_thread', { threadId: t.id, messageFormat: 'PLAIN_TEXT' }))?.payload || {}; }
+  catch (err) { bz.done(); toast(connectorError(err, CONNECTORS.GMAIL), 'error'); return; }
+  bz.done();
+  const msgs = th.messages || [];
+  const subject = msgs[0]?.subject || t.subject || '(no subject)';
+  const text = msgs.map((m) => [`From: ${mailWho(m.sender)} <${mailAddr(m.sender)}>`, `To: ${(m.toRecipients || []).map(mailAddr).join(', ')}`, `Date: ${m.date || ''}`, `Subject: ${m.subject || subject}`, (m.attachments || []).length ? `Attachments: ${(m.attachments || []).map((a) => a.filename || a.name || 'file').join(', ')}` : '', '', m.plaintextBody || m.snippet || ''].filter((l, i) => l !== '' || i === 5).join('\n')).join('\n\n――――――――――\n\n');
+  const lastIn = [...msgs].reverse().find((m) => mailAddr(m.sender) && !(m.labelIds || []).includes('SENT')) || msgs[msgs.length - 1];
+  const view = th.viewUrl || t.viewUrl || '';
+  const r = await dialog({
+    title: 'Email',
+    body: `<p class="keep-case"><b>${esc(subject)}</b></p>
+      ${view && view.startsWith('https://') ? `<p><a href="${esc(view)}" target="_blank" rel="noopener">Open in Gmail</a></p>` : ''}
+      <pre class="mb-text keep-case">${esc(text)}</pre>`,
+    buttons: [{ label: 'Close', value: false }, ...(projectId ? [{ label: 'Save to site', value: 'save' }] : []), { label: 'Reply (draft)', value: 'reply', kind: 'primary' }],
+  });
+  if (r.value === 'save') {
+    const day = (msgs[msgs.length - 1]?.date ? new Date(Date.parse(msgs[msgs.length - 1].date)) : new Date());
+    const name = safeName(`${isFinite(day) ? dayIso(day) : today()} ${subject}`).slice(0, 90) + '.txt';
+    await addBlob(projectId, new Blob([text], { type: 'text/plain' }), name, 'Emails', { gmailThread: t.id });
+    toast('Saved in the site\'s Files › Emails');
+  } else if (r.value === 'reply') {
+    const to = (lastIn?.labelIds || []).includes('SENT') ? mailAddr((lastIn.toRecipients || [])[0]) : mailAddr(lastIn?.sender);
+    const rr = await dialog({
+      title: 'Reply',
+      body: `<p class="small">To: <b class="keep-case">${esc(to)}</b> · Re: <span class="keep-case">${esc(subject)}</span></p>
+        <label class="field"><span>Your reply</span><textarea name="body" rows="7" class="keep-case"></textarea></label>
+        <p class="small muted">Made as a Gmail draft with your signature. Check it in Gmail and press Send.</p>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Make draft', value: true, kind: 'primary' }],
+    });
+    if (!rr.value) return;
+    try {
+      const d = await mcp.callTool(CONNECTORS.GMAIL, 'create_draft', { to: to ? [to] : [], subject: /^re:/i.test(subject) ? subject : `Re: ${subject}`, body: rr.data.body || '', replyToMessageId: lastIn?.id, includeSignature: true });
+      const link = d?.payload?.viewUrl;
+      await dialog({ title: 'Draft in Gmail', body: `<p>Your reply is in Gmail Drafts. Check it and press Send.</p>${typeof link === 'string' && link.startsWith('https://') ? `<p><a href="${esc(link)}" target="_blank" rel="noopener">Open the draft</a></p>` : ''}` });
+    } catch (err) { toast(connectorError(err, CONNECTORS.GMAIL), 'error'); }
+  }
+}
 // "Customer · shared with" line at the top of a site (tap to change it in the site details)
 let custCache = [];
 function siteCustLine(project) {
@@ -7537,6 +7637,7 @@ function renderPlansTab(body, project, plans, doors, active) {
   };
   body.innerHTML = `
     ${siteCustLine(project)}
+    ${isOperative() ? '' : `<button type="button" class="btn sm site-mail" data-site-mail>${icon('mail')} Emails for this site</button>`}
     ${colls.filter((c) => !splitColl(c).folder).map(group).join('')}
     ${listFolders(colls).map((f) => {
       const inF = colls.filter((c) => splitColl(c).folder === f);
