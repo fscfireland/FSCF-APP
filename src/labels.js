@@ -200,3 +200,36 @@ export async function startCamera(video, onText) {
   tick();
   return stop;
 }
+
+// ---------- NFC door tags (owner roadmap, 1 Dec 2026, DOOR TAGS part 2) ----------
+// Web NFC (NDEFReader): Chrome on Android, on the app's own web address only. It does not work inside the Claude app
+// (an embedded page) or on iPhones. The tag holds the same door link as the QR code, so a phone with the app closed
+// opens the door from the tag as well. NTAG213 / 215 / 216 stickers hold a link this long (FSCF practice).
+export const nfcSupported = () => typeof window !== 'undefined' && 'NDEFReader' in window && window.top === window.self;
+export const NFC_HELP = 'NFC works in Chrome on an Android phone, at the app\'s web address (not inside the Claude app, and not on iPhones). Turn NFC on in the phone\'s settings.';
+export async function nfcWrite(url, { timeoutMs = 30000 } = {}) {
+  const ndef = new window.NDEFReader();
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), timeoutMs);
+  try { await ndef.write({ records: [{ recordType: 'url', data: url }] }, { signal: ac.signal, overwrite: true }); }
+  finally { clearTimeout(t); }
+}
+// keeps reading until stop() is called; onText gets each tag's link / text
+export async function nfcRead(onText, onError) {
+  const ndef = new window.NDEFReader();
+  const ac = new AbortController();
+  ndef.onreading = (ev) => {
+    for (const rec of ev.message?.records || []) {
+      try {
+        if (rec.recordType === 'url' || rec.recordType === 'text' || rec.recordType === 'absolute-url') {
+          const txt = new TextDecoder(rec.encoding || 'utf-8').decode(rec.data);
+          if (txt) { onText(txt); return; }
+        }
+      } catch { /* not a text record */ }
+    }
+    onError?.('That tag has no FSCF door link on it.');
+  };
+  ndef.onreadingerror = () => onError?.('The tag could not be read. Hold the phone still on the tag.');
+  await ndef.scan({ signal: ac.signal });
+  return () => ac.abort();
+}

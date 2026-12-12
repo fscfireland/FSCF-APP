@@ -71,7 +71,7 @@ const tidyNote = async (...a) => (await reader()).tidyNote(...a);
 import { notePdf } from './notes.js';
 import { guidePdf, GUIDE, GUIDE_REV, GUIDE_DATE, AUDIENCES } from './guide.js';
 import { BRAND_BANNER, BRAND_ROUND } from './brandlogo.js';
-import { LABEL_KINDS, labelsPdf, monoLogo, doorIdFrom, startCamera, decodePhoto } from './labels.js';
+import { LABEL_KINDS, labelsPdf, monoLogo, doorIdFrom, startCamera, decodePhoto, doorLink, nfcSupported, nfcWrite, nfcRead, NFC_HELP } from './labels.js';
 import { LIB, DEFAULT_LIB_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
 import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
 import { fmtSize as fmtBytes } from './media.js';
@@ -8293,11 +8293,13 @@ async function editSketch(plan0) {
 }
 async function scanDoor() {
   let stop = null;
+  let nfcStop = null;
   const r = await dialog({
     title: 'Scan a door label',
     body: `<div class="scan-cam"><video id="scan-video" playsinline muted></video><div class="scan-frame" aria-hidden="true"></div></div>
       <p class="small" id="scan-msg">Point the camera at the QR code on the door label.</p>
       <label class="btn scan-photo">Take a photo of the label<input type="file" id="scan-file" accept="image/*" capture="environment" hidden></label>
+      ${nfcSupported() ? '<button type="button" class="btn scan-photo" id="scan-nfc">Tap an NFC tag</button>' : ''}
       <input type="hidden" name="code" id="scan-code">`,
     buttons: [{ label: 'Cancel', value: null }],
     onOpen: async (f) => {
@@ -8309,11 +8311,16 @@ async function scanDoor() {
         const t = await decodePhoto(file).catch(() => '');
         if (t) found(t); else $('#scan-msg', f).textContent = 'No QR code found in that photo. Try again closer, square on, in good light.';
       };
+      if ($('#scan-nfc', f)) $('#scan-nfc', f).onclick = async () => {
+        try { nfcStop?.(); nfcStop = await nfcRead(found, (m) => { $('#scan-msg', f).textContent = m; }); $('#scan-msg', f).textContent = 'Hold the back of the phone on the NFC tag.'; }
+        catch (err) { $('#scan-msg', f).textContent = err?.name === 'NotAllowedError' ? 'NFC was not allowed. ' + NFC_HELP : NFC_HELP; }
+      };
       try { stop = await startCamera($('#scan-video', f), found); }
       catch { $('.scan-cam', f).hidden = true; $('#scan-msg', f).textContent = 'The live camera is not available here. Take a photo of the label instead.'; }
     },
   });
   stop?.();
+  nfcStop?.();
   if (!r || r.value === null || !r.data?.code) return;
   const id = doorIdFrom(r.data.code);
   if (!id) return toast('That QR code is not an FSCF door label', 'error');
@@ -9918,6 +9925,7 @@ async function drawSheet(door) {
           <input id="f-acode" data-k="accessCode" value="${esc(door.accessCode || '')}" placeholder="Door code" autocomplete="off" inputmode="text" ${door.access === 'code' ? '' : 'hidden'}>
         </div>
       <label class="lab-fit"><input type="checkbox" id="f-label" ${door.labelAt ? 'checked' : ''}> <span>Door label fitted</span> <small class="muted" id="f-label-at">${door.labelAt ? esc(new Date(door.labelAt).toLocaleDateString('en-IE')) : ''}</small></label>
+      <div class="nfc-row"><button type="button" class="btn sm" id="f-nfc">Write NFC tag</button><small class="muted" id="f-nfc-at">${door.nfcAt ? 'NFC tag written ' + esc(new Date(door.nfcAt).toLocaleDateString('en-IE')) : ''}</small></div>
       <datalist id="zone-nos">${zones.map(([n, nm]) => `<option value="${esc(n)}">${esc(nm)}</option>`).join('')}</datalist>
       <datalist id="zone-names">${[...new Set(zones.map(([, nm]) => nm).filter(Boolean))].map((nm) => `<option value="${esc(nm)}"></option>`).join('')}</datalist>
 
@@ -10288,6 +10296,24 @@ async function drawSheet(door) {
       if (inp.dataset.k === 'category') Object.assign(lastCategory, { planId: door.planId, value: inp.value });
       if (inp.dataset.k === 'access') { const c = $('#f-acode'); c.hidden = inp.value !== 'code'; if (inp.value === 'code') c.focus(); }
     });
+  });
+  $('#f-nfc')?.addEventListener('click', async () => {
+    if (!nfcSupported()) { await dialog({ title: 'NFC door tag', body: `<p>${esc(NFC_HELP)}</p><p class="small muted">The QR door label works everywhere: Door labels on the Doors tab.</p>` }); return; }
+    const url = doorLink(appWebAddress(), door.id);
+    let cancelled = false;
+    const wait = dialog({ title: 'Write NFC tag', body: `<p>Hold the back of the phone on the NFC sticker for this door.</p><p class="small muted keep-case">${esc(url)}</p>`, buttons: [{ label: 'Cancel', value: false }] }).then(() => { cancelled = true; });
+    try {
+      await nfcWrite(url);
+      document.querySelector('.modal-wrap:last-of-type .modal-actions button')?.click();
+      await wait;
+      const at = today();
+      queue({ nfcAt: at });
+      $('#f-nfc-at').textContent = 'NFC tag written ' + new Date(at).toLocaleDateString('en-IE');
+      toast('NFC tag written: tap it with the phone to open this door');
+    } catch (err) {
+      document.querySelector('.modal-wrap:last-of-type .modal-actions button')?.click();
+      if (!cancelled) toast(err?.name === 'AbortError' ? 'No tag found in time. Try again.' : err?.name === 'NotAllowedError' ? 'NFC was not allowed for the app.' : `The tag could not be written: ${err?.message || 'unknown error'}`, 'error');
+    }
   });
   $('#f-label')?.addEventListener('change', (e) => {
     const at = e.target.checked ? today() : '';
