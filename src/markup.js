@@ -20,7 +20,30 @@ export const TOOLS = [
   { id: 'area', label: 'Area' },
   { id: 'measure', label: 'Measure' },
   { id: 'walk', label: 'Walls' },
+  { id: 'symbol', label: 'Symbols' },
 ];
+// Fire safety symbols (owner, 3 Dec 2026): tap to place, drag the ring to move, colour + size, counted per drawing.
+// The shapes are the app's own simple marks; that they follow a published set (BS 1635 fire safety drawing symbols,
+// I.S. 3218 fire detection, I.S. 3217 emergency lighting) is (FSCF practice, source to be confirmed).
+export const SYMBOLS = [
+  { id: 'fr30', label: '30 min fire resistance', short: '30', shape: 'circle', text: '30' },
+  { id: 'fr60', label: '60 min fire resistance', short: '60', shape: 'circle', text: '60' },
+  { id: 'ext', label: 'Fire extinguisher', short: 'FE', shape: 'square', text: 'FE' },
+  { id: 'smoke', label: 'Smoke detector', short: 'S', shape: 'circle', text: 'S' },
+  { id: 'heat', label: 'Heat detector', short: 'H', shape: 'circle', text: 'H' },
+  { id: 'damper', label: 'Fire damper', short: 'FDR', shape: 'square', text: 'FD', diag: true },
+  { id: 'elstrip', label: 'Emergency light (strip / bulkhead)', short: 'EL', shape: 'bar', text: 'EL' },
+  { id: 'elround', label: 'Emergency light (round / downlight)', short: 'E', shape: 'circle', cross: true },
+];
+export const SYMBOL_REF = 'Symbol shapes: FSCF practice, source to be confirmed (BS 1635 / I.S. 3218 / I.S. 3217).';
+export const SYM_SIZES = { S: 0.7, M: 1, L: 1.5 };
+export const symOf = (id) => SYMBOLS.find((x) => x.id === id) || SYMBOLS[0];
+// how many of each symbol a drawing has (for the legend on screen and in the report)
+export function symbolRows(plan) {
+  const n = {};
+  for (const m of plan.markups || []) if (m.type === 'symbol') n[m.sym] = (n[m.sym] || 0) + 1;
+  return SYMBOLS.filter((x) => n[x.id]).map((x) => ({ ...x, count: n[x.id] }));
+}
 export const TEXT_SIZES = { S: 0.014, M: 0.02, L: 0.03 };
 // line thickness per markup (owner, 3 Dec 2026): thin / medium / thick, on screen and in PDFs
 export const LINE_W = { S: { k: 0.55, label: 'Thin', icon: 1.5 }, M: { k: 1, label: 'Medium', icon: 3 }, L: { k: 2, label: 'Thick', icon: 5.5 } };
@@ -100,7 +123,7 @@ function shapes(plan, mk, k = 0) {
   const H = plan.height;
   const P = (p) => [p[0] * W, p[1] * H];
   const big = Math.max(W, H);
-  const out = { lines: [], polys: [], labels: [], arrows: [], paths: [], boxes: [] };
+  const out = { lines: [], polys: [], labels: [], arrows: [], paths: [], boxes: [], syms: [] };
   const label = (text, at, size = big * 0.016) => text && out.labels.push({ text, x: at[0], y: at[1], size });
   switch (mk.type) {
     case 'line':
@@ -157,6 +180,12 @@ function shapes(plan, mk, k = 0) {
       if (pts.length > 1) { const e = pts[pts.length - 1]; label(named(mk, measureText(plan, mk)), [e[0], e[1] + (k ? 26 * k : big * 0.025)], k ? 12 * k : big * 0.016); }
       break;
     }
+    case 'symbol': {
+      const sy = symOf(mk.sym);
+      const [x, y] = P(mk.pts[0]);
+      out.syms.push({ ...sy, x, y, r: big * 0.013 * (SYM_SIZES[mk.size] || 1) });
+      break;
+    }
     case 'text': {
       const size = big * (TEXT_SIZES[mk.size] || TEXT_SIZES.M);
       const lines = String(mk.text || '').split('\n');
@@ -207,6 +236,16 @@ export function renderSvg(svg, plan, markups, selectedId, draft, opts = {}) {
     for (const bx of sh.boxes) {
       g.push(`<rect x="${bx.x}" y="${bx.y}" width="${bx.w}" height="${bx.h}" rx="${bx.r}" fill="#fff" stroke="${c}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`);
       bx.lines.forEach((ln, i) => g.push(`<text x="${bx.x + bx.w / 2}" y="${bx.y + bx.size * 0.25 + (i + 1) * bx.size * 1.2}" font-size="${bx.size}" text-anchor="middle" fill="#15212c" font-family="Helvetica, Arial, sans-serif" font-weight="600">${esc(ln)}</text>`));
+    }
+    for (const sy of sh.syms) {
+      const { x, y, r } = sy;
+      g.push(`<circle cx="${x}" cy="${y}" r="${r * 1.6}" fill="transparent" class="mk-hit"/>`);
+      if (sy.shape === 'circle') g.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${c}" stroke-width="${2.2 * t}" vector-effect="non-scaling-stroke"/>`);
+      else if (sy.shape === 'square') g.push(`<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="#fff" stroke="${c}" stroke-width="${2.2 * t}" vector-effect="non-scaling-stroke"/>`);
+      else g.push(`<rect x="${x - r * 1.6}" y="${y - r * 0.55}" width="${3.2 * r}" height="${1.1 * r}" fill="#fff" stroke="${c}" stroke-width="${2.2 * t}" vector-effect="non-scaling-stroke"/>`);
+      if (sy.diag) g.push(`<line x1="${x - r}" y1="${y + r}" x2="${x + r}" y2="${y - r}" stroke="${c}" stroke-width="${1.5 * t}" vector-effect="non-scaling-stroke"/>`);
+      if (sy.cross) { const q = r * 0.7; g.push(`<line x1="${x - q}" y1="${y - q}" x2="${x + q}" y2="${y + q}" stroke="${c}" stroke-width="${1.8 * t}" vector-effect="non-scaling-stroke"/><line x1="${x - q}" y1="${y + q}" x2="${x + q}" y2="${y - q}" stroke="${c}" stroke-width="${1.8 * t}" vector-effect="non-scaling-stroke"/>`); }
+      if (sy.text) { const fs = r * (sy.text.length > 1 ? (sy.shape === 'bar' ? 0.85 : 0.9) : 1.2); g.push(`<text x="${x}" y="${y + fs * 0.36}" font-size="${fs}" text-anchor="middle" fill="${c}" font-family="Helvetica, Arial, sans-serif" font-weight="800">${esc(sy.text)}</text>`); }
     }
     for (const lb of sh.labels) {
       const w = lb.text.length * lb.size * 0.56 + lb.size * 0.6;
@@ -286,6 +325,26 @@ export function drawOnCanvas(g, plan, markups, k) {
       g.textAlign = 'center';
       g.textBaseline = 'alphabetic';
       bx.lines.forEach((ln, i) => g.fillText(ln, (bx.x + bx.w / 2) * k, (bx.y + bx.size * 0.25 + (i + 1) * bx.size * 1.2) * k));
+    }
+    for (const sy of sh.syms) {
+      const x = sy.x * k, y = sy.y * k, r = sy.r * k;
+      g.fillStyle = '#fff';
+      g.beginPath();
+      if (sy.shape === 'circle') g.arc(x, y, r, 0, Math.PI * 2);
+      else if (sy.shape === 'square') g.rect(x - r, y - r, 2 * r, 2 * r);
+      else g.rect(x - r * 1.6, y - r * 0.55, 3.2 * r, 1.1 * r);
+      g.fill();
+      g.stroke();
+      if (sy.diag) { g.beginPath(); g.moveTo(x - r, y + r); g.lineTo(x + r, y - r); g.stroke(); }
+      if (sy.cross) { const q = r * 0.7; g.beginPath(); g.moveTo(x - q, y - q); g.lineTo(x + q, y + q); g.moveTo(x - q, y + q); g.lineTo(x + q, y - q); g.stroke(); }
+      if (sy.text) {
+        const fs = r * (sy.text.length > 1 ? (sy.shape === 'bar' ? 0.85 : 0.9) : 1.2);
+        g.fillStyle = c;
+        g.font = `800 ${fs}px Helvetica, Arial, sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'alphabetic';
+        g.fillText(sy.text, x, y + fs * 0.36);
+      }
     }
     for (const lb of sh.labels) {
       const size = lb.size * k;

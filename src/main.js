@@ -44,7 +44,7 @@ import { LIB_DOCS, LIB_LINKS, OTHER_SECS } from './techlib.js';
 import { splitModules } from './trainsplit.js';
 import { makeCode, allCustomers, customerLabel, emailList, gmailCompose, phoneList, telHref } from './customers.js';
 import { IRON_MAINT, DEFAULT_REMEDIAL_TEXT, remedialItems, remedialProgress, projectProgress } from './remedial.js';
-import { MK_COLORS, TOOLS, TEXT_SIZES, LINE_W, renderSvg, lineLengthPx, fmtLength, measureText } from './markup.js';
+import { MK_COLORS, TOOLS, TEXT_SIZES, LINE_W, renderSvg, lineLengthPx, fmtLength, measureText, SYMBOLS, SYM_SIZES, symOf, symbolRows } from './markup.js';
 import { isVideo, videoInfo, fmtDuration, fmtSize, cleanLink } from './media.js';
 import { saveDoor, logEvent, setActor, snapshotOf, tagPhotosForSnapshot, photoInView, addMonths, FREQUENCIES, freqText } from './history.js';
 import { emptyFilter, isFiltered, applyFilter, filterOptions, describeFilter } from './filters.js';
@@ -8970,7 +8970,7 @@ async function importDoors(project, file, coll) {
 
 // ---------- Markup tools ----------
 let curPlan = null;
-const mk = { on: false, tool: 'line', color: MK_COLORS[0], selected: null, draft: null, drag: null, size: 'M', lw: 'M' };
+const mk = { on: false, tool: 'line', color: MK_COLORS[0], selected: null, draft: null, drag: null, size: 'M', lw: 'M', sym: 'fr30', symSize: 'M' };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const P = (p) => [clamp01(p.x), clamp01(p.y)];
 
@@ -8981,9 +8981,10 @@ function drawMarkups() {
   // end points you can drag: every measure line while measuring (or selecting), and the line just drawn
   const handles = [];
   // and corners of walls, areas and boxes: every one of the tool in use, or the one selected (owner, 3 Dec 2026)
-  const DRAG = ['measure', 'walk', 'area', 'rect'];
+  const DRAG = ['measure', 'walk', 'area', 'rect', 'symbol'];
   if (mk.on) {
     for (const m of list) if (DRAG.includes(m.type) && (m.type === mk.tool || m.id === mk.selected)) handles.push({ id: m.id, pts: m.pts, color: m.color });
+    // (a symbol has one point: its ring moves it)
     if (mk.draft?.type === 'measure' && mk.draft.pts.length === 2) handles.push({ id: '__draft', pts: mk.draft.pts, color: mk.draft.color });
   }
   renderSvg(viewer.markLayer, curPlan, list, mk.selected, mk.draft, { k: 1 / (viewer.s || 1), handles });
@@ -9035,7 +9036,7 @@ async function savePlanMarkups(patch, label = 'Markup changed') {
 }
 
 async function addMarkup(m) {
-  const name = { line: 'Line', arrow: 'Arrow', pen: 'Pen drawing', text: 'Text bubble', rect: 'Shaded box', area: 'Shaded area', measure: 'Measurement' }[m.type] || 'Markup';
+  const name = { line: 'Line', arrow: 'Arrow', pen: 'Pen drawing', text: 'Text bubble', rect: 'Shaded box', area: 'Shaded area', measure: 'Measurement', symbol: symOf(m.sym).label }[m.type] || 'Markup';
   await savePlanMarkups({ markups: [...(curPlan.markups || []), { id: db.uid(), createdAt: new Date().toISOString(), color: mk.color, lw: mk.lw, ...m }] }, `${name} added`);
 }
 
@@ -9286,7 +9287,19 @@ const TOOL_HINT = {
   area: 'Tap each corner of the area, then tap the first corner or Finish',
   measure: 'First line sets the scale: drag along something you know the length of',
   walk: 'Tap each corner along the walls; each length and the running total show. Tap the last corner again or Finish',
+  symbol: 'Pick a symbol, then tap the drawing to place it. Drag its ring to move it',
 };
+// small picture of a fire safety symbol for the markup panel (same shapes as markup.js draws)
+function symIconSvg(x) {
+  const r = 9;
+  const sh = x.shape === 'circle' ? `<circle r="${r}" fill="#fff" stroke="currentColor" stroke-width="1.8"/>` : x.shape === 'square' ? `<rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" fill="#fff" stroke="currentColor" stroke-width="1.8"/>` : `<rect x="${-r * 1.4}" y="${-r * 0.55}" width="${2.8 * r}" height="${1.1 * r}" fill="#fff" stroke="currentColor" stroke-width="1.8"/>`;
+  const d = x.diag ? `<line x1="${-r}" y1="${r}" x2="${r}" y2="${-r}" stroke="currentColor" stroke-width="1.2"/>` : '';
+  const q = r * 0.7;
+  const c = x.cross ? `<path d="M${-q} ${-q}L${q} ${q}M${-q} ${q}L${q} ${-q}" stroke="currentColor" stroke-width="1.6"/>` : '';
+  const fs = x.text ? (x.text.length > 1 ? 7.5 : 10) : 0;
+  const t = x.text ? `<text y="${fs * 0.36}" font-size="${fs}" text-anchor="middle" fill="currentColor" font-family="Helvetica, Arial, sans-serif" font-weight="800">${esc(x.text)}</text>` : '';
+  return sh + d + c + t;
+}
 
 function setMarkup(on) {
   mk.on = on;
@@ -9308,11 +9321,12 @@ function setMarkup(on) {
 function drawMarkupPanel() {
   const panel = $('#mk-panel');
   const sel = (curPlan.markups || []).find((m) => m.id === mk.selected);
-  const icons = { select: 'cursor', line: 'lineTool', arrow: 'arrowTool', pen: 'penTool', text: 'textTool', rect: 'box', area: 'areaTool', measure: 'ruler', walk: 'ruler' };
+  const icons = { select: 'cursor', line: 'lineTool', arrow: 'arrowTool', pen: 'penTool', text: 'textTool', rect: 'box', area: 'areaTool', measure: 'ruler', walk: 'ruler', symbol: 'shield' };
   let context = '';
   if (sel) {
     context = `<div class="mk-row mk-ctx"><span>Selected ${esc(TOOLS.find((t) => t.id === (sel.type === 'measure' ? 'measure' : sel.type))?.label || '')}</span>
       ${sel.type === 'text' ? '<button class="btn sm" id="mk-edit">Edit text</button>' : ''}
+      ${sel.type === 'symbol' ? `<span class="muted mk-symlbl">${esc(symOf(sel.sym).label)}</span>${Object.keys(SYM_SIZES).map((k) => `<button class="btn sm mk-ssize ${(sel.size || 'M') === k ? 'is-on' : ''}" data-s="${k}">${k}</button>`).join('')}` : ''}
       ${sel.type === 'measure' && sel.guide ? '<button class="btn sm" id="mk-rescale">Change scale</button>' : ''}
       ${['area', 'rect', 'walk', 'measure'].includes(sel.type) ? `<button class="btn sm" id="mk-name">${sel.name ? 'Rename' : 'Name'}</button>` : ''}
       <button class="btn sm danger-text" id="mk-del">${icon('trash')} Delete</button></div>`;
@@ -9326,6 +9340,10 @@ function drawMarkupPanel() {
     context = curPlan.scale ? '' : '<div class="mk-row mk-ctx"><span>Set the scale first: Measure, then drag along something you know the length of</span></div>';
   } else if (mk.tool === 'measure') {
     context = curPlan.scale ? `<div class="mk-row mk-ctx"><span>Scale set from the guide line</span><button class="btn sm" id="mk-rescale">Reset scale</button></div>` : '';
+  } else if (mk.tool === 'symbol') {
+    const cnt = Object.fromEntries(symbolRows(curPlan).map((r) => [r.id, r.count]));
+    context = `<div class="mk-row mk-ctx mk-syms">${SYMBOLS.map((x) => `<button type="button" class="mk-sym ${mk.sym === x.id ? 'is-on' : ''}" data-sym="${x.id}" title="${esc(x.label)}" aria-label="${esc(x.label)}"><svg viewBox="-14 -14 28 28" aria-hidden="true">${symIconSvg(x)}</svg><small>${cnt[x.id] || ''}</small></button>`).join('')}</div>
+      <div class="mk-row mk-ctx"><span class="mk-symlbl">${esc(symOf(mk.sym).label)}</span>${Object.keys(SYM_SIZES).map((k) => `<button class="btn sm mk-ssize ${mk.symSize === k ? 'is-on' : ''}" data-s="${k}">${k}</button>`).join('')}</div>`;
   } else if (mk.tool === 'text') {
     context = `<div class="mk-row mk-ctx"><span>Text size</span>${Object.keys(TEXT_SIZES).map((k) => `<button class="btn sm mk-size ${mk.size === k ? 'is-on' : ''}" data-s="${k}">${k}</button>`).join('')}</div>`;
   }
@@ -9360,6 +9378,12 @@ function drawMarkupPanel() {
     drawMarkupPanel();
   }));
   $$('.mk-size', panel).forEach((b) => (b.onclick = () => { mk.size = b.dataset.s; drawMarkupPanel(); }));
+  $$('.mk-sym', panel).forEach((b) => (b.onclick = () => { mk.sym = b.dataset.sym; drawMarkupPanel(); }));
+  $$('.mk-ssize', panel).forEach((b) => (b.onclick = async () => {
+    mk.symSize = b.dataset.s;
+    if (sel?.type === 'symbol') await savePlanMarkups({ markups: curPlan.markups.map((m) => (m.id === sel.id ? { ...m, size: mk.symSize } : m)) }, 'Size changed');
+    drawMarkupPanel();
+  }));
   $('#mk-lw', panel).onclick = async () => {
     const order = Object.keys(LINE_W);
     mk.lw = order[(order.indexOf(mk.lw) + 1) % order.length];
@@ -9533,7 +9557,7 @@ const markupHandler = {
       drawMarkupPanel();
       return;
     }
-    if (mk.tool === 'area' || mk.tool === 'walk') return; // corners are added on lift
+    if (mk.tool === 'area' || mk.tool === 'walk' || mk.tool === 'symbol') return; // corners / symbols are added on lift
     mk.draft = { type: mk.tool, color: mk.color, lw: mk.lw, pts: mk.tool === 'pen' ? [pt] : [pt, pt] };
     drawMarkups();
   },
@@ -9583,6 +9607,11 @@ const markupHandler = {
     const d = mk.draft;
     const screenLen = (a, b) => Math.hypot((b[0] - a[0]) * curPlan.width, (b[1] - a[1]) * curPlan.height) * viewer.s;
     if (mk.tool === 'select') return;
+    if (mk.tool === 'symbol') {
+      await addMarkup({ type: 'symbol', sym: mk.sym, size: mk.symSize, pts: [pt] });
+      drawMarkups();
+      return drawMarkupPanel();
+    }
     if (mk.tool === 'walk') {
       if (!curPlan.scale) { toast('Set the scale first: tap Measure and drag along something you know the length of', 'error'); return; }
       const pts = mk.draft?.pts || [];

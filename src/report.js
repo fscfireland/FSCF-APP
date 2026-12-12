@@ -11,7 +11,7 @@ import { coLine, CO_REF } from './clearop.js';
 import { loadScript, saveFile, safeName, compressImage } from './files.js';
 import { isVideo, fmtDuration } from './media.js';
 import { photoInView } from './history.js';
-import { drawOnCanvas, measureRows } from './markup.js';
+import { drawOnCanvas, measureRows, symbolRows, SYMBOL_REF } from './markup.js';
 import { remedialItems } from './remedial.js';
 import { gpsText } from './geo.js';
 import { fmtDate } from './ui.js';
@@ -579,6 +579,21 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
       });
       font('normal', 7.5, C.muted);
       text('Measured from the drawing, using the scale set from its guide line (the line marked scale guide).', M, doc.lastAutoTable.finalY + 4);
+    }
+    // fire safety symbols placed on the drawing, counted (Markup › Symbols)
+    const srows = symbolRows(plan);
+    if (srows.length) {
+      doc.autoTable({
+        startY: (mrows.length ? doc.lastAutoTable.finalY + 8 : ly + 6),
+        margin: { left: M, right: M, top: M + 10 },
+        head: [['Mark', `Symbols: ${plan.name || 'drawing'}`, 'Count']],
+        body: srows.map((r) => [t(r.short), t(r.label), String(r.count)]),
+        styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 1.5, textColor: C.ink, lineColor: C.line, lineWidth: 0.15 },
+        headStyles: { fillColor: C.soft, textColor: C.ink2, fontStyle: 'bold' },
+        columnStyles: { 0: { cellWidth: 16, halign: 'center' }, 2: { cellWidth: 18, halign: 'center' } },
+      });
+      font('normal', 7.5, C.muted);
+      text(t(SYMBOL_REF), M, doc.lastAutoTable.finalY + 4);
     }
   }
 
