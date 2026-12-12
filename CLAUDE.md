@@ -1114,3 +1114,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   full-screen background. report.js `themeFill` draws it inside the charcoal title band of `reportBanner` (every report / PDF
   using it); doccontrol FSCF-REP-* got a revs line. Pins, checklists, forms and door labels stay plain (owner agreed).
   GUIDE_REV 45 (no new entries). Logos still read "FSCF Ireland" (pictures).
+- ROADMAP (owner, 12 Dec 2026): LADDER CHECK SHEETS: remove the Peninsula toolbox talk (Peninsula TBT v2.1) and the Drive toolbox
+  talk (Ladders TBT 2.3.1) from the ladder check sheets (ladders.js Sources table, item / section Ref lines and the PDF). Any item
+  whose only source was one of these needs another source (Gen App Regs 2007, HSA GA3, FSCF Form 129) or is marked
+  "(FSCF practice, source to be confirmed)" (rule 1). Add a doccontrol revs line for FSCF-FORM-129.
