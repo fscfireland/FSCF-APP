@@ -6,17 +6,18 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '40';
-export const GUIDE_DATE = '11 Dec 2026';
+export const GUIDE_REV = '41';
+export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
   ['Home', 'The first screen. Your sites, shortcuts and the day at a glance.', [
     ['Settings (cog, top right)', 'Your company details, logo, checklists, defect lists, prices, the drawing reader key, online sync and backups. See Settings below.'],
     ['Date and time', 'Small clock beside the cog.'],
-    ['Scan (round copper button, bottom right, above the tabs)', 'Scans the QR code on an FSCF door label and opens that door at its inspection. Uses the live camera where the phone allows it; otherwise tap Take a photo of the label. The door must be on this phone (its site synced or restored).'],
+    ['Scan (round copper button, bottom right, above the tabs)', 'Scans the QR code on an FSCF door label and opens that door at its inspection. Uses the live camera where the phone allows it; otherwise tap Take a photo of the label. The door must be on this phone (its site synced or restored). Where the phone can read NFC (Chrome on Android, on the web address), Tap an NFC tag opens the door written on that tag.'],
     ['Time bar: Sign in / Switch / Sign out / Timesheet', 'Sign in and say what you are doing (a job or admin, office, travel, meetings and so on). Switch when you change activity; Sign out at the end of the day. Timesheet opens your week.', [
       ['Timesheet', 'Your week, day by day: under each day, every stretch of time with what it was and how long, on-site work, breaks (15 min off a day over 4½ hours, 30 min more over 6 hours), then the day total (signed, breaks, paid, leave, on-site work). Edit on each time line (owner): change the start, end or what it was for, or delete it; + Add sign in and out adds a missed one; changes are marked Edited / Added by hand with what was recorded first. Week before / Week after, Add time or leave, PDF, Save to Drive. A PDF of each finished week is saved in My files › Timesheets and in Google Drive automatically.'],
       ['Saturday reminder', 'When the app is opened on a Saturday and a weekday of this week has nothing recorded (no sign-in, added time, leave or service), it lists those days once that day, with Open timesheet.'],
+      ['Email timesheets', 'Owner. Type the email addresses the timesheets go to (yours, your accountant\'s; comma between them) and how often: every week, every 2 weeks or every month. When a period ends, the app makes the PDFs and offers them as a Gmail draft with the PDFs attached (you check and press Send; the app never sends by itself), or Share / Save PDFs on the web address. Save and send the last period now does it straight away.'],
     ]],
     ['Locked / Unlocked button (beside Notes)', 'Shown once an owner PIN is set. Slide switch: Locked hides prices, costs and time; tap it and enter your PIN to unlock, tap again to lock.'],
     ['Backup button (beside Notes)', 'Cloud coloured green = backed up to Google Drive today or yesterday, orange = 2 days, red = 3 days or more / never. Tap it to back up now: everything goes to Google Drive › 16 FSCF IRELAND APP BACKUPS. On the web address your phone asks which app: pick Drive.'],
@@ -67,12 +68,14 @@ export const GUIDE = [
       ]],
     ]],
     ['Site list and search', 'Every site. Search by site, client, area or type. Tap a site to open it. Directions (on a site with an address) opens Google Maps.'],
+    ['Map (beside Projects)', 'All your sites as pins on a map; red pins have doors overdue for inspection. Tap a pin: Open site, Directions, Move pin. Sites without a location are listed under the map: Place on map (tap the spot) or Use where I am. The map pictures need a signal and show on the web address (inside the Claude app they may not load).'],
     ['Site groups (customers)', 'Each group starts folded so Home is short: tap its name to open or close it. Important sites and any group with a live service stay open; searching opens every group. The app version (Rev) is at the bottom of Home.'],
     ['Fire icon (on each site card)', 'Marks the site as important: it moves to the Important list at the top of Home and stays there whatever its group or client. Tap it again to unmark.'],
   ]],
   ['A site', 'Opened from Home. Tabs across the top; the … button (top right) edits the site details.', [
     ['… (site details)', 'Name, client, address, customer, share on the customer portal, frequency of inspection, Delete.'],
     ['Directions (map pin, top right)', 'Opens Google Maps with directions to the site (its saved location, or its address). With no address yet, it asks you to add one in the site details.'],
+    ['Emails for this site (Plans tab)', 'Owner, inside the Claude app. Your recent Gmail emails with the site\'s customer or naming the site. Open one to read it, Save to site (into Files › Emails) or Reply (draft): a Gmail draft for you to check and send.'],
     ['Plans tab', 'The drawings, in collections and sections. Add drawings (PDF or photo); each drawing\'s check type and building type; Start service on a drawing.', [
       ['Sketch a plan', 'No drawing for the site? Tap Sketch a plan (beside Upload drawings), pick the check and a name, then draw each room as a rough box with one finger: it is straightened into walls with square corners (an L-shape stays an L), the next room snaps onto the walls already there, and rooms never overlap. Tap a wall to type its real length (the first one sets the scale; until then sizes show ≈). Tap a room to name it (its m² shows). Move corner drags a corner; Door puts a single LH / RH or double door in a wall (LH / RH: stand on the side the door opens away from you; hinges on your left = LH). Two fingers zoom, Undo, Fit to screen, Save. The sketch becomes a drawing: pins, markups, measuring, services and reports work as on any drawing. Drawing menu › Edit sketch… changes it later; pins move with the walls when you type a length.'],
       ['A drawing', 'Tap Add and tap the drawing to drop a numbered pin (001, 002…). Tap a pin to open it. The check name in the Add bar picks the check for new pins.'],
@@ -80,6 +83,7 @@ export const GUIDE = [
       ['Markup › line thickness', 'The Thin / Medium / Thick button beside the colours sets the thickness of new lines, arrows, pen, boxes, areas and measure lines. With a markup selected it changes that one. Shown on screen and in PDFs.'],
       ['Markup › Measure', 'Drag along something you know the length of (a door opening, grid line or printed dimension). A magnifier above your finger shows the exact point. Move either end point onto the right spot, type the real length in the bar at the top and tap Set. Every line you drag after that shows its real length; move any line by its end points.'],
       ['Markup › Walls', 'Measure around walls once the scale is set (Measure first). Tap each corner along the walls: each length shows beside its wall and the total under the last corner, with the running total in the panel. Tap the last corner again or Finish. Move any corner by its ring (Walls tool on, or the line selected); Undo takes off the last corner while drawing. Areas and boxes now show their perimeter beside the m², and their corners can be moved the same way. Names: when you finish an area or a wall run the app asks for a name (e.g. Corridor ceiling; Skip to leave it); Select one and tap Name / Rename to change it. On screen and in the PDF report, which lists each drawing\'s areas and measurements (name, type, m², length or perimeter, total area) under the drawing.'],
+      ['Markup › Symbols', 'Fire safety symbols: 30 min and 60 min fire-resistance, fire extinguisher, smoke detector, heat detector, fire damper, emergency light (bulkhead / strip and round downlight). Pick one and tap the drawing to place it; size S / M / L; drag to move in Select. Counts show on each button and in a Symbols table on the PDF report. Symbol shapes: FSCF practice, source to be confirmed (BS 1635 / I.S. 3218 / I.S. 3217).'],
       ['Start service', 'Starts a visit: choose Inspection / Remedial / Replacement, read and sign the RAMS (with the Aspergillus sheet if wanted). Work can be recorded once the RAMS is signed.'],
       ['End service', 'End-of-service questions, then the report and the Excel file are made.'],
     ]],
@@ -95,6 +99,7 @@ export const GUIDE = [
   ]],
   ['A pin (door)', 'Opened by tapping a pin or a door in the list. Jump bar under the picture: Info, Replacement, Inspection, Photos, Defects, Recommendations, Signs, Materials, Notes & dates, History.', [
     ['Door label fitted (Info)', 'Tick when the QR label is stuck on the door; the date is kept and the door shows a Label tag in the Doors list.'],
+    ['Write NFC tag (Info)', 'Hold an NFC sticker to the back of the phone to write this door\'s link onto it (Chrome on Android, on the web address). The date is kept. Tapping the tag later opens the door (Scan › Tap an NFC tag, or the phone itself opens the link).'],
     ['Copy to… (bottom of the pin)', 'Copies the pin to another drawing. Same door, another service (e.g. next month\'s drawing): keeps its pin number, ref and all details, and the door label opens the newest copy. A different door like this one: new pin number and ref, same details.'],
     ['History › Door logbook (PDF)', 'The logbook for this one door: its whole history in one PDF, saved in the site\'s Files › Logbooks.'],
     ['History › Fill in a form', 'Starts a form (pick which) for this door, with the site and drawing filled in.'],
@@ -121,11 +126,14 @@ export const GUIDE = [
     ['Pricing Hub', 'Your workbook and price lists; Fail item costs.'],
     ['Quotes & invoices', 'Make quotes and invoices; add them to your workbook.'],
     ['Customers', 'Your customer list with codes, contacts and emails.'],
+    ['Customers: Recent emails', 'In a customer\'s details, Recent emails lists your Gmail emails to and from that customer (inside the Claude app), to read, save to a site or reply to as a draft.'],
     ['Suppliers & subcontractors', 'What you spent with each supplier and subcontractor, by year, from the FSCF tab of your workbook (import the workbook to update it). Shows invoice value, paid from the bank and RCT kept back. Tap a name to see each payment; tap a payment to say who it was paid to, add the invoice number and invoice amount (before RCT) and tick Checked against the invoice. Edit sets a subcontractor\'s RCT rate and the words in the FSCF tab that mean them. Payments nobody is known for are under Not known yet. Owner only (PIN).'],
     ['Company documents', 'Your insurance, tax clearance, Safe Pass, manual handling, FDIS diploma, CPD certificates, safety statement and flyer, each with its expiry date: green = in date, orange = expires within 30 days, red = expired. A notice shows on Home once a day while one needs attention. Get / Get all from Google Drive brings the files into the app (My files › Company documents). Tap a document to change its dates, attach a new copy when renewed (old details kept under Previous) or archive it. Add document for anything else (e.g. Q-Mark certificate).', [
       ['Contractor pack', 'One PDF for a main contractor or tender: cover page with your company details and a contents list (document, issued by, valid until), then a copy of each document ticked. Expired ones start unticked. Saved in My files › Contractor packs; Share or Save PDF.'],
     ]],
     ['Customer portal', 'Give a customer access to their sites, copy or email the web link, see what they looked at. A customer signing in sees only their shared sites; an account not given access sees only "not set up yet"; on the web address a new device opens on a sign-in page.'],
+    ['Customer portal: From customers', 'Faults reported and quote answers sent from the portal, newest first, New ones marked. Photo, Signature, Add to the door (puts the fault in the door\'s notes), Record on the quote (accepted / declined with name, date and signature), Reply / status (the customer sees your reply and Seen / Done). Needs supabase/portal2.sql run once in Supabase.'],
+    ['Quotes & invoices: Customer portal', 'On a quote, Customer portal puts the quote PDF (customer prices only) on the site\'s portal so the customer can open it and accept or decline it with a signature.'],
   ]],
   ['Defects tab', 'Opens Settings › Defect list: the fail items for each check, their remedial wording, references and costs.'],
   ['Settings', 'Opened with the cog on Home.', [
@@ -153,6 +161,8 @@ export const OWNER_ONLY = [
   'Home › Tiles: Ask Claude, Health & safety, Tools, My files › My files',
   'Home › Tiles: Ask Claude, Health & safety, Tools, My files › Forms › Form templates',
   'Schedule tab › Remind your clients',
+  'Home › Time bar: Sign in / Switch / Sign out / Timesheet › Email timesheets',
+  'A site › Emails for this site (Plans tab)',
   'Business tab',
   'Settings › Inspection checks',
   'Settings › You and your company',
@@ -169,9 +179,12 @@ export const CLIENT_GUIDE = [
   ]],
   ['Your sites', 'Every site FSCF Ireland has shared with you, with how many doors passed, failed or are not inspected yet. Tap a site to open it.'],
   ['A site', 'The site\'s address and its doors at a glance.', [
+    ['Next inspection due', 'The date the next inspection of the site falls due (red when overdue).'],
     ['Pass / Fail / Not inspected', 'How many doors are in each result at the last inspection.'],
-    ['Reports & certificates', 'The inspection reports, certificates and RAMS for the site. Tap one to save or open it.'],
-    ['Doors', 'Each door with its number, location, door type, inspection date and result. A failed door lists its defects with the remedial work recommended in the inspection report and the reference it comes from.'],
+    ['Report a fault', 'Tell FSCF Ireland about a problem on the site, or on one door (Report a fault on this door), with words and a photo if you like. It shows under Your messages with Sent / Seen / Done and any reply.'],
+    ['Quotes', 'Quotes FSCF Ireland has sent you for the site: Open to read it, Accept or decline with your name and signature.'],
+    ['Reports, certificates & logbooks', 'The inspection reports, certificates, RAMS and door logbooks for the site. Tap one to save or open it.'],
+    ['Doors', 'Each door with its number, location, door type, inspection date and result. A failed door lists its defects with the remedial work recommended in the inspection report and the reference it comes from. A door inspected on more than one service (e.g. monthly) shows its latest; Choose service shows another. Scanning a door label opens that door and asks which service.'],
     ['All sites', 'Back to your list of sites.'],
   ]],
   ['Sign out', 'The button at the top right. You can sign in again any time.'],

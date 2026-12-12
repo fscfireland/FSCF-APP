@@ -24,7 +24,7 @@ const r0 = (change = FIRST) => [[0, DC_FIRST, change]];
 // Templates that only change with an app release. key → entry. Add a line to `revs` when one of them changes.
 export const STATIC_DOCS = [
   // reports
-  { key: 'rep-insp', no: 'FSCF-REP-01', group: 'rep', title: 'Inspection report (PDF)', revs: r0() },
+  { key: 'rep-insp', no: 'FSCF-REP-01', group: 'rep', title: 'Inspection report (PDF)', revs: [...r0(), [1, '2026-12-12', 'Symbols table (fire safety symbols and counts) added under each drawing']] },
   { key: 'rep-rem', no: 'FSCF-REP-02', group: 'rep', title: 'Remedial works: repair sheet, completion report and pricing schedule', revs: r0() },
   { key: 'rep-log', no: 'FSCF-REP-03', group: 'rep', title: 'Door logbook', revs: r0() },
   { key: 'rep-fstop', no: 'FSCF-REP-04', group: 'rep', title: 'Fire stopping penetration register', revs: r0() },
@@ -52,7 +52,7 @@ export const STATIC_DOCS = [
   { key: 'frm-ftpl-postinst', no: 'FSCF-FRM-02', group: 'frm', title: 'Form: post-installation checklist', revs: r0() },
   { key: 'frm-ftpl-handover', no: 'FSCF-FRM-03', group: 'frm', title: 'Form: installation handover', revs: r0() },
   // other documents
-  { key: 'oth-ts', no: 'FSCF-TS-01', group: 'oth', title: 'Weekly timesheet', revs: r0() },
+  { key: 'oth-ts', no: 'FSCF-TS-01', group: 'oth', title: 'Weekly timesheet', revs: [...r0(), [1, '2026-12-12', 'Edited lines now say who changed them and when']] },
   { key: 'oth-stock', no: 'FSCF-LST-01', group: 'oth', title: 'Stock list', revs: r0() },
   { key: 'oth-tools', no: 'FSCF-LST-02', group: 'oth', title: 'Tools list', revs: r0() },
   { key: 'oth-note', no: 'FSCF-NOTE-01', group: 'oth', title: 'Voice note (tidied PDF)', revs: r0() },

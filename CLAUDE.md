@@ -1056,3 +1056,26 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Document control). Ref ISO 9001:2015 7.5 / 7.5.2 / 7.5.3 (clause numbers to be confirmed); numbering FSCF practice.
   RULE: when a code template changes (RAMS template, report layout, built-in form…), add a line to its `revs` in doccontrol.js.
   Not stamped: quotes, statements, labels, contractor pack, sign PDFs (signs already print their own control line).
+- v0.97.0 (12 Dec 2026, owner: "do 1 … 3 … 5 … nfc … 6"): (1) TIMESHEET EMAILS: Timesheet › Email timesheets (owner) =
+  lists.tsMail {to, freq week / fortnight / month, anchor, lastKey, lastAt}; `tsMailPeriod` (calendar-day maths; fortnight
+  counted from anchor; month = the Monday weeks of the previous month), `tsMailDue` (after autoTimesheets) → `tsMailSend`
+  dialog: Gmail draft with the PDFs attached (agenda.js gmailDraft `files`), Share or Save PDFs. Never sends. (2) OPERATIVES
+  EDIT THEIR OWN TIMES (editSpan allows who === me; marks "Edited by X on <date>"); optional DB rule supabase/timesheets.sql
+  (policy time_own). (3) MAP OF SITES: `src/sitemap.js` (own slippy map, OpenStreetMap tiles + attribution, pinch / wheel,
+  fallback note when tiles can't load, e.g. inside Claude / this container), view 'sitemap' (Home › Projects › Map): red pin =
+  doors overdue; Open site / Directions / Move pin; Place on map / Use where I am → project.loc. (4) GMAIL IN THE APP (owner,
+  Claude app only): openMailbox / openMailThread (search_threads, get_thread), Save to site (.txt in Files › Emails), Reply
+  (draft with replyToMessageId); site Plans tab "Emails for this site", customer dialog "Recent emails". Full artifact
+  capability set kept in scripts/artifact-capabilities.json: pass it as `capabilities` on publish when it changes. (5) NFC:
+  labels.js nfcWrite / nfcRead (Web NFC = Chrome on Android, top-level page = web address only); pin Info Write NFC tag
+  (door.nfcAt), Scan dialog Tap an NFC tag. (6) SYMBOLS on drawings: markup tool 'symbol' (SYMBOLS fr30 fr60 ext smoke heat damper
+  elstrip elround, size S/M/L), counts in the panel, Symbols table in the PDF report; SYMBOL_REF = FSCF practice, source to be
+  confirmed (BS 1635 / I.S. 3218 / I.S. 3217). (7) CUSTOMER PORTAL EXTRAS: supabase/portal2.sql (OWNER MUST RUN IT):
+  table portal_requests + rpc portal_request (fault / quote answer, checks the site is shared), storage for portal photos,
+  portal_data v2 (sourceDoorId, createdAt, plan, collection; Logbooks + Quotes folders). Portal: next inspection due, Report a
+  fault (site or door, photo), Quotes (Open, Accept or decline with signature), logbooks, door families (latest copy, Choose
+  service; a scanned #door= link asks which service), Your messages. Owner: quote › Customer portal (`shareQuoteOnPortal`: quote
+  PDF to the site's Files › Quotes with quoteId / quoteRef / quoteTotal), Business › Customer portal › From customers (photo,
+  signature, Add to the door, Record on the quote = quote.portalAnswer, decline → NP, Reply / status). Tested with a stand-in
+  Supabase ($S/pt.cjs). NETLIFY: owner said update Netlify although its monthly limit is reached; pushed with [skip netlify]
+  (Netlify can't build at the limit); the Cloudflare address seems to rebuild on every push anyway. GUIDE_REV 41.
