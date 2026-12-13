@@ -70,7 +70,7 @@ const testKey = async (...a) => (await reader()).testKey(...a);
 const tidyNote = async (...a) => (await reader()).tidyNote(...a);
 import { notePdf } from './notes.js';
 import { guidePdf, GUIDE, GUIDE_REV, GUIDE_DATE, AUDIENCES } from './guide.js';
-import { BRAND_BANNER, BRAND_ROUND } from './brandlogo.js';
+import { BRAND_BANNER, BRAND_ROUND, OLD_BANNER_TAIL } from './brandlogo.js';
 import { LABEL_KINDS, labelsPdf, monoLogo, doorIdFrom, startCamera, decodePhoto, doorLink, nfcSupported, nfcWrite, nfcRead, NFC_HELP } from './labels.js';
 import { LIB, DEFAULT_LIB_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
 import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
@@ -231,6 +231,11 @@ async function loadLists() {
       if (changed) await saveLists({ kits });
     } catch (err) { console.error(err); }
     await saveLists({ exitSign1: true });
+  }
+  if (!lists.bannerLtd1) {
+    // the built-in banner now reads "FSCF Ireland Ltd" (owner, 13 Dec 2026); swap it only where the old built-in one is saved
+    const bd = lists.logoBanner?.data || '';
+    await saveLists({ bannerLtd1: true, ...(bd.endsWith(OLD_BANNER_TAIL) ? { logoBanner: { ...lists.logoBanner, data: BRAND_BANNER.data } } : {}) });
   }
   if (!lists.shedStores1) {
     // tools and stock items kept in the "Shed" are now kept in "Stores" (owner, 12 Dec 2026); the move log is not touched
@@ -10065,9 +10070,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.98.1';
+const VERSION_TAG = 'app v0.98.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Ladder check sheets no longer quote the two toolbox talks; each check is referenced to Form 129, the Gen App Regs 2007 or HSA GA3.'
+const WHATS_NEW = 'Logo banner now reads FSCF Ireland Ltd; accident reporting and ladder check references confirmed from the HSA and the Irish Statute Book; drawing symbols referenced to I.S. 3218 / I.S. 3217.'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

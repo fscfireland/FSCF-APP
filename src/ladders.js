@@ -19,6 +19,7 @@ export const FORM_REF = 'FSCF Form 129 rev 000; HSA GA3; S.I. No. 299 of 2007 (G
 export const SOURCES = [
   ['Gen App Regs 2007', 'Safety, Health and Welfare at Work (General Application) Regulations 2007, S.I. No. 299 of 2007: Reg 30 (inspection of work equipment), Reg 114 (ladders), Reg 118 (meaning of inspection), Reg 119 (inspection of work equipment for work at height), Schedule 5 (particulars of a report of inspection). Drive: GENERAL_APPLICATION_REGULATIONS_2007_SI_2007_UNOFFICIAL_COPY.PDF'],
   ['Form 129', 'FSCF Form 129 rev 000, Ladder inspection (aluminium and wooden ladders; stepladders). Drive: INSPECTION LADDER.DOC'],
+  ['HSA ladders sheet', 'Health and Safety Authority, Using Ladders Safely, information sheet (hsa.ie, ladders_info_sheet.pdf)'],
   ['HSA GA3', 'Health and Safety Authority GA3, Report of Results of Inspections of Work Equipment for Work at a Height. Drive: GA3 FORMS.PDF'],
 ];
 export const LADDER_TYPES = ['Stepladder', 'Single ladder', 'Extension ladder', 'Platform / podium', 'Other'];
@@ -40,7 +41,7 @@ export const ITEMS = [
   ['Stability (stepladders)', 'Stable when positioned on level ground', (l) => /step|platform|podium/i.test(l.type || ''), 'Form 129 (stepladders): stable when positioned on level ground; Gen App Regs 2007, Reg 114(b) and 114(c)'],
   ['Hinges (stepladders)', 'In place, secure and free from damage', (l) => /step/i.test(l.type || ''), 'Form 129 (stepladders): "Are hinges in place, secure and free from damage?"'],
   ['Brackets / spreaders (stepladders)', 'Free from distortion and damage; lock fully', (l) => /step/i.test(l.type || ''), 'Form 129 (stepladders): brackets / spreaders free from distortion and damage'],
-  ['Platform / top step / handrail', 'Where fitted, secure and undamaged', null, 'Platform, top step and handrail: FSCF practice, source to be confirmed'],
+  ['Platform / top step / handrail', 'Where fitted, secure and undamaged', null, 'HSA Using Ladders Safely information sheet: pre-use check for "defective or missing fittings"; "on a stepladder do not use the top two steps unless an appropriate handrail is fitted"'],
 ];
 export const itemApplies = (i, ladder) => !ITEMS[i][2] || ITEMS[i][2](ladder || {});
 export const itemRef = (i) => ITEMS[i][3] || '';

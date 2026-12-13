@@ -1120,3 +1120,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   "(FSCF practice, source to be confirmed)" (rule 1). Add a doccontrol revs line for FSCF-FORM-129.
   DONE v0.98.1 (13 Dec 2026): both TBT rows gone from SOURCES and every item Ref; INTERVAL_REF no longer quotes the TBT;
   item 12 (platform / top step / handrail) = FSCF practice, source to be confirmed; FSCF-FORM-129 REV 1 (13/12/2026).
+- v0.98.2 (13 Dec 2026, owner): (1) BRAND_BANNER remade from the existing banner with "FSCF Ireland Ltd" (old words covered,
+  Liberation Sans Bold white, same tagline / copper rule); OLD_BANNER_TAIL + one-off flag bannerLtd1 swaps a device's saved
+  lists.logoBanner only when it is the old built-in picture (own uploads kept). Round logo has no words (unchanged).
+  (2) Incident reports: si370 ref CONFIRMED on irishstatutebook.ie (S.I. 370/2016 as made) + hsa.ie: Gen App Regs 2007 Regs 225 /
+  226 (more than 3 consecutive days excl. the day of the accident incl. non-working days; death at once + written within 5 working
+  days; non-fatal / dangerous occurrence within 10 working days; records 10 years); FSCF-FORM-126 REV 1. (3) Ladder item 12
+  referenced to the HSA "Using Ladders Safely" information sheet (hsa.ie ladders_info_sheet.pdf: "defective or missing fittings";
+  top two steps of a stepladder only with a handrail); added to SOURCES; FSCF-FORM-129 REV 2. (4) Drawing symbols (owner: "it will
+  be I.S."): SYMBOL_REF = detectors I.S. 3218, emergency lights I.S. 3217 (clause numbers to be confirmed); FR circles /
+  extinguisher / damper still FSCF practice. hsa.ie and irishstatutebook.ie are reachable from this container now.

@@ -10,7 +10,7 @@
 //    s.20 safety statement. (Read from the Act in Drive.)
 //  - S.I. No. 370 of 2016 (accident and dangerous occurrence reporting, amending the General Application Regulations 2007):
 //    reportable where an employee cannot do their normal work for more than 3 consecutive days, not counting the day of the
-//    accident; records kept 10 years. Regulation numbers 225 / 226 from the HSA information sheet and secondary sources:
+//    accident; records kept 10 years. Regulation numbers 225 / 226 checked on the Irish Statute Book (S.I. 370/2016 as made) 13 Dec 2026:
 //    NOT checked against the Statute Book (the site refused this container), marked "to be confirmed".
 //  - Road Traffic Act 1961, s.106 "Duties on occurrence of accident" (title from the Irish Statute Book; the subsections
 //    as amended by the Road Traffic Act 2014, s.17 are to be confirmed against the revised Act).
@@ -26,7 +26,7 @@ export const REF = {
   act13: 'Safety, Health and Welfare at Work Act 2005, s.13(1)(h): an employee reports, as soon as practicable, work carried on in a way that may endanger anyone, any defect in the place of work, systems of work, article or substance, and any contravention',
   act2: 'Safety, Health and Welfare at Work Act 2005, s.2(1): definition of "dangerous occurrence" (collapse, failure or malfunction of work equipment, collapse of a building or structure, uncontrolled release or escape of a substance, fire, unintentional ignition or explosion of explosives, as may be prescribed)',
   act19: 'Safety, Health and Welfare at Work Act 2005, s.19 (hazard identification and risk assessment) and s.20 (safety statement): review the risk assessment and safety statement after the incident',
-  si370: 'S.I. No. 370 of 2016 (reporting of accidents and dangerous occurrences): report to the HSA (IR1) when an employee cannot carry out their normal work for more than 3 consecutive days, not counting the day of the accident; a fatal accident is reported at once; keep the record 10 years (Regs 225 and 226, regulation numbers to be confirmed against the Irish Statute Book)',
+  si370: 'Gen App Regs 2007, Regs 225 and 226, as inserted by S.I. No. 370 of 2016 (checked on the Irish Statute Book and hsa.ie, 13/12/2026): Reg 225(1)(b): an employee "prevented from performing their normal work for more than 3 consecutive days, excluding the day of the accident but including any days which would not have been working days" is reported to the HSA; a death is reported to the HSA at once by the quickest practicable means and in writing within 5 working days; a non-fatal injury or dangerous occurrence within 10 working days; Reg 226(1): the record is kept for 10 years',
   rta: 'Road Traffic Act 1961, s.106 (duties on occurrence of accident): where injury or damage is caused in a public place and a vehicle is involved, the driver stops, gives their details when asked and reports to the Gardaí where required (subsections, as amended by the Road Traffic Act 2014, to be confirmed)',
   driving: 'Safety, Health and Welfare at Work Act 2005, s.8 and s.19: driving for work is a work activity and is covered by the risk assessment',
   form126: 'FSCF accident report form, Form 126 Rev 000 (layout)',
