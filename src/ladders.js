@@ -20,29 +20,27 @@ export const SOURCES = [
   ['Gen App Regs 2007', 'Safety, Health and Welfare at Work (General Application) Regulations 2007, S.I. No. 299 of 2007: Reg 30 (inspection of work equipment), Reg 114 (ladders), Reg 118 (meaning of inspection), Reg 119 (inspection of work equipment for work at height), Schedule 5 (particulars of a report of inspection). Drive: GENERAL_APPLICATION_REGULATIONS_2007_SI_2007_UNOFFICIAL_COPY.PDF'],
   ['Form 129', 'FSCF Form 129 rev 000, Ladder inspection (aluminium and wooden ladders; stepladders). Drive: INSPECTION LADDER.DOC'],
   ['HSA GA3', 'Health and Safety Authority GA3, Report of Results of Inspections of Work Equipment for Work at a Height. Drive: GA3 FORMS.PDF'],
-  ['Ladders TBT 2.3.1', 'Ladders Toolbox Talk 2.3.1 (use of ladders; step ladder pre-use checks). Drive: 2.3.1 USE OF LADDERS TOOL BOX TALK.PDF'],
-  ['Peninsula TBT', 'Peninsula Tool Box Talk v2.1, Ladders and Stepladders. Drive: TBT - LADDERS AND STEP-LADDERS.DOCX'],
 ];
 export const LADDER_TYPES = ['Stepladder', 'Single ladder', 'Extension ladder', 'Platform / podium', 'Other'];
 export const MATERIALS = ['Aluminium', 'Fibreglass', 'Timber', 'Steel', 'Other'];
 export const METHODS = ['Visual', 'Functional', 'Both', 'Other'];
-export const INTERVAL_REF = 'Gen App Regs 2007, Reg 119(1)(b)(i): inspected "at suitable intervals"; every 7 days is FSCF practice (the owner\'s weekly checks since 02/03/2026). Ladders TBT 2.3.1: a visual check before every use';
+export const INTERVAL_REF = 'Gen App Regs 2007, Reg 119(1)(b)(i): inspected "at suitable intervals"; every 7 days is FSCF practice (the owner\'s weekly checks since 02/03/2026)';
 export const INTERVAL_DAYS = 7; // FSCF practice (owner's own checks: weekly since 02/03/2026); Reg 119(1)(b)(i) "suitable intervals"
 
 // [component, what to check, applies(ladder) – when false the item starts as N/A, reference]
 export const ITEMS = [
-  ['Rivets & fastenings', 'All in place and secure; no corrosion, cracking or movement', null, 'Form 129: "Are all the rivets and fastenings in place and secure?"; Peninsula TBT: secure fastenings'],
-  ['Stiles', 'Free from distortion, damage, sharp edges, flaws, cracks and defects', null, 'Form 129: stiles free from distortion and damage; free from sharp edges; free from flaws, cracks and defects. Ladders TBT 2.3.1: do not use if stiles are bent or split'],
-  ['Rungs / steps', 'All in place and secure; free from distortion, damage and sharp edges', null, 'Form 129: rungs in place and secure; free from distortion and damage; free from sharp edges. Ladders TBT 2.3.1: check the rungs / steps'],
-  ['Corrosion', 'Ladder free from corrosion', null, 'Form 129: "Is the ladder free from corrosion?"; Peninsula TBT: no rust'],
-  ['Anti-slip feet', 'Top and bottom feet in place, secure and free from damage', null, 'Form 129: anti-slip feet in place, secure and free from damage; Gen App Regs 2007, Reg 114(e)(ii); Ladders TBT 2.3.1: check the feet'],
-  ['Timber ladders only', 'Clear varnish only, not paint which can hide defects', (l) => l.material === 'Timber', 'Form 129: wooden ladders covered in clear varnish, not paint which can hide defects; Ladders TBT 2.3.1 and Peninsula TBT: no painted ladders'],
+  ['Rivets & fastenings', 'All in place and secure; no corrosion, cracking or movement', null, 'Form 129: "Are all the rivets and fastenings in place and secure?"'],
+  ['Stiles', 'Free from distortion, damage, sharp edges, flaws, cracks and defects', null, 'Form 129: stiles free from distortion and damage; free from sharp edges; free from flaws, cracks and defects'],
+  ['Rungs / steps', 'All in place and secure; free from distortion, damage and sharp edges', null, 'Form 129: rungs in place and secure; free from distortion and damage; free from sharp edges'],
+  ['Corrosion', 'Ladder free from corrosion', null, 'Form 129: "Is the ladder free from corrosion?"'],
+  ['Anti-slip feet', 'Top and bottom feet in place, secure and free from damage', null, 'Form 129: anti-slip feet in place, secure and free from damage; Gen App Regs 2007, Reg 114(e)(ii)'],
+  ['Timber ladders only', 'Clear varnish only, not paint which can hide defects', (l) => l.material === 'Timber', 'Form 129: wooden ladders covered in clear varnish, not paint which can hide defects'],
   ['SWL marking', 'Marked with a Safe Working Load', null, 'Form 129: "Is the ladder marked with a SWL (Safe Working Load)?"'],
-  ['Suitable for work use', 'Class 1 or EN 131 only', null, 'Form 129: "Suitable for work use? (Class 1 or EN131 only)"; Ladders TBT 2.3.1: only industrial class ladders, EN131 or BS2037 rated'],
+  ['Suitable for work use', 'Class 1 or EN 131 only', null, 'Form 129: "Suitable for work use? (Class 1 or EN131 only)"'],
   ['Stability (stepladders)', 'Stable when positioned on level ground', (l) => /step|platform|podium/i.test(l.type || ''), 'Form 129 (stepladders): stable when positioned on level ground; Gen App Regs 2007, Reg 114(b) and 114(c)'],
   ['Hinges (stepladders)', 'In place, secure and free from damage', (l) => /step/i.test(l.type || ''), 'Form 129 (stepladders): "Are hinges in place, secure and free from damage?"'],
-  ['Brackets / spreaders (stepladders)', 'Free from distortion and damage; lock fully', (l) => /step/i.test(l.type || ''), 'Form 129 (stepladders): brackets / spreaders free from distortion and damage; Ladders TBT 2.3.1: check the locking bars; Peninsula TBT: locking device fully engaged'],
-  ['Platform / top step / handrail', 'Where fitted, secure and undamaged', null, 'Ladders TBT 2.3.1: check the stepladder platform (not split or buckled). Handrail: FSCF practice, source to be confirmed'],
+  ['Brackets / spreaders (stepladders)', 'Free from distortion and damage; lock fully', (l) => /step/i.test(l.type || ''), 'Form 129 (stepladders): brackets / spreaders free from distortion and damage'],
+  ['Platform / top step / handrail', 'Where fitted, secure and undamaged', null, 'Platform, top step and handrail: FSCF practice, source to be confirmed'],
 ];
 export const itemApplies = (i, ladder) => !ITEMS[i][2] || ITEMS[i][2](ladder || {});
 export const itemRef = (i) => ITEMS[i][3] || '';
@@ -126,7 +124,7 @@ export async function ladderPdf(ladder, c) {
   ], columnStyles: label });
   head('3. Inspection method used'); ref('Gen App Regs 2007, Reg 118(1): visual or more rigorous inspection, including any testing appropriate');
   table({ body: [['Method', c.method === 'Other' ? `Other: ${c.methodOther || ''}` : c.method || 'Visual']], columnStyles: label });
-  head('4. Condition checklist'); ref('Each item\'s source is under it. Form 129 = FSCF Form 129 rev 000; TBT = toolbox talks (see Sources)');
+  head('4. Condition checklist'); ref('Each item\'s source is under it. Form 129 = FSCF Form 129 rev 000 (see Sources)');
   table({
     head: [['#', 'Component & what to check', 'Result', 'Comments / location of defect']],
     body: ITEMS.map(([h, t, , src], i) => [String(i + 1), doc.asWritten(`${h.toUpperCase()}\n${t}\nRef: ${src}`), ({ pass: 'Pass', fail: 'Fail', na: 'N/A' })[c.items?.[i]?.r] || '', c.items?.[i]?.note || 'No comment']),

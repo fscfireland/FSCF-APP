@@ -45,7 +45,7 @@ export const STATIC_DOCS = [
   // health & safety records (the owner's own form numbers where he has them)
   { key: 'hs-inc', no: 'FSCF-FORM-126', group: 'hs', title: 'Incident report: accident / injury, near miss, vehicle (Form 126 layout)', revs: r0() },
   { key: 'hs-increg', no: 'FSCF-FORM-114', group: 'hs', title: 'Accident and incident register (accident book, Form 114 columns)', revs: r0() },
-  { key: 'hs-ladder', no: 'FSCF-FORM-129', group: 'hs', title: 'Ladder check (Form 129)', revs: r0('First controlled issue (FSCF Form 129 rev 000)') },
+  { key: 'hs-ladder', no: 'FSCF-FORM-129', group: 'hs', title: 'Ladder check (Form 129)', revs: [...r0('First controlled issue (FSCF Form 129 rev 000)'), [1, '2026-12-13', 'Toolbox talk references (Ladders TBT 2.3.1, Peninsula TBT) removed']] },
   { key: 'hs-asp', no: 'FSCF-HS-01', group: 'hs', title: 'Aspergillus / infection control precautions checklist', revs: r0('First controlled issue (Business Plan rev 142, 25.7)') },
   // forms shipped with the app
   { key: 'frm-ftpl-eos', no: 'FSCF-FRM-01', group: 'frm', title: 'Form: end of service', revs: r0() },

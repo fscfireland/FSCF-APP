@@ -10065,9 +10065,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.98.0';
+const VERSION_TAG = 'app v0.98.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New FSCF look: your flyer background with your logo building at the top of Home, each site, Business, the sign-in page and on report covers.'
+const WHATS_NEW = 'Ladder check sheets no longer quote the two toolbox talks; each check is referenced to Form 129, the Gen App Regs 2007 or HSA GA3.'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
