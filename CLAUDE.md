@@ -870,6 +870,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   fanlight, 6 double, 7 single c/w glass & fanlight, 8 single c/w glass, 9 double; P/V/F = primed / veneer lacquer / formica;
   NF = door only). Sheet uses Type 1 LH/RH, Type 6, and PROPOSED new 10 (unequal pair LH/RH), 11 (DASD), 12 (DADD EP),
   13 (DADD UP). The "large PD" (CLONSKEAGH_LARGE_PD_PRICING) has no door type numbers. Awaiting the owner's verdict.
+  ROADMAP (owner, 13 Dec 2026: "KEEP DOOR TYPES ON THE ROADMAP"): build the door types sheet into the app later (not started,
+  wait for the owner's go-ahead; proposed types 10–13 still need his OK).
 - v0.81.1 (10 Dec 2026, owner: "it's state claims agency docs"; Training folder "always open"): My files › Technical guidance
   has two more sections (OTHER_SECS in techlib.js): 'SCA' State Claims Agency (Fire Register Guidance and Templates V1 2014,
   Fire Risk Assessment Guidance and Templates) and 'INS' Insurers' fire guidance (RISCAuthority / FPA BDM01–BDM30, Approved
