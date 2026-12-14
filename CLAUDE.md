@@ -1234,3 +1234,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   emails: Screwfix, KCC (nothing), Exitex / Wurth address, Inniskeen phone / address. SEED_STOCK2 = TIM-001–010 from Anthony
   Ashfield's email "STOCK" 14/12/2026 (flag stockSeed2, qty 0; prices €10 / €11 / €9.45 / €45 box, VAT not stated; ash lippings
   for Enable Ireland have no price yet; A-210 order quantities in notes). TIM-011–015 (Frazers timber) still not loaded.
+- v0.101.2 (14 Dec 2026, owner: "Nothing should have VAT on, prices exclude VAT" + "move some of my existing stock into their
+  relevant drop-down locations"): RULE: every price in the app is ex VAT, including suppliers' quoted prices. One-off sweep
+  (flag vatNote1) turns v0.101.1's "(VAT not stated)" stock notes into "ex VAT". STOCK_CATS + guessStockCat (stock-seed.js,
+  CAT_WORDS regex per category, first match wins); one-off sweep (flag stockCatGuess1) gives every stock item with no `cat` a
+  guessed category (no match = stays in Other). Stock item dialog has a Category drop-down (blank = Other); stockCat now prefers
+  the item's own cat over the price list's. GUIDE_REV 54 (text only).

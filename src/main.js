@@ -28,7 +28,7 @@ import { signaturePad } from './signature.js';
 import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
 import { SEED_TOOLS, TOOL_SEED_SRC } from './tool-seed.js';
-import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SUP_DETAILS } from './stock-seed.js';
+import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SUP_DETAILS, STOCK_CATS, guessStockCat } from './stock-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
@@ -2293,6 +2293,22 @@ async function seedTools() {
 // (owner, 14 Dec 2026: "put all stock at zero for now"). Suppliers matched by name or added; an item already in the app
 // with the same FSCF code or supplier code is filled in, not doubled.
 async function seedStock() {
+  // owner, 14 Dec 2026: every price excludes VAT, so v0.101.1's "(VAT not stated)" notes become "ex VAT" (once per device)
+  if (!lists.vatNote1 && !isOperative()) {
+    for (const x of (await db.all('settings')).filter((r) => r.kind === 'stock' && /\(VAT not stated\)/.test(r.notes || ''))) await db.put('settings', { ...x, notes: x.notes.replace(/ ?\(VAT not stated\)/g, ' ex VAT') });
+    await saveLists({ vatNote1: true });
+  }
+  // owner, 14 Dec 2026: put the stock items he had before (no category) into the category fold-outs, guessed from the name
+  if (!lists.stockCatGuess1 && !isOperative()) {
+    let moved = 0, left = 0;
+    for (const x of (await db.all('settings')).filter((r) => r.kind === 'stock' && !r.cat)) {
+      const c = guessStockCat(stockName(x));
+      if (c) { await db.put("settings", { ...x, cat: c }); moved++; } else if (!stockCat(x)) left++;
+    }
+    await saveLists({ stockCatGuess1: true });
+    if (moved) toast(`Stock list: ${moved} of your items moved into their categories${left ? `, ${left} left in Other (open one and pick its Category)` : ''}`);
+    if (moved && state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
+  }
   const runs = [[SEED_STOCK, STOCK_SEED_SRC, 'stockSeed1'], [SEED_STOCK2, STOCK2_SRC, 'stockSeed2']].filter((r) => !lists[r[2]]);
   if ((!runs.length && lists.supDetails1) || isOperative()) return;
   const st = await sync.status().catch(() => ({}));
@@ -2333,7 +2349,7 @@ async function seedStock() {
   let added = 0, filled = 0;
   for (const [rows, src] of runs) for (const [code, cat, name, unit, perJob, sup, supCode, cost, bought, inv, note] of rows) {
     const sid = supId[sup] || '';
-    const line = [perJob ? 'Bought per job (kept for pricing).' : '', cost ? `Last ${src === STOCK2_SRC ? 'price' : 'bought'}${bought ? ' ' + bought.split('-').reverse().join('/') : ''}${sup ? ' from ' + sup : ''}${inv ? ', ' + (/^\d/.test(inv) ? 'invoice ' : '') + inv : ''}, €${Number(cost).toFixed(2)}${src === STOCK2_SRC ? ' (VAT not stated)' : ' ex VAT'}.` : '', note ? note + '.' : '', `(From ${src}.)`].filter(Boolean).join(' ').replace(/\.\./g, '.');
+    const line = [perJob ? 'Bought per job (kept for pricing).' : '', cost ? `Last ${src === STOCK2_SRC ? 'price' : 'bought'}${bought ? ' ' + bought.split('-').reverse().join('/') : ''}${sup ? ' from ' + sup : ''}${inv ? ', ' + (/^\d/.test(inv) ? 'invoice ' : '') + inv : ''}, €${Number(cost).toFixed(2)} ex VAT.` : '', note ? note + '.' : '', `(From ${src}.)`].filter(Boolean).join(' ').replace(/\.\./g, '.');
     const same = items.find((x) => low(x.code) === low(code) || (supCode && low(x.supCode) === low(supCode) && (!x.supplierId || x.supplierId === sid)));
     if (same) {
       if (low(same.notes).includes(low(src))) continue;
@@ -3151,7 +3167,7 @@ const stockList = async () => (await db.all('settings')).filter((x) => x.kind ==
 const stockLow = (x) => Number(x.min) > 0 && (Number(x.qty) || 0) <= Number(x.min);
 const stockMat = (x) => (lists.materials || []).find((m) => m.id === x.matId) || null;
 const stockName = (x) => stockMat(x)?.name || x.name || 'Item';
-const stockCat = (x) => stockMat(x)?.cat || x.cat || '';
+const stockCat = (x) => x.cat || stockMat(x)?.cat || '';
 // unit cost: the item's own cost if set, else the price list's material cost (owner, 5 Dec 2026)
 // unit cost for the stock value (owner, 14 Dec 2026: a price per supplier): the item's own unit cost, else the preferred
 // supplier's price, else the cheapest supplier price, else the price list's material cost
@@ -3610,6 +3626,7 @@ async function editStock(x0 = null) {
       <div class="row-btns"><label class="btn sm primary">${icon('camera')} Take photo<input type="file" id="st-cam" accept="image/*" capture="environment" hidden></label>
         <label class="btn sm">${icon('image')} Gallery<input type="file" id="st-gal" accept="image/*" multiple hidden></label></div>
       ${m ? `<p class="small muted">From your price list${m.cat ? ` (${esc(m.cat)})` : ''}. Rename or reprice it in Settings › Products.</p>` : `<label class="field"><span>Item</span><input name="name" required value="${esc(x.name || '')}" placeholder="e.g. 4 mm drill bits" autocomplete="off"></label>`}
+      <label class="field"><span>Category (the fold-out it sits in)</span><select name="cat"><option value="">Other</option>${[...new Set([...STOCK_CATS, ...(stockCat(x) ? [stockCat(x)] : [])])].map((c) => `<option ${c === stockCat(x) ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
       <div class="grid2">
         <label class="field"><span>In stock</span><input name="qty" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.qty ?? 0)}"></label>
         <label class="field"><span>Minimum to keep</span><input name="min" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.min ?? 0)}"></label>
@@ -3638,7 +3655,7 @@ async function editStock(x0 = null) {
   // a price per supplier (owner PIN only); prices of suppliers taken off the item are kept in case they go back on
   const supPrices = { ...(x.supPrices || {}) };
   if (priced()) [[supplierId, r.data.price1], [supplier2Id, r.data.price2], [supplier3Id, r.data.price3]].forEach(([id, v]) => { if (!id) return; if (Number(v) > 0) supPrices[id] = Number(v); else delete supPrices[id]; });
-  await db.put('settings', { ...x, supPrices, id: x.id || 'stock-' + db.uid(), kind: 'stock', ...(m ? {} : { name: r.data.name.trim() }), ...(priced() ? { cost: Number(r.data.cost) || 0 } : {}), code: (r.data.code || '').trim(), supCode: (r.data.supCode || '').trim(), photos, qty: Math.max(0, Number(r.data.qty) || 0), min: Math.max(0, Number(r.data.min) || 0), ...locRead(r.data, x), supplierId, supplier2Id, supplier3Id, notes: r.data.notes || '' });
+  await db.put('settings', { ...x, supPrices, id: x.id || 'stock-' + db.uid(), kind: 'stock', ...(m ? {} : { name: r.data.name.trim() }), ...(priced() ? { cost: Number(r.data.cost) || 0 } : {}), cat: r.data.cat || '', code: (r.data.code || '').trim(), supCode: (r.data.supCode || '').trim(), photos, qty: Math.max(0, Number(r.data.qty) || 0), min: Math.max(0, Number(r.data.min) || 0), ...locRead(r.data, x), supplierId, supplier2Id, supplier3Id, notes: r.data.notes || '' });
 }
 
 // ---------- GPS timesheets (roadmap 4): see timesheet.js ----------
@@ -10227,9 +10244,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.101.1';
+const VERSION_TAG = 'app v0.101.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Suppliers: phone numbers, addresses and contacts from your emails. Stock: Anthony\'s lippings, mahogany strips and wedges with his prices.'
+const WHATS_NEW = 'Stock: your own items sorted into their category fold-outs, and a Category box on every item. Anthony\'s prices now say ex VAT.'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

@@ -1709,7 +1709,7 @@ false,
 export const STOCK_SEED_SRC = 'FSCF Ireland Stock List.xlsx (Google Drive)';
 
 // Anthony Ashfield's (Inniskeen Joinery) email "STOCK", 14/12/2026, and the ash lippings ordered for Enable Ireland
-// (Gmail). Same columns as SEED_STOCK. Prices as he quoted them (VAT not stated in the email).
+// (Gmail). Same columns as SEED_STOCK. Prices are ex VAT (owner: every price in the app excludes VAT).
 export const STOCK2_SRC = 'Anthony Ashfield email 14/12/2026';
 const INN = 'Inniskeen Joinery (Anthony Ashfield)';
 export const SEED_STOCK2 = [
@@ -1738,3 +1738,26 @@ export const SUP_DETAILS = {
   safetysigns: { email: 'info@safetysigns.ie', notes: 'Online shop (no phone or address in your emails).' },
   inniskeen: { contact: 'Anthony Ashfield', phone: '', address: '', email: 'inniskeenjoinery@gmail.com', notes: 'Charges VAT, no RCT.' },
 };
+
+// Stock categories (the fold-outs on the Stock list), in the order of the Drive stock list, plus the lippings from Anthony.
+export const STOCK_CATS = [...new Set([...SEED_STOCK.map((r) => r[1]), 'Timber & lippings'])];
+// Guess a category from an item's name, for items made before categories existed (owner, 14 Dec 2026: "move my existing
+// stock into the relevant drop-downs"). First match wins; no match = left in Other for the owner to pick.
+const CAT_WORDS = [
+  ['Signage', /\bsigns?\b|signage|keep clear|to open\b/],
+  ['Firestopping: sealants, batts & pipe wraps', /intumescent (mastic|sealant)|nullifire|fire ?stop|intumastic|\bbatts?\b|pipe ?wrap|intuband|collar|ablative|fire ?pillow/],
+  ['Drop seals, brush strips, threshold & meeting-stile seals', /drop ?seal|brush|threshold|meeting.?stile|concealex|door bottom/],
+  ['Intumescent & smoke seals, hinge pads, fire protection', /intumescent|smoke ?seal|fire ?seal|hinge ?pad|\bpile\b|glazing (tape|seal)|fire ?protect/],
+  ['Door closers', /closer|floor ?spring|door ?gear|freedor|hold.?open|dorgard/],
+  ['Panic & emergency exit hardware', /panic|push ?bar|push ?pad|exit device|pullman|\ben ?1125\b|\ben ?179\b/],
+  ['Kick plates & push plates', /kick ?plate|push ?plate|finger ?plate/],
+  ['Hinges', /hinge/],
+  ['Locks, latches, cylinders & keys', /\block|latch|cylinder|thumb ?turn|\bkeys?\b|strike|\bkeep\b/],
+  ['Levers, escutcheons, pull handles & bolts', /lever|escutcheon|handle|\bpulls?\b|\bbolts?\b|\brose\b|knob/],
+  ['Screws & fixings', /screw|fixing|wall ?plug|anchor|\bnails?\b|rivet/],
+  ['Fillers, sealants, plaster & adhesives', /filler|sealant|silicone|caulk|plaster|adhesive|glue|\bfoam\b|no more nails/],
+  ['Timber & lippings', /lipping|wedge|timber|mahogany|\bash\b|\boak\b|\bdeal\b|bead|architrave|skirting|\bmdf\b|\bply/],
+  ['General building materials', /plasterboard|insulation|rockwool|\bboard\b|\bmesh\b/],
+  ['Tools & site consumables', /glove|drill ?bit|\btape\b|dust ?sheet|\bsacks?\b|blade|\bdiscs?\b/],
+];
+export const guessStockCat = (name) => { const n = String(name || '').toLowerCase(); return (CAT_WORDS.find(([, re]) => re.test(n)) || [''])[0]; };
