@@ -1227,3 +1227,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Stock list on screen: more than 12 items and no search → fold-outs by category (state.stCats remembers open ones, low count in
   the heading). Pictures from the web: not possible from this container (network allows only a few hosts); the owner can add a
   photo per item (Take photo / Gallery). GUIDE_REV 53.
+- v0.101.1 (14 Dec 2026, owner: "fill in the supplier phone numbers and addresses from my emails and add the info from email
+  anthony sent this evening so lippings wedges etc"): stock-seed.js SUP_DETAILS (contact / phone / address / email / notes copied
+  from email signatures via get_thread: Proline, Exitex (account F649), Frazers, Wurth, Laydex (account M0019), IISL, Ariel,
+  SafetySigns email only, Inniskeen email only); seedStock fills only BLANK supplier boxes once (flag supDetails1). Not in his
+  emails: Screwfix, KCC (nothing), Exitex / Wurth address, Inniskeen phone / address. SEED_STOCK2 = TIM-001–010 from Anthony
+  Ashfield's email "STOCK" 14/12/2026 (flag stockSeed2, qty 0; prices €10 / €11 / €9.45 / €45 box, VAT not stated; ash lippings
+  for Enable Ireland have no price yet; A-210 order quantities in notes). TIM-011–015 (Frazers timber) still not loaded.

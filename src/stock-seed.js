@@ -1707,3 +1707,34 @@ false,
 ]
 ];
 export const STOCK_SEED_SRC = 'FSCF Ireland Stock List.xlsx (Google Drive)';
+
+// Anthony Ashfield's (Inniskeen Joinery) email "STOCK", 14/12/2026, and the ash lippings ordered for Enable Ireland
+// (Gmail). Same columns as SEED_STOCK. Prices as he quoted them (VAT not stated in the email).
+export const STOCK2_SRC = 'Anthony Ashfield email 14/12/2026';
+const INN = 'Inniskeen Joinery (Anthony Ashfield)';
+export const SEED_STOCK2 = [
+  ['TIM-001', 'Timber & lippings', 'Ash lipping 1000 x 46 x 10 mm, unfinished', 'each', false, INN, 'ASH-1000x46x10', 0, '2026-12-14', '', 'Price not given yet: 6 ordered for Enable Ireland'],
+  ['TIM-002', 'Timber & lippings', 'Ash lipping 2100 x 46 x 10 mm, unfinished', 'each', false, INN, 'ASH-2100x46x10', 0, '2026-12-14', '', 'Price not given yet: 2 ordered for Enable Ireland'],
+  ['TIM-003', 'Timber & lippings', 'Hardwood wedges (over 640 kg/m³)', 'box', false, INN, 'WEDGE-BOX', 45, '2026-12-14', '', 'Box of about 200 to 250 (number not confirmed). 1 box on order for A-210'],
+  ['TIM-004', 'Timber & lippings', 'Mahogany lipping 2200 x 47 x 10 mm', 'each', false, INN, 'MAH-2200x47x10', 10, '2026-12-14', '', ''],
+  ['TIM-005', 'Timber & lippings', 'Mahogany lipping 2200 x 47 x 16 mm', 'each', false, INN, 'MAH-2200x47x16', 10, '2026-12-14', '', '10 on order for A-210 (€100)'],
+  ['TIM-006', 'Timber & lippings', 'Mahogany lipping 2200 x 57 x 10 mm', 'each', false, INN, 'MAH-2200x57x10', 11, '2026-12-14', '', ''],
+  ['TIM-007', 'Timber & lippings', 'Mahogany lipping 2200 x 57 x 16 mm', 'each', false, INN, 'MAH-2200x57x16', 11, '2026-12-14', '', '12 on order for A-210 (€132)'],
+  ['TIM-008', 'Timber & lippings', 'Mahogany strip 2100 x 70 x 3 mm', 'each', false, INN, 'MAH-2100x70x3', 9.45, '2026-12-14', '', 'Quoted as about €4.50 a metre'],
+  ['TIM-009', 'Timber & lippings', 'Mahogany strip 2100 x 70 x 5 mm', 'each', false, INN, 'MAH-2100x70x5', 9.45, '2026-12-14', '', 'Quoted as about €4.50 a metre'],
+  ['TIM-010', 'Timber & lippings', 'Mahogany strip 2100 x 70 x 7 mm', 'each', false, INN, 'MAH-2100x70x7', 9.45, '2026-12-14', '', 'Quoted as about €4.50 a metre'],
+];
+
+// Supplier contact details from the owner's emails (copied from the email signatures, 14/12/2026).
+// Key = first word of the supplier name (as seedStock's key()). Only blank fields are filled.
+export const SUP_DETAILS = {
+  proline: { contact: 'Anthony Lazaro (Sales Advisor); David McDonald (Trade Sales Advisor, 087 227 7092)', phone: '+353 1 453 6633', address: 'Unit 10 Jamestown Industrial Centre, Jamestown Road, Inchicore, Dublin 8, D08 TX64', email: 'anthony.lazaro@prolinehardware.ie, david.mcdonald@prolinehardware.ie' },
+  exitex: { contact: 'Sales Department', phone: '+353 42 937 1244', address: '', email: 'sales@exitex.ie', notes: 'FSCF account no. F649.' },
+  james: { contact: 'Andrea McElroy (Accounts & Sales)', phone: '042 966 7397 (ext 112)', address: 'Drumgill, Kingscourt, Co. Cavan, A82 K188', email: 'andrea@frazers.ie' },
+  wurth: { contact: 'Gerhard Bekker (Area Sales Manager, Dublin); rep PJ O\'Driscoll', phone: '087 348 7978 (Gerhard); accounts +353 61 430200', address: '', email: 'Gerhard.Bekker@wurth.ie, PJ.ODriscoll@wurth.ie, accounts@wurth.ie' },
+  laydex: { contact: 'Liam Ivory (Acoustics & Fire Protection BDM, Specifications)', phone: '086 271 7935', address: 'Unit 3, Allied Industrial Estate, Kylemore Road, Dublin 10, D10 PY54', email: 'Liam.Ivory@laydex.ie, queries@laydex.ie', notes: 'FSCF account no. M0019. Claims / queries: queries@laydex.ie.' },
+  irish: { contact: 'Dermot Byrne (Managing Director); James Donnelly', phone: '+353 1 478 3316', address: '11 Synge Place, Dublin 8, D08 CXV0', email: 'info@doorandwindowseals.com', notes: 'Website www.doorandwindowseals.com. Account up to €500 offered 21/10/2026 (credit application form).' },
+  ariel: { contact: 'Sebastian Reolon', phone: '+353 1 833 3168', address: 'Dunboyne Industrial Estate, Dunboyne, Co. Meath, A86 W310', email: 'info@adg.ie', notes: 'Website www.adg.ie. Card over the phone or bank transfer.' },
+  safetysigns: { email: 'info@safetysigns.ie', notes: 'Online shop (no phone or address in your emails).' },
+  inniskeen: { contact: 'Anthony Ashfield', phone: '', address: '', email: 'inniskeenjoinery@gmail.com', notes: 'Charges VAT, no RCT.' },
+};
