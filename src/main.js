@@ -562,9 +562,8 @@ async function renderProjects() {
 
   app.innerHTML = `
     <header class="bar themed">
-      <div class="brand"><span class="brand-mark ${lists.logoRound || lists.logoBanner ? 'has-logo' : ''}">${lists.logoRound || lists.logoBanner ? `<img alt="" src="${(lists.logoRound || lists.logoBanner).data}">` : icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland Ltd</b><small>Fire safety compliance &amp; facilities</small></div></div>
+      <div class="brand"><span class="brand-mark ${lists.logoRound || lists.logoBanner ? 'has-logo' : ''}">${lists.logoRound || lists.logoBanner ? `<img alt="" src="${(lists.logoRound || lists.logoBanner).data}">` : icon('shield')}</span><div class="brand-txt home-brand"><div class="brand-l1"><b>FSCF Ireland Ltd</b><span class="bar-clock" id="bar-clock" aria-label="Date and time">${clockText()}</span></div><small>Fire safety compliance &amp; facilities</small></div></div>
       <span class="bar-btns">
-        <span class="bar-clock" id="bar-clock" aria-label="Date and time">${clockText()}</span>
         <button class="icon-btn" id="settings" aria-label="Settings">${icon('gear')}</button>
       </span>
     </header>
@@ -6398,7 +6397,7 @@ function buildingField(cur, name = 'building') {
   return `<label class="field"><span>Building type</span><select name="${name}" id="f-building"><option value="">Select…</option>${BUILDINGS.map(([k, n, eg]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(n)} (${esc(eg)})</option>`).join('')}</select><small class="muted">Acute and non-acute residential turn on a "have you cleaned your hands?" reminder every 2 hours during a visit.</small></label>`;
 }
 // Home: small date and time beside the settings cog (owner, 27 Nov 2026), kept current every 20 s
-const clockText = () => { const d = new Date(); return `${d.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })}<b>${d.toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}</b>`; };
+const clockText = () => { const d = new Date(); return `${d.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')}<b>${d.toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}</b>`; };
 setInterval(() => { const el = document.getElementById('bar-clock'); if (el) el.innerHTML = clockText(); }, 20e3);
 let handBusy = false;
 let handTimer = null;
@@ -10108,9 +10107,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.99.6';
+const VERSION_TAG = 'app v0.99.7';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Stock: a price for each supplier, and the Stock PDF shows the value of your stock (with your PIN).'
+const WHATS_NEW = 'Top bar: the date and time sit on the same line as FSCF IRELAND LTD, so the full tagline shows.'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

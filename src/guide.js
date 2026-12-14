@@ -6,13 +6,13 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '51';
+export const GUIDE_REV = '52';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
   ['Home', 'The first screen. Your sites, shortcuts and the day at a glance.', [
     ['Settings (cog, top right)', 'Your company details, logo, checklists, defect lists, prices, the drawing reader key, online sync and backups. See Settings below.'],
-    ['Date and time', 'Small clock beside the cog.'],
+    ['Date and time', 'Day, date and time on the same line as FSCF IRELAND LTD.'],
     ['Scan (round copper button, bottom right, above the tabs)', 'Scans the QR code on an FSCF door label and opens that door at its inspection. Uses the live camera where the phone allows it; otherwise tap Take a photo of the label. The door must be on this phone (its site synced or restored). Where the phone can read NFC (Chrome on Android, on the web address), Tap an NFC tag opens the door written on that tag.'],
     ['Time bar: Sign in / Switch / Sign out / Timesheet', 'Sign in and say what you are doing (a job or admin, office, travel, meetings and so on). Switch when you change activity; Sign out at the end of the day. Timesheet opens your week.', [
       ['Timesheet', 'Your week, day by day: under each day, every stretch of time with what it was and how long, on-site work, breaks (15 min off a day over 4½ hours, 30 min more over 6 hours), then the day total (signed, breaks, paid, leave, on-site work). Edit on each time line (owner): change the start, end or what it was for, or delete it; + Add sign in and out adds a missed one; changes are marked Edited / Added by hand with what was recorded first. Week before / Week after, Add time or leave, PDF, Save to Drive. A PDF of each finished week is saved in My files › Timesheets and in Google Drive automatically.'],

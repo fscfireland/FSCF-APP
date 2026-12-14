@@ -1188,3 +1188,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   price, else price list cost (Unit cost box placeholder shows the fallback). Stock PDF (listpdf stockPdf): priced = "STOCK LIST AND
   VALUE" with Supplier prices column, unit cost, value, total row, Value by category table; when locked with a PIN set it asks
   "Without prices / With prices and value" (unlockOwner). FSCF-LST-01 REV 2. GUIDE_REV 51 (text only).
+- v0.99.7 (14 Dec 2026, owner: "would you get all the text in on the top row if you moved time and date on the same line as FSCF
+  Ltd"): Home top bar: the clock (#bar-clock, now one line "MON 14 DEC 15:52", no comma) sits inside `.home-brand .brand-l1` on the
+  same line as FSCF IRELAND LTD (pushed right); the tagline gets the full width up to the cog and shows in full on the Galaxy S9+
+  (≤380 px: smaller logo / name / clock, cog 40 px, tighter bar gaps; CSS block "v0.99.7" at the end of styles.css). GUIDE_REV 52 (text only).

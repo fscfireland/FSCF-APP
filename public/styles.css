@@ -2304,3 +2304,23 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 
 /* v0.99.0 (owner, 14 Dec 2026): Continue row + Today strip under the site search */
 .quick-row.qk-under { margin: 12px 0 10px; }
+
+/* v0.99.7 (owner, 14 Dec 2026): date and time on the same line as FSCF IRELAND LTD, so the tagline has the full width */
+.bar .brand:has(.home-brand) { flex: 1; min-width: 0; }
+.home-brand { flex: 1; min-width: 0; }
+.home-brand .brand-l1 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.home-brand .brand-l1 b { flex: 0 1 auto; min-width: 0; }
+.home-brand .bar-clock { flex-direction: row; align-items: baseline; gap: 5px; margin: 0; font-size: 11px; flex: 0 0 auto; }
+.home-brand .bar-clock b { display: inline; font-size: 13px; }
+.home-brand small { overflow: visible; text-overflow: clip; letter-spacing: -.1px; }
+@media (max-width: 380px) {
+  header.bar:has(.home-brand) { gap: 2px; padding-right: 2px; }
+  header.bar:has(.home-brand) #settings { width: 40px; padding: 1px 4px; }
+  .bar .brand:has(.home-brand) { gap: 7px; padding-left: 2px; }
+  .bar .brand:has(.home-brand) .brand-mark.has-logo { width: 32px; height: 32px; }
+  .home-brand .brand-l1 { gap: 5px; }
+  .home-brand .brand-l1 b { font-size: 12.5px; letter-spacing: -.3px; }
+  .home-brand small { font-size: 10.5px; }
+  .home-brand .bar-clock { font-size: 9.5px; gap: 3px; }
+  .home-brand .bar-clock b { font-size: 11.5px; }
+}
