@@ -1216,3 +1216,14 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - ROADMAP (owner, 14 Dec 2026): GREETING when the app opens, to whoever opens it (owner, operative or client on the portal):
   "Good morning" until 12:00, "Good afternoon" 12:00–16:00, "Good evening" from 16:00, with the person's name (signed-in name /
   Settings inspector). Times are the owner's own choice (no source needed beyond "owner, 14 Dec 2026").
+- v0.101.0 (14 Dec 2026, owner: "load the materials into the stock list but leave off lippings or timber or doors … all stock at
+  zero for now"): `src/stock-seed.js` SEED_STOCK = 131 items from Drive "FSCF Ireland Stock List.xlsx" (all categories except TIM
+  timber / lippings / beads / wedges and DOR doors / glazing; TLS-009–014 are on the tool list; TLS-001–008 consumables included;
+  "Price ref" items included with the note "Bought per job"). `seedStock` (after seedTools, once per device, flag stockSeed1, owner
+  only, waits for a signed-in device's first sync): qty 0, min 0, code = FSCF code, supCode, cat, unit, preferred supplier with
+  its last price in supPrices (ex VAT), note = last bought date / supplier / invoice. Suppliers matched by name (first word, or the
+  name in brackets) else added as supplier-seed-<word> (contact details blank). An item already in the app with the same FSCF code
+  or supplier code is filled in (its quantity kept). Stock items now carry their own `cat` (stockCat = price list cat || x.cat).
+  Stock list on screen: more than 12 items and no search → fold-outs by category (state.stCats remembers open ones, low count in
+  the heading). Pictures from the web: not possible from this container (network allows only a few hosts); the owner can add a
+  photo per item (Take photo / Gallery). GUIDE_REV 53.

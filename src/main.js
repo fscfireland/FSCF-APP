@@ -28,6 +28,7 @@ import { signaturePad } from './signature.js';
 import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
 import { SEED_TOOLS, TOOL_SEED_SRC } from './tool-seed.js';
+import { SEED_STOCK, STOCK_SEED_SRC } from './stock-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
@@ -470,7 +471,7 @@ async function renderProjects() {
   if (!handTimer) { // once per app open (renderProjects runs every time Home is drawn)
     handTimer = setInterval(() => handCheck().catch(() => {}), 60e3);
     seedLadders().catch((err) => console.error(err));
-    setTimeout(() => seedTools().catch((err) => console.error(err)), 7000);
+    setTimeout(() => seedTools().then(() => seedStock()).catch((err) => console.error(err)), 7000);
   }
   const projects = (await db.all('projects')).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt.localeCompare(a.updatedAt));
   const allDoors = await db.all('doors');
@@ -2288,6 +2289,50 @@ async function seedTools() {
   if (added || filled) toast(`Tools from your stock list: ${added} added${filled ? `, ${filled} already on your list filled in` : ''}`);
   if (state.view === 'tools' && !document.querySelector('.modal-wrap')) renderTools();
 }
+// the materials from the owner's stock list in Drive (stock-seed.js), added once on each device at quantity 0, minimum 0
+// (owner, 14 Dec 2026: "put all stock at zero for now"). Suppliers matched by name or added; an item already in the app
+// with the same FSCF code or supplier code is filled in, not doubled.
+async function seedStock() {
+  if (lists.stockSeed1 || isOperative()) return;
+  const st = await sync.status().catch(() => ({}));
+  if (st.user && !st.lastSync) return;
+  const all = await db.all('settings');
+  const items = all.filter((x) => x.kind === 'stock');
+  const sups = all.filter((x) => x.kind === 'supplier');
+  const low = (x) => String(x || '').toLowerCase().trim();
+  const key = (n) => low(n).replace(/\(.*?\)/g, ' ').replace(/\b(ltd|limited|group|ireland|architectural|hardware)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim().split(' ')[0];
+  const supId = {};
+  let newSups = 0;
+  for (const name of [...new Set(SEED_STOCK.map((r) => r[5]).filter(Boolean))]) {
+    const k = key(name);
+    const nick = (name.match(/\(([^)]+)\)/) || [])[1];
+    const same = sups.find((x) => key(x.name) === k || (nick && low(x.name).includes(low(nick))) || low(x.name) === low(name));
+    if (same) { supId[name] = same.id; continue; }
+    const id = 'supplier-seed-' + k.replace(/[^a-z0-9]/g, '');
+    if (!(await db.getRaw('settings', id))) { await db.put('settings', { id, kind: 'supplier', name, contact: '', phone: '', address: '', email: '', notes: `From ${STOCK_SEED_SRC}. Add the contact, phone and address.` }); newSups++; }
+    supId[name] = id;
+  }
+  let added = 0, filled = 0;
+  for (const [code, cat, name, unit, perJob, sup, supCode, cost, bought, inv, note] of SEED_STOCK) {
+    const sid = supId[sup] || '';
+    const line = [perJob ? 'Bought per job (kept for pricing).' : '', cost ? `Last bought${bought ? ' ' + bought.split('-').reverse().join('/') : ''}${sup ? ' from ' + sup : ''}${inv ? ', ' + (/^\d/.test(inv) ? 'invoice ' : '') + inv : ''}, €${Number(cost).toFixed(2)} ex VAT.` : '', note ? note + '.' : '', `(From ${STOCK_SEED_SRC}.)`].filter(Boolean).join(' ').replace(/\.\./g, '.');
+    const same = items.find((x) => low(x.code) === low(code) || (supCode && low(x.supCode) === low(supCode) && (!x.supplierId || x.supplierId === sid)));
+    if (same) {
+      if (low(same.notes).includes(low(STOCK_SEED_SRC))) continue;
+      const sp = { ...(same.supPrices || {}) };
+      if (sid && cost && !sp[sid]) sp[sid] = cost;
+      await db.put('settings', { ...same, code: same.code || code, supCode: same.supCode || supCode, cat: same.cat || cat, supplierId: same.supplierId || sid, supPrices: sp, notes: [same.notes, line].filter(Boolean).join('\n') });
+      filled++; continue;
+    }
+    const id = 'stock-seed-' + low(code).replace(/[^a-z0-9]/g, '');
+    if (await db.getRaw('settings', id)) continue;
+    await db.put('settings', { id, kind: 'stock', name, cat, unit, code, supCode, qty: 0, min: 0, kept: '', photos: [], supplierId: sid, supplier2Id: '', supplier3Id: '', supPrices: sid && cost ? { [sid]: cost } : {}, notes: line });
+    added++;
+  }
+  await saveLists({ stockSeed1: true });
+  if (added || filled) toast(`Stock list: ${added} materials added from your Drive stock list at 0${filled ? `, ${filled} already there filled in` : ''}${newSups ? `, ${newSups} suppliers added` : ''}`);
+  if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
+}
 // the owner's two ladders and their past checks from Drive (ladder-seed.js), added once on each device
 async function seedLadders() {
   if (lists.ladderSeed1) return;
@@ -3088,6 +3133,7 @@ const stockList = async () => (await db.all('settings')).filter((x) => x.kind ==
 const stockLow = (x) => Number(x.min) > 0 && (Number(x.qty) || 0) <= Number(x.min);
 const stockMat = (x) => (lists.materials || []).find((m) => m.id === x.matId) || null;
 const stockName = (x) => stockMat(x)?.name || x.name || 'Item';
+const stockCat = (x) => stockMat(x)?.cat || x.cat || '';
 // unit cost: the item's own cost if set, else the price list's material cost (owner, 5 Dec 2026)
 // unit cost for the stock value (owner, 14 Dec 2026: a price per supplier): the item's own unit cost, else the preferred
 // supplier's price, else the cheapest supplier price, else the price list's material cost
@@ -3338,18 +3384,33 @@ async function bookDelivery(item0 = null) {
   toast(`Delivery booked in${rec.added && qty ? `: ${qty} added to stock` : ''}`);
   return rec;
 }
+// stock list folded by category when it is long (owner, 14 Dec 2026: 131 materials loaded); a search shows the matches flat
+const stockGroupsHtml = (shown, row, flat) => {
+  if (flat || shown.length <= 12) return shown.map(row).join('');
+  const cats = [...new Set(shown.map((x) => stockCat(x) || 'Other'))].sort((a, b) => (a === 'Other') - (b === 'Other') || a.localeCompare(b));
+  state.stCats ||= {};
+  return cats.map((c) => { const xs = shown.filter((x) => (stockCat(x) || 'Other') === c); const lowN = xs.filter(stockLow).length;
+    return `<details class="ffold st-cat" data-c="${esc(c)}" ${state.stCats[c] ? 'open' : ''}><summary>${icon('folder')}<b>${esc(c)}</b><span class="muted">${xs.length}${lowN ? ` · ${lowN} low` : ''}</span></summary><div class="ffold-body tool-list">${xs.map(row).join('')}</div></details>`; }).join('');
+};
 async function renderStock() {
   const sups = await supplierList(); const supOf = Object.fromEntries(sups.map((x) => [x.id, x]));
   const items = (await stockList()).sort((a, b) => stockLow(b) - stockLow(a) || stockName(a).localeCompare(stockName(b)));
   const q = (state.sq || '').toLowerCase();
   const dels = await delList(); const stockOf = Object.fromEntries(items.map((x) => [x.id, x]));
   const delTxt = {}; for (const d of dels) delTxt[d.stockId] = (delTxt[d.stockId] || '') + ' ' + [d.docket, d.despatch].join(' ');
-  const shown = items.filter((x) => !q || [stockName(x), x.code, x.supCode, x.kept, stockMat(x)?.cat, ...SUP_KEYS.map((k) => supOf[x[k]]?.name), delTxt[x.id]].join(' ').toLowerCase().includes(q));
+  const shown = items.filter((x) => !q || [stockName(x), x.code, x.supCode, x.kept, stockCat(x), ...SUP_KEYS.map((k) => supOf[x[k]]?.name), delTxt[x.id]].join(' ').toLowerCase().includes(q));
   const low = items.filter(stockLow).length;
   thumbUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
   const pic = {}; for (const x of shown) if (x.photos?.[0]) pic[x.id] = await db.get('files', x.photos[0]);
   const uses = (await db.all('settings')).filter((u) => u.kind === 'stockUse').sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.at || '').localeCompare(a.at || ''));
   const value = items.reduce((s, x) => s + (Number(x.qty) || 0) * stockCost(x), 0);
+  const grouped = !q && shown.length > 12;
+  const stRow = (x) => `<div class="stock-row ${stockLow(x) ? 'is-low' : ''} ${pic[x.id] ? 'has-pic' : ''}" data-id="${esc(x.id)}">
+        ${pic[x.id] ? `<span class="tool-pic st-pic"><img alt="" src="${thumbUrl(pic[x.id])}"></span>` : ''}
+        <button type="button" class="q-main st-open"><b>${x.code || x.supCode ? `<span class="st-code">${esc([x.code, x.supCode && 'SUP ' + x.supCode].filter(Boolean).join(' · '))}</span> ` : ''}${esc(stockName(x))}</b><small>${esc([grouped ? '' : stockCat(x), x.kept, Number(x.min) > 0 ? `min ${x.min}` : ''].filter(Boolean).join(' · '))}${priced() && stockCost(x) ? ` · ${euro(stockCost(x))} each · ${euro((Number(x.qty) || 0) * stockCost(x))} ex VAT` : ''}</small>${stockLow(x) ? '<span class="lad-pill lp-overdue st-low">Low</span>' : ''}</button>
+        <span class="stepper"><button type="button" class="st-minus" aria-label="One fewer">−</button><input class="st-qty" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.qty ?? 0)}" aria-label="In stock"><button type="button" class="st-plus" aria-label="One more">+</button></span>
+        ${supOf[x.supplierId] ? `<small class="st-sup">Supplier: ${esc(supOf[x.supplierId].name)}${phoneList(supOf[x.supplierId].phone)[0] ? ` · ${esc(phoneList(supOf[x.supplierId].phone)[0])}` : ''}</small>` : ''}
+      </div>`;
   app.innerHTML = `
     <header class="bar">
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
@@ -3359,12 +3420,7 @@ async function renderStock() {
       <div class="row-btns"><button type="button" class="btn primary" id="st-add">${icon('plus')} Add from price list</button><button type="button" class="btn" id="st-own">${icon('plus')} Add your own item</button><button type="button" class="btn" id="st-pdf">${icon('file')} Stock PDF</button><button type="button" class="btn" id="st-del">${icon('plus')} Book in a delivery</button></div>
       ${items.length > 6 ? `<label class="field"><span>Search</span><input id="st-q" value="${esc(state.sq || '')}" placeholder="e.g. hinge, seal, van, docket no." autocomplete="off"></label>` : ''}
       ${low ? `<div class="st-warn">${icon('shield')}<span><b>${low} item${low === 1 ? '' : 's'} low</b><small>at or below the minimum you keep</small></span><button type="button" class="btn sm primary" id="st-reorder">Reorder list</button></div>` : ''}
-      <div class="tool-list">${shown.map((x) => `<div class="stock-row ${stockLow(x) ? 'is-low' : ''} ${pic[x.id] ? 'has-pic' : ''}" data-id="${esc(x.id)}">
-        ${pic[x.id] ? `<span class="tool-pic st-pic"><img alt="" src="${thumbUrl(pic[x.id])}"></span>` : ''}
-        <button type="button" class="q-main st-open"><b>${x.code || x.supCode ? `<span class="st-code">${esc([x.code, x.supCode && 'SUP ' + x.supCode].filter(Boolean).join(' · '))}</span> ` : ''}${esc(stockName(x))}</b><small>${esc([stockMat(x)?.cat, x.kept, Number(x.min) > 0 ? `min ${x.min}` : ''].filter(Boolean).join(' · '))}${priced() && stockCost(x) ? ` · ${euro(stockCost(x))} each · ${euro((Number(x.qty) || 0) * stockCost(x))} ex VAT` : ''}</small>${stockLow(x) ? '<span class="lad-pill lp-overdue st-low">Low</span>' : ''}</button>
-        <span class="stepper"><button type="button" class="st-minus" aria-label="One fewer">−</button><input class="st-qty" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.qty ?? 0)}" aria-label="In stock"><button type="button" class="st-plus" aria-label="One more">+</button></span>
-        ${supOf[x.supplierId] ? `<small class="st-sup">Supplier: ${esc(supOf[x.supplierId].name)}${phoneList(supOf[x.supplierId].phone)[0] ? ` · ${esc(phoneList(supOf[x.supplierId].phone)[0])}` : ''}</small>` : ''}
-      </div>`).join('') || `<p class="muted small">${items.length ? 'No items match.' : 'No stock yet. Add items from your price list, then set how many you have and the minimum you want to keep.'}</p>`}</div>
+      <div class="tool-list">${shown.length ? stockGroupsHtml(shown, stRow, !!q) : ''}${shown.length ? '' : `<p class="muted small">${items.length ? 'No items match.' : 'No stock yet. Add items from your price list, then set how many you have and the minimum you want to keep.'}</p>`}</div>
       <p class="small muted">Items at or below their minimum show as Low, and the Tools tile on Home warns you. Minimum levels are your own${priced() ? '' : '. Prices show when you unlock with your PIN'}.</p>
       <details class="panel fold-d sup-fold" ${state.supOpen ? 'open' : ''}><summary class="h2">Suppliers <span class="muted">${sups.length}</span></summary>
         <div class="tool-list">${sups.map((sp) => `<button type="button" class="sup-row" data-id="${esc(sp.id)}"><b>${esc(sp.name)}</b><small>${esc([sp.contact, phoneList(sp.phone)[0] || sp.phone, `${items.filter((x) => x.supplierId === sp.id).length} preferred · ${items.filter((x) => x.supplier2Id === sp.id || x.supplier3Id === sp.id).length} other`].filter(Boolean).join(' · '))}</small></button>`).join('') || '<p class="muted small">No suppliers yet. Add one here, or from a stock item.</p>'}</div>
@@ -3424,6 +3480,7 @@ async function renderStock() {
   $$('.sup-row').forEach((b) => (b.onclick = async () => { await editSupplier(supOf[b.dataset.id]); renderStock(); }));
   $('#st-q')?.addEventListener('input', (e) => { state.sq = e.target.value; clearTimeout(renderStock.t); renderStock.t = setTimeout(() => renderStock().then(() => { const i = $('#st-q'); i?.focus(); i?.setSelectionRange(i.value.length, i.value.length); }), 300); });
   const save = async (id, patch) => { const x = await db.get('settings', id); if (x) await db.put('settings', { ...x, ...patch }); };
+  $$('.st-cat').forEach((d) => d.addEventListener('toggle', () => { state.stCats[d.dataset.c] = d.open; }));
   $$('.stock-row').forEach((row) => {
     const id = row.dataset.id;
     const inp = $('.st-qty', row);
@@ -3459,7 +3516,7 @@ async function renderStock() {
     }
     const bz = busy('Making the stock list…');
     try {
-      const rows = items.map((x) => ({ code: x.code, supCode: x.supCode, name: stockName(x), cat: stockMat(x)?.cat, kept: x.kept, qty: x.qty, unit: stockMat(x)?.unit || x.unit, min: x.min, low: stockLow(x), supplier: supOf[x.supplierId]?.name || '', cost: stockCost(x),
+      const rows = items.map((x) => ({ code: x.code, supCode: x.supCode, name: stockName(x), cat: stockCat(x), kept: x.kept, qty: x.qty, unit: stockMat(x)?.unit || x.unit, min: x.min, low: stockLow(x), supplier: supOf[x.supplierId]?.name || '', cost: stockCost(x),
         prices: supPriceList(x).map(([id, p]) => `${supOf[id]?.name || 'Supplier'} ${euro(p)}`).join('\n') }));
       const blob = await stockPdf(rows, { priced: priced() });
       const f = await addBlob(LIB, blob, `FSCF Stock list ${today()}.pdf`, 'Stock');
@@ -10152,9 +10209,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.100.0';
+const VERSION_TAG = 'app v0.101.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Tools: the 6 tools from your stock list in Drive are on your tool list with what you paid (ex VAT).'
+const WHATS_NEW = 'Stock list: 131 materials from your Drive stock list, at 0, in fold-outs by category, with suppliers and prices (ex VAT).'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
