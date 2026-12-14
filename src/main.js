@@ -10095,9 +10095,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.99.4';
+const VERSION_TAG = 'app v0.99.5';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Door types sheet 2 (types 15–25): vision panels as on the first sheet (high, 900–1900 mm above floor).'
+const WHATS_NEW = 'Door types sheet 2 is full: types 26–28 (double acting with over panel, double acting unequal pair) and the Part M vision panel sizes in the notes.'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

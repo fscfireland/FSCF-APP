@@ -35,6 +35,14 @@ export const DOOR_STYLES = [
 // Replacement field already offers "Small vision panel, sizes TBC").
 const SMALL_FROM = ['sasdv', 'saddv', 'sadda', 'dasd', 'dadd', 'sasdvo', 'sasdvs', 'sasdvso', 'saddvo', 'saddavo', 'saddvso'];
 DOOR_STYLES.push(...SMALL_FROM.map((k) => ({ ...DOOR_STYLES.find((x) => x.key === k), key: k + '-sv', small: true })));
+// Types 26–28 (owner, 14 Dec 2026: "fill out the second sheet so it's full with types, whatever other variant type you might think"):
+// double acting with an over panel (cross-corridor doors, e.g. the owner's Cavan hospital scope: dual swing doorset with an
+// overhead panel and Part M vision panels) and the double acting unequal pair (DADD UP, in the app's leaf / swing list).
+DOOR_STYLES.push(
+  { key: 'dasdo', leaf: 'DASD', leaves: [926], hinge: ['R'], da: true, over: true, hand: 'Pivot side shown right.', name: 'Single leaf, double acting', vision: [true] },
+  { key: 'daddo', leaf: 'DADD EP', leaves: [826, 826], hinge: ['L', 'R'], da: true, over: true, hand: 'Equal pair.', name: 'Equal pair, double acting', vision: [true, true] },
+  { key: 'daddup', leaf: 'DADD UP', leaves: [426, 926], hinge: ['L', 'R'], da: true, hand: 'Unequal pair, big leaf shown right; handed.', name: 'Unequal pair, double acting', vision: [true, true] },
+);
 // Ratings are NOT part of the type (owner, 14 Dec 2026): any type can be made to either rating, noted per door.
 export const DOOR_RATINGS = [
   { key: 'e30', label: 'E30Sa (FD30S)', mins: 30 },
@@ -54,8 +62,8 @@ export const DT_NOTES = [
   'Fire rating is not part of the type: it is given per door on the schedule / order, e.g. TYPE 2 · E30Sa (FD30S) · V (OAK). European class first, FD in brackets (FSCF house rule): E = integrity, Sa = smoke control at ambient temperature (I.S. EN 13501-2; I.S. EN 1634-3); FD30S / FD60S = BS 476-22 rating with smoke seals.',
   'Handing: stand on the side the door opens away from you. Hinges on your left = LH, on your right = RH (FSCF practice, owner 8 Dec 2026).',
   'Leaf / swing: SASD / SADD = single acting single / double door, DASD / DADD = double acting, EP = equal pair, BL = big leaf (leaf and a half) (FSCF leaf / swing list).',
-  'Part M: vision panel glass shown 500–1500 mm above floor (zone of visibility); clear opening widths to TGD M 2022, Table 3 (other buildings) / Table 5 (dwellings) — clause and table numbers to be confirmed against TGD M.',
-  'Vision panels on types 15–25 as on the first sheet: drawn 900–1900 mm above floor, sizes TBC per door; they do not cover the whole Part M zone of visibility (500–1500 mm), so check Part M before use (FSCF practice, source to be confirmed).',
+  'PART M VISION PANELS (types 2, 4–14, 26–28): glass within the zone of visibility 500–1500 mm above floor level; the glass may be interrupted between 800 and 1150 mm (e.g. by a mid-rail); a vision panel to every door leaf more than 450 mm wide across an access or circulation route; may be left out where privacy or security needs it (e.g. toilets). These are the figures of UK Approved Document M, used by Irish suppliers for TGD M: TGD M 2022 paragraph / diagram numbers to be confirmed against TGD M itself. Clear opening widths: TGD M 2022 Table 3 / Table 5 (to be confirmed).',
+  'Small vision panels (types 15–25): as on the first sheet, 900–1900 mm above floor, sizes TBC per door. They do not cover the whole Part M zone (500–1500 mm): use only where Part M does not call for a vision panel (FSCF practice, source to be confirmed).',
   'Type numbers = door style only (FSCF numbering, owner 14 Dec 2026). Over and side panels drawn glazed; a solid panel is noted on the schedule.',
   'Sizes are drawing sizes only, not to scale. Glazing, frame, ironmongery and seals to the manufacturer\'s tested evidence for the rating (BS 8214:2026).',
 ];
@@ -163,7 +171,7 @@ export async function doorTypesPdf({ date = new Date().toISOString(), site = '' 
   const PW = 420; const PH = 297; const M = 10;
   const PAGES = [
     { sub: 'Elevations and plans · type number per door style · fire rating in the notes', rows: [['DOORS', 'Single and double acting, leaf and a half', 0, 7], ['DOORS WITH OVER PANELS AND SIDE PANELS', 'Over panels and side panels drawn glazed', 7, 7]] },
-    { sub: 'Small vision panels · type number per door style · fire rating in the notes', rows: [['DOORS WITH SMALL VISION PANELS', 'Single and double acting, leaf and a half', 14, 5], ['SMALL VISION PANELS WITH OVER PANELS AND SIDE PANELS', 'Over panels and side panels drawn glazed', 19, 6]] },
+    { sub: 'Small vision panels and more double acting types · type number per door style · fire rating in the notes', rows: [['DOORS WITH SMALL VISION PANELS', 'Plain, with an over panel (20) and a side panel (21)', 14, 7], ['SMALL VISION WITH OVER / SIDE PANELS · MORE DOUBLE ACTING TYPES', '22–25 small vision · 26–28 Part M vision', 21, 7]] },
   ];
   PAGES.forEach((pg, pi) => {
     if (pi) doc.addPage('a3', 'landscape');
@@ -204,7 +212,7 @@ export async function doorTypesPdf({ date = new Date().toISOString(), site = '' 
         doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(String(tn), mid - 18, ty + 1.2, { align: 'center' });
         doc.setTextColor(...INK); doc.setFontSize(7.6); doc.text(`TYPE ${tn} · ${st.leaf}`, mid - 12.5, ty - 1.2);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(5.8); doc.setTextColor(...GREY);
-        doc.text([st.vision.some(Boolean) ? (st.small ? 'Small vision' : 'Vision') : 'No vision', st.over ? 'over' : '', st.side ? 'side' : ''].filter(Boolean).join(' + ') + (st.over || st.side ? ' panel' + (st.over && st.side || st.side === 'LR' ? 's' : '') : ''), mid - 12.5, ty + 1.8);
+        doc.text([st.vision.some(Boolean) ? (st.small ? 'Small vision' : 'Part M vision') : 'No vision', st.over ? 'over' : '', st.side ? 'side' : ''].filter(Boolean).join(' + ') + (st.over || st.side ? ' panel' + (st.over && st.side || st.side === 'LR' ? 's' : '') : ''), mid - 12.5, ty + 1.8);
         doc.setTextColor(...INK); doc.setFontSize(5.2);
         doc.text(doc.splitTextToSize(`${st.name}. ${st.hand}`, cw - 4).slice(0, 2), cx + 2, ty + 5.4);
         doc.setTextColor(...GREY); doc.setFontSize(5);

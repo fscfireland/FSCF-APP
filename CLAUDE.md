@@ -1175,3 +1175,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   engine (straight walls, right angles, snap, no overlaps) → opened in the sketch editor to check, set the scale with one wall
   length → saved as a sketch drawing (plan.sketch). Zones found are added to project.zones. Needs signal. GUIDE entry +
   guide-shots + doccontrol when built.
+- v0.99.5 (14 Dec 2026, owner: "fill out the second sheet so it's full … note the Part M glazing panel size requirements"): sheet 2 =
+  14 types: row 3 types 15–21, row 4 types 22–28. New 26 DASD + over panel, 27 DADD EP + over panel (both Part M vision; cross-corridor
+  dual swing with overhead panel, as in the owner's Cavan hospital scope), 28 DADD UP (double acting unequal pair, Part M vision).
+  Captions say "Part M vision" / "Small vision". Note 4 = Part M vision panels: glass within 500–1500 mm above floor, may be interrupted
+  800–1150 mm, a panel on every leaf over 450 mm wide across an access / circulation route, may be left out for privacy / security
+  (toilets) — figures of UK Approved Document M as used by suppliers; TGD M 2022 paragraph / diagram numbers TO BE CONFIRMED (TGD M is
+  not readable from here: Drive copies empty, gov.ie / council hosts blocked). FSCF-DT-01 REV 5. GUIDE_REV 50 (text only).

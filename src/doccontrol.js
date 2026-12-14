@@ -61,7 +61,7 @@ export const STATIC_DOCS = [
 // 12 Dec 2026 (owner): the company name on every document is now FSCF Ireland Ltd
 for (const d of STATIC_DOCS) d.revs.push([d.revs.length, '2026-12-12', 'Company name changed to FSCF Ireland Ltd']);
 // 14 Dec 2026 (owner): A3 door types sheet, first issued after the name change
-STATIC_DOCS.push({ key: 'oth-dtypes', no: 'FSCF-DT-01', group: 'oth', title: 'Door types sheet (A3)', revs: [[0, '2026-12-14', 'First controlled issue'], [1, '2026-12-14', 'Part M note, vision panels 500–1500 mm, finishes key P / V / F (exposed / unexposed lippings)'], [2, '2026-12-14', 'Type number = door style only (rating in the notes); types 8–14 with over panels and side panels'], [3, '2026-12-14', 'Sheet 2 of 2 added: types 15–25 with small vision panels'], [4, '2026-12-14', 'Types 15–25 vision panels as on the first issue (900–1900 mm)']] });
+STATIC_DOCS.push({ key: 'oth-dtypes', no: 'FSCF-DT-01', group: 'oth', title: 'Door types sheet (A3)', revs: [[0, '2026-12-14', 'First controlled issue'], [1, '2026-12-14', 'Part M note, vision panels 500–1500 mm, finishes key P / V / F (exposed / unexposed lippings)'], [2, '2026-12-14', 'Type number = door style only (rating in the notes); types 8–14 with over panels and side panels'], [3, '2026-12-14', 'Sheet 2 of 2 added: types 15–25 with small vision panels'], [4, '2026-12-14', 'Types 15–25 vision panels as on the first issue (900–1900 mm)'], [5, '2026-12-14', 'Sheet 2 filled: types 26–28 (DASD and DADD EP with over panel, DADD UP); Part M vision panel requirements in the notes']] });
 for (const d of STATIC_DOCS) if (/^FSCF-REP-/.test(d.no || d.id || '')) d.revs.push([d.revs.length, '2026-12-12', 'FSCF theme background in the title band']);
 
 export const DC_GROUPS = [
