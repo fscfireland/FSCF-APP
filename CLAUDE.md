@@ -1204,3 +1204,15 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   material table, pricing schedule Rate / Total. Excel: Materials, unit rate / line total, unit cost columns. Door rows in a site's
   Doors list keep just the amount (the list header says ex VAT; longer text squeezed the name on the S9+). Customer invoices /
   quotes keep their own VAT lines; bank payments (Suppliers & subcontractors) unchanged. doccontrol revs: LST-01, LST-02, REP-01, REP-02.
+- v0.100.0 (14 Dec 2026, owner: "there is a stock list and materials list in my Drive, use it to add tools to my tool list with
+  their cost, some I might have already"): Drive "FSCF Ireland Stock List.xlsx" (1gJu30rAXTndLFEs3v25T6SJFdpwgrf1W; sheets Stock
+  List, Code Key, Purchase History, Delivery Charges; all costs net, ex VAT). Tools = category "Tools & site consumables" TLS-009–014
+  (bit set, DeWalt DCG405N angle grinder, Hilka 24" pro bar, mitre box, Titan bench grinder, Wurth HES412 rivet nut pliers);
+  TLS-001–008 (gloves, drill bits, tape, dust sheets, rubble sacks) are consumables, left for stock. `src/tool-seed.js` SEED_TOOLS →
+  `seedTools` in main.js (7 s after Home, once per device, flag toolSeed1, owner only, waits for a signed-in device's first sync):
+  ids tool-seed-<key>; a tool already on the list whose name / make matches the words is filled in (make, bought, category, cost if
+  blank, note) instead of doubled. Cost = newValue (Replacement cost (new) € ex VAT) = last price paid; note gives date, supplier,
+  invoice, supplier code. The stock list's other 140 items (materials) are NOT yet loaded into the app's stock list (offer).
+- ROADMAP (owner, 14 Dec 2026): GREETING when the app opens, to whoever opens it (owner, operative or client on the portal):
+  "Good morning" until 12:00, "Good afternoon" 12:00–16:00, "Good evening" from 16:00, with the person's name (signed-in name /
+  Settings inspector). Times are the owner's own choice (no source needed beyond "owner, 14 Dec 2026").

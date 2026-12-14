@@ -27,6 +27,7 @@ import { mountMap } from './sitemap.js';
 import { signaturePad } from './signature.js';
 import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
+import { SEED_TOOLS, TOOL_SEED_SRC } from './tool-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
@@ -469,6 +470,7 @@ async function renderProjects() {
   if (!handTimer) { // once per app open (renderProjects runs every time Home is drawn)
     handTimer = setInterval(() => handCheck().catch(() => {}), 60e3);
     seedLadders().catch((err) => console.error(err));
+    setTimeout(() => seedTools().catch((err) => console.error(err)), 7000);
   }
   const projects = (await db.all('projects')).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt.localeCompare(a.updatedAt));
   const allDoors = await db.all('doors');
@@ -2256,6 +2258,35 @@ async function hsTile() {
   const out = ladders.filter((l) => ladderStatus(l, checks).st === 'out').length;
   const el = $('#my-hs-sub');
   if (el && (due || out)) { el.textContent = [due && `${due} ladder check${due === 1 ? '' : 's'} due`, out && `${out} out of service`].filter(Boolean).join(' · '); el.classList.add('warn-text'); }
+}
+// the owner's tools and their costs from his stock list in Drive (tool-seed.js), once per device. A signed-in device waits
+// for its first sync so tools already online are matched, not doubled. Fixed ids, so devices never add the same one twice.
+async function seedTools() {
+  if (lists.toolSeed1 || isOperative()) return;
+  const st = await sync.status().catch(() => ({}));
+  if (st.user && !st.lastSync) return;
+  const all = (await db.all('settings')).filter((x) => x.kind === 'tool');
+  const low = (x) => String(x || '').toLowerCase();
+  let added = 0, filled = 0;
+  for (const [key, name, make, cat, code, cost, bought, sup, inv, words] of SEED_TOOLS) {
+    const note = `Bought ${bought.split('-').reverse().join('/')} from ${sup}, invoice ${inv}, supplier code ${code}, €${cost.toFixed(2)} ex VAT (from ${TOOL_SEED_SRC}).`;
+    const same = all.find((t) => words.some((w) => low(t.name + ' ' + t.make).includes(w)));
+    if (same) {
+      if (low(same.notes).includes(low(inv))) continue;
+      await db.put('settings', { ...same, make: same.make || make, bought: same.bought || bought, cat: same.cat || cat,
+        ...(same.newValue ? {} : { newValue: cost, valuesAt: today() }), notes: [same.notes, note].filter(Boolean).join('\n') });
+      filled++;
+      continue;
+    }
+    const id = 'tool-seed-' + key;
+    if (await db.getRaw('settings', id)) continue;
+    await db.put('settings', { id, kind: 'tool', name, ident: '', make, cat, kept: '', check: 'None', every: '', lastCheck: '', bought,
+      notes: note, retired: false, photos: [], newValue: cost, usedValue: '', valuesAt: today() });
+    added++;
+  }
+  await saveLists({ toolSeed1: true });
+  if (added || filled) toast(`Tools from your stock list: ${added} added${filled ? `, ${filled} already on your list filled in` : ''}`);
+  if (state.view === 'tools' && !document.querySelector('.modal-wrap')) renderTools();
 }
 // the owner's two ladders and their past checks from Drive (ladder-seed.js), added once on each device
 async function seedLadders() {
@@ -10121,9 +10152,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.99.9';
+const VERSION_TAG = 'app v0.100.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Every price for tools, stock, materials, labour and repair costs now says ex VAT, on screen and in PDFs and Excel files.'
+const WHATS_NEW = 'Tools: the 6 tools from your stock list in Drive are on your tool list with what you paid (ex VAT).'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
