@@ -1182,3 +1182,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   800–1150 mm, a panel on every leaf over 450 mm wide across an access / circulation route, may be left out for privacy / security
   (toilets) — figures of UK Approved Document M as used by suppliers; TGD M 2022 paragraph / diagram numbers TO BE CONFIRMED (TGD M is
   not readable from here: Drive copies empty, gov.ie / council hosts blocked). FSCF-DT-01 REV 5. GUIDE_REV 50 (text only).
+- v0.99.6 (14 Dec 2026, owner: "stock items need a price for each supplier and a PDF I can print with the value of my stock and what
+  I have"): stock rows carry supPrices {supplierId: € each} (a Price € each box beside each of the 3 supplier drop-downs, priced() only;
+  prices of suppliers taken off an item are kept). stockCost(x) = item unit cost, else preferred supplier price, else cheapest supplier
+  price, else price list cost (Unit cost box placeholder shows the fallback). Stock PDF (listpdf stockPdf): priced = "STOCK LIST AND
+  VALUE" with Supplier prices column, unit cost, value, total row, Value by category table; when locked with a PIN set it asks
+  "Without prices / With prices and value" (unlockOwner). FSCF-LST-01 REV 2. GUIDE_REV 51 (text only).

@@ -3059,7 +3059,10 @@ const stockLow = (x) => Number(x.min) > 0 && (Number(x.qty) || 0) <= Number(x.mi
 const stockMat = (x) => (lists.materials || []).find((m) => m.id === x.matId) || null;
 const stockName = (x) => stockMat(x)?.name || x.name || 'Item';
 // unit cost: the item's own cost if set, else the price list's material cost (owner, 5 Dec 2026)
-const stockCost = (x) => Number(x.cost) || Number(stockMat(x)?.cost) || 0;
+// unit cost for the stock value (owner, 14 Dec 2026: a price per supplier): the item's own unit cost, else the preferred
+// supplier's price, else the cheapest supplier price, else the price list's material cost
+const supPriceList = (x) => ['supplierId', 'supplier2Id', 'supplier3Id'].map((k) => [x[k], Number(x.supPrices?.[x[k]]) || 0]).filter(([id, p]) => id && p > 0);
+const stockCost = (x) => { const ps = supPriceList(x).map(([, p]) => p); return Number(x.cost) || Number(x.supPrices?.[x.supplierId]) || (ps.length ? Math.min(...ps) : 0) || Number(stockMat(x)?.cost) || 0; };
 // Suppliers (owner, 1 Dec 2026: preferred and other supplier per stock item, with address, main contact and phone).
 // One settings row per supplier (kind 'supplier'), so devices merge supplier by supplier.
 const supplierList = async () => (await db.all('settings')).filter((x) => x.kind === 'supplier').sort((a, b) => (a.name || '').localeCompare(b.name || ''));
@@ -3418,9 +3421,16 @@ async function renderStock() {
   };
   $('#st-own').onclick = async () => { await editStock(); renderStock(); };
   $('#st-pdf').onclick = async () => {
+    // the value needs prices: a locked owner device is asked for the PIN first (or makes the list without money)
+    if (!priced() && !isOperative() && lists.libPin) {
+      const c = await dialog({ title: 'Stock PDF', body: '<p>Show prices and the value of your stock? That needs your owner PIN.</p>', buttons: [{ label: 'Without prices', value: 'plain' }, { label: 'With prices and value', value: 'pin', kind: 'primary' }] });
+      if (!c.value) return;
+      if (c.value === 'pin' && !(await unlockOwner({ redraw: false }))) return;
+    }
     const bz = busy('Making the stock list…');
     try {
-      const rows = items.map((x) => ({ code: x.code, supCode: x.supCode, name: stockName(x), cat: stockMat(x)?.cat, kept: x.kept, qty: x.qty, unit: stockMat(x)?.unit || x.unit, min: x.min, low: stockLow(x), supplier: supOf[x.supplierId]?.name || '', cost: stockCost(x) }));
+      const rows = items.map((x) => ({ code: x.code, supCode: x.supCode, name: stockName(x), cat: stockMat(x)?.cat, kept: x.kept, qty: x.qty, unit: stockMat(x)?.unit || x.unit, min: x.min, low: stockLow(x), supplier: supOf[x.supplierId]?.name || '', cost: stockCost(x),
+        prices: supPriceList(x).map(([id, p]) => `${supOf[id]?.name || 'Supplier'} ${euro(p)}`).join('\n') }));
       const blob = await stockPdf(rows, { priced: priced() });
       const f = await addBlob(LIB, blob, `FSCF Stock list ${today()}.pdf`, 'Stock');
       bz.done(); await openFile(f).catch(() => {}); toast('Stock list saved in My files › Stock');
@@ -3500,12 +3510,12 @@ async function editStock(x0 = null) {
         <label class="field"><span>Minimum to keep</span><input name="min" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.min ?? 0)}"></label>
         <label class="field"><span>FSCF Ireland Ltd item code</span><input name="code" value="${esc(x.code || '')}" autocomplete="off"></label>
         <label class="field"><span>Supplier code</span><input name="supCode" value="${esc(x.supCode || '')}" placeholder="the preferred supplier's product code" autocomplete="off"></label>
-        ${priced() ? `<label class="field"><span>Unit cost €</span><input name="cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.cost || (m && m.cost) || '')}"></label>` : ''}
+        ${priced() ? `<label class="field"><span>Unit cost € (for the stock value)</span><input name="cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.cost || '')}" placeholder="${esc(stockCost({ ...x, cost: 0 }) ? 'blank = ' + stockCost({ ...x, cost: 0 }).toFixed(2) : 'blank = preferred supplier price')}"></label>` : ''}
       </div>
       ${locField(x, STOCK_LOC_TYPES)}
-      <label class="field"><span>Preferred supplier</span>${supSel('supplierId', x.supplierId)}</label><div id="st-sup1"></div>
-      <label class="field"><span>Second supplier</span>${supSel('supplier2Id', x.supplier2Id)}</label><div id="st-sup2"></div>
-      <label class="field"><span>Third supplier</span>${supSel('supplier3Id', x.supplier3Id)}</label><div id="st-sup3"></div>
+      ${priced() ? `<div class="grid2 st-supline"><label class="field"><span>Preferred supplier</span>${supSel('supplierId', x.supplierId)}</label><label class="field"><span>Price € each</span><input name="price1" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.supPrices?.[x.supplierId] || '')}" placeholder="this supplier's price"></label></div>` : `<label class="field"><span>Preferred supplier</span>${supSel('supplierId', x.supplierId)}</label>`}<div id="st-sup1"></div>
+      ${priced() ? `<div class="grid2 st-supline"><label class="field"><span>Second supplier</span>${supSel('supplier2Id', x.supplier2Id)}</label><label class="field"><span>Price € each</span><input name="price2" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.supPrices?.[x.supplier2Id] || '')}" placeholder="this supplier's price"></label></div>` : `<label class="field"><span>Second supplier</span>${supSel('supplier2Id', x.supplier2Id)}</label>`}<div id="st-sup2"></div>
+      ${priced() ? `<div class="grid2 st-supline"><label class="field"><span>Third supplier</span>${supSel('supplier3Id', x.supplier3Id)}</label><label class="field"><span>Price € each</span><input name="price3" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.supPrices?.[x.supplier3Id] || '')}" placeholder="this supplier's price"></label></div>` : `<label class="field"><span>Third supplier</span>${supSel('supplier3Id', x.supplier3Id)}</label>`}<div id="st-sup3"></div>
       ${x0 ? `<details class="ffold" id="st-dels"><summary>${icon('file')}<b>Deliveries</b><span class="muted" id="st-deln"></span></summary><div class="ffold-body"><div id="st-dellist"></div><div class="row-btns"><button type="button" class="btn sm primary" id="st-delbook">${icon('plus')} Book in a delivery</button></div></div></details>` : ''}
       <label class="field"><span>Notes</span><input name="notes" value="${esc(x.notes || '')}" placeholder="e.g. order code"></label>`,
     buttons: [...(x0 ? [{ label: 'Remove', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
@@ -3520,7 +3530,10 @@ async function editStock(x0 = null) {
   const supplierId = await supPick(r.data.supplierId); let supplier2Id = await supPick(r.data.supplier2Id); let supplier3Id = await supPick(r.data.supplier3Id);
   if (supplier2Id === supplierId) supplier2Id = '';
   if (supplier3Id === supplierId || supplier3Id === supplier2Id) supplier3Id = '';
-  await db.put('settings', { ...x, id: x.id || 'stock-' + db.uid(), kind: 'stock', ...(m ? {} : { name: r.data.name.trim() }), ...(priced() ? { cost: Number(r.data.cost) || 0 } : {}), code: (r.data.code || '').trim(), supCode: (r.data.supCode || '').trim(), photos, qty: Math.max(0, Number(r.data.qty) || 0), min: Math.max(0, Number(r.data.min) || 0), ...locRead(r.data, x), supplierId, supplier2Id, supplier3Id, notes: r.data.notes || '' });
+  // a price per supplier (owner PIN only); prices of suppliers taken off the item are kept in case they go back on
+  const supPrices = { ...(x.supPrices || {}) };
+  if (priced()) [[supplierId, r.data.price1], [supplier2Id, r.data.price2], [supplier3Id, r.data.price3]].forEach(([id, v]) => { if (!id) return; if (Number(v) > 0) supPrices[id] = Number(v); else delete supPrices[id]; });
+  await db.put('settings', { ...x, supPrices, id: x.id || 'stock-' + db.uid(), kind: 'stock', ...(m ? {} : { name: r.data.name.trim() }), ...(priced() ? { cost: Number(r.data.cost) || 0 } : {}), code: (r.data.code || '').trim(), supCode: (r.data.supCode || '').trim(), photos, qty: Math.max(0, Number(r.data.qty) || 0), min: Math.max(0, Number(r.data.min) || 0), ...locRead(r.data, x), supplierId, supplier2Id, supplier3Id, notes: r.data.notes || '' });
 }
 
 // ---------- GPS timesheets (roadmap 4): see timesheet.js ----------
@@ -10095,9 +10108,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.99.5';
+const VERSION_TAG = 'app v0.99.6';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Door types sheet 2 is full: types 26–28 (double acting with over panel, double acting unequal pair) and the Part M vision panel sizes in the notes.'
+const WHATS_NEW = 'Stock: a price for each supplier, and the Stock PDF shows the value of your stock (with your PIN).'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
