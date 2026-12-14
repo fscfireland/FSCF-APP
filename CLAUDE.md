@@ -1163,3 +1163,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   types 15–25: every vision style (2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14) with a SMALL vision panel (st.small; 200 × 400 mm at
   1100–1500 mm, sizes TBC per door, FSCF practice; note: does not cover the whole Part M zone 500–1500 mm, check Part M before use).
   FSCF-DT-01 REV 3. GUIDE_REV 49 (text only).
+- v0.99.4 (14 Dec 2026, owner: "your vision panels are not like the first one you sent, make the smaller vision panels as you had
+  them"): types 15–25 (st.small) use the FIRST sheet's panel: 150 mm wide (≤ 22 % of the leaf), 1000 mm high, 900–1900 mm above floor;
+  types 2, 4… keep the Part M panel 500–1500 mm. FSCF-DT-01 REV 4.

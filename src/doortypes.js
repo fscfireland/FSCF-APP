@@ -55,7 +55,7 @@ export const DT_NOTES = [
   'Handing: stand on the side the door opens away from you. Hinges on your left = LH, on your right = RH (FSCF practice, owner 8 Dec 2026).',
   'Leaf / swing: SASD / SADD = single acting single / double door, DASD / DADD = double acting, EP = equal pair, BL = big leaf (leaf and a half) (FSCF leaf / swing list).',
   'Part M: vision panel glass shown 500–1500 mm above floor (zone of visibility); clear opening widths to TGD M 2022, Table 3 (other buildings) / Table 5 (dwellings) — clause and table numbers to be confirmed against TGD M.',
-  'Small vision panels (types 15–25): drawn 200 × 400 mm at 1100–1500 mm, sizes TBC per door; they do not cover the whole Part M zone of visibility (500–1500 mm), so check Part M before use (FSCF practice, source to be confirmed).',
+  'Vision panels on types 15–25 as on the first sheet: drawn 900–1900 mm above floor, sizes TBC per door; they do not cover the whole Part M zone of visibility (500–1500 mm), so check Part M before use (FSCF practice, source to be confirmed).',
   'Type numbers = door style only (FSCF numbering, owner 14 Dec 2026). Over and side panels drawn glazed; a solid panel is noted on the schedule.',
   'Sizes are drawing sizes only, not to scale. Glazing, frame, ironmongery and seals to the manufacturer\'s tested evidence for the rating (BS 8214:2026).',
 ];
@@ -91,8 +91,9 @@ function elevation(doc, st, ox, oy, k) {
     if (i) { doc.setLineWidth(0.35); doc.line(X(x - 2), Y(H), X(x - 2), oy); }
     // vision panel: narrow upright panel near the lock side, like the owner's examples
     if (st.vision[i]) {
-      // full panel: Part M zone of visibility 500–1500 mm; small panel: 200 × 400 mm at 1100–1500 mm (FSCF practice, sizes TBC)
-      const vw = st.small ? Math.min(200, lw * 0.3) : Math.min(150, lw * 0.22); const vh = st.small ? 400 : 1000; const vb = st.small ? 1100 : 500;
+      // full panel: Part M zone of visibility 500–1500 mm; small panel = the panel of the first sheet (owner, 14 Dec 2026: "make the
+      // smaller vision panels as you had them"): 150 mm wide (narrower on small leaves), 1000 mm high, 900–1900 mm above floor
+      const vw = Math.min(150, lw * 0.22); const vh = 1000; const vb = st.small ? 900 : 500;
       const vx = st.hinge[i] === 'R' ? x + lw * 0.32 - vw / 2 : x + lw * 0.68 - vw / 2;
       doc.setFillColor(...GLASS); doc.setLineWidth(0.3);
       doc.rect(X(vx), Y(vb + vh), vw * k, vh * k, 'FD');
