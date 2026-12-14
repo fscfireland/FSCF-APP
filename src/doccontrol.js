@@ -61,7 +61,7 @@ export const STATIC_DOCS = [
 // 12 Dec 2026 (owner): the company name on every document is now FSCF Ireland Ltd
 for (const d of STATIC_DOCS) d.revs.push([d.revs.length, '2026-12-12', 'Company name changed to FSCF Ireland Ltd']);
 // 14 Dec 2026 (owner): A3 door types sheet, first issued after the name change
-STATIC_DOCS.push({ key: 'oth-dtypes', no: 'FSCF-DT-01', group: 'oth', title: 'Door types sheet (A3)', revs: [[0, '2026-12-14', 'First controlled issue']] });
+STATIC_DOCS.push({ key: 'oth-dtypes', no: 'FSCF-DT-01', group: 'oth', title: 'Door types sheet (A3)', revs: [[0, '2026-12-14', 'First controlled issue'], [1, '2026-12-14', 'Part M note, vision panels 500–1500 mm, finishes key P / V / F (exposed / unexposed lippings)']] });
 for (const d of STATIC_DOCS) if (/^FSCF-REP-/.test(d.no || d.id || '')) d.revs.push([d.revs.length, '2026-12-12', 'FSCF theme background in the title band']);
 
 export const DC_GROUPS = [

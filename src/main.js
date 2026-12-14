@@ -10095,9 +10095,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.99.0';
+const VERSION_TAG = 'app v0.99.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Continue and the Overdue row moved under the site search on Home; new A3 Door types sheet with your logo (site › Doors tab › Door types): types 1–7 at 30 min, 8–14 at 60 min.'
+const WHATS_NEW = 'Door types sheet: Part M note (vision panels 500–1500 mm above floor) and a finishes key: P primed, V veneered (type noted), F/EL and F/UL Formica with exposed / unexposed lippings.'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

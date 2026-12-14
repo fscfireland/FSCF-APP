@@ -1144,3 +1144,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Notes cite I.S. EN 13501-2 / I.S. EN 1634-3 (E, Sa), BS 476-22 (FD), BS 8214:2026; handing + numbering = FSCF practice.
   Site › Doors tab › "Door types (A3)" → site Files › Door types. doccontrol STATIC_DOCS 'oth-dtypes' FSCF-DT-01 REV 0
   (pushed after the Ltd revs loop so it starts at REV 0). __qa.doorTypes for tests. GUIDE_REV 46.
+- v0.99.1 (14 Dec 2026, owner: "glazing types as you have them … Part M compliance in your notes … variants primed, veneered (type to
+  be noted), formica with exposed and unexposed lippings"): doortypes.js vision panels drawn 500–1500 mm above floor; DT_NOTES Part M note
+  (zone of visibility 500–1500 mm, TGD M 2022 Table 3 / Table 5 clear widths, clause / table numbers to be confirmed against TGD M);
+  DOOR_FINISHES key box on the sheet: P primed, V veneered (veneer type noted, e.g. 2-V (OAK)), F/EL Formica exposed lippings, F/UL
+  Formica unexposed lippings (P / V / F from the owner's DOOR TYPES - CODES 230216.XLSX; lipping split FSCF practice). Order code =
+  type + finish (1-P, 9-F/UL). FSCF-DT-01 REV 1. GUIDE_REV 47 (text only).

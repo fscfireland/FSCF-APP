@@ -27,12 +27,21 @@ export const DOOR_RATINGS = [
 export const doorTypeNo = (ratingIdx, styleIdx) => ratingIdx * DOOR_STYLES.length + styleIdx + 1;
 export const DOOR_TYPES = DOOR_RATINGS.flatMap((r, ri) => DOOR_STYLES.map((s, si) => ({ no: doorTypeNo(ri, si), rating: r.label, ...s })));
 
+// Finishes (owner, 14 Dec 2026). Codes P / V / F as in the owner's DOOR TYPES - CODES 230216.XLSX (Drive 13LCvPF_Fx0Wx2u_V39WW1CnuDjMDnIvs);
+// the exposed / unexposed lipping split for Formica: FSCF practice. A door is ordered as type + finish, e.g. 2-V (OAK), 9-F/UL.
+export const DOOR_FINISHES = [
+  ['P', 'Primed'],
+  ['V', 'Veneered (veneer type to be noted, e.g. 2-V (OAK))'],
+  ['F/EL', 'Formica, exposed lippings'],
+  ['F/UL', 'Formica, unexposed lippings'],
+];
 export const DT_NOTES = [
   'Fire rating: European classification first, FD rating in brackets (FSCF house rule). E = integrity, 30 / 60 = minutes, Sa = smoke control at ambient temperature (I.S. EN 13501-2; smoke leakage test I.S. EN 1634-3). FD30S / FD60S = BS 476-22 rating with smoke seals.',
   'Handing: stand on the side the door opens away from you. Hinges on your left = LH, on your right = RH (FSCF practice, owner 8 Dec 2026).',
   'Leaf / swing names: SASD = single acting single door, SADD = single acting double door, DASD / DADD = double acting single / double door, EP = equal pair, BL = big leaf (leaf and a half) (FSCF leaf / swing list).',
+  'Part M: vision panels shown with the glass from 500 mm to 1500 mm above floor level (zone of visibility) and doors sized for the clear opening widths of TGD M 2022, Table 3 (other buildings) / Table 5 (dwellings) — clause and table numbers to be confirmed against TGD M. Glazing type, size and beads to the door manufacturer\'s tested evidence for the rating.',
   'Type numbers: 30 minute types 1–7, the same styles at 60 minutes types 8–14 (FSCF practice, owner 14 Dec 2026).',
-  'Sizes are drawing sizes only, not to scale. Glazing, frame, ironmongery and seals to the door manufacturer\'s tested evidence / certificate for the rating (BS 8214:2026).',
+  'Sizes are drawing sizes only, not to scale. Frame, ironmongery and seals to the manufacturer\'s evidence for the rating (BS 8214:2026).',
 ];
 
 const CHAR = [35, 40, 45]; const COPPER = [194, 103, 44]; const INK = [25, 25, 25]; const GREY = [110, 110, 110]; const GLASS = [214, 232, 246];
@@ -54,7 +63,7 @@ function elevation(doc, st, ox, oy, k, ratingLbl) {
     if (i) { doc.setLineWidth(0.35); doc.line(X(x - 2), Y(H), X(x - 2), oy); }
     // vision panel: narrow upright panel near the lock side, like the owner's examples
     if (st.vision[i]) {
-      const vw = Math.min(150, lw * 0.22); const vh = 1000; const vb = 900;
+      const vw = Math.min(150, lw * 0.22); const vh = 1000; const vb = 500; // Part M zone of visibility 500–1500 mm
       const vx = st.hinge[i] === 'R' ? x + lw * 0.32 - vw / 2 : x + lw * 0.68 - vw / 2;
       doc.setFillColor(...GLASS); doc.setLineWidth(0.3);
       doc.rect(X(vx), Y(vb + vh), vw * k, vh * k, 'FD');
@@ -174,7 +183,18 @@ export async function doorTypesPdf({ date = new Date().toISOString(), site = '' 
   doc.setTextColor(...CHAR); doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text('NOTES', M + 5, by + 4.5);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(6.4); doc.setTextColor(...INK);
   let ny = by + 8;
-  DT_NOTES.forEach((n, i) => { const ls = doc.splitTextToSize(`${i + 1}. ${n}`, 255); doc.text(ls, M + 5, ny); ny += ls.length * 2.5 + 0.5; });
+  DT_NOTES.forEach((n, i) => { const ls = doc.splitTextToSize(`${i + 1}. ${n}`, 192); doc.text(ls, M + 5, ny); ny += ls.length * 2.5 + 0.5; });
+  // finishes key (between the notes and the title block)
+  const fx = M + 5 + 196; const fw = 64;
+  doc.setLineWidth(0.25); doc.rect(fx, by + 1.5, fw, bh - 3);
+  doc.setFillColor(...CHAR); doc.rect(fx, by + 1.5, fw, 5, 'F');
+  doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.text('FINISHES (TYPE + CODE)', fx + 2, by + 5);
+  let fy = by + 10;
+  DOOR_FINISHES.forEach(([c, t]) => {
+    doc.setTextColor(...COPPER); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.4); doc.text(c, fx + 2, fy);
+    doc.setTextColor(...INK); doc.setFont('helvetica', 'normal'); doc.setFontSize(6); const ls = doc.splitTextToSize(t, fw - 15); doc.text(ls, fx + 13, fy); fy += ls.length * 2.4 + 1.4;
+  });
+  doc.setTextColor(...GREY); doc.setFontSize(5.2); doc.text(doc.splitTextToSize('E.g. 1-P, 2-V (OAK), 9-F/UL. Codes P / V / F from FSCF door type codes; lipping split FSCF practice.', fw - 4), fx + 2, by + bh - 6);
   // title block
   const tx = PW - M - 2 - 132; doc.setLineWidth(0.4); doc.rect(tx, by, 132, bh);
   try { doc.addImage(BRAND_ROUND.data, 'PNG', tx + 3, by + 2, 22, 22); } catch { /* logo optional */ }
