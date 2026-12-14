@@ -2301,3 +2301,6 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .bar.themed .icon-btn { color: #fff; }
 .bar.themed .brand-mark { box-shadow: 0 0 0 2px #ffffff22; }
 .gate-page { min-height: calc(100vh - 64px); background: #1f2b34 var(--theme-bg) 78% 100% / cover no-repeat; padding-top: 32px; }
+
+/* v0.99.0 (owner, 14 Dec 2026): Continue row + Today strip under the site search */
+.quick-row.qk-under { margin: 12px 0 10px; }

@@ -1132,3 +1132,15 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   top two steps of a stepladder only with a handrail); added to SOURCES; FSCF-FORM-129 REV 2. (4) Drawing symbols (owner: "it will
   be I.S."): SYMBOL_REF = detectors I.S. 3218, emergency lights I.S. 3217 (clause numbers to be confirmed); FR circles /
   extinguisher / damper still FSCF practice. hsa.ie and irishstatutebook.ie are reachable from this container now.
+- v0.99.0 (14 Dec 2026, owner, done at 4:01 as asked): (1) HOME: the Continue / New site / Quote row (`.quick-row.qk-under`) and
+  the Today strip (Overdue / Due this week / Repairs open) moved under the site search (below Projects, above the site groups);
+  the Notes / Locked / Backup row stays at the top. (2) DOOR TYPES SHEET built (roadmap 9 / 13 Dec 2026): `src/doortypes.js`
+  `doorTypesPdf` = A3 landscape CAD-style sheet, FSCF banner + round logo in a CAD title block (FSCF-DT-01, NTS, A3, date, site),
+  border, notes. DOOR_STYLES (7): SASD no vision, SASD vision, SADD EP no vision, SADD EP vision, SADD BLRH leaf and a half
+  (vision in the big leaf), DASD vision, DADD EP vision; elevation (frame, leaves, vision panels, hinges / pivots, lever /
+  push plates) + plan (walls, jambs, leaf at 90°, dashed swing arcs; double acting both sides). Type numbers: 30 min E30Sa
+  (FD30S) = 1–7, same styles at 60 min E60Sa (FD60S) = 8–14 (owner's example: type 1 = 30 min SASD no vision, type 8 = same at
+  60 min). This REPLACES the earlier proposal (old DOOR TYPES - CODES 230216 numbering 1–9 + proposed 10–13): owner to confirm.
+  Notes cite I.S. EN 13501-2 / I.S. EN 1634-3 (E, Sa), BS 476-22 (FD), BS 8214:2026; handing + numbering = FSCF practice.
+  Site › Doors tab › "Door types (A3)" → site Files › Door types. doccontrol STATIC_DOCS 'oth-dtypes' FSCF-DT-01 REV 0
+  (pushed after the Ltd revs loop so it starts at REV 0). __qa.doorTypes for tests. GUIDE_REV 46.

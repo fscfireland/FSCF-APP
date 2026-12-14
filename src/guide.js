@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '45';
+export const GUIDE_REV = '46';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -21,7 +21,7 @@ export const GUIDE = [
     ]],
     ['Locked / Unlocked button (beside Notes)', 'Shown once an owner PIN is set. Slide switch: Locked hides prices, costs and time; tap it and enter your PIN to unlock, tap again to lock.'],
     ['Backup button (beside Notes)', 'Cloud coloured green = backed up to Google Drive today or yesterday, orange = 2 days, red = 3 days or more / never. Tap it to back up now: everything goes to Google Drive › 16 FSCF IRELAND APP BACKUPS. On the web address your phone asks which app: pick Drive.'],
-    ['Continue', 'Opens the last pin you were working on.'],
+    ['Continue', 'Under the site search, with New site and Quote. Opens the last pin you were working on.'],
     ['New site', 'Starts a new site (project): blank, from a drawing, from an inspection report (PDF), or from a saved site file (.json) sent to you.'],
     ['Quote', 'Quote from report. Owner PIN. Makes a quote from a site\'s inspection results.'],
     ['Notes', 'Voice notes: dictate notes, tidy them, make a PDF.', [
@@ -30,7 +30,7 @@ export const GUIDE = [
       ['PDF', 'FSCF-headed PDF of the note, saved in the site\'s Files › Notes (or My files › Notes) and opened.'],
       ['Opening a note later', 'Add to it by talking or typing; it saves as you go. Earlier versions are kept at the bottom.'],
     ]],
-    ['Today strip', 'Overdue, Due this week and Repair items open. Tap one to go straight to that list.'],
+    ['Today strip', 'Under Continue / New site / Quote, below the site search. Overdue, Due this week and Repair items open. Tap one to go straight to that list.'],
     ['Tiles: Ask Claude, Health & safety, Tools, My files', 'See each below.', [
       ['Ask Claude', 'Ask questions about your sites and doors in plain words.'],
       ['Health & safety', 'Document control, incident reports, site signs, ladder checks, Make a RAMS, the Aspergillus sign-off sheet, RAMS templates and every signed RAMS.', [
@@ -88,6 +88,7 @@ export const GUIDE = [
       ['End service', 'End-of-service questions, then the report and the Excel file are made.'],
     ]],
     ['Doors tab', 'Every door on the site as a list, with search. Import from Excel, Template, and Add door (no drawing), which asks which check the door gets. Doors with a label fitted show a Label tag.', [
+      ['Door types (A3)', 'A3 drawing sheet with your logo: every door style in elevation (with or without vision panel) and plan (swing), single acting, double acting and leaf and a half. Types 1–7 are 30 minute E30Sa (FD30S), types 8–14 the same styles at 60 minute E60Sa (FD60S). Drawing no. FSCF-DT-01. Saved in the site\'s Files › Door types; Save PDF or Share.'],
       ['Door logbook', 'One PDF with each door\'s whole history: details, every inspection (the latest and the earlier ones) with checks, fail items and remedials, repairs done and who checked them, signs, products, photos, the same door on other services and the change log. All doors or picked ones. No prices and no access codes. Saved in the site\'s Files › Logbooks; Save PDF or Share.'],
       ['Door labels', 'Makes QR door labels for the site\'s doors: all, only those with no label yet, or picked ones; on 36 mm or 24 mm label-printer tape or A4 sticker sheets (21 per sheet). Each label has the FSCF logo, the QR code, door number, place, site and rating. The PDF is saved in the site\'s Files › Labels; Print shares it to the printer\'s app (e.g. Brother iPrint). Also in each drawing\'s menu (Door labels…) for that drawing only. A label opens the newest copy of its door (the latest service).'],
       ['Forms', 'The Forms page for this site: its forms in progress and signed, and Fill in a form with the site filled in.'],

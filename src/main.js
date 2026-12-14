@@ -77,6 +77,7 @@ import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeou
 import { fmtSize as fmtBytes } from './media.js';
 import { newSketch, renderSketch, openSketchEditor } from './sketch.js';
 import { THEME_BG } from './themebg.js';
+import { doorTypesPdf } from './doortypes.js';
 document.documentElement.style.setProperty('--theme-bg', `url("${THEME_BG}")`);
 import { icon, $, $$, esc, toast, toastAction, dialog, confirmBox, busy, fmtDate, today, makeSortable } from './ui.js';
 
@@ -127,7 +128,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -573,9 +574,6 @@ async function renderProjects() {
         return '';
       })()}
       <div class="quick-row" aria-label="Shortcuts">
-        <button type="button" class="quick-btn qk-cont" id="qk-cont" ${lastSite ? '' : 'disabled'} title="Continue: ${esc(contLabel || 'nothing yet')}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg><span>Continue</span><small>${esc(contLabel || 'nothing yet')}</small></button>
-        <button type="button" class="quick-btn" id="qk-new">${icon('plus')}<span>New site</span></button>
-        <button type="button" class="quick-btn" id="qk-quote" title="Quote from report" aria-label="Quote from report">${icon('report')}<span>Quote</span></button>
         <button type="button" class="quick-btn" id="qk-note" title="Voice notes" aria-label="Voice notes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Notes</span></button>
         ${(() => {
           // owner, 7 Dec 2026: the price lock and the backup light are tiles beside Voice notes (the top bar was crowded)
@@ -587,11 +585,6 @@ async function renderProjects() {
           const lock = lists.libPin ? `<button type="button" class="quick-btn qk-lock ${priced() ? 'is-open' : ''}" id="owner-lock" role="switch" aria-checked="${priced() ? 'true' : 'false'}" aria-label="${priced() ? 'Prices unlocked: tap to lock' : 'Prices locked: tap to unlock'}"><span class="lock-sw ${priced() ? 'is-open' : ''}" aria-hidden="true"><span class="lock-knob"></span></span><span>${priced() ? 'Unlocked' : 'Locked'}</span><small>${priced() ? 'prices shown' : 'prices hidden'}</small></button>` : '';
           return `${lock}<button type="button" class="quick-btn qk-bk bk-${tone}" id="home-backup" title="${esc(said)}" aria-label="${esc(said)}: tap to back up now"><span class="bk-dot bk-${tone}" aria-hidden="true">${icon('cloud')}</span><span>Backup</span><small>${esc(when)}</small></button>`;
         })()}
-      </div>
-      <div class="today-strip" role="group" aria-label="Today">
-        <button type="button" class="today-n ${nOver ? 'is-alert' : ''}" id="td-over"><b>${nOver}</b><small>Overdue</small></button>
-        <button type="button" class="today-n" id="td-week"><b>${nWeek}</b><small>Due this week</small></button>
-        <button type="button" class="today-n" id="td-rep"><b>${nRep}</b><small>Repairs open</small></button>
       </div>
       <div class="time-bar" id="time-bar"></div>
       ${liveHtml}
@@ -613,6 +606,17 @@ async function renderProjects() {
           })()}</div>
         </div>
       </div>` : ''}
+      <!-- owner, 14 Dec 2026: Continue row and the Today (overdue) row sit under the site search; Notes row stays at the top -->
+      <div class="quick-row qk-under" aria-label="Continue and new">
+        <button type="button" class="quick-btn qk-cont" id="qk-cont" ${lastSite ? '' : 'disabled'} title="Continue: ${esc(contLabel || 'nothing yet')}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg><span>Continue</span><small>${esc(contLabel || 'nothing yet')}</small></button>
+        <button type="button" class="quick-btn" id="qk-new">${icon('plus')}<span>New site</span></button>
+        <button type="button" class="quick-btn" id="qk-quote" title="Quote from report" aria-label="Quote from report">${icon('report')}<span>Quote</span></button>
+      </div>
+      <div class="today-strip" role="group" aria-label="Today">
+        <button type="button" class="today-n ${nOver ? 'is-alert' : ''}" id="td-over"><b>${nOver}</b><small>Overdue</small></button>
+        <button type="button" class="today-n" id="td-week"><b>${nWeek}</b><small>Due this week</small></button>
+        <button type="button" class="today-n" id="td-rep"><b>${nRep}</b><small>Repairs open</small></button>
+      </div>
       <div id="project-groups">${groupedHtml}</div>
       <p class="app-ver muted small"><span class="rev-chip">Rev ${esc(VERSION_TAG.replace(/^app v/, ''))}</span> close and reopen the app to get the latest version</p>
       <button type="button" class="scan-fab" id="scan-door" aria-label="Scan a door label">${SCAN_ICON}<span>Scan</span></button>
@@ -8341,6 +8345,25 @@ async function doorLogbook(project, doors, one = false) {
     else if (r2.value === 'save') await saveFile(name, blob);
   } catch (err) { bz.done(); toast(err.message || 'Could not make the logbook', 'error'); }
 }
+// ---- Door types sheet (owner, 14 Dec 2026): A3 CAD-style sheet, types 1–7 at 30 min, 8–14 at 60 min (src/doortypes.js) ----
+async function doorTypesSheet(project) {
+  const bz = busy('Making the door types sheet…');
+  try {
+    const blob = await doorTypesPdf({ site: project?.site || '' });
+    const name = safeName(`Door types ${project?.site || ''} ${today()}`) + '.pdf';
+    if (project) await addBlob(project.id, blob, name, 'Door types');
+    bz.done();
+    const file = new File([blob], name, { type: 'application/pdf' });
+    const share = canShareFile(file);
+    const r2 = await dialog({
+      title: 'Door types sheet ready',
+      body: `<p>A3 sheet, types 1–7 (30 minute) and 8–14 (60 minute)${project ? " · saved in the site's Files › Door types" : ''}.</p>`,
+      buttons: [{ label: 'Save PDF', value: 'save' }, ...(share ? [{ label: 'Share', value: 'share', kind: 'primary' }] : [{ label: 'Done', value: false, kind: 'primary' }])],
+    });
+    if (r2.value === 'share') await navigator.share({ files: [file], title: name }).catch(() => {});
+    else if (r2.value === 'save') await saveFile(name, blob);
+  } catch (err) { bz.done(); toast(err.message || 'Could not make the sheet', 'error'); }
+}
 // ---- One physical door, many services: every copy made for a later service ("Copy to new collection", or Copy to… › Same
 // door) keeps sourceDoorId = the pin it came from. A door's family = every pin on that chain, so a label printed for any of them
 // reaches all of them (owner, 9 Dec 2026).
@@ -8560,6 +8583,7 @@ function renderDoorsTab(body, project, plans, doors) {
       <button class="btn sm primary" id="add-nodraw">${icon('plus')} Add door (no drawing)</button>
       <button class="btn sm" id="door-labels">${SCAN_ICON} Door labels</button>
       <button class="btn sm" id="door-logbook">${icon('report')} Door logbook</button>
+      <button class="btn sm" id="door-types">${icon('door')} Door types (A3)</button>
       <button class="btn sm" id="site-forms">${icon('check')} Forms</button>
       ${doors.some((d) => kitOf(kindOfDoor(d, plans.find((p) => p.id === d.planId))).base === 'fstop') ? `<button class="btn sm" id="fs-register">${icon('sheet')} Fire stopping register</button>` : ''}
     </div>
@@ -8606,6 +8630,7 @@ function renderDoorsTab(body, project, plans, doors) {
   // a door with no drawing, like a task (owner, 28 Nov 2026): buildings with no drawings
   $('#door-labels', body)?.addEventListener('click', () => printLabels(project, doors, ''));
   $('#door-logbook', body)?.addEventListener('click', () => doorLogbook(project, doors));
+  $('#door-types', body)?.addEventListener('click', () => doorTypesSheet(project));
   $('#fs-register', body)?.addEventListener('click', () => fstopRegister(project));
   $('#site-forms', body)?.addEventListener('click', () => go({ view: 'forms', projectId: project.id }));
   $('#add-nodraw', body)?.addEventListener('click', async () => {
@@ -10070,9 +10095,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.98.2';
+const VERSION_TAG = 'app v0.99.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Logo banner now reads FSCF Ireland Ltd; accident reporting and ladder check references confirmed from the HSA and the Irish Statute Book; drawing symbols referenced to I.S. 3218 / I.S. 3217.'
+const WHATS_NEW = 'Continue and the Overdue row moved under the site search on Home; new A3 Door types sheet with your logo (site › Doors tab › Door types): types 1–7 at 30 min, 8–14 at 60 min.'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
