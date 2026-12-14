@@ -30,6 +30,11 @@ export const DOOR_STYLES = [
   { key: 'saddavo', ...BL, over: true, name: 'Leaf and a half, single acting', vision: [false, true] },
   { key: 'saddvso', ...P2, side: 'LR', over: true, name: 'Equal pair, single acting', vision: [true, true] },
 ];
+// Page 2 (owner, 14 Dec 2026: "you still don't have the smaller vision panels from earlier, if you need 2 A3 pages that's fine"):
+// the same vision styles with a SMALL vision panel (types 15–25). Small panel sizes: FSCF practice, sizes TBC per door (the app's
+// Replacement field already offers "Small vision panel, sizes TBC").
+const SMALL_FROM = ['sasdv', 'saddv', 'sadda', 'dasd', 'dadd', 'sasdvo', 'sasdvs', 'sasdvso', 'saddvo', 'saddavo', 'saddvso'];
+DOOR_STYLES.push(...SMALL_FROM.map((k) => ({ ...DOOR_STYLES.find((x) => x.key === k), key: k + '-sv', small: true })));
 // Ratings are NOT part of the type (owner, 14 Dec 2026): any type can be made to either rating, noted per door.
 export const DOOR_RATINGS = [
   { key: 'e30', label: 'E30Sa (FD30S)', mins: 30 },
@@ -48,8 +53,9 @@ export const DOOR_FINISHES = [
 export const DT_NOTES = [
   'Fire rating is not part of the type: it is given per door on the schedule / order, e.g. TYPE 2 · E30Sa (FD30S) · V (OAK). European class first, FD in brackets (FSCF house rule): E = integrity, Sa = smoke control at ambient temperature (I.S. EN 13501-2; I.S. EN 1634-3); FD30S / FD60S = BS 476-22 rating with smoke seals.',
   'Handing: stand on the side the door opens away from you. Hinges on your left = LH, on your right = RH (FSCF practice, owner 8 Dec 2026).',
-  'Leaf / swing names: SASD = single acting single door, SADD = single acting double door, DASD / DADD = double acting single / double door, EP = equal pair, BL = big leaf (leaf and a half) (FSCF leaf / swing list).',
+  'Leaf / swing: SASD / SADD = single acting single / double door, DASD / DADD = double acting, EP = equal pair, BL = big leaf (leaf and a half) (FSCF leaf / swing list).',
   'Part M: vision panel glass shown 500–1500 mm above floor (zone of visibility); clear opening widths to TGD M 2022, Table 3 (other buildings) / Table 5 (dwellings) — clause and table numbers to be confirmed against TGD M.',
+  'Small vision panels (types 15–25): drawn 200 × 400 mm at 1100–1500 mm, sizes TBC per door; they do not cover the whole Part M zone of visibility (500–1500 mm), so check Part M before use (FSCF practice, source to be confirmed).',
   'Type numbers = door style only (FSCF numbering, owner 14 Dec 2026). Over and side panels drawn glazed; a solid panel is noted on the schedule.',
   'Sizes are drawing sizes only, not to scale. Glazing, frame, ironmongery and seals to the manufacturer\'s tested evidence for the rating (BS 8214:2026).',
 ];
@@ -85,7 +91,8 @@ function elevation(doc, st, ox, oy, k) {
     if (i) { doc.setLineWidth(0.35); doc.line(X(x - 2), Y(H), X(x - 2), oy); }
     // vision panel: narrow upright panel near the lock side, like the owner's examples
     if (st.vision[i]) {
-      const vw = Math.min(150, lw * 0.22); const vh = 1000; const vb = 500; // Part M zone of visibility 500–1500 mm
+      // full panel: Part M zone of visibility 500–1500 mm; small panel: 200 × 400 mm at 1100–1500 mm (FSCF practice, sizes TBC)
+      const vw = st.small ? Math.min(200, lw * 0.3) : Math.min(150, lw * 0.22); const vh = st.small ? 400 : 1000; const vb = st.small ? 1100 : 500;
       const vx = st.hinge[i] === 'R' ? x + lw * 0.32 - vw / 2 : x + lw * 0.68 - vw / 2;
       doc.setFillColor(...GLASS); doc.setLineWidth(0.3);
       doc.rect(X(vx), Y(vb + vh), vw * k, vh * k, 'FD');
@@ -153,86 +160,92 @@ export async function doorTypesPdf({ date = new Date().toISOString(), site = '' 
   const doc = new JsPDF({ unit: 'mm', format: 'a3', orientation: 'landscape' });
   capsPdf(doc);
   const PW = 420; const PH = 297; const M = 10;
-  // drawing border
-  doc.setDrawColor(...INK); doc.setLineWidth(0.7); doc.rect(M, M, PW - 2 * M, PH - 2 * M);
-  doc.setLineWidth(0.2); doc.rect(M + 2, M + 2, PW - 2 * M - 4, PH - 2 * M - 4);
-  // header band with the banner logo
-  const hy = M + 2; const hh = 20;
-  doc.setFillColor(...CHAR); doc.rect(M + 2, hy, PW - 2 * M - 4, hh, 'F');
-  doc.setFillColor(...COPPER); doc.rect(M + 2, hy + hh, PW - 2 * M - 4, 1, 'F');
-  try { doc.addImage(BRAND_BANNER.data, 'PNG', M + 4, hy + 1.5, 75, 17); } catch { /* logo optional */ }
-  doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(18);
-  doc.text('DOOR TYPES', PW - M - 6, hy + 10, { align: 'right' });
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
-  doc.text('Elevations and plans · type number per door style · fire rating in the notes', PW - M - 6, hy + 16, { align: 'right' });
+  const PAGES = [
+    { sub: 'Elevations and plans · type number per door style · fire rating in the notes', rows: [['DOORS', 'Single and double acting, leaf and a half', 0, 7], ['DOORS WITH OVER PANELS AND SIDE PANELS', 'Over panels and side panels drawn glazed', 7, 7]] },
+    { sub: 'Small vision panels · type number per door style · fire rating in the notes', rows: [['DOORS WITH SMALL VISION PANELS', 'Single and double acting, leaf and a half', 14, 5], ['SMALL VISION PANELS WITH OVER PANELS AND SIDE PANELS', 'Over panels and side panels drawn glazed', 19, 6]] },
+  ];
+  PAGES.forEach((pg, pi) => {
+    if (pi) doc.addPage('a3', 'landscape');
+    // drawing border
+    doc.setDrawColor(...INK); doc.setLineWidth(0.7); doc.rect(M, M, PW - 2 * M, PH - 2 * M);
+    doc.setLineWidth(0.2); doc.rect(M + 2, M + 2, PW - 2 * M - 4, PH - 2 * M - 4);
+    // header band with the banner logo
+    const hy = M + 2; const hh = 20;
+    doc.setFillColor(...CHAR); doc.rect(M + 2, hy, PW - 2 * M - 4, hh, 'F');
+    doc.setFillColor(...COPPER); doc.rect(M + 2, hy + hh, PW - 2 * M - 4, 1, 'F');
+    try { doc.addImage(BRAND_BANNER.data, 'PNG', M + 4, hy + 1.5, 75, 17); } catch { /* logo optional */ }
+    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(18);
+    doc.text('DOOR TYPES', PW - M - 6, hy + 10, { align: 'right' });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
+    doc.text(pg.sub, PW - M - 6, hy + 16, { align: 'right' });
 
-  // two rows of 7 styles: plain doors (types 1–7), doors with over / side panels (types 8–14)
-  const k = 0.0175; const cols = 7; const x0 = M + 4; const cw = (PW - 2 * M - 8) / cols;
-  const rowTop = [hy + hh + 3, hy + hh + 3 + 106];
-  const ROWS = [['DOORS', 'Single and double acting, leaf and a half'], ['DOORS WITH OVER PANELS AND SIDE PANELS', 'Over panels and side panels drawn glazed']];
-  ROWS.forEach(([title, sub], ri) => {
-    const top = rowTop[ri]; const list = DOOR_STYLES.slice(ri * cols, ri * cols + cols);
-    doc.setFillColor(242, 236, 230); doc.rect(x0, top, PW - 2 * M - 8, 6, 'F');
-    doc.setTextColor(...CHAR); doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
-    doc.text(`${title} · TYPES ${ri * cols + 1}–${ri * cols + list.length}`, x0 + 2, top + 4.2);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
-    doc.text(sub, PW - M - 8, top + 4.2, { align: 'right' });
-    list.forEach((st, si) => {
-      const cx = x0 + si * cw; const mid = cx + cw / 2;
-      const e = ext(st); const ox = mid - ((e.x0 + e.x1) / 2) * k;
-      if (si) { doc.setDrawColor(200); doc.setLineWidth(0.15); doc.line(cx, top + 8, cx, top + 104); }
-      elevation(doc, st, ox, top + 55, k);
-      plan(doc, st, ox, top + 77, k);
-      // type tag (hexagon) and description
-      const tn = ri * cols + si + 1; const ty = top + 97.5;
-      doc.setDrawColor(...COPPER); doc.setFillColor(...COPPER); doc.setLineWidth(0.4);
-      const R = 4.2; const pts = [...Array(6)].map((_, i) => [mid - 18 + R * Math.cos(Math.PI / 3 * i), ty + R * Math.sin(Math.PI / 3 * i)]);
-      doc.lines(pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]), pts[0][0], pts[0][1], [1, 1], 'F', true);
-      doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(String(tn), mid - 18, ty + 1.2, { align: 'center' });
-      doc.setTextColor(...INK); doc.setFontSize(7.6); doc.text(`TYPE ${tn} · ${st.leaf}`, mid - 12.5, ty - 1.2);
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(5.8); doc.setTextColor(...GREY);
-      doc.text([st.vision.some(Boolean) ? 'Vision' : 'No vision', st.over ? 'over' : '', st.side ? 'side' : ''].filter(Boolean).join(' + ') + (st.over || st.side ? ' panel' + (st.over && st.side || st.side === 'LR' ? 's' : '') : ''), mid - 12.5, ty + 1.8);
-      doc.setTextColor(...INK); doc.setFontSize(5.2);
-      doc.text(doc.splitTextToSize(`${st.name}. ${st.hand}`, cw - 4).slice(0, 2), cx + 2, ty + 5.4);
-      doc.setTextColor(...GREY); doc.setFontSize(5);
-      doc.text('ELEVATION', cx + 2, top + 9.5); doc.text('PLAN', cx + 2, top + 60);
+    // two rows of 7 styles: plain doors (types 1–7), doors with over / side panels (types 8–14)
+    const k = 0.0175; const cols = 7; const x0 = M + 4; const cw = (PW - 2 * M - 8) / cols;
+    const rowTop = [hy + hh + 3, hy + hh + 3 + 106];
+    pg.rows.forEach(([title, sub, from, n], ri) => {
+      const top = rowTop[ri]; const list = DOOR_STYLES.slice(from, from + n);
+      doc.setFillColor(242, 236, 230); doc.rect(x0, top, PW - 2 * M - 8, 6, 'F');
+      doc.setTextColor(...CHAR); doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
+      doc.text(`${title} · TYPES ${from + 1}–${from + list.length}`, x0 + 2, top + 4.2);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
+      doc.text(sub, PW - M - 8, top + 4.2, { align: 'right' });
+      list.forEach((st, si) => {
+        const cx = x0 + si * cw; const mid = cx + cw / 2;
+        const e = ext(st); const ox = mid - ((e.x0 + e.x1) / 2) * k;
+        if (si) { doc.setDrawColor(200); doc.setLineWidth(0.15); doc.line(cx, top + 8, cx, top + 104); }
+        elevation(doc, st, ox, top + 55, k);
+        plan(doc, st, ox, top + 77, k);
+        // type tag (hexagon) and description
+        const tn = from + si + 1; const ty = top + 97.5;
+        doc.setDrawColor(...COPPER); doc.setFillColor(...COPPER); doc.setLineWidth(0.4);
+        const R = 4.2; const pts = [...Array(6)].map((_, i) => [mid - 18 + R * Math.cos(Math.PI / 3 * i), ty + R * Math.sin(Math.PI / 3 * i)]);
+        doc.lines(pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]), pts[0][0], pts[0][1], [1, 1], 'F', true);
+        doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(String(tn), mid - 18, ty + 1.2, { align: 'center' });
+        doc.setTextColor(...INK); doc.setFontSize(7.6); doc.text(`TYPE ${tn} · ${st.leaf}`, mid - 12.5, ty - 1.2);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(5.8); doc.setTextColor(...GREY);
+        doc.text([st.vision.some(Boolean) ? (st.small ? 'Small vision' : 'Vision') : 'No vision', st.over ? 'over' : '', st.side ? 'side' : ''].filter(Boolean).join(' + ') + (st.over || st.side ? ' panel' + (st.over && st.side || st.side === 'LR' ? 's' : '') : ''), mid - 12.5, ty + 1.8);
+        doc.setTextColor(...INK); doc.setFontSize(5.2);
+        doc.text(doc.splitTextToSize(`${st.name}. ${st.hand}`, cw - 4).slice(0, 2), cx + 2, ty + 5.4);
+        doc.setTextColor(...GREY); doc.setFontSize(5);
+        doc.text('ELEVATION', cx + 2, top + 9.5); doc.text('PLAN', cx + 2, top + 60);
+      });
     });
-  });
 
-  // notes (left) and CAD title block (right) along the bottom
-  const by = PH - M - 2 - 36; const bh = 36;
-  doc.setDrawColor(...INK); doc.setLineWidth(0.3); doc.line(M + 2, by, PW - M - 2, by);
-  doc.setTextColor(...CHAR); doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text('NOTES', M + 5, by + 4.5);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(6.4); doc.setTextColor(...INK);
-  let ny = by + 8;
-  DT_NOTES.forEach((n, i) => { const ls = doc.splitTextToSize(`${i + 1}. ${n}`, 192); doc.text(ls, M + 5, ny); ny += ls.length * 2.4 + 0.4; });
-  // finishes key (between the notes and the title block)
-  const fx = M + 5 + 196; const fw = 64;
-  doc.setLineWidth(0.25); doc.rect(fx, by + 1.5, fw, bh - 3);
-  doc.setFillColor(...CHAR); doc.rect(fx, by + 1.5, fw, 5, 'F');
-  doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.text('FINISHES (TYPE + CODE)', fx + 2, by + 5);
-  let fy = by + 10;
-  DOOR_FINISHES.forEach(([c, t]) => {
-    doc.setTextColor(...COPPER); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.4); doc.text(c, fx + 2, fy);
-    doc.setTextColor(...INK); doc.setFont('helvetica', 'normal'); doc.setFontSize(6); const ls = doc.splitTextToSize(t, fw - 15); doc.text(ls, fx + 13, fy); fy += ls.length * 2.4 + 1.4;
+    // notes (left) and CAD title block (right) along the bottom
+    const by = PH - M - 2 - 36; const bh = 36;
+    doc.setDrawColor(...INK); doc.setLineWidth(0.3); doc.line(M + 2, by, PW - M - 2, by);
+    doc.setTextColor(...CHAR); doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text('NOTES', M + 5, by + 4.5);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(6); doc.setTextColor(...INK);
+    let ny = by + 8;
+    DT_NOTES.forEach((n, i) => { const ls = doc.splitTextToSize(`${i + 1}. ${n}`, 194); doc.text(ls, M + 5, ny); ny += ls.length * 2.25 + 0.35; });
+    // finishes key (between the notes and the title block)
+    const fx = M + 5 + 196; const fw = 64;
+    doc.setLineWidth(0.25); doc.rect(fx, by + 1.5, fw, bh - 3);
+    doc.setFillColor(...CHAR); doc.rect(fx, by + 1.5, fw, 5, 'F');
+    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.text('FINISHES (TYPE + CODE)', fx + 2, by + 5);
+    let fy = by + 10;
+    DOOR_FINISHES.forEach(([c, t]) => {
+      doc.setTextColor(...COPPER); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.4); doc.text(c, fx + 2, fy);
+      doc.setTextColor(...INK); doc.setFont('helvetica', 'normal'); doc.setFontSize(6); const ls = doc.splitTextToSize(t, fw - 15); doc.text(ls, fx + 13, fy); fy += ls.length * 2.4 + 1.4;
+    });
+    doc.setTextColor(...GREY); doc.setFontSize(5.2); doc.text(doc.splitTextToSize('E.g. 1-P, 2-V (OAK), 9-F/UL. Codes P / V / F from FSCF door type codes; lipping split FSCF practice.', fw - 4), fx + 2, by + bh - 6);
+    // title block
+    const tx = PW - M - 2 - 132; doc.setLineWidth(0.4); doc.rect(tx, by, 132, bh);
+    try { doc.addImage(BRAND_ROUND.data, 'PNG', tx + 3, by + 2, 22, 22); } catch { /* logo optional */ }
+    const cell = (x, y, w, h, lbl, val, big) => {
+      doc.setLineWidth(0.2); doc.rect(x, y, w, h);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(5); doc.setTextColor(...GREY); doc.text(lbl, x + 1.5, y + 3);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(big ? 10 : 7.5); doc.setTextColor(...INK); doc.text(val, x + 1.5, y + h - 2);
+    };
+    cell(tx + 28, by, 104, 9, 'COMPANY', 'FSCF IRELAND LTD', true);
+    cell(tx + 28, by + 9, 104, 9, 'DRAWING TITLE', 'DOOR TYPES', true);
+    cell(tx + 28, by + 18, 52, 9, 'SITE', doc.splitTextToSize(site || 'GENERAL', 48)[0]);
+    cell(tx + 80, by + 18, 52, 9, 'DRAWING NO.', 'FSCF-DT-01');
+    cell(tx, by + 27, 33, 9, 'SCALE', 'NTS');
+    cell(tx + 33, by + 27, 33, 9, 'SHEET', `A3 · ${pi + 1} OF ${PAGES.length}`);
+    cell(tx + 66, by + 27, 33, 9, 'DATE', fmt(date));
+    cell(tx + 99, by + 27, 33, 9, 'DRAWN BY', 'FSCF');
   });
-  doc.setTextColor(...GREY); doc.setFontSize(5.2); doc.text(doc.splitTextToSize('E.g. 1-P, 2-V (OAK), 9-F/UL. Codes P / V / F from FSCF door type codes; lipping split FSCF practice.', fw - 4), fx + 2, by + bh - 6);
-  // title block
-  const tx = PW - M - 2 - 132; doc.setLineWidth(0.4); doc.rect(tx, by, 132, bh);
-  try { doc.addImage(BRAND_ROUND.data, 'PNG', tx + 3, by + 2, 22, 22); } catch { /* logo optional */ }
-  const cell = (x, y, w, h, lbl, val, big) => {
-    doc.setLineWidth(0.2); doc.rect(x, y, w, h);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(5); doc.setTextColor(...GREY); doc.text(lbl, x + 1.5, y + 3);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(big ? 10 : 7.5); doc.setTextColor(...INK); doc.text(val, x + 1.5, y + h - 2);
-  };
-  cell(tx + 28, by, 104, 9, 'COMPANY', 'FSCF IRELAND LTD', true);
-  cell(tx + 28, by + 9, 104, 9, 'DRAWING TITLE', 'DOOR TYPES', true);
-  cell(tx + 28, by + 18, 52, 9, 'SITE', doc.splitTextToSize(site || 'GENERAL', 48)[0]);
-  cell(tx + 80, by + 18, 52, 9, 'DRAWING NO.', 'FSCF-DT-01');
-  cell(tx, by + 27, 33, 9, 'SCALE', 'NTS');
-  cell(tx + 33, by + 27, 33, 9, 'SHEET', 'A3');
-  cell(tx + 66, by + 27, 33, 9, 'DATE', fmt(date));
-  cell(tx + 99, by + 27, 33, 9, 'DRAWN BY', 'FSCF');
   stampDoc(doc, 'oth-dtypes');
   return doc.output('blob');
 }

@@ -1158,3 +1158,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   vision + over, SADD EP vision + side panels both sides + over. Fire rating = note 1 ("given per door on the schedule / order, e.g.
   TYPE 2 · E30Sa (FD30S) · V (OAK)"). Vision panels unchanged (owner: "the smaller vision doors you had were fine"). Old DOOR TYPES -
   CODES 230216 numbering is superseded (owner's new ISO system). FSCF-DT-01 REV 2. GUIDE_REV 48 (text only).
+- v0.99.3 (14 Dec 2026, owner: "350 is fine but you still don't have the smaller vision panels from earlier, if you need 2 A3 pages
+  that's fine"): side panels stay 350 mm. Door types PDF = 2 A3 sheets (PAGES in doortypes.js; title block "A3 · n OF 2"). Sheet 2 =
+  types 15–25: every vision style (2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14) with a SMALL vision panel (st.small; 200 × 400 mm at
+  1100–1500 mm, sizes TBC per door, FSCF practice; note: does not cover the whole Part M zone 500–1500 mm, check Part M before use).
+  FSCF-DT-01 REV 3. GUIDE_REV 49 (text only).
