@@ -2324,3 +2324,11 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
   .home-brand .bar-clock { font-size: 9.5px; gap: 3px; }
   .home-brand .bar-clock b { font-size: 11.5px; }
 }
+
+/* v0.99.8 (owner: LTD cut off on his phone): the name never shrinks; the clock gives way instead (fitClock in main.js) */
+.home-brand .brand-l1 b { flex: 0 0 auto; overflow: visible; text-overflow: clip; }
+.home-brand .bar-clock { gap: 4px; }
+.home-brand .bar-clock .ck-wd, .home-brand .bar-clock .ck-dt { white-space: nowrap; }
+.home-brand .bar-clock.ck-t1 .ck-wd { display: none; }
+.home-brand .bar-clock.ck-t2 .ck-dt { display: none; }
+@media (max-width: 380px) { .home-brand .bar-clock { font-size: 9px; gap: 3px; } .home-brand .bar-clock b { font-size: 11px; } }

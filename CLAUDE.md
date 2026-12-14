@@ -1192,3 +1192,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Ltd"): Home top bar: the clock (#bar-clock, now one line "MON 14 DEC 15:52", no comma) sits inside `.home-brand .brand-l1` on the
   same line as FSCF IRELAND LTD (pushed right); the tagline gets the full width up to the cog and shows in full on the Galaxy S9+
   (≤380 px: smaller logo / name / clock, cog 40 px, tighter bar gaps; CSS block "v0.99.7" at the end of styles.css). GUIDE_REV 52 (text only).
+- v0.99.8 (14 Dec 2026, owner: on his phone LTD was cut off with "…"): FSCF IRELAND LTD never shrinks or gets cut (flex none,
+  no ellipsis). `fitClock` in main.js (after each Home render, +400 ms / 1.5 s, every clock tick, on resize): if the name line
+  overflows, the clock drops the weekday (class ck-t1), then the date (ck-t2), keeping the time; the tagline shrinks in 0.5 px
+  steps (min 8 px) until it fits. clockText = spans .ck-wd / .ck-dt + <b>time</b>. Checked at 320 / 300 / 280 / 260 / 712 px.

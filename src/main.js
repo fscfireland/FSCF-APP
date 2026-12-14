@@ -6397,8 +6397,22 @@ function buildingField(cur, name = 'building') {
   return `<label class="field"><span>Building type</span><select name="${name}" id="f-building"><option value="">Select…</option>${BUILDINGS.map(([k, n, eg]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(n)} (${esc(eg)})</option>`).join('')}</select><small class="muted">Acute and non-acute residential turn on a "have you cleaned your hands?" reminder every 2 hours during a visit.</small></label>`;
 }
 // Home: small date and time beside the settings cog (owner, 27 Nov 2026), kept current every 20 s
-const clockText = () => { const d = new Date(); return `${d.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')}<b>${d.toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}</b>`; };
-setInterval(() => { const el = document.getElementById('bar-clock'); if (el) el.innerHTML = clockText(); }, 20e3);
+const clockText = () => { const d = new Date(); return `<span class="ck-wd">${d.toLocaleDateString('en-IE', { weekday: 'short' })}</span><span class="ck-dt">${d.toLocaleDateString('en-IE', { day: 'numeric', month: 'short' })}</span><b>${d.toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}</b>`; };
+// v0.99.8 (owner: LTD was cut off on his phone): FSCF IRELAND LTD always shows in full; when the line is too narrow the
+// clock drops the weekday, then the date, keeping the time.
+const fitClock = () => {
+  const el = document.getElementById('bar-clock'); const l1 = el?.closest('.brand-l1'); if (!l1) return;
+  el.classList.remove('ck-t1', 'ck-t2');
+  if (l1.scrollWidth > l1.clientWidth + 1) el.classList.add('ck-t1');
+  if (l1.scrollWidth > l1.clientWidth + 1) el.classList.add('ck-t2');
+  const sm = l1.parentElement.querySelector('small'); if (!sm) return;
+  sm.style.fontSize = ''; let f = parseFloat(getComputedStyle(sm).fontSize);
+  while (sm.scrollWidth > sm.clientWidth + 1 && f > 8) { f -= 0.5; sm.style.fontSize = f + 'px'; }
+};
+setInterval(() => { const el = document.getElementById('bar-clock'); if (el) { el.innerHTML = clockText(); fitClock(); } }, 20e3);
+new MutationObserver(() => { if (document.getElementById('bar-clock')) { requestAnimationFrame(fitClock); setTimeout(fitClock, 400); setTimeout(fitClock, 1500); } }).observe(app, { childList: true });
+addEventListener('resize', () => requestAnimationFrame(fitClock));
+document.fonts?.ready?.then(() => fitClock());
 let handBusy = false;
 let handTimer = null;
 async function handCheck(force = false) {
@@ -10107,9 +10121,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.99.7';
+const VERSION_TAG = 'app v0.99.8';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Top bar: the date and time sit on the same line as FSCF IRELAND LTD, so the full tagline shows.'
+const WHATS_NEW = 'Top bar: FSCF IRELAND LTD always shows in full; on a narrow phone the clock drops the day name first.'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
