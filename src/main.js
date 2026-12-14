@@ -8357,7 +8357,7 @@ async function doorTypesSheet(project) {
     const share = canShareFile(file);
     const r2 = await dialog({
       title: 'Door types sheet ready',
-      body: `<p>A3 sheet, types 1–7 (30 minute) and 8–14 (60 minute)${project ? " · saved in the site's Files › Door types" : ''}.</p>`,
+      body: `<p>A3 sheet: types 1–7 doors, 8–14 doors with over / side panels; fire rating in the notes${project ? " · saved in the site's Files › Door types" : ''}.</p>`,
       buttons: [{ label: 'Save PDF', value: 'save' }, ...(share ? [{ label: 'Share', value: 'share', kind: 'primary' }] : [{ label: 'Done', value: false, kind: 'primary' }])],
     });
     if (r2.value === 'share') await navigator.share({ files: [file], title: name }).catch(() => {});
@@ -10095,9 +10095,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.99.1';
+const VERSION_TAG = 'app v0.99.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Door types sheet: Part M note (vision panels 500–1500 mm above floor) and a finishes key: P primed, V veneered (type noted), F/EL and F/UL Formica with exposed / unexposed lippings.'
+const WHATS_NEW = 'Door types sheet: type number is now the door style only (rating in the notes); new types 8–14 with over panels and side panels.'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

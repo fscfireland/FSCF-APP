@@ -1150,3 +1150,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   DOOR_FINISHES key box on the sheet: P primed, V veneered (veneer type noted, e.g. 2-V (OAK)), F/EL Formica exposed lippings, F/UL
   Formica unexposed lippings (P / V / F from the owner's DOOR TYPES - CODES 230216.XLSX; lipping split FSCF practice). Order code =
   type + finish (1-P, 9-F/UL). FSCF-DT-01 REV 1. GUIDE_REV 47 (text only).
+- v0.99.2 (14 Dec 2026, owner: "I'm starting fresh so will work with a new ISO system. The door type can be the variance in style
+  not the rating, rating will be in notes … I also need doors with over panels and some with side panels"): doortypes.js type number
+  = STYLE ONLY (DOOR_TYPES no = index + 1; no rating rows). Row 1 types 1–7: SASD, SASD vision, SADD EP, SADD EP vision, SADD BLRH
+  vision, DASD vision, DADD EP vision. Row 2 types 8–14 (over / side panels, drawn glazed with mullion / transom; solid = noted on
+  the schedule): SASD + over, SASD vision + over, SASD vision + side, SASD vision + side + over, SADD EP vision + over, SADD BLRH
+  vision + over, SADD EP vision + side panels both sides + over. Fire rating = note 1 ("given per door on the schedule / order, e.g.
+  TYPE 2 · E30Sa (FD30S) · V (OAK)"). Vision panels unchanged (owner: "the smaller vision doors you had were fine"). Old DOOR TYPES -
+  CODES 230216 numbering is superseded (owner's new ISO system). FSCF-DT-01 REV 2. GUIDE_REV 48 (text only).
