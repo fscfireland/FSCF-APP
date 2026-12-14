@@ -1166,3 +1166,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.99.4 (14 Dec 2026, owner: "your vision panels are not like the first one you sent, make the smaller vision panels as you had
   them"): types 15–25 (st.small) use the FIRST sheet's panel: 150 mm wide (≤ 22 % of the leaf), 1000 mm high, 900–1900 mm above floor;
   types 2, 4… keep the Part M panel 500–1500 mm. FSCF-DT-01 REV 4.
+- 14 Dec 2026 (owner sent a photo of a fire alarm zone plan; asked for "a proper plan, not an image"): made by hand in the
+  session as a site file (scratchpad plan/rooms.js → __qa.sketchImage + __qa.backupFile, settings stripped): 64 sketch rooms
+  with refs / names, zones 29–36, scale not set (≈ until he types one wall length). Opened with New site › From a saved site file.
+- ROADMAP (owner, 14 Dec 2026): PHOTO OF A PLAN → SKETCH PLAN in the app. New site / drawing option "From a photo of a plan,
+  redrawn": the drawing reader (Claude vision, owner's API key, "Cost will be charged to your account", amounts only when
+  priced()) returns rooms (corners, ref, name), corridors and fire alarm zone labels → validated → tidied with the sketch.js
+  engine (straight walls, right angles, snap, no overlaps) → opened in the sketch editor to check, set the scale with one wall
+  length → saved as a sketch drawing (plan.sketch). Zones found are added to project.zones. Needs signal. GUIDE entry +
+  guide-shots + doccontrol when built.
