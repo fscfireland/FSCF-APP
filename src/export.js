@@ -78,7 +78,7 @@ export async function exportProjectXlsx(project, questions = [], opts = {}) {
   // --- Doors (one row per door)
   const doorHeader = [
     'Pin', 'Pin ref', 'Plan / level', 'Location / room', 'Door type', 'Leaf config', 'Status',
-    'Recommended actions', `Questions: ${ANSWERS[1].label}`, 'No. of defects', 'Defects', 'Remedial work', 'Materials (€)', 'Photos', 'Videos', 'Video links', 'Notes', 'Inspected on', 'Inspected by', 'Fire alarm zone no.', 'Fire alarm zone name', 'Risk rating', 'On a drawing', 'Category', 'Next inspection due', 'GPS latitude', 'GPS longitude', 'GPS accuracy (m)', 'GPS recorded',
+    'Recommended actions', `Questions: ${ANSWERS[1].label}`, 'No. of defects', 'Defects', 'Remedial work', 'Materials (€ ex VAT)', 'Photos', 'Videos', 'Video links', 'Notes', 'Inspected on', 'Inspected by', 'Fire alarm zone no.', 'Fire alarm zone name', 'Risk rating', 'On a drawing', 'Category', 'Next inspection due', 'GPS latitude', 'GPS longitude', 'GPS accuracy (m)', 'GPS recorded',
   ];
   const extraFields = (opts.fieldSections || []).flatMap((s) => s.fields);
   doorHeader.push('Replacement', ...extraFields.map((f) => f.label + (f.unit ? ` (${f.unit})` : '')));
@@ -144,7 +144,7 @@ export async function exportProjectXlsx(project, questions = [], opts = {}) {
   XLSX.utils.book_append_sheet(wb, ws2, 'Checklist');
 
   // --- Defects (pricing): one row per defect, with Qty × Rate formula
-  const pHeader = ['Pin', 'Pin ref', 'Plan / level', 'Location / room', 'Door type', 'Status', 'Defect', 'Remedial work', 'Qty', 'Unit rate (€)', 'Line total (€)', 'Door notes'];
+  const pHeader = ['Pin', 'Pin ref', 'Plan / level', 'Location / room', 'Door type', 'Status', 'Defect', 'Remedial work', 'Qty', 'Unit rate (€ ex VAT)', 'Line total (€ ex VAT)', 'Door notes'];
   const pRows = [];
   for (const d of doors) {
     for (const x of d.defects || []) {
@@ -174,7 +174,7 @@ export async function exportProjectXlsx(project, questions = [], opts = {}) {
   XLSX.utils.book_append_sheet(wb, ws3, 'Defects (pricing)');
 
   // --- Materials: one row per material per door, Qty × Unit cost formula
-  const mHeader = ['Pin', 'Pin ref', 'Location / room', 'Material', 'Unit', 'Qty', 'Unit cost (€)', 'Line total (€)'];
+  const mHeader = ['Pin', 'Pin ref', 'Location / room', 'Material', 'Unit', 'Qty', 'Unit cost (€ ex VAT)', 'Line total (€ ex VAT)'];
   const mRows = [];
   for (const d of doors) {
     for (const m of d.materials || []) {
@@ -233,7 +233,7 @@ export async function exportProjectXlsx(project, questions = [], opts = {}) {
     }
   }
   const tmRows = [...mt.values()].sort((a, b) => a.name.localeCompare(b.name)).map((m) => [m.name, m.unit, m.doors, m.qty, m.cost, null]);
-  const ws5 = XLSX.utils.aoa_to_sheet([['Material', 'Unit', 'Doors', 'Total qty', 'Unit cost (€)', 'Total (€)'], ...tmRows]);
+  const ws5 = XLSX.utils.aoa_to_sheet([['Material', 'Unit', 'Doors', 'Total qty', 'Unit cost (€ ex VAT)', 'Total (€ ex VAT)'], ...tmRows]);
   last = tmRows.length + 1;
   for (let r = 2; r <= last; r++) {
     ws5[`E${r}`].z = EURO;

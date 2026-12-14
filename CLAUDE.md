@@ -1196,3 +1196,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   no ellipsis). `fitClock` in main.js (after each Home render, +400 ms / 1.5 s, every clock tick, on resize): if the name line
   overflows, the clock drops the weekday (class ck-t1), then the date (ck-t2), keeping the time; the tagline shrinks in 0.5 px
   steps (min 8 px) until it fits. clockText = spans .ck-wd / .ck-dt + <b>time</b>. Checked at 320 / 300 / 280 / 260 / 712 px.
+- v0.99.9 (14 Dec 2026, owner: "all pricing whether tools, repair costs or stock should mention ex VAT"): RULE: every cost / price /
+  value the owner enters or sees says ex VAT. Labels: Material / Labour € ex VAT (pin materials, Set cost, price list, door products),
+  Unit cost / Price € each ex VAT (stock + 3 supplier prices), tool Replacement cost / Second-hand value € ex VAT, quote item Unit € ex
+  VAT, price-list cost; screen lines: stock row + stock value, tools totals, fail item cost, product picks. PDFs: stock (columns,
+  total, value by category, footnote "All prices and values are ex VAT"), tools columns, inspection report Materials column + door
+  material table, pricing schedule Rate / Total. Excel: Materials, unit rate / line total, unit cost columns. Door rows in a site's
+  Doors list keep just the amount (the list header says ex VAT; longer text squeezed the name on the S9+). Customer invoices /
+  quotes keep their own VAT lines; bank payments (Suppliers & subcontractors) unchanged. doccontrol revs: LST-01, LST-02, REP-01, REP-02.

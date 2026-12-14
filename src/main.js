@@ -1266,7 +1266,7 @@ async function renderQuoteDoc() {
             <textarea class="qi-desc" rows="2" placeholder="Description">${esc(it.desc)}</textarea>
             <div class="qi-nums">
               <label><span>Qty</span><input class="qi-qty" type="number" step="any" value="${it.qty}"></label>
-              <label><span>Unit €</span><input class="qi-unit" type="number" step="0.01" value="${it.unit}"></label>
+              <label><span>Unit € ex VAT</span><input class="qi-unit" type="number" step="0.01" value="${it.unit}"></label>
               <b class="qi-amt">${money((Number(it.qty) || 0) * (Number(it.unit) || 0))}</b>
               <button class="icon-btn qi-del" aria-label="Remove line">${icon('trash')}</button>
             </div>
@@ -1376,7 +1376,7 @@ async function pickFromRates(book) {
     ...(book?.rates || []).map((r) => ({ name: r.type === 'Tag' ? readableTag(r.item).name : r.item.replace(/^RECOMMENDATION(S)? FOR IMPROVEMENT\s*(\([^)]*\))?\s*:?\s*/i, ''), src: r.type, cost: r.cost, labour: r.labour, sell: sellPrice(r.cost, r.labour, rule) })),
     ...(lists.materials || []).filter((m) => Number(m.cost)).map((m) => ({ name: m.name, src: 'App price list', cost: null, labour: null, sell: Number(m.cost) })),
   ];
-  return searchPick('Price list', rates, (r) => `${r.name} ${r.src}`, (r) => `<b>${esc(r.name)}</b><small>${esc(r.src)}${r.cost != null ? ` · cost €${r.cost} + labour €${r.labour}` : ''}</small><em>${money(r.sell)}</em>`,
+  return searchPick('Price list', rates, (r) => `${r.name} ${r.src}`, (r) => `<b>${esc(r.name)}</b><small>${esc(r.src)}${r.cost != null ? ` · cost €${r.cost} + labour €${r.labour} ex VAT` : ''}</small><em>${money(r.sell)}</em>`,
     (r, qty) => ({ desc: r.name.toUpperCase(), qty, unit: r.sell }));
 }
 
@@ -1522,9 +1522,9 @@ async function editSitePrices(project, scope = null) {
           const u = base[m.id] || m;
           const from = u.sitePrice ? 'site' : 'normal';
           return `<div class="sp-row ${own[m.id] ? 'is-set' : ''}" data-cat="${esc(c)}" data-name="${esc(m.name.toLowerCase())}" data-id="${esc(m.id)}">
-          <span class="sp-name"><b>${esc(m.name)}</b><small>${from === 'site' ? 'Site' : 'Normal'}: ${euro(u.cost)} + ${euro(u.labour || 0)} labour${m.unit && m.unit !== 'each' ? ' per ' + esc(m.unit) : ''}</small></span>
-          <label><small>Material €</small><input name="c_${m.id}" type="number" inputmode="decimal" min="0" step="0.01" value="${own[m.id]?.cost ?? ''}" placeholder="${esc(u.cost || 0)}"></label>
-          <label><small>Labour €</small><input name="l_${m.id}" type="number" inputmode="decimal" min="0" step="0.01" value="${own[m.id]?.labour ?? ''}" placeholder="${esc(u.labour || 0)}"></label>
+          <span class="sp-name"><b>${esc(m.name)}</b><small>${from === 'site' ? 'Site' : 'Normal'}: ${euro(u.cost)} + ${euro(u.labour || 0)} labour ex VAT${m.unit && m.unit !== 'each' ? ' per ' + esc(m.unit) : ''}</small></span>
+          <label><small>Material € ex VAT</small><input name="c_${m.id}" type="number" inputmode="decimal" min="0" step="0.01" value="${own[m.id]?.cost ?? ''}" placeholder="${esc(u.cost || 0)}"></label>
+          <label><small>Labour € ex VAT</small><input name="l_${m.id}" type="number" inputmode="decimal" min="0" step="0.01" value="${own[m.id]?.labour ?? ''}" placeholder="${esc(u.labour || 0)}"></label>
         </div>`;
         }).join('')}`).join('')}`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Save prices', value: true, kind: 'primary' }],
@@ -2809,7 +2809,7 @@ async function renderTools() {
     </header>
     <main class="page">
       <div class="row-btns"><button type="button" class="btn primary" id="tool-add">${icon('plus')} Add tool</button><button type="button" class="btn" id="go-clearop">${icon('ruler')} Clear opening</button><button type="button" class="btn" id="go-stock">${icon('list')} Stock list${lowStock ? ` <span class="lad-pill lp-overdue">${lowStock} low</span>` : ''}</button><button type="button" class="btn" id="tool-pdf">${icon('file')} Tools PDF</button></div>
-      ${priced() && tools.some((t) => t.newValue || t.usedValue) ? (() => { const live = tools.filter((t) => !t.retired); return `<p class="small tool-tot">Tools in use: <b>${euro(live.reduce((a, t) => a + (Number(t.newValue) || 0), 0))}</b> to replace new · <b>${euro(live.reduce((a, t) => a + (Number(t.usedValue) || 0), 0))}</b> second-hand <span class="muted">(your estimates)</span></p>`; })() : ''}
+      ${priced() && tools.some((t) => t.newValue || t.usedValue) ? (() => { const live = tools.filter((t) => !t.retired); return `<p class="small tool-tot">Tools in use: <b>${euro(live.reduce((a, t) => a + (Number(t.newValue) || 0), 0))}</b> to replace new · <b>${euro(live.reduce((a, t) => a + (Number(t.usedValue) || 0), 0))}</b> second-hand <span class="muted">(ex VAT, your estimates)</span></p>`; })() : ''}
       ${tools.length > 6 ? `<label class="field"><span>Search</span><input id="tool-q" value="${esc(state.q || '')}" placeholder="e.g. drill, gauge, van" autocomplete="off"></label>` : ''}
       <div class="tool-list">${shown.map((t) => { const st = toolStatus(t); const f = firstPhoto[t.id]; return `<button type="button" class="tool-row" data-id="${esc(t.id)}">
         <span class="tool-pic">${f ? `<img alt="" src="${thumbUrl(f)}">` : icon('camera')}</span>
@@ -2906,8 +2906,8 @@ async function editTool(t0 = null) {
         <label class="field"><span>Bought</span><input name="bought" type="date" value="${esc(t.bought || '')}"></label>
       </div>
       ${priced() ? `<div class="grid2">
-        <label class="field"><span>Replacement cost (new) €</span><input name="newValue" type="number" inputmode="decimal" min="0" step="any" value="${esc(t.newValue || '')}" placeholder="to buy new today"></label>
-        <label class="field"><span>Second-hand value €</span><input name="usedValue" type="number" inputmode="decimal" min="0" step="any" value="${esc(t.usedValue || '')}" placeholder="estimate"></label>
+        <label class="field"><span>Replacement cost (new) € ex VAT</span><input name="newValue" type="number" inputmode="decimal" min="0" step="any" value="${esc(t.newValue || '')}" placeholder="to buy new today"></label>
+        <label class="field"><span>Second-hand value € ex VAT</span><input name="usedValue" type="number" inputmode="decimal" min="0" step="any" value="${esc(t.usedValue || '')}" placeholder="estimate"></label>
       </div>${t.valuesAt ? `<p class="small muted">Values last updated ${esc(fmtDate(t.valuesAt))} (your estimates).</p>` : ''}` : ''}
       <label class="field"><span>Notes</span><textarea name="notes" rows="2" placeholder="e.g. PAT label no., calibration certificate, condition">${esc(t.notes || '')}</textarea></label>
       ${t0 ? `<label class="check-line"><input type="checkbox" name="retired" ${t.retired ? 'checked' : ''}> Out of use / disposed of</label>` : ''}
@@ -3190,7 +3190,7 @@ async function recordStockUse(job = '') {
       <div id="use-own" hidden>
         <label class="field"><span>Item name</span><input name="name" autocomplete="off"></label>
         <label class="field"><span>Supplier (optional)</span><input name="supplier" autocomplete="off"></label>
-        ${priced() ? '<label class="field"><span>Unit cost € (optional)</span><input name="cost" type="number" step="0.01" min="0" inputmode="decimal"></label>' : ''}
+        ${priced() ? '<label class="field"><span>Unit cost € ex VAT (optional)</span><input name="cost" type="number" step="0.01" min="0" inputmode="decimal"></label>' : ''}
       </div>
       <label class="field"><span>Quantity used</span><input name="qty" type="number" step="any" min="0" value="1" inputmode="decimal"></label>`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
@@ -3322,7 +3322,7 @@ async function renderStock() {
   app.innerHTML = `
     <header class="bar">
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
-      <div class="bar-title"><b>Stock list</b><small>${items.length} item${items.length === 1 ? '' : 's'}${low ? ` · ${low} low` : ''}${priced() && value ? ` · stock value ${euro(value)}` : ''}</small></div>
+      <div class="bar-title"><b>Stock list</b><small>${items.length} item${items.length === 1 ? '' : 's'}${low ? ` · ${low} low` : ''}${priced() && value ? ` · stock value ${euro(value)} ex VAT` : ''}</small></div>
     </header>
     <main class="page">
       <div class="row-btns"><button type="button" class="btn primary" id="st-add">${icon('plus')} Add from price list</button><button type="button" class="btn" id="st-own">${icon('plus')} Add your own item</button><button type="button" class="btn" id="st-pdf">${icon('file')} Stock PDF</button><button type="button" class="btn" id="st-del">${icon('plus')} Book in a delivery</button></div>
@@ -3330,7 +3330,7 @@ async function renderStock() {
       ${low ? `<div class="st-warn">${icon('shield')}<span><b>${low} item${low === 1 ? '' : 's'} low</b><small>at or below the minimum you keep</small></span><button type="button" class="btn sm primary" id="st-reorder">Reorder list</button></div>` : ''}
       <div class="tool-list">${shown.map((x) => `<div class="stock-row ${stockLow(x) ? 'is-low' : ''} ${pic[x.id] ? 'has-pic' : ''}" data-id="${esc(x.id)}">
         ${pic[x.id] ? `<span class="tool-pic st-pic"><img alt="" src="${thumbUrl(pic[x.id])}"></span>` : ''}
-        <button type="button" class="q-main st-open"><b>${x.code || x.supCode ? `<span class="st-code">${esc([x.code, x.supCode && 'SUP ' + x.supCode].filter(Boolean).join(' · '))}</span> ` : ''}${esc(stockName(x))}</b><small>${esc([stockMat(x)?.cat, x.kept, Number(x.min) > 0 ? `min ${x.min}` : ''].filter(Boolean).join(' · '))}${priced() && stockCost(x) ? ` · ${euro(stockCost(x))} each · ${euro((Number(x.qty) || 0) * stockCost(x))}` : ''}</small>${stockLow(x) ? '<span class="lad-pill lp-overdue st-low">Low</span>' : ''}</button>
+        <button type="button" class="q-main st-open"><b>${x.code || x.supCode ? `<span class="st-code">${esc([x.code, x.supCode && 'SUP ' + x.supCode].filter(Boolean).join(' · '))}</span> ` : ''}${esc(stockName(x))}</b><small>${esc([stockMat(x)?.cat, x.kept, Number(x.min) > 0 ? `min ${x.min}` : ''].filter(Boolean).join(' · '))}${priced() && stockCost(x) ? ` · ${euro(stockCost(x))} each · ${euro((Number(x.qty) || 0) * stockCost(x))} ex VAT` : ''}</small>${stockLow(x) ? '<span class="lad-pill lp-overdue st-low">Low</span>' : ''}</button>
         <span class="stepper"><button type="button" class="st-minus" aria-label="One fewer">−</button><input class="st-qty" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.qty ?? 0)}" aria-label="In stock"><button type="button" class="st-plus" aria-label="One more">+</button></span>
         ${supOf[x.supplierId] ? `<small class="st-sup">Supplier: ${esc(supOf[x.supplierId].name)}${phoneList(supOf[x.supplierId].phone)[0] ? ` · ${esc(phoneList(supOf[x.supplierId].phone)[0])}` : ''}</small>` : ''}
       </div>`).join('') || `<p class="muted small">${items.length ? 'No items match.' : 'No stock yet. Add items from your price list, then set how many you have and the minimum you want to keep.'}</p>`}</div>
@@ -3509,12 +3509,12 @@ async function editStock(x0 = null) {
         <label class="field"><span>Minimum to keep</span><input name="min" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.min ?? 0)}"></label>
         <label class="field"><span>FSCF Ireland Ltd item code</span><input name="code" value="${esc(x.code || '')}" autocomplete="off"></label>
         <label class="field"><span>Supplier code</span><input name="supCode" value="${esc(x.supCode || '')}" placeholder="the preferred supplier's product code" autocomplete="off"></label>
-        ${priced() ? `<label class="field"><span>Unit cost € (for the stock value)</span><input name="cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.cost || '')}" placeholder="${esc(stockCost({ ...x, cost: 0 }) ? 'blank = ' + stockCost({ ...x, cost: 0 }).toFixed(2) : 'blank = preferred supplier price')}"></label>` : ''}
+        ${priced() ? `<label class="field"><span>Unit cost € ex VAT (for the stock value)</span><input name="cost" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.cost || '')}" placeholder="${esc(stockCost({ ...x, cost: 0 }) ? 'blank = ' + stockCost({ ...x, cost: 0 }).toFixed(2) : 'blank = preferred supplier price')}"></label>` : ''}
       </div>
       ${locField(x, STOCK_LOC_TYPES)}
-      ${priced() ? `<div class="grid2 st-supline"><label class="field"><span>Preferred supplier</span>${supSel('supplierId', x.supplierId)}</label><label class="field"><span>Price € each</span><input name="price1" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.supPrices?.[x.supplierId] || '')}" placeholder="this supplier's price"></label></div>` : `<label class="field"><span>Preferred supplier</span>${supSel('supplierId', x.supplierId)}</label>`}<div id="st-sup1"></div>
-      ${priced() ? `<div class="grid2 st-supline"><label class="field"><span>Second supplier</span>${supSel('supplier2Id', x.supplier2Id)}</label><label class="field"><span>Price € each</span><input name="price2" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.supPrices?.[x.supplier2Id] || '')}" placeholder="this supplier's price"></label></div>` : `<label class="field"><span>Second supplier</span>${supSel('supplier2Id', x.supplier2Id)}</label>`}<div id="st-sup2"></div>
-      ${priced() ? `<div class="grid2 st-supline"><label class="field"><span>Third supplier</span>${supSel('supplier3Id', x.supplier3Id)}</label><label class="field"><span>Price € each</span><input name="price3" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.supPrices?.[x.supplier3Id] || '')}" placeholder="this supplier's price"></label></div>` : `<label class="field"><span>Third supplier</span>${supSel('supplier3Id', x.supplier3Id)}</label>`}<div id="st-sup3"></div>
+      ${priced() ? `<div class="grid2 st-supline"><label class="field"><span>Preferred supplier</span>${supSel('supplierId', x.supplierId)}</label><label class="field"><span>Price € each ex VAT</span><input name="price1" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.supPrices?.[x.supplierId] || '')}" placeholder="this supplier's price"></label></div>` : `<label class="field"><span>Preferred supplier</span>${supSel('supplierId', x.supplierId)}</label>`}<div id="st-sup1"></div>
+      ${priced() ? `<div class="grid2 st-supline"><label class="field"><span>Second supplier</span>${supSel('supplier2Id', x.supplier2Id)}</label><label class="field"><span>Price € each ex VAT</span><input name="price2" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.supPrices?.[x.supplier2Id] || '')}" placeholder="this supplier's price"></label></div>` : `<label class="field"><span>Second supplier</span>${supSel('supplier2Id', x.supplier2Id)}</label>`}<div id="st-sup2"></div>
+      ${priced() ? `<div class="grid2 st-supline"><label class="field"><span>Third supplier</span>${supSel('supplier3Id', x.supplier3Id)}</label><label class="field"><span>Price € each ex VAT</span><input name="price3" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.supPrices?.[x.supplier3Id] || '')}" placeholder="this supplier's price"></label></div>` : `<label class="field"><span>Third supplier</span>${supSel('supplier3Id', x.supplier3Id)}</label>`}<div id="st-sup3"></div>
       ${x0 ? `<details class="ffold" id="st-dels"><summary>${icon('file')}<b>Deliveries</b><span class="muted" id="st-deln"></span></summary><div class="ffold-body"><div id="st-dellist"></div><div class="row-btns"><button type="button" class="btn sm primary" id="st-delbook">${icon('plus')} Book in a delivery</button></div></div></details>` : ''}
       <label class="field"><span>Notes</span><input name="notes" value="${esc(x.notes || '')}" placeholder="e.g. order code"></label>`,
     buttons: [...(x0 ? [{ label: 'Remove', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
@@ -5031,7 +5031,7 @@ async function pricingStep(project, pd, pdNo) {
         <label class="ps-opt"><input type="radio" name="mg" value="pct" ${last.choice === 'pct' ? 'checked' : ''}><span><b>Margin %</b><small>of the selling price</small></span><input class="ps-pct" name="pct" type="number" inputmode="decimal" min="0" max="90" step="0.5" value="${esc(last.pct ?? 35)}"></label>
       </fieldset>
       <fieldset class="ps-set"><legend>Pre Lims</legend>
-        <label class="field"><span>Cost € (your margin is added on top)</span><input name="pl" type="number" inputmode="decimal" min="0" step="0.01" value="" placeholder="0.00"></label>
+        <label class="field"><span>Cost € ex VAT (your margin is added on top)</span><input name="pl" type="number" inputmode="decimal" min="0" step="0.01" value="" placeholder="0.00"></label>
         <label class="field"><span>What it covers (for you)</span><input name="pln" placeholder="e.g. site set-up, access equipment, travel"></label>
       </fieldset>
       <div class="ps-costs ps-out">
@@ -8690,7 +8690,7 @@ function doorRow(d, planName) {
         <span class="status-pill" style="--c:${s.color}">${s.short}</span>
         ${nDef ? `<small>${nDef} defect${nDef > 1 ? 's' : ''}</small>` : ''}
         ${signsNeeded(d).length ? `<small>${signsNeeded(d).reduce((a, x) => a + (Number(x.qty) || 0), 0)} sign${signsNeeded(d).reduce((a, x) => a + (Number(x.qty) || 0), 0) === 1 ? '' : 's'} needed</small>` : ''}
-        ${priced() && materialsTotal(d) ? `<small class="money">${euro(materialsTotal(d))}</small>` : ''}
+        ${priced() && materialsTotal(d) ? `<small class="money" title="ex VAT">${euro(materialsTotal(d))}</small>` : ''}
       </span>
     </button>`;
 }
@@ -10121,9 +10121,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.99.8';
+const VERSION_TAG = 'app v0.99.9';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Top bar: FSCF IRELAND LTD always shows in full; on a narrow phone the clock drops the day name first.'
+const WHATS_NEW = 'Every price for tools, stock, materials, labour and repair costs now says ex VAT, on screen and in PDFs and Excel files.'
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -10674,9 +10674,9 @@ async function drawSheet(door) {
             ${linked.map((m) => `
               <div class="def-prod-row ${m.custom ? 'is-custom' : ''}" data-id="${esc(m.id)}">
                 ${m.custom ? `<input class="dp-name dp-text" value="${esc(m.name || '')}" placeholder="Type the item, e.g. 100 mm stainless hinge" aria-label="Product">
-                ${priced() ? `<span class="dp-cost-l"><label>Material €<input class="dp-cost" type="number" inputmode="decimal" min="0" step="any" value="${m.cost ? esc(m.cost) : ''}" placeholder="0.00"></label><label>Labour €<input class="dp-lab" type="number" inputmode="decimal" min="0" step="any" value="${m.labour ? esc(m.labour) : ''}" placeholder="0.00"></label></span>` : ''}`
+                ${priced() ? `<span class="dp-cost-l"><label>Material € ex VAT<input class="dp-cost" type="number" inputmode="decimal" min="0" step="any" value="${m.cost ? esc(m.cost) : ''}" placeholder="0.00"></label><label>Labour € ex VAT<input class="dp-lab" type="number" inputmode="decimal" min="0" step="any" value="${m.labour ? esc(m.labour) : ''}" placeholder="0.00"></label></span>` : ''}`
                 : `<select class="dp-name" aria-label="Product">
-                  ${opts.map((o) => `<option value="${esc(o.id)}" ${o.name === m.name ? 'selected' : ''}>${esc(o.name)}${o.cost && priced() ? ' – ' + euro(o.cost) : ''}</option>`).join('')}
+                  ${opts.map((o) => `<option value="${esc(o.id)}" ${o.name === m.name ? 'selected' : ''}>${esc(o.name)}${o.cost && priced() ? ' – ' + euro(o.cost) + ' ex VAT' : ''}</option>`).join('')}
                   ${!opts.some((o) => o.name === m.name) ? `<option value="" selected>${esc(m.name)}</option>` : ''}
                 </select>`}
                 <span class="stepper"><button type="button" class="dp-minus" aria-label="One fewer">−</button><input class="dp-qty" type="number" inputmode="decimal" min="0" step="any" value="${esc(m.qty ?? 1)}" aria-label="Quantity"><button type="button" class="dp-plus" aria-label="One more">+</button></span>
@@ -10777,7 +10777,7 @@ async function drawSheet(door) {
               ${opts.map((o, j) => [o, j]).filter(([o]) => matCat(o) === g).map(([o, j]) => {
                 const have = mine.find((m) => m.name.trim().toLowerCase() === o.name.trim().toLowerCase());
                 return `<label class="pp-row"><input type="checkbox" name="c${j}" ${have ? 'checked' : ''}>
-                  <span><b>${esc(o.name)}</b>${priced() && o.cost ? `<small>${euro(o.cost)} ${esc(o.unit && o.unit !== 'each' ? 'per ' + o.unit : 'each')}</small>` : ''}</span>
+                  <span><b>${esc(o.name)}</b>${priced() && o.cost ? `<small>${euro(o.cost)} ${esc(o.unit && o.unit !== 'each' ? 'per ' + o.unit : 'each')} ex VAT</small>` : ''}</span>
                   <span class="stepper pp-step"><button type="button" class="pp-minus" aria-label="One fewer">−</button><input class="pp-qty" type="number" inputmode="decimal" min="0" step="any" name="q${j}" value="${esc(have ? have.qty ?? 1 : 1)}" aria-label="Quantity"><button type="button" class="pp-plus" aria-label="One more">+</button></span></label>`;
               }).join('')}</div>`).join('')}`,
           buttons: [{ label: 'Cancel', value: false }, { label: 'Done', value: true, kind: 'primary' }],
@@ -11148,8 +11148,8 @@ async function drawSheet(door) {
           <label class="field"><span>Size / type</span><input class="mat-spec" id="mat-spec-${i}" value="${esc(m.spec || '')}" placeholder="e.g. 15 × 4 mm, white, combined" autocomplete="off"></label>
           <div class="mat-fields">
             <label class="field"><span>Qty${m.unit ? ' (' + esc(m.unit) + ')' : ''}</span><input type="number" inputmode="decimal" min="0" step="any" class="mat-qty" id="mat-qty-${i}" value="${esc(m.qty ?? 1)}"></label>
-            <label class="field money-f"><span>Material €</span><input type="number" inputmode="decimal" min="0" step="0.01" class="mat-cost" id="mat-cost-${i}" value="${esc(m.cost ?? 0)}"></label>
-            <label class="field money-f"><span>Labour €</span><input type="number" inputmode="decimal" min="0" step="0.01" class="mat-lab" id="mat-lab-${i}" value="${esc(m.labour ?? 0)}"></label>
+            <label class="field money-f"><span>Material € ex VAT</span><input type="number" inputmode="decimal" min="0" step="0.01" class="mat-cost" id="mat-cost-${i}" value="${esc(m.cost ?? 0)}"></label>
+            <label class="field money-f"><span>Labour € ex VAT</span><input type="number" inputmode="decimal" min="0" step="0.01" class="mat-lab" id="mat-lab-${i}" value="${esc(m.labour ?? 0)}"></label>
             <div class="mat-line"><span>Line</span><b class="mat-total">${euro((Number(m.qty) || 0) * ((Number(m.cost) || 0) + (Number(m.labour) || 0)))}</b></div>
           </div>
         </div>`).join('') + `<div class="mat-sum mat-sum3"><span>Materials <b id="mat-sum">${euro(materialsTotal(current))}</b></span><span>Labour <b id="lab-sum">${euro(labourTotal(current))}</b></span><span>Total <small class="muted">ex VAT, before margin</small> <b id="all-sum">${euro(materialsTotal(current) + labourTotal(current))}</b></span></div>`
@@ -11758,7 +11758,7 @@ async function pickMaterials() {
           ${k === 0 || matCat(arr[k - 1].m) !== matCat(m) ? `<h4 class="pick-cat">${esc(matCat(m))}</h4>` : ''}
           <label class="pick">
             <input type="checkbox" name="m${i}" value="${i}">
-            <span><b>${esc(m.name)}</b><small>${!priced() ? 'per ' + esc(m.unit || 'item') : m.cost ? euro(m.cost) + ' per ' + esc(m.unit || 'item') : 'No price set · per ' + esc(m.unit || 'item')}</small></span>
+            <span><b>${esc(m.name)}</b><small>${!priced() ? 'per ' + esc(m.unit || 'item') : m.cost ? euro(m.cost) + ' ex VAT per ' + esc(m.unit || 'item') : 'No price set · per ' + esc(m.unit || 'item')}</small></span>
           </label>`).join('')}
       </div>
       <fieldset class="custom-mat">
@@ -11767,7 +11767,7 @@ async function pickMaterials() {
         <div class="grid3">
           <label class="field"><span>Unit</span><input name="cunit" id="mat-cunit" placeholder="each"></label>
           <label class="field"><span>Qty</span><input name="cqty" id="mat-cqty" type="number" inputmode="decimal" min="0" step="any" value="1"></label>
-          <label class="field"><span>Unit cost €</span><input name="ccost" id="mat-ccost" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
+          <label class="field"><span>Unit cost € ex VAT</span><input name="ccost" id="mat-ccost" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
         </div>
         <label class="check-line"><input type="checkbox" name="keep" id="mat-keep" checked> Add to my materials list for next time</label>
       </fieldset>`,
@@ -12358,8 +12358,8 @@ async function renderSettings() {
       <div class="m-edit" data-i="${i}">
         <input class="me-name" id="me-name-${i}" value="${esc(m.name)}" aria-label="Material" placeholder="Material">
         <label class="me-cap"><small>Unit</small><input class="me-unit" id="me-unit-${i}" value="${esc(m.unit)}" aria-label="Unit" placeholder="unit"></label>
-        <label class="me-cap me-cost"><small>Material €</small><input id="me-cost-${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(m.cost || '')}" placeholder="0.00" aria-label="Material cost in euro"></label>
-        <label class="me-cap me-cost me-lab"><small>Labour €</small><input id="me-lab-${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(m.labour || '')}" placeholder="0.00" aria-label="Labour in euro"></label>
+        <label class="me-cap me-cost"><small>Material € ex VAT</small><input id="me-cost-${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(m.cost || '')}" placeholder="0.00" aria-label="Material cost in euro"></label>
+        <label class="me-cap me-cost me-lab"><small>Labour € ex VAT</small><input id="me-lab-${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(m.labour || '')}" placeholder="0.00" aria-label="Labour in euro"></label>
         <select class="me-cat" aria-label="Category">${cats.map((x) => `<option ${x === matCat(m) ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
         <button class="icon-btn sm me-del" aria-label="Remove">${icon('trash')}</button>
       </div>`).join('');
@@ -12396,7 +12396,7 @@ async function renderSettings() {
     const c = defectCostSummary(d, mlist());
     const parts = c.lines.map((m) => m.labourLine ? `labour ${euro(m.labour)}` : `${m.qty} × ${m.name}`);
     return { c, html: c.lines.length
-      ? `<b>${c.own ? 'Cost when it fails' : 'Guessed from the wording (not set by you)'}:</b> ${esc(parts.join(' · '))} · <b>${euro(c.total)}</b>${c.labour ? '' : ' · <span class="ps-warn">no labour set</span>'}`
+      ? `<b>${c.own ? 'Cost when it fails' : 'Guessed from the wording (not set by you)'}:</b> ${esc(parts.join(' · '))} · <b>${euro(c.total)}</b> ex VAT${c.labour ? '' : ' · <span class="ps-warn">no labour set</span>'}`
       : `<span class="ps-warn"><b>No cost set</b>: this fail item adds nothing to a quote yet.</span>` };
   };
   // Cost of one fail item: products from the price list (tick, set quantity,
@@ -12413,8 +12413,8 @@ async function renderSettings() {
     const UNITS = ['each', 'length', 'pair', 'set', 'm', 'm²', 'tube', 'hour', 'job'];
     const newRow = (k) => `<div class="np-row" data-k="${k}">
         <label class="field np-name"><span>Product name</span><input name="nn${k}" placeholder="e.g. 100 mm stainless hinge, grade 13"></label>
-        <label class="field"><span>Material €</span><input name="nc${k}" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
-        <label class="field"><span>Labour €</span><input name="nl${k}" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
+        <label class="field"><span>Material € ex VAT</span><input name="nc${k}" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
+        <label class="field"><span>Labour € ex VAT</span><input name="nl${k}" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
         <label class="field"><span>Qty</span><input name="nq${k}" type="number" inputmode="decimal" min="0" step="any" value="1"></label>
         <label class="field"><span>Per</span><select name="nu${k}">${UNITS.map((u) => `<option>${u}</option>`).join('')}</select></label>
         <label class="field"><span>Category</span><select name="nk${k}">${MAT_CATEGORIES.map((c) => `<option ${c === (mine || 'Other') ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
@@ -12423,7 +12423,7 @@ async function renderSettings() {
     const r = await dialog({
       title: `Cost: ${d.label}`,
       body: `<p class="small muted">What this fail item needs and what it costs you (before margin). Whenever it fails on a door these are added to the door and priced into quotes with your margin. Customers never see these costs.</p>
-        <label class="field"><span>Labour € for this repair</span><input name="lab" type="number" inputmode="decimal" min="0" step="any" value="${esc(curLab || '')}" placeholder="0.00"></label>
+        <label class="field"><span>Labour € ex VAT for this repair</span><input name="lab" type="number" inputmode="decimal" min="0" step="any" value="${esc(curLab || '')}" placeholder="0.00"></label>
         <div class="ps-costs dc-total"><div><span>Materials</span><b id="dc-mat"></b></div><div><span>Labour</span><b id="dc-lab"></b></div><div class="ps-tot"><span>Cost when it fails</span><b id="dc-all"></b></div></div>
         <h3 class="pp-h">Add a new product</h3>
         <div id="np-rows">${newRow(0)}</div>
@@ -12434,7 +12434,7 @@ async function renderSettings() {
           ${all.map((o, j) => [o, j]).filter(([o]) => matCat(o) === g).map(([o, j]) => { const have = cur.find((m) => m.name.trim().toLowerCase() === o.name.trim().toLowerCase());
             return `<div class="pp-row dc-row" data-n="${esc(o.name.toLowerCase())}"><label class="dc-tick"><input type="checkbox" name="c${j}" ${have ? 'checked' : ''}><span><b>${esc(o.name)}</b><small>${esc(o.unit && o.unit !== 'each' ? 'per ' + o.unit : 'each')}</small></span></label>
               <span class="stepper pp-step"><button type="button" class="pp-minus" aria-label="One fewer">−</button><input class="pp-qty" type="number" inputmode="decimal" min="0" step="any" name="q${j}" value="${esc(have ? have.qty : 1)}" aria-label="Quantity"><button type="button" class="pp-plus" aria-label="One more">+</button></span>
-              <span class="dc-prices"><label>Material €<input type="number" inputmode="decimal" min="0" step="any" name="mc${j}" value="${o.cost ? esc(o.cost) : ''}" placeholder="0.00"></label><label>Labour €<input type="number" inputmode="decimal" min="0" step="any" name="ml${j}" value="${o.labour ? esc(o.labour) : ''}" placeholder="0.00"></label></span></div>`; }).join('')}</div>`).join('')}
+              <span class="dc-prices"><label>Material € ex VAT<input type="number" inputmode="decimal" min="0" step="any" name="mc${j}" value="${o.cost ? esc(o.cost) : ''}" placeholder="0.00"></label><label>Labour € ex VAT<input type="number" inputmode="decimal" min="0" step="any" name="ml${j}" value="${o.labour ? esc(o.labour) : ''}" placeholder="0.00"></label></span></div>`; }).join('')}</div>`).join('')}
         <p class="small muted">Changing a product's price here changes it in your price list (Settings › Products &amp; prices) for every door from now on. Doors already priced keep their prices.</p>`,
       buttons: [{ label: 'Cancel', value: false }, ...(d.costSet ? [{ label: 'Clear', value: 'clear' }] : []), { label: 'Save cost', value: true, kind: 'primary' }],
       onOpen: (form) => {

@@ -38,11 +38,11 @@ function foot(doc, note) {
 export async function stockPdf(rows, { priced = false } = {}) {
   const qty = (r) => Number(r.qty) || 0; const val = (r) => qty(r) * (Number(r.cost) || 0);
   const total = rows.reduce((s, r) => s + val(r), 0);
-  const doc = await start(priced ? 'STOCK LIST AND VALUE' : 'STOCK LIST', `Printed ${fmt(new Date())} · ${rows.length} item${rows.length === 1 ? '' : 's'} · ${rows.filter((r) => qty(r) > 0).length} in stock · ${rows.filter((r) => r.low).length} low${priced ? ` · stock value ${euro(total)}` : ''}`);
-  const head = ['FSCF code', 'Supplier code', 'Item', 'Category', 'Kept at', 'In stock', 'Minimum', 'Low', 'Preferred supplier', ...(priced ? ['Supplier prices (each)', 'Unit cost', 'Value'] : [])];
+  const doc = await start(priced ? 'STOCK LIST AND VALUE' : 'STOCK LIST', `Printed ${fmt(new Date())} · ${rows.length} item${rows.length === 1 ? '' : 's'} · ${rows.filter((r) => qty(r) > 0).length} in stock · ${rows.filter((r) => r.low).length} low${priced ? ` · stock value ${euro(total)} ex VAT` : ''}`);
+  const head = ['FSCF code', 'Supplier code', 'Item', 'Category', 'Kept at', 'In stock', 'Minimum', 'Low', 'Preferred supplier', ...(priced ? ['Supplier prices (each, ex VAT)', 'Unit cost (ex VAT)', 'Value (ex VAT)'] : [])];
   const body = rows.map((r) => [r.code || '', r.supCode || '', r.name, r.cat || '', r.kept || '', `${r.qty ?? 0}${r.unit && r.unit !== 'each' ? ' ' + r.unit : ''}`, Number(r.min) > 0 ? String(r.min) : '', r.low ? 'LOW' : '', r.supplier || '',
     ...(priced ? [r.prices || '', r.cost ? euro(r.cost) : '', r.cost ? euro(val(r)) : ''] : [])]);
-  if (priced) body.push(['', '', 'Total stock value', '', '', '', '', '', '', '', '', euro(total)]);
+  if (priced) body.push(['', '', 'Total stock value (ex VAT)', '', '', '', '', '', '', '', '', euro(total)]);
   table(doc, head, body, 32, { didParseCell: (d) => {
     if (d.section === 'body' && d.column.index === 7 && d.cell.raw === 'LOW') { d.cell.styles.textColor = [190, 30, 30]; d.cell.styles.fontStyle = 'bold'; }
     if (priced && d.section === 'body' && d.row.index === body.length - 1) d.cell.styles.fontStyle = 'bold';
@@ -54,10 +54,10 @@ export async function stockPdf(rows, { priced = false } = {}) {
     const y = (doc.lastAutoTable?.finalY || 40) + 8;
     const sum = Object.entries(cats).sort((a, b) => b[1].v - a[1].v).map(([c, t]) => [c, String(t.n), String(Math.round(t.q * 100) / 100), euro(t.v)]);
     sum.push(['Total', String(rows.length), String(Math.round(rows.reduce((s, r) => s + qty(r), 0) * 100) / 100), euro(total)]);
-    table(doc, ['Value by category', 'Items', 'Units in stock', 'Value'], sum, y > 170 ? 32 : y, { ...(y > 170 ? { pageBreak: 'always' } : {}), tableWidth: 150,
+    table(doc, ['Value by category', 'Items', 'Units in stock', 'Value (ex VAT)'], sum, y > 170 ? 32 : y, { ...(y > 170 ? { pageBreak: 'always' } : {}), tableWidth: 150,
       didParseCell: (d) => { if (d.section === 'body' && d.row.index === sum.length - 1) d.cell.styles.fontStyle = 'bold'; } });
   }
-  foot(doc, 'Minimum levels are set by FSCF Ireland Ltd. Low = in stock at or below the minimum.' + (priced ? ' Value = in stock × unit cost (the item\'s own unit cost, else the preferred supplier\'s price, else the cheapest supplier price, else the price list cost). For FSCF Ireland Ltd only: not for customers.' : ''));
+  foot(doc, 'Minimum levels are set by FSCF Ireland Ltd. Low = in stock at or below the minimum.' + (priced ? ' All prices and values are ex VAT. Value = in stock × unit cost (the item\'s own unit cost, else the preferred supplier\'s price, else the cheapest supplier price, else the price list cost). For FSCF Ireland Ltd only: not for customers.' : ''));
   stampDoc(doc, 'oth-stock');
   return doc.output('blob');
 }
@@ -66,7 +66,7 @@ export async function stockPdf(rows, { priced = false } = {}) {
 export async function toolsPdf(rows, { priced = false } = {}) {
   const live = rows.filter((r) => !r.retired);
   const doc = await start('TOOLS LIST', `Printed ${fmt(new Date())} · ${live.length} tool${live.length === 1 ? '' : 's'} in use${rows.length > live.length ? ` · ${rows.length - live.length} out of use` : ''}`);
-  const head = ['Tool', 'ID / serial', 'Make / model', 'Category', 'Kept at', 'Check', 'Last check', 'Next due', 'Status', ...(priced ? ['Replace new', 'Second-hand'] : [])];
+  const head = ['Tool', 'ID / serial', 'Make / model', 'Category', 'Kept at', 'Check', 'Last check', 'Next due', 'Status', ...(priced ? ['Replace new (ex VAT)', 'Second-hand (ex VAT)'] : [])];
   const body = rows.map((r) => [r.name, r.ident || '', r.make || '', r.cat || '', r.kept || '', r.check && r.check !== 'None' ? `${r.check}${r.every ? ` every ${r.every} mth` : ''}` : '', fmt(r.last), fmt(r.next), r.status || '',
     ...(priced ? [r.newValue ? euro(r.newValue) : '', r.usedValue ? euro(r.usedValue) : ''] : [])]);
   if (priced) body.push(['Total (tools in use)', '', '', '', '', '', '', '', '', euro(live.reduce((s, r) => s + (Number(r.newValue) || 0), 0)), euro(live.reduce((s, r) => s + (Number(r.usedValue) || 0), 0))]);

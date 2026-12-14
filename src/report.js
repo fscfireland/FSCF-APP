@@ -617,7 +617,7 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
   y = M + 10;
   heading('Door schedule', 'Every door recorded, in pin order. Pin numbers match the marked-up plans.');
   const showCosts = costs;
-  const head = [['Pin', 'Pin ref', 'Location', 'Plan', 'Door type', 'FA zone', 'Risk', 'Status', 'Defects', 'Recommended actions', ...(showCosts ? ['Materials'] : [])]];
+  const head = [['Pin', 'Pin ref', 'Location', 'Plan', 'Door type', 'FA zone', 'Risk', 'Status', 'Defects', 'Recommended actions', ...(showCosts ? ['Materials (ex VAT)'] : [])]];
   const body = doors.map((d) => [
     String(d.pinNo ?? ''), t(d.ref), t(d.location), t(planById[d.planId]?.name), t(d.doorType), t(zoneText(d).replace(/^Zone /, '')), t(d.risk || '–'),
     statusById[d.status || 'not_inspected'].label, String((d.defects || []).length || ''), t(doorActions(d).join('; ')),
@@ -822,7 +822,7 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
       doc.autoTable({
         startY: y,
         margin: { left: M, right: M, top: M + 10 },
-        head: [['Material', 'Qty', 'Unit cost', 'Total']],
+        head: [['Material', 'Qty', 'Unit cost (ex VAT)', 'Total (ex VAT)']],
         body: [
           ...d.materials.map((m) => [t(matLabel(m)), `${m.qty} ${t(m.unit || '')}`, t(euro(m.cost)), t(euro((Number(m.qty) || 0) * (Number(m.cost) || 0)))]),
           [{ content: 'Materials total (ex VAT)', colSpan: 3, styles: { fontStyle: 'bold', halign: 'right' } }, { content: t(euro(materialsTotal(d))), styles: { fontStyle: 'bold' } }],
@@ -1275,7 +1275,7 @@ export async function exportRemedialPdf(project, lists, opts = {}, onProgress = 
     doc.autoTable({
       startY: y,
       margin: { left: pl ? M + 48 : M, right: M, top: M },
-      head: isPrice ? [['Item', 'Work required', 'Defect / reason', 'Qty', 'Rate (€)', 'Total (€)']] : [['Done', 'Work required', 'Defect / reason', 'Done by', 'Verified by']],
+      head: isPrice ? [['Item', 'Work required', 'Defect / reason', 'Qty', 'Rate (€ ex VAT)', 'Total (€ ex VAT)']] : [['Done', 'Work required', 'Defect / reason', 'Done by', 'Verified by']],
       body: items.map((it) => {
         const r = d.remedials?.[it.key];
         if (isPrice) return [String(++itemNo), t(it.text), t(it.sub), String(it.qty || 1), '', ''];
