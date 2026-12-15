@@ -1240,3 +1240,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   CAT_WORDS regex per category, first match wins); one-off sweep (flag stockCatGuess1) gives every stock item with no `cat` a
   guessed category (no match = stays in Other). Stock item dialog has a Category drop-down (blank = Other); stockCat now prefers
   the item's own cat over the price list's. GUIDE_REV 54 (text only).
+- v0.102.0 (15 Dec 2026, owner: "Aspergillus awareness can turn into the sign off sheet and the training in health and safety"):
+  Health & safety › ASPERGILLUS AWARENESS section (after Incident reports): Give the toolbox talk, Aspergillus sign-off sheet
+  (same aspSheet as before; its list is a fold here), Read the talk, Training records. `src/toolbox.js` TBT_ASP = the owner's
+  toolbox talk FSCF-TBT-AS-01 "Aspergillus and Dust Control" (09/12/2026; Drive trainer copy with answer key
+  1TEVGnMydbtZVbjxWnvnOcc5l09y6xHjN, contractor copy 1vuoY7fNx54ad8eP4fgfO4RKvKQA8jSvF; source HPSC National Guidelines for
+  the Prevention of Nosocomial Aspergillosis 2018): 9 sections, 4 scenario model answers, 15-question quiz [q, options,
+  correct, why], pass 12/15 (80%), declarations; `tbtPdf` = attendance and sign-off sheet (details, declaration, attendees
+  with signature, score, Pass / RE-BRIEF, presenter declaration + signature) + page of marked answers and the key.
+  main.js `tbtSession(talk, rec)`: site / date / start / presenter → add each person (name, company, test on the phone
+  `tbtQuiz`: all must be answered, answers kept if one is missing, wrong answers shown with the correct one; below the pass
+  mark: Take the test again or Record as re-brief) → signature → saved after each person (settings kind 'tbtSession',
+  status draft; continue from Training records) → Finish: finish time, presenter signature → PDF in the site's Files ›
+  Toolbox talks (or My files), status signed, fileId. Training records = sessions + people trained (latest per name).
+  doccontrol STATIC_DOCS 'hs-tbt-asp' FSCF-TBT-AS-01 REV 0. __qa.talks() for tests. GUIDE_REV 55.

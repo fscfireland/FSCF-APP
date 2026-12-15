@@ -26,6 +26,7 @@ import { getPosition, geoError, gpsText, mapLink } from './geo.js';
 import { mountMap } from './sitemap.js';
 import { signaturePad } from './signature.js';
 import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
+import { TALKS, LETTERS, quizScore, tbtPdf } from './toolbox.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
 import { SEED_TOOLS, TOOL_SEED_SRC } from './tool-seed.js';
 import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SUP_DETAILS, STOCK_CATS, guessStockCat } from './stock-seed.js';
@@ -130,7 +131,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -2156,10 +2157,14 @@ async function renderHealthSafety() {
     .sort((a, b) => (b.startedAt || '').localeCompare(a.startedAt || ''));
   const asps = allSet.filter((x) => x.kind === 'aspSheet').sort((a, b) => (b.at || '').localeCompare(a.at || ''));
   const incs = allSet.filter((x) => x.kind === 'incident').sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+  const tbts = allSet.filter((x) => x.kind === 'tbtSession' && !x.deleted).sort((a, b) => ((b.date || '') + b.at).localeCompare((a.date || '') + a.at));
+  const trainedBy = {};
+  for (const x of tbts.filter((t) => t.status === 'signed').slice().reverse()) for (const a of x.attendees || []) trainedBy[a.name.trim().toLowerCase()] = { ...a, date: x.date };
+  const trained = Object.values(trainedBy).sort((a, b) => a.name.localeCompare(b.name));
   app.innerHTML = `
     <header class="bar">
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
-      <div class="bar-title"><b>Health &amp; safety</b><small>Incident reports · signs · ladder checks · RAMS</small></div>
+      <div class="bar-title"><b>Health &amp; safety</b><small>Incidents · Aspergillus · signs · ladders · RAMS</small></div>
     </header>
     <main class="page">
       <button type="button" class="doc-row dc-card" id="hs-dc"><span class="q-main"><b>${icon('report')} Document control</b><small>Number and revision of every template, with its history · register PDF</small></span></button>
@@ -2170,6 +2175,17 @@ async function renderHealthSafety() {
         <div class="doc-list">${incs.map((x, i) => `<button type="button" class="doc-row inc-row" data-i="${i}"><span class="q-main"><b>${esc(x.ref)} · ${esc(INC_FORMS[x.form]?.short || '')}</b><small>${esc(incAnswer(x, ['date', '', 'date']))} · ${esc(x.answers?.who || x.answers?.siteName || x.answers?.place || '')}${x.answers?.hsa?.startsWith('To report') ? ' · HSA TO REPORT' : ''}</small></span></button>`).join('') || '<p class="muted small">None yet.</p>'}</div>
         ${incs.length ? '<button type="button" class="btn sm" id="inc-regpdf">' + icon('report') + ' Register PDF</button>' : ''}
         <small class="muted keep-case">Ref: ${esc(INC_REF.si370)}. Layout: FSCF Accident Book Record, Form 114.</small>
+      </div></details>
+      <h2 class="h2" id="hs-aspa">Aspergillus awareness</h2>
+      <p class="small muted">Your toolbox talk on Aspergillus and dust control: give it on site, each person takes the 15-question test on this phone and signs, and the signed attendance sheet is saved. The sign-off sheet for the works is here too.</p>
+      <div class="hs-make"><button type="button" class="btn primary" id="tbt-run">${icon('shield')} Give the toolbox talk</button><button type="button" class="btn" id="hs-asp2">${icon('report')} Aspergillus sign-off sheet</button></div>
+      <details class="ffold" id="tbt-read"><summary>${icon('report')}<b>Read the talk</b><span class="muted">${TALKS.asp.sections.length}</span></summary><div class="ffold-body">${tbtReadHtml(TALKS.asp)}</div></details>
+      <details class="ffold" id="tbt-rec"><summary>${icon('report')}<b>Training records</b><span class="muted">${tbts.length}</span></summary><div class="ffold-body">
+        <div class="doc-list">${tbts.map((x, i) => `<button type="button" class="doc-row tbt-row" data-i="${i}"><span class="q-main"><b>${esc(x.ref)} · ${esc(x.site || 'Site')}</b><small>${esc(fmtDate(x.date))} · ${x.attendees.length} ${x.attendees.length === 1 ? 'person' : 'people'} · ${x.status === 'signed' ? 'signed' : 'NOT FINISHED: tap to continue'}</small></span></button>`).join('') || '<p class="muted small">No talks given yet.</p>'}</div>
+        ${trained.length ? `<p class="small"><b>People trained</b></p><div class="doc-list">${trained.map((a) => `<div class="doc-row"><span class="q-main"><b>${esc(a.name)}</b><small>${esc(a.company || '')} · last ${esc(fmtDate(a.date))} · ${a.score}/${TALKS.asp.quiz.length} · ${a.pass ? 'Pass' : 'RE-BRIEF NEEDED'}</small></span></div>`).join('')}</div>` : ''}
+      </div></details>
+      <details class="ffold" id="asp-list"><summary>${icon('shield')}<b>Aspergillus sign-off sheets</b><span class="muted">${asps.length}</span></summary><div class="ffold-body">
+        <div class="doc-list">${asps.map((a, i) => `<button type="button" class="doc-row hs-aspdoc" data-i="${i}"><span class="q-main"><b>${esc(a.ref)} · ${esc(a.site || 'Site')}</b><small>${esc(a.date || '')}${a.ramsRef ? ' · with ' + esc(a.ramsRef) : ' · stand-alone'}</small></span></button>`).join('') || '<p class="muted small">None yet.</p>'}</div>
       </div></details>
       <h2 class="h2" id="hs-signs">Site signs <span class="muted">${SIGNS.length}</span></h2>
       <p class="small muted">Your printable site signs, each with your logo, its sign number and revision. Tap a sign to set the arrow, works and site, then print or save the PDF.</p>
@@ -2191,8 +2207,6 @@ async function renderHealthSafety() {
       <label class="field"><span>Next RAMS number</span><input id="hs-next" type="number" inputmode="numeric" min="1" value="${esc(lists.ramsNext || 22)}"><small class="muted">Your last numbered RAMS in Drive is FSCF-RAMS-21 (Dunboyne). Change this if you've issued others since.</small></label>
       <h2 class="h2">Signed RAMS <span class="muted">${signed.length}</span></h2>
       <div class="doc-list">${signed.map((r, i) => `<button type="button" class="doc-row hs-signed" data-i="${i}"><span class="q-main"><b>${esc(r.ref)} · ${esc(r.p.site || r.siteName || 'Site')}</b><small>${esc(WORKS[r.work] || '')} · ${esc(fmtDate((r.startedAt || '').slice(0, 10)))} · signed by ${esc(r.signers.map((x) => x.name).join(', '))}${r.aspId ? ' · with Aspergillus sheet' : ''}</small></span></button>`).join('') || '<p class="muted small">None yet. Tap Make a RAMS, or start a visit on a drawing.</p>'}</div>
-      <h2 class="h2">Aspergillus sign-off sheets <span class="muted">${asps.length}</span></h2>
-      <div class="doc-list">${asps.map((a, i) => `<button type="button" class="doc-row hs-aspdoc" data-i="${i}"><span class="q-main"><b>${esc(a.ref)} · ${esc(a.site || 'Site')}</b><small>${esc(a.date || '')}${a.ramsRef ? ' · with ' + esc(a.ramsRef) : ' · stand-alone'}</small></span></button>`).join('') || '<p class="muted small">None yet.</p>'}</div>
     </main>`;
   $('#back').onclick = back;
   $('#hs-dc').onclick = () => go({ view: 'docreg' });
@@ -2219,6 +2233,15 @@ async function renderHealthSafety() {
   }));
   $('#hs-make').onclick = async () => { if (await makeRams()) renderHealthSafety(); };
   $('#hs-asp').onclick = async () => { if (await aspSheet({})) renderHealthSafety(); };
+  $('#hs-asp2').onclick = async () => { if (await aspSheet({})) renderHealthSafety(); };
+  $('#tbt-run').onclick = async () => { await tbtSession('asp'); renderHealthSafety(); };
+  $$('.tbt-row').forEach((b) => (b.onclick = async () => {
+    const x = tbts[+b.dataset.i];
+    if (x.status !== 'signed') { await tbtSession(x.talk || 'asp', x); renderHealthSafety(); return; }
+    const f = x.fileId && (await db.get('files', x.fileId));
+    if (f) openFile(f).catch((err) => toast(err.message, 'error'));
+    else toast('The PDF for this talk is not on this device', 'error');
+  }));
   $$('[data-inc]').forEach((b) => (b.onclick = async () => { if (await incidentForm(b.dataset.inc)) renderHealthSafety(); }));
   $$('.sign-row').forEach((b) => (b.onclick = () => signDialog(SIGNS.find((g) => g.id === b.dataset.id))));
   $('#sign-all').onclick = () => allSignsPdf();
@@ -6265,6 +6288,119 @@ async function renderFormTpl() {
 // ---------- Aspergillus / infection control sign-off sheet (aspergillus.js; Business Plan 25.7, HPSC 2018) ----------
 // Stand-alone or with a RAMS. Saved as a settings row (kind 'aspSheet', syncs per record) + a PDF in the site's
 // Files › RAMS (or My files › RAMS when the job has no site in the app). Returns the record, or null.
+// ---------- Toolbox talks: Aspergillus awareness (toolbox.js; owner, 15 Dec 2026) ----------
+// Give the talk on a site: attendees take the 15-question test on the phone (marked against the trainer key, pass 12/15),
+// sign that they attended and understood, the presenter signs, and the attendance and sign-off sheet PDF goes to the
+// site's Files › Toolbox talks (or My files › Toolbox talks). Settings rows kind 'tbtSession' (sync per record); the
+// session is saved after every attendee, so a talk stopped half way can be continued (status 'draft').
+async function tbtQuiz(t, name) {
+  let prev = [];
+  const qs = () => t.quiz.map(([q, opts], i) => `<fieldset class="asp-step tbt-q"><legend>${i + 1}. ${esc(q)}</legend>${opts.map((o, j) => `<label class="check-line"><input type="radio" name="q${i}" value="${j}" ${prev[i] === j ? 'checked' : ''}> <span>${LETTERS[j]}) ${esc(o)}</span></label>`).join('')}</fieldset>`).join('');
+  for (;;) {
+    const r = await dialog({
+      title: `Test: ${name}`,
+      body: `<p class="small muted">Pick ONE answer for each question. ${t.quiz.length} questions; the pass mark is ${t.pass} out of ${t.quiz.length} (80%). Hand the phone to ${esc(name)}.</p>${qs()}`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Mark the test', value: true, kind: 'primary' }],
+    });
+    if (r.value !== true) return null;
+    const answers = t.quiz.map((_, i) => (r.data['q' + i] === undefined || r.data['q' + i] === '' ? null : Number(r.data['q' + i])));
+    prev = answers;
+    const missing = answers.map((a, i) => (a == null ? i + 1 : 0)).filter(Boolean);
+    if (missing.length) { toast(`Answer every question (missing: ${missing.join(', ')})`, 'error'); continue; }
+    const score = quizScore(t, answers);
+    const pass = score >= t.pass;
+    const wrong = t.quiz.map((q, i) => (answers[i] === q[2] ? '' : `<li><b>${i + 1}. ${esc(q[0])}</b><br>Correct: ${LETTERS[q[2]]}) ${esc(q[1][q[2]])}<br><small class="muted keep-case">${esc(q[3])}</small></li>`)).filter(Boolean).join('');
+    const a = await dialog({
+      title: `${name}: ${score} / ${t.quiz.length} · ${pass ? 'Pass' : 'Below the pass mark'}`,
+      body: `${pass ? '<p>Passed.</p>' : `<p><b>Re-brief needed.</b> Anyone scoring below the pass mark is re-briefed and re-tested before working in a clinical area (${esc(t.no)}).</p>`}${wrong ? `<p class="small">Go over these:</p><ol class="small tbt-wrong">${wrong}</ol>` : ''}`,
+      buttons: pass ? [{ label: 'Next: sign', value: 'ok', kind: 'primary' }] : [{ label: 'Record as re-brief', value: 'ok' }, { label: 'Take the test again', value: 'again', kind: 'primary' }],
+    });
+    if (a.value === 'again') { prev = []; continue; }
+    return { answers, score, pass };
+  }
+}
+async function tbtSession(talkKey = 'asp', rec0 = null) {
+  const t = TALKS[talkKey];
+  let rec = rec0;
+  if (!rec) {
+    const projects = (await db.all('projects')).filter((p) => !p.deleted).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
+    const nowT = new Date().toTimeString().slice(0, 5);
+    const r = await dialog({
+      title: `Toolbox talk ${t.no}`,
+      body: `<p class="small"><b>${esc(t.title)}</b><br>${esc(t.duration)}. Who must attend: ${esc(t.who)}.</p>
+        <label class="field"><span>Site</span><select name="pid"><option value="">Not in the app (type it below)</option>${projects.map((p) => `<option value="${esc(p.id)}" ${p.id === state.projectId ? 'selected' : ''}>${esc(p.site || 'Site')}</option>`).join('')}</select></label>
+        <label class="field"><span>Site / project name (if not in the app)</span><input name="site" autocomplete="off"></label>
+        <div class="grid2"><label class="field"><span>Date</span><input name="date" type="date" value="${esc(today())}"></label>
+        <label class="field"><span>Start time</span><input name="start" type="time" value="${esc(nowT)}"></label></div>
+        <label class="field"><span>Presenter</span><input name="presenter" value="${esc(lists.inspector || 'Mark Crosby')}, Director, FSCF Ireland Ltd" autocomplete="off"></label>
+        <small class="muted keep-case">Source: ${esc(t.source)}.</small>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Start', value: true, kind: 'primary' }],
+    });
+    if (r.value !== true) return null;
+    const p = projects.find((x) => x.id === r.data.pid);
+    const n = (await db.all('settings')).filter((x) => x.kind === 'tbtSession').length + 1;
+    rec = { id: 'tbt-' + db.uid(), kind: 'tbtSession', talk: talkKey, docCtl: docSnap('hs-tbt-' + talkKey), ref: `${t.no}-${(r.data.date || today()).replace(/-/g, '')}-${String(n).padStart(2, '0')}`,
+      projectId: p?.id || '', site: p?.site || r.data.site || '', date: r.data.date || today(), start: r.data.start || '', finish: '', presenter: r.data.presenter || '', attendees: [], status: 'draft', at: new Date().toISOString() };
+    await db.put('settings', rec);
+  }
+  for (;;) {
+    const list = rec.attendees.map((a, i) => `<div class="doc-row"><span class="q-main"><b>${i + 1}. ${esc(a.name)}</b><small>${esc(a.company || '')} · test ${a.score}/${t.quiz.length} · ${a.pass ? 'Pass' : 'RE-BRIEF'} · signed</small></span></div>`).join('') || '<p class="muted small">No one yet. Add each person: they take the test on this phone, then sign.</p>';
+    const r = await dialog({
+      title: `${t.no} · ${rec.site || 'Site'}`,
+      body: `<p class="small muted">${esc(fmtDate(rec.date))}${rec.start ? ' · started ' + esc(rec.start) : ''} · ${esc(rec.presenter)}</p><div class="doc-list">${list}</div>`,
+      buttons: [{ label: 'Later', value: false }, { label: 'Add a person', value: 'add', kind: rec.attendees.length ? '' : 'primary' }, ...(rec.attendees.length ? [{ label: 'Finish and sign', value: 'fin', kind: 'primary' }] : [])],
+    });
+    if (r.value === 'add') {
+      const who = await dialog({
+        title: 'Add a person',
+        body: `<label class="field"><span>Name</span><input name="name" required autocomplete="off"></label><label class="field"><span>Company / trade</span><input name="company" value="FSCF Ireland Ltd" autocomplete="off"></label>`,
+        buttons: [{ label: 'Cancel', value: false }, { label: 'Start the test', value: true, kind: 'primary' }],
+      });
+      const name = String(who.data?.name || '').trim();
+      if (who.value !== true || !name) continue;
+      const q = await tbtQuiz(t, name);
+      if (!q) continue;
+      const sig = await signaturePad({ title: `${name}: I attended this talk and understood it`, name, askName: false });
+      if (!sig) { toast('Not added: the person must sign', 'error'); continue; }
+      rec.attendees.push({ name, company: String(who.data.company || '').trim(), ...q, at: new Date().toISOString(), sig: { data: sig.data, w: sig.w, h: sig.h } });
+      await db.put('settings', rec);
+      continue;
+    }
+    if (r.value !== 'fin') { if (rec.attendees.length) toast('Saved. Continue it from Health & safety › Aspergillus awareness › Training records'); else await db.remove('settings', rec.id); return null; }
+    const f = await dialog({
+      title: 'Finish the talk',
+      body: `<label class="field"><span>Finish time</span><input name="finish" type="time" value="${esc(new Date().toTimeString().slice(0, 5))}"></label><p class="small keep-case">${esc(t.presenterDecl)}</p>`,
+      buttons: [{ label: 'Back', value: false }, { label: 'Sign as presenter', value: true, kind: 'primary' }],
+    });
+    if (f.value !== true) continue;
+    const ps = await signaturePad({ title: 'Presenter signature', name: lists.inspector || 'Mark Crosby', saved: lists.signature, askName: false });
+    if (!ps) continue;
+    rec = { ...rec, finish: f.data.finish || '', presenterSig: { data: ps.data, w: ps.w, h: ps.h }, status: 'signed', signedAt: new Date().toISOString() };
+    const bz = busy('Making the sign-off sheet…');
+    try {
+      const blob = await tbtPdf({ ...rec, date: fmtDate(rec.date) });
+      const file = await addBlob(rec.projectId || LIB, blob, `${rec.ref} Toolbox talk ${t.title} ${rec.site || ''}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' '), 'Toolbox talks', { tbtId: rec.id });
+      rec.fileId = file.id;
+      await db.put('settings', rec);
+      bz.done();
+      toastAction(`Toolbox talk signed and saved in ${rec.projectId ? 'the site\'s Files' : 'My files'} › Toolbox talks`, 'Open', () => openFile(file).catch(() => {}));
+    } catch (err) { bz.done(); await db.put('settings', { ...rec, status: 'draft' }); toast('Could not make the sheet: ' + err.message, 'error'); return null; }
+    return rec;
+  }
+}
+// the talk to read on screen (and the trainer notes)
+function tbtReadHtml(t) {
+  const item = (x) => (Array.isArray(x) ? `<p class="small"><b>${esc(x[0])}:</b> ${esc(x[1])}</p>` : `<p class="small">${esc(x)}</p>`);
+  return `<p class="small muted">${esc(t.no)} · ${esc(t.duration)}</p><p class="small"><b>Why we are talking about this today.</b> ${esc(t.why)}</p>
+    ${t.sections.map(([h, xs]) => `<details class="ffold tbt-sec"><summary><b>${esc(h)}</b></summary><div class="ffold-body">${xs.map(item).join('')}</div></details>`).join('')}
+    <details class="ffold tbt-sec"><summary><b>Trainer notes: answer key and model answers</b></summary><div class="ffold-body">
+      ${t.quiz.map((q, i) => `<p class="small"><b>${i + 1}. ${esc(q[0])}</b><br>${LETTERS[q[2]]}) ${esc(q[1][q[2]])}<br><span class="muted">${esc(q[3])}</span></p>`).join('')}
+      ${t.model.map((m, i) => `<p class="small"><b>Scenario ${i + 1}:</b> ${esc(m)}</p>`).join('')}
+    </div></details>
+    <div class="row-btns"><a class="btn sm" href="${esc(fileUrl(t.drive.trainer))}" target="_blank" rel="noopener">${icon('report')} Trainer copy (Drive)</a><a class="btn sm" href="${esc(fileUrl(t.drive.contractor))}" target="_blank" rel="noopener">${icon('report')} Contractor copy (Drive)</a></div>
+    <small class="muted keep-case">Reference: ${esc(t.ref)}</small>`;
+}
+
 async function aspSheet({ project = null, site = '', ramsRef = '', date = '' } = {}) {
   const ref = (ramsRef ? `${ramsRef}-ASP` : `FSCF-ASP-${new Date().toISOString().slice(0, 10)}`);
   const choose = ([key, h, opts, note]) => `<fieldset class="asp-step"><legend>${esc(h)}</legend>${opts.map(([v, t]) => `<label class="check-line"><input type="radio" name="st_${key}" value="${v}" ${key === 'type' && v === 'A2' ? 'checked' : ''}> <span>${esc(t)}</span></label>`).join('')}${note ? `<small class="muted">${esc(note)}</small>` : ''}</fieldset>`;
@@ -10244,9 +10380,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.101.2';
+const VERSION_TAG = 'app v0.102.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Stock: your own items sorted into their category fold-outs, and a Category box on every item. Anthony\'s prices now say ex VAT.'
+const WHATS_NEW = 'Health & safety: Aspergillus awareness – give your toolbox talk with a 15-question test on the phone, signed attendance sheet PDF and training records, plus the sign-off sheet.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

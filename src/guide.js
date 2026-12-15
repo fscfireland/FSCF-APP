@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '54';
+export const GUIDE_REV = '55';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -33,17 +33,22 @@ export const GUIDE = [
     ['Today strip', 'Under Continue / New site / Quote, below the site search. Overdue, Due this week and Repair items open. Tap one to go straight to that list.'],
     ['Tiles: Ask Claude, Health & safety, Tools, My files', 'See each below.', [
       ['Ask Claude', 'Ask questions about your sites and doors in plain words.'],
-      ['Health & safety', 'Document control, incident reports, site signs, ladder checks, Make a RAMS, the Aspergillus sign-off sheet, RAMS templates and every signed RAMS.', [
+      ['Health & safety', 'Document control, incident reports, Aspergillus awareness (toolbox talk and sign-off sheet), site signs, ladder checks, Make a RAMS, the Aspergillus sign-off sheet, RAMS templates and every signed RAMS.', [
         ['Document control', 'The register of every template the app makes documents from (reports, RAMS templates, checklists, forms, health & safety forms, signs, app guides, timesheets, lists), each with its document number (e.g. FSCF-RAMS-T01, FSCF-CHK-10, FSCF-FORM-129) and revision, with the date and what changed. Every PDF prints its template\'s number and revision in small print at the foot of each page (e.g. FSCF-REP-01 · REV 0 · 11/12/2026). A RAMS keeps its own number per job and shows the template revision it was made from; forms, incident reports, ladder checks and Aspergillus sheets keep the revision they were made on. When you change a checklist\'s questions or one of your own forms, the app raises its revision by itself and keeps what changed (tap What changed). Search, tap a document for its history, Register PDF (saved in My files › Document control).', [
           ['Issue a new revision', 'Owner only: type what changed (or "Reviewed, no change" after a review) and the date. Every document made from then on prints the new revision; documents already made keep theirs.'],
         ]],
         ['Incident reports', 'Workplace accident / injury, Near miss / dangerous occurrence, Vehicle accident. Fill in on the day, add photos, sign; the PDF is saved in the site\'s Files › Incident reports (or My files) and every section names its Irish legal source (Safety, Health and Welfare at Work Act 2005, accident reporting regulations S.I. 370 of 2016, Road Traffic Act 1961 s.106). Marking it "To report" reminds you to report it to the HSA.', [
           ['Register (accident book)', 'Every report in date order, with the ones still to report to the HSA marked; tap one to open its PDF; Register PDF prints the accident book.'],
         ]],
+        ['Aspergillus awareness', 'Your toolbox talk on Aspergillus and dust control (FSCF-TBT-AS-01, from the HPSC National Guidelines 2018) and the Aspergillus sign-off sheet, in one place.', [
+          ['Give the toolbox talk', 'Pick the site, date and start time. Add each person: they take the 15-question test on the phone (pass mark 12 out of 15), see any answers they got wrong, and sign. Below the pass mark they can take it again or be recorded as re-brief. Finish and sign as presenter: the attendance and sign-off sheet with every signature and the marked answers is saved as a PDF in the site\'s Files › Toolbox talks (or My files). A talk stopped half way is kept and can be continued.'],
+          ['Read the talk', 'The whole talk on screen, part by part, with the trainer notes (answer key and model answers) and links to the trainer and contractor copies in your Drive.'],
+          ['Training records', 'Every talk given (tap to open its PDF, or to continue one not finished) and everyone trained, with their last date, score and pass or re-brief.'],
+          ['Aspergillus sign-off sheet', 'Infection control checklist for healthcare sites (Business Plan 25.7, HPSC 2018), signed by you and optionally the IPCT / Estates. Every sheet made is listed below it.'],
+        ]],
         ['Site signs', 'Your printable site signs with the FSCF Ireland Ltd banner logo, laid out as in your Business Plan 15.5: STOP / No access, Apologies for inconvenience, Directional arrow and the FSCF information sign for the main entrance (works in progress, apology, email, office phone, site foreman), plus Please follow diversion, Works in progress, Caution (restricted access), Please use this door only, Diversion to a place (e.g. X-ray) and Own wording. Each has its sign number and revision (e.g. FSCF-SIGN-01 REV 1) printed on it. Tap a sign to pick the arrow, works and site (A4 / A3 / A5, portrait / landscape) with a preview; All signs in one PDF prints the set. Saved in the site\'s Files › Signs or My files › Signs.'],
         ['Ladder checks', 'Each ladder with its status. Add ladder, then check it (FSCF Form 129, every item referenced). PDF saved in My files › Ladder checks.'],
         ['Make a RAMS', 'A signed RAMS for any site, or a job not in the app, without starting a visit. Tick to add the Aspergillus sheet.'],
-        ['Aspergillus sign-off sheet', 'Infection control checklist for healthcare sites (Business Plan 25.7, HPSC 2018), signed by you and optionally the IPCT / Estates.'],
         ['RAMS templates', 'The standard wording for each trade and type of work, with a sample PDF.'],
       ]],
       ['Tools & stock', 'Your tool log with photos, where each tool is kept (Stores, Van, Office, a site by job number A-001… and site name, or Other; moves are remembered), check dates and (owner PIN) replacement-new and second-hand values; Tools PDF.', [
