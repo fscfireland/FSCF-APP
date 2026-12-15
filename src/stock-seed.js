@@ -1736,6 +1736,9 @@ export const SUP_DETAILS = {
   irish: { contact: 'Dermot Byrne (Managing Director); James Donnelly', phone: '+353 1 478 3316', address: '11 Synge Place, Dublin 8, D08 CXV0', email: 'info@doorandwindowseals.com', notes: 'Website www.doorandwindowseals.com. Account up to €500 offered 21/10/2026 (credit application form).' },
   ariel: { contact: 'Sebastian Reolon', phone: '+353 1 833 3168', address: 'Dunboyne Industrial Estate, Dunboyne, Co. Meath, A86 W310', email: 'info@adg.ie', notes: 'Website www.adg.ie. Card over the phone or bank transfer.' },
   safetysigns: { email: 'info@safetysigns.ie', notes: 'Online shop (no phone or address in your emails).' },
+  // owner, 15 Dec 2026: "Paul Mooney is KCC and Screwfix is just their sales team" (KCC details from Paul's email signature, 03/09/2026)
+  kcc: { contact: 'Paul Mooney (Internal Sales Representative)', phone: '+353 1 424 7853 (DDI)', address: 'KCC Door Hardware and Security Solutions Ltd T/A KCC Group, Unit 1 Westgate Business Park, Ballymount, Dublin 24', email: 'Paul.Mooney@thekccgroup.com', notes: 'Website thekccgroup.com. When Paul is away: the office or Paul Byrne, 01 456 7421 (from his out-of-office reply).' },
+  screwfix: { contact: 'Sales team (no named contact)', notes: 'Owner, 15/12/2026: deal with their sales team.' },
   inniskeen: { contact: 'Anthony Ashfield', phone: '', address: '', email: 'inniskeenjoinery@gmail.com', notes: 'Charges VAT, no RCT.' },
 };
 

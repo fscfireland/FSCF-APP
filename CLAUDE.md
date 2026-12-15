@@ -1254,3 +1254,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   status draft; continue from Training records) → Finish: finish time, presenter signature → PDF in the site's Files ›
   Toolbox talks (or My files), status signed, fileId. Training records = sessions + people trained (latest per name).
   doccontrol STATIC_DOCS 'hs-tbt-asp' FSCF-TBT-AS-01 REV 0. __qa.talks() for tests. GUIDE_REV 55.
+- v0.102.1 (15 Dec 2026, owner: "Paul Mooney is KCC and Screwfix is just their sales team"): SUP_DETAILS kcc = Paul Mooney,
+  Internal Sales Representative, DDI +353 1 424 7853, Paul.Mooney@thekccgroup.com, KCC Door Hardware and Security Solutions Ltd
+  T/A KCC Group, Unit 1 Westgate Business Park, Ballymount, Dublin 24 (from his email signature, get_thread 03/09/2026);
+  screwfix = "Sales team (no named contact)". seedStock fills them on devices that already ran the first set (flag supDetails2,
+  blank boxes only).

@@ -2333,7 +2333,7 @@ async function seedStock() {
     if (moved && state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
   }
   const runs = [[SEED_STOCK, STOCK_SEED_SRC, 'stockSeed1'], [SEED_STOCK2, STOCK2_SRC, 'stockSeed2']].filter((r) => !lists[r[2]]);
-  if ((!runs.length && lists.supDetails1) || isOperative()) return;
+  if ((!runs.length && lists.supDetails1 && lists.supDetails2) || isOperative()) return;
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
   const all = await db.all('settings');
@@ -2354,8 +2354,11 @@ async function seedStock() {
     supId[name] = id;
   }
   // contact details from the owner's emails: only blank boxes are filled, notes added to
-  if (!lists.supDetails1) {
+  // supDetails1 = the first set (14/12/2026); supDetails2 = KCC and Screwfix (15/12/2026), for devices that had the first set
+  const SUP2 = ['kcc', 'screwfix'];
+  if (!lists.supDetails1 || !lists.supDetails2) {
     for (const name of supNames) {
+      if (lists.supDetails1 && !SUP2.includes(key(name))) continue;
       const d = SUP_DETAILS[key(name)];
       const rec = d && (await db.get('settings', supId[name]));
       if (!rec) continue;
@@ -2364,7 +2367,7 @@ async function seedStock() {
       for (const f of ['contact', 'phone', 'address', 'email']) if (d[f] && !String(rec[f] || '').trim()) { upd[f] = d[f]; ch = true; }
       let notes = String(rec.notes || '').replace(/ ?Add the contact, phone and address\./, '').trim();
       if (d.notes && !notes.includes(d.notes)) notes = [notes, d.notes].filter(Boolean).join('\n');
-      if (ch) notes = [notes, '(Contact details from your emails, 14/12/2026.)'].filter(Boolean).join('\n');
+      if (ch) notes = [notes, key(name) === 'screwfix' ? '(From you, 15/12/2026.)' : `(Contact details from your emails, ${key(name) === 'kcc' ? '15' : '14'}/12/2026.)`].filter(Boolean).join('\n');
       if (notes !== String(rec.notes || '')) { upd.notes = notes; ch = true; }
       if (ch) { await db.put('settings', upd); supFilled++; }
     }
@@ -2386,7 +2389,7 @@ async function seedStock() {
     await db.put('settings', { id, kind: 'stock', name, cat, unit, code, supCode, qty: 0, min: 0, kept: '', photos: [], supplierId: sid, supplier2Id: '', supplier3Id: '', supPrices: sid && cost ? { [sid]: cost } : {}, notes: line });
     added++;
   }
-  await saveLists({ stockSeed1: true, stockSeed2: true, supDetails1: true });
+  await saveLists({ stockSeed1: true, stockSeed2: true, supDetails1: true, supDetails2: true });
   if (added || filled || supFilled) toast(`Stock list: ${added} items added at 0${filled ? `, ${filled} already there filled in` : ''}${newSups ? `, ${newSups} suppliers added` : ''}${supFilled ? `, ${supFilled} suppliers' details filled in` : ''}`);
   if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
 }
@@ -10380,9 +10383,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.102.0';
+const VERSION_TAG = 'app v0.102.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Health & safety: Aspergillus awareness – give your toolbox talk with a 15-question test on the phone, signed attendance sheet PDF and training records, plus the sign-off sheet.';
+const WHATS_NEW = 'Suppliers: KCC now has Paul Mooney with his phone, email and address; Screwfix marked as their sales team.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
