@@ -1265,3 +1265,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   S9+); tap toggles it. Grouped list: a "Most ordered" fold-out (`details.st-cat.st-hot`, data-c `__hot`, open the first time)
   above the category folds, holding the flamed items (they leave their category fold). Flat list / search: flamed items first.
   Syncs per record. Stock PDF order unchanged. GUIDE_REV 56 (text only).
+- v0.102.3 (16 Dec 2026, owner: "the item should still stay in its original position, just duplicate in the important section"):
+  flamed items stay in their own category fold AND show as a copy in Most ordered (both rows act on the one record); the
+  Most ordered fold also shows on short lists (≤ 12 items); search / flat list keeps the normal order (no hot-first sort).
+  GUIDE_REV 57 (text only).

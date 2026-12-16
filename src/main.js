@@ -3446,21 +3446,22 @@ async function bookDelivery(item0 = null) {
 }
 // stock list folded by category when it is long (owner, 14 Dec 2026: 131 materials loaded); a search shows the matches flat
 const stockGroupsHtml = (shown, row, flat) => {
-  if (flat || shown.length <= 12) return shown.map(row).join('');
-  // most ordered items (flame, owner 16 Dec 2026) sit in their own open group at the top, like Important sites on Home
+  if (flat) return shown.map(row).join('');
+  // most ordered items (flame, owner 16 Dec 2026): a copy in their own open group at the top, like Important sites on Home;
+  // each item also stays in its own place below (owner: "should still stay in its original position, just duplicate")
   const hot = shown.filter((x) => x.hot);
   state.stCats ||= {};
   if (state.stCats.__hot === undefined) state.stCats.__hot = true; // open the first time
   const hotLow = hot.filter(stockLow).length;
   const hotHtml = `<details class="ffold st-cat st-hot" data-c="__hot" ${state.stCats.__hot ? 'open' : ''}><summary><span class="st-hot-ic">${FLAME}</span><b>Most ordered</b><span class="muted">${hot.length}${hotLow ? ` · ${hotLow} low` : ''}</span></summary><div class="ffold-body tool-list">${hot.length ? hot.map(row).join('') : '<p class="muted small">Nothing here yet. Tap the flame on any item to put it in this list; tap it again to take it out.</p>'}</div></details>`;
-  shown = shown.filter((x) => !x.hot);
+  if (shown.length <= 12) return (hot.length ? hotHtml : '') + shown.map(row).join('');
   const cats = [...new Set(shown.map((x) => stockCat(x) || 'Other'))].sort((a, b) => (a === 'Other') - (b === 'Other') || a.localeCompare(b));
   return hotHtml + cats.map((c) => { const xs = shown.filter((x) => (stockCat(x) || 'Other') === c); const lowN = xs.filter(stockLow).length;
     return `<details class="ffold st-cat" data-c="${esc(c)}" ${state.stCats[c] ? 'open' : ''}><summary>${icon('folder')}<b>${esc(c)}</b><span class="muted">${xs.length}${lowN ? ` · ${lowN} low` : ''}</span></summary><div class="ffold-body tool-list">${xs.map(row).join('')}</div></details>`; }).join('');
 };
 async function renderStock() {
   const sups = await supplierList(); const supOf = Object.fromEntries(sups.map((x) => [x.id, x]));
-  const items = (await stockList()).sort((a, b) => !!b.hot - !!a.hot || stockLow(b) - stockLow(a) || stockName(a).localeCompare(stockName(b)));
+  const items = (await stockList()).sort((a, b) => stockLow(b) - stockLow(a) || stockName(a).localeCompare(stockName(b)));
   const q = (state.sq || '').toLowerCase();
   const dels = await delList(); const stockOf = Object.fromEntries(items.map((x) => [x.id, x]));
   const delTxt = {}; for (const d of dels) delTxt[d.stockId] = (delTxt[d.stockId] || '') + ' ' + [d.docket, d.despatch].join(' ');
@@ -10391,9 +10392,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.102.2';
+const VERSION_TAG = 'app v0.102.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Stock list: new Most ordered drop-down at the top. Tap the flame on any item to put it there; tap again to take it out.';
+const WHATS_NEW = 'Stock list: items in Most ordered now also stay in their own category; the drop-down at the top holds a copy.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
