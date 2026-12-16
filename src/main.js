@@ -4469,9 +4469,11 @@ async function shareQuoteOnPortal(cur, book) {
   } catch (err) { bz.done(); toast('Not shared: ' + err.message, 'error'); return null; }
 }
 // the app's own web address (the Netlify page): this page's address when opened there, else the last one seen
+// The app's official web address (owner, 16 Dec 2026: Cloudflare for now; a domain such as app.fscfireland.ie later).
+// QR door labels, NFC tags, invites and links always use this one, whichever address the app was opened on.
+const WEB_ADDRESS = 'https://fscf-ireland.f-s-c-f-ireland.workers.dev/';
 function appWebAddress() {
-  const here = /^https?:$/.test(location.protocol) && !/claude|anthropic|localhost|127\.0\.0\.1/.test(location.hostname) ? location.origin + location.pathname.replace(/index\.html$/, '') : '';
-  return here || lists.webAddress || 'https://fscf-ireland.netlify.app/';
+  return WEB_ADDRESS;
 }
 // The owner's side: which customers have access, and what they looked at
 async function renderPortalAdmin() {
@@ -10393,9 +10395,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.102.5';
+const VERSION_TAG = 'app v0.102.6';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Site signs: softer rounded arrows, and the information sign has the site foreman (hard hat icon) and his phone number (phone icon).';
+const WHATS_NEW = 'Door labels, NFC tags and customer invites now use the app\'s web address on Cloudflare (fscf-ireland.f-s-c-f-ireland.workers.dev).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -13149,7 +13151,6 @@ async function start() {
   window.addEventListener('fscf-toast', (e) => toast(e.detail));
   startVoice(); // voice notes, where Claude offers dictation
   startAutoSync();
-  { const a = appWebAddress(); if (/^https?:/.test(location.protocol) && a === location.origin + location.pathname.replace(/index\.html$/, '') && lists.webAddress !== a) saveLists({ webAddress: a }).catch(() => {}); }
   sync.status().then((st) => { if (st.role !== myRole) { myRole = st.role; render(); } }).catch(() => {});
   setTimeout(() => autoTimesheets().catch((err) => console.error(err)).then(() => setTimeout(() => tsMailDue().catch((err) => console.error(err)), 4000)), 6000);
   setTimeout(() => { if (!document.querySelector('.modal-wrap')) tsSaturday().catch((err) => console.error(err)); }, 9000);

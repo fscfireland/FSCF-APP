@@ -328,7 +328,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - ROADMAP STATUS 30 Nov 2026: items 1–5 (fail item photos, stock, operatives, timesheets, portal) all built and published.
 - 30 Nov 2026: owner ran supabase/operatives.sql and supabase/portal.sql: "working". Still open: timesheet questions (week
   start, distance, breaks, recipients); move price-list costs to an owner-only record so they never reach operatives' phones;
-  record the exact Netlify address.
+  record the exact Netlify address (superseded 16 Dec 2026: official address = Cloudflare, see v0.102.6).
 - ROADMAP (owner, 29 Nov 2026, not started): TIMESHEETS with GPS.
   - Operatives: sign in and sign out only when physically on the site of the works (phone GPS checked against the site's
     location; site location from its Eircode / address or captured on the first visit; allowed distance to be agreed
@@ -1288,3 +1288,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - 16 Dec 2026: owner ran supabase/portal2.sql in the SQL Editor ("CUSTOMER PORTAL EXTRAS READY"): portal fault reports,
   quote accept / decline, next inspection due, logbooks and door families are live in the database. Customers reach them
   on the web address (Netlify / Cloudflare), which needs the latest build.
+- v0.102.6 (16 Dec 2026, owner: "YES CLOUDFLARE FOR NOW"): the app's OFFICIAL web address is
+  https://fscf-ireland.f-s-c-f-ireland.workers.dev/ (`WEB_ADDRESS` in main.js; `appWebAddress()` always returns it, whichever
+  address the app was opened on; the old auto-remember of lists.webAddress is gone). Used by QR door labels, NFC tags, portal
+  invites / Copy link. LATER: the owner plans his own domain (e.g. app.fscfireland.ie, once FSCF Ireland Ltd is set up in Jan
+  2027): change WEB_ADDRESS, keep the old address forwarding to the new one (printed labels), add the new address to Supabase
+  Site URL and the Google sign-in. Google sign-in (OAuth, ~30 min, for Gmail / Drive / Calendar / Tasks on the web address)
+  not started: to be set up for the official address.
