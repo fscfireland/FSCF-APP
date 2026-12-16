@@ -2332,3 +2332,12 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .home-brand .bar-clock.ck-t1 .ck-wd { display: none; }
 .home-brand .bar-clock.ck-t2 .ck-dt { display: none; }
 @media (max-width: 380px) { .home-brand .bar-clock { font-size: 9px; gap: 3px; } .home-brand .bar-clock b { font-size: 11px; } }
+
+/* v0.102.2 most ordered stock (flame, like Important sites) */
+.stock-row .st-fire { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-3, #9aa0a6); opacity: .45; cursor: pointer; }
+.stock-row .st-fire .ico { width: 20px; height: 20px; }
+.stock-row .st-fire.is-on { color: #e8590c; opacity: 1; }
+.st-hot .st-hot-ic { display: inline-grid; place-items: center; color: #e8590c; }
+.st-hot .st-hot-ic .ico { width: 20px; height: 20px; }
+.stock-row .st-foot { flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; margin: -4px 0 -6px; }
+.stock-row .st-foot .st-sup { flex: 1 1 auto; margin-top: 0; min-width: 0; }

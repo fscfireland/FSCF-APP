@@ -1259,3 +1259,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   T/A KCC Group, Unit 1 Westgate Business Park, Ballymount, Dublin 24 (from his email signature, get_thread 03/09/2026);
   screwfix = "Sales team (no named contact)". seedStock fills them on devices that already ran the first set (flag supDetails2,
   blank boxes only).
+- v0.102.2 (16 Dec 2026, owner: "like the flame for important sites … the same flame for most ordered stock … stay top of list
+  regardless of alphabetical order … a drop down like what's there"): stock items carry `hot` (true = most ordered). Each stock
+  row has a flame button (`.st-fire`, on the row's bottom line `.st-foot` beside the supplier, so the name keeps its width on the
+  S9+); tap toggles it. Grouped list: a "Most ordered" fold-out (`details.st-cat.st-hot`, data-c `__hot`, open the first time)
+  above the category folds, holding the flamed items (they leave their category fold). Flat list / search: flamed items first.
+  Syncs per record. Stock PDF order unchanged. GUIDE_REV 56 (text only).
