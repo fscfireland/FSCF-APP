@@ -1310,3 +1310,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   so its full-page pictures (e.g. Health & safety, 23,000 px) are much longer than the real page.
   CAUTION for later sessions: python slice edits must anchor on a UNIQUE start string (a first-occurrence slice deleted 4,200
   lines of main.js once; caught by the build size drop + a page error, restored with git checkout before anything was saved).
+- v0.103.1 (16 Dec 2026, owner: "look at my last email and add the details as a third intumescent seals supplier"): Roundtower
+  Hardware (RT_SUPPLIER in stock-seed.js: Harry Good-Stephenson, +353 21 477 6677, info@roundtowerhardware.com, The Forge,
+  Innishannon, Cork T12 W72X; from his email thread "Mann and McGowan seals" + quote SQ-00007183). `seedRoundtower` (after
+  seedStock, flag roundtower1, owner only) sets supplier3Id on RT_ITEMS (SEA-001–025 except SEA-014 batwing) where the third
+  slot is empty, and RT_PRICES (Mann McGowan Pyrostrip / Interdens prices, ex VAT) on the same size / type items, with a note
+  naming the quoted product. No 38mm in stock at Roundtower (25mm largest).

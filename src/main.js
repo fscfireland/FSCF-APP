@@ -29,7 +29,7 @@ import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { TALKS, LETTERS, quizScore, tbtPdf } from './toolbox.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
 import { SEED_TOOLS, TOOL_SEED_SRC } from './tool-seed.js';
-import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SUP_DETAILS, STOCK_CATS, guessStockCat } from './stock-seed.js';
+import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SUP_DETAILS, RT_SUPPLIER, RT_ITEMS, RT_PRICES, RT_SRC, STOCK_CATS, guessStockCat } from './stock-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
@@ -472,7 +472,7 @@ async function renderProjects() {
   if (!handTimer) { // once per app open (renderProjects runs every time Home is drawn)
     handTimer = setInterval(() => handCheck().catch(() => {}), 60e3);
     seedLadders().catch((err) => console.error(err));
-    setTimeout(() => seedTools().then(() => seedStock()).catch((err) => console.error(err)), 7000);
+    setTimeout(() => seedTools().then(() => seedStock()).then(() => seedRoundtower()).catch((err) => console.error(err)), 7000);
   }
   const projects = (await db.all('projects')).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt.localeCompare(a.updatedAt));
   const allDoors = await db.all('doors');
@@ -2311,6 +2311,40 @@ async function seedTools() {
   await saveLists({ toolSeed1: true });
   if (added || filled) toast(`Tools from your stock list: ${added} added${filled ? `, ${filled} already on your list filled in` : ''}`);
   if (state.view === 'tools' && !document.querySelector('.modal-wrap')) renderTools();
+}
+// Roundtower Hardware = third supplier on the intumescent seals and hinge pads (owner, 16 Dec 2026), once per device.
+// Supplier added (or an existing "Roundtower" filled in, blank boxes only); third supplier set only where that slot is
+// empty and Roundtower is not already one of the item's suppliers; quoted prices added where none is set.
+async function seedRoundtower() {
+  if (lists.roundtower1 || isOperative() || !lists.stockSeed1) return;
+  const st = await sync.status().catch(() => ({}));
+  if (st.user && !st.lastSync) return;
+  const all = await db.all('settings');
+  let sup = all.find((x) => x.kind === 'supplier' && /roundtower/i.test(x.name || ''));
+  if (!sup) { sup = { ...RT_SUPPLIER, kind: 'supplier' }; await db.put('settings', sup); }
+  else {
+    const upd = { ...sup };
+    for (const f of ['contact', 'phone', 'address', 'email']) if (!String(sup[f] || '').trim()) upd[f] = RT_SUPPLIER[f];
+    if (!String(sup.notes || '').includes(RT_SUPPLIER.notes)) upd.notes = [sup.notes, RT_SUPPLIER.notes].filter(Boolean).join('\n');
+    await db.put('settings', upd);
+  }
+  const price = {}; for (const [codes, eur, rc, prod] of RT_PRICES) for (const c of codes) price[c] = [eur, rc, prod];
+  let n = 0;
+  for (const x of all.filter((r) => r.kind === 'stock' && RT_ITEMS.includes(String(r.code || '').toUpperCase()))) {
+    const ids = [x.supplierId, x.supplier2Id, x.supplier3Id];
+    const has = ids.includes(sup.id);
+    if (!has && x.supplier3Id) continue;
+    const upd = { ...x, supplier3Id: has ? x.supplier3Id : sup.id, supPrices: { ...(x.supPrices || {}) } };
+    const p = price[String(x.code).toUpperCase()];
+    if (p && !upd.supPrices[sup.id]) {
+      upd.supPrices[sup.id] = p[0];
+      upd.notes = [x.notes, `Roundtower Hardware: ${p[2]} (their code ${p[1]}), €${p[0].toFixed(2)} ex VAT (${RT_SRC}, valid to 16/01/2027).`].filter(Boolean).join('\n');
+    }
+    await db.put('settings', upd); n++;
+  }
+  await saveLists({ roundtower1: true });
+  if (n) toast(`Roundtower Hardware added as the third supplier on ${n} intumescent seal and hinge pad items`);
+  if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
 }
 // the materials from the owner's stock list in Drive (stock-seed.js), added once on each device at quantity 0, minimum 0
 // (owner, 14 Dec 2026: "put all stock at zero for now"). Suppliers matched by name or added; an item already in the app
@@ -10425,9 +10459,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.103.0';
+const VERSION_TAG = 'app v0.103.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'A greeting when the app opens (Good morning / afternoon / evening), a tidier Doors tab (tool buttons in a grid), Sign in and Timesheet side by side on Home, and shorter search boxes.';
+const WHATS_NEW = 'Roundtower Hardware (Harry Good-Stephenson) added as the third supplier on your intumescent seals and hinge pads, with the prices from their quote of 16/12/2026.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

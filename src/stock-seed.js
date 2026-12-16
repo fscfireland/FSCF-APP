@@ -1784,3 +1784,27 @@ const CAT_WORDS = [
   ['Tools & site consumables', /glove|drill ?bit|\btape\b|dust ?sheet|\bsacks?\b|blade|\bdiscs?\b/],
 ];
 export const guessStockCat = (name) => { const n = String(name || '').toLowerCase(); return (CAT_WORDS.find(([, re]) => re.test(n)) || [''])[0]; };
+
+// Third supplier for intumescent seals and hinge pads (owner, 16 Dec 2026: "add the details as a third intumescent seals
+// supplier"). Details from Harry Good-Stephenson's email signature and Roundtower quote SQ-00007183 (16/12/2026, valid to
+// 16/01/2027), thread "Mann and McGowan seals". Quoted products are Mann McGowan Pyrostrip (graphite), white; prices ex VAT.
+export const RT_SUPPLIER = {
+  id: 'supplier-seed-roundtower', name: 'Roundtower Hardware',
+  contact: 'Harry Good-Stephenson; also Mark Dowdall and Velu Meenakshi Sundaram',
+  phone: '+353 21 477 6677 (UK +44 1737 581 910)',
+  address: 'Roundtower Building Products, The Forge, Innishannon, Cork, T12 W72X',
+  email: 'info@roundtowerhardware.com, mark@roundtowerhardware.com, velu.m@roundtowerhardware.com',
+  notes: 'Website www.roundtowerhardware.com. Mann McGowan intumescent seals and Interdens hinge pads. Delivery €10.00 ex VAT per parcel. Goods returned: 10% restock charge. Largest Pyrostrip in stock 25mm (no 38mm), 16/12/2026. (Details from your emails, 16/12/2026.)',
+};
+// Stock items (FSCF codes) that get Roundtower as their third supplier: every intumescent seal and hinge pad item
+// (SEA-014 Norseal batwing smoke seal left out: not intumescent, not quoted).
+export const RT_ITEMS = ['SEA-001', 'SEA-002', 'SEA-003', 'SEA-004', 'SEA-005', 'SEA-006', 'SEA-007', 'SEA-008', 'SEA-009', 'SEA-010', 'SEA-011', 'SEA-012', 'SEA-013', 'SEA-015', 'SEA-016', 'SEA-017', 'SEA-018', 'SEA-019', 'SEA-020', 'SEA-021', 'SEA-022', 'SEA-023', 'SEA-024', 'SEA-025'];
+// Quoted prices, put on the items of the same size and type: [codes, € ex VAT, Roundtower code, product quoted]
+export const RT_PRICES = [
+  [['SEA-001', 'SEA-002', 'SEA-003', 'SEA-016', 'SEA-017'], 2.85, '500PSSSA/BB', 'Mann McGowan Pyrostrip 10x4 SS white graphite, fire & smoke – 2.1m'],
+  [['SEA-008', 'SEA-009'], 2.06, '500PSA 15X4', 'Mann McGowan Pyrostrip 15x4 white graphite, fire only – 2.1m'],
+  [['SEA-010', 'SEA-021', 'SEA-022'], 4.00, '500PSSSA/BB', 'Mann McGowan Pyrostrip 20x4 SS white graphite, brush pile fire & smoke – 2.1m'],
+  [['SEA-013'], 0.30, 'HGE 1mm Inter', 'Interdens 1mm hinge pad, square – 100x29mm, each'],
+  [['SEA-025'], 30.00, 'HGE 1mm Inter', 'Interdens 1mm hinge pad, square – 100x29mm, 100 at €0.30'],
+];
+export const RT_SRC = 'Roundtower quote SQ-00007183, 16/12/2026';
