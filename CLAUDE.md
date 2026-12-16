@@ -1285,3 +1285,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   softer and better proportioned: ARROW_SHAPE head 0.44 L, head half-width 0.40 L, shaft half 0.155 L (thicker), every corner
   rounded (`roundCorners`, sampled quadratic fillets). Signs 02/03/05/07/08/10 → REV 2 (R2A), 09 → REV 2. __qa.signs([[id, opts]])
   for tests. GUIDE_REV 58 (text only).
+- 16 Dec 2026: owner ran supabase/portal2.sql in the SQL Editor ("CUSTOMER PORTAL EXTRAS READY"): portal fault reports,
+  quote accept / decline, next inspection due, logbooks and door families are live in the database. Customers reach them
+  on the web address (Netlify / Cloudflare), which needs the latest build.
