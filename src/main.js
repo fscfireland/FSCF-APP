@@ -602,7 +602,7 @@ async function renderProjects() {
       ${projects.length ? `<div class="proj-head"><h1 class="h1">Projects <span class="muted">${projects.length}</span></h1><button type="button" class="btn sm" id="proj-map">${icon('pin')} Map</button></div>
       <div class="home-tools">
         <div class="site-pick">
-          <label class="search">${icon('search')}<input id="proj-q" type="search" placeholder="Search site, client, area or type…" value="${esc(state.projQ || '')}" autocomplete="off"><button type="button" class="icon-btn sm site-dd-btn" id="proj-dd" aria-label="Show all sites" aria-expanded="${state.siteDd ? 'true' : 'false'}">${icon('down')}</button></label>
+          <label class="search">${icon('search')}<input id="proj-q" type="search" placeholder="Search sites…" title="Search by site, client, area or type" value="${esc(state.projQ || '')}" autocomplete="off"><button type="button" class="icon-btn sm site-dd-btn" id="proj-dd" aria-label="Show all sites" aria-expanded="${state.siteDd ? 'true' : 'false'}">${icon('down')}</button></label>
           <div class="site-dd" id="site-dd" ${state.siteDd ? '' : 'hidden'}>${(() => {
             const list = [...shown].sort((a, b) => (!!b.important - !!a.important) || (a.site || '').localeCompare(b.site || ''));
             return list.length ? list.map((p) => `<button type="button" class="site-dd-row" data-id="${p.id}"><b>${p.important ? FLAME : ''}${esc(p.site || 'Untitled site')}</b><small>${esc([p.client, p.group, p.workType].filter(Boolean).join(' · '))}</small></button>`).join('') : '<p class="muted small pad">No sites match.</p>';
@@ -3694,6 +3694,36 @@ async function editStock(x0 = null) {
 }
 
 // ---------- GPS timesheets (roadmap 4): see timesheet.js ----------
+// Greeting when the app opens (owner, 14 Dec 2026): Good morning until 12:00, Good afternoon 12:00–16:00, Good evening
+// from 16:00, to whoever opens it. The owner (or nobody signed in) = Settings › inspector name; an operative or customer =
+// the first part of their sign-in email (Settings carries the owner's name, so it is not used for them).
+function greetWord(h) { return h < 12 ? 'Good morning' : h < 16 ? 'Good afternoon' : 'Good evening'; }
+function greetName(st) {
+  const role = st?.role || null;
+  const email = st?.user?.email || '';
+  if (email && role && role !== 'owner') {
+    const meta = st.user.user_metadata || {};
+    const n = meta.name || meta.full_name || email.split('@')[0].split(/[._\-+0-9]/).filter(Boolean)[0] || '';
+    return n ? n[0].toUpperCase() + n.slice(1).toLowerCase() : '';
+  }
+  return (lists.inspector || '').trim().split(/\s+/)[0] || '';
+}
+let greeted = false;
+async function greet(st) {
+  if (greeted) return;
+  if (st?.user && !st.role) return; // account not set up yet: the gate page says so
+  if (!st?.user && await needsGate().catch(() => false)) return; // sign-in page
+  if (greeted) return;
+  greeted = true;
+  const name = greetName(st);
+  const el = document.createElement('div');
+  el.className = 'greet-bar';
+  el.setAttribute('role', 'status');
+  el.textContent = `${greetWord(new Date().getHours())}${name ? ', ' + name : ''}`;
+  document.body.append(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 600); }, 3500);
+}
 // who this device's person is: the signed-in email, else the inspector name on Settings
 async function whoAmINow() { return (await sync.status()).user?.email || lists.inspector || 'Owner'; }
 const timeRows = async () => (await db.all('settings')).filter((x) => x.kind === 'time');
@@ -3705,7 +3735,7 @@ async function drawTimeBar() {
   const last = await lastTimeEvent(who);
   const inNow = last?.ev === 'in' && new Date(last.at).toDateString() === new Date().toDateString();
   el.innerHTML = `<span class="tb-state ${inNow ? 'is-in' : ''}">${icon('clock')}<span>${inNow ? `Since ${esc(new Date(last.at).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }))} · ${esc(catLabel(last))}` : 'Signed out'}</span></span>
-    <span class="tb-btns">${inNow ? '<button type="button" class="btn sm" id="tb-switch">Switch</button>' : ''}<button type="button" class="btn sm ${inNow ? '' : 'primary tb-wide'}" id="tb-sign">${inNow ? 'Sign out' : 'Sign in'}</button><button type="button" class="btn sm tb-wide" id="tb-sheet">Timesheet</button></span>`;
+    <span class="tb-btns">${inNow ? '<button type="button" class="btn sm" id="tb-switch">Switch</button>' : ''}<button type="button" class="btn sm ${inNow ? '' : 'primary'}" id="tb-sign">${inNow ? 'Sign out' : 'Sign in'}</button><button type="button" class="btn sm ${inNow ? 'tb-wide' : ''}" id="tb-sheet">Timesheet</button></span>`;
   $('#tb-sign', el).onclick = () => signInOut(inNow ? 'out' : 'in');
   $('#tb-switch', el)?.addEventListener('click', () => signInOut('in', { switching: true }));
   $('#tb-sheet', el).onclick = () => go({ view: 'time' });
@@ -8877,15 +8907,15 @@ function renderDoorsTab(body, project, plans, doors) {
     (!state.catF || (d.category || '') === state.catF.slice(1)) &&
     (!q || [d.ref, d.location, d.doorType, String(d.pinNo), planName[d.planId], d.zoneNo && 'zone ' + d.zoneNo, d.zoneName, d.category].join(' ').toLowerCase().includes(q)));
   body.innerHTML = `
-    <div class="row-btns import-row">
-      <label class="btn sm">${icon('upload')} Import from Excel<input type="file" id="imp-file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label>
-      <button class="btn ghost sm" id="imp-template">${icon('download')} Template</button>
-      <button class="btn sm primary" id="add-nodraw">${icon('plus')} Add door (no drawing)</button>
-      <button class="btn sm" id="door-labels">${SCAN_ICON} Door labels</button>
-      <button class="btn sm" id="door-logbook">${icon('report')} Door logbook</button>
-      <button class="btn sm" id="door-types">${icon('door')} Door types (A3)</button>
+    <div class="row-btns import-row door-tools">
+      <button class="btn sm primary dt-wide" id="add-nodraw">${icon('plus')} Add door (no drawing)</button>
+      <button class="btn sm" id="door-labels">${SCAN_ICON} Labels</button>
+      <button class="btn sm" id="door-logbook">${icon('report')} Logbook</button>
+      <button class="btn sm" id="door-types">${icon('door')} Door types</button>
       <button class="btn sm" id="site-forms">${icon('check')} Forms</button>
-      ${doors.some((d) => kitOf(kindOfDoor(d, plans.find((p) => p.id === d.planId))).base === 'fstop') ? `<button class="btn sm" id="fs-register">${icon('sheet')} Fire stopping register</button>` : ''}
+      ${doors.some((d) => kitOf(kindOfDoor(d, plans.find((p) => p.id === d.planId))).base === 'fstop') ? `<button class="btn sm dt-wide" id="fs-register">${icon('sheet')} Fire stopping register</button>` : ''}
+      <label class="btn sm">${icon('upload')} Import Excel<input type="file" id="imp-file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label>
+      <button class="btn sm" id="imp-template">${icon('download')} Template</button>
     </div>
     <div class="chips" role="group" aria-label="Filter by status">
       <button class="chip ${filter === 'all' ? 'is-on' : ''}" data-f="all">All <b>${doors.length}</b></button>
@@ -8899,7 +8929,7 @@ function renderDoorsTab(body, project, plans, doors) {
         ${used.sort((a, b) => (a === '') - (b === '') || a.localeCompare(b)).map((c) => `<button class="chip cat-chip ${state.catF === '=' + c ? 'is-on' : ''}" data-cat="=${esc(c)}">${esc(c || 'No category')} <b>${doors.filter((d) => (d.category || '') === c).length}</b></button>`).join('')}
       </div>`;
     })()}
-    <label class="search">${icon('search')}<input id="door-q" type="search" placeholder="Search door ref, room, type, zone…" value="${esc(state.q || '')}"></label>
+    <label class="search">${icon('search')}<input id="door-q" type="search" placeholder="Search doors…" title="Search by door ref, room, type or zone" value="${esc(state.q || '')}"></label>
     ${doors.length ? '' : `<p class="muted pad">No doors yet. Open a plan and tap <b>Add door</b> to drop a pin.</p>`}
     <div class="door-table" role="table">
       ${shown.map((d) => doorRow(d, planName)).join('')}
@@ -10395,9 +10425,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.102.6';
+const VERSION_TAG = 'app v0.103.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Door labels, NFC tags and customer invites now use the app\'s web address on Cloudflare (fscf-ireland.f-s-c-f-ireland.workers.dev).';
+const WHATS_NEW = 'A greeting when the app opens (Good morning / afternoon / evening), a tidier Doors tab (tool buttons in a grid), Sign in and Timesheet side by side on Home, and shorter search boxes.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -13151,7 +13181,7 @@ async function start() {
   window.addEventListener('fscf-toast', (e) => toast(e.detail));
   startVoice(); // voice notes, where Claude offers dictation
   startAutoSync();
-  sync.status().then((st) => { if (st.role !== myRole) { myRole = st.role; render(); } }).catch(() => {});
+  sync.status().then((st) => { if (st.role !== myRole) { myRole = st.role; render(); } greet(st).catch(() => {}); }).catch(() => greet(null).catch(() => {}));
   setTimeout(() => autoTimesheets().catch((err) => console.error(err)).then(() => setTimeout(() => tsMailDue().catch((err) => console.error(err)), 4000)), 6000);
   setTimeout(() => { if (!document.querySelector('.modal-wrap')) tsSaturday().catch((err) => console.error(err)); }, 9000);
   setTimeout(() => autoGuides().catch((err) => console.error(err)), 12000);

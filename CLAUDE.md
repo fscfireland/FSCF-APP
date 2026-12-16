@@ -1298,3 +1298,15 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - 16 Dec 2026: owner set Supabase Site URL + Redirect URL to the Cloudflare address. HOW TO MOVE TO HIS OWN DOMAIN LATER:
   docs/CHANGE-WEB-ADDRESS.md (step by step: domain, Cloudflare custom domain, WEB_ADDRESS, Supabase, Google sign-in,
   forward the old address, sync every device, re-invite customers).
+- v0.103.0 (16 Dec 2026, owner: "do a few app overviews … anything you would change, correct or make easier"): (1) GREETING
+  (roadmap 14 Dec 2026): `greet(st)` in main.js after the first sync.status: a charcoal / copper bar (`.greet-bar`, 3.5 s) "Good
+  morning" (< 12:00) / "Good afternoon" (12:00–16:00) / "Good evening" (≥ 16:00) + first name: owner or nobody signed in =
+  Settings inspector; operative / customer = user_metadata name or the first part of their sign-in email (Settings carries the
+  owner's name). Not on the sign-in page or the "not set up yet" page. (2) Site › Doors tab: the 7 tool buttons in a grid
+  (`.door-tools`: Add door (no drawing) full width, then Labels · Logbook · Door types · Forms · Import Excel · Template;
+  Fire stopping register full width when present) instead of a tall stack; GUIDE names + guide-shots keys renamed. (3) Home time
+  bar signed out: Sign in | Timesheet side by side (one row less). (4) Search boxes: "Search sites…" / "Search doors…" (the full
+  wording in the title) so they are not cut off on the S9+. GUIDE_REV 59. NOTE: screen-check opens every <details> on purpose,
+  so its full-page pictures (e.g. Health & safety, 23,000 px) are much longer than the real page.
+  CAUTION for later sessions: python slice edits must anchor on a UNIQUE start string (a first-occurrence slice deleted 4,200
+  lines of main.js once; caught by the build size drop + a page error, restored with git checkout before anything was saved).
