@@ -576,17 +576,20 @@ async function renderProjects() {
         if (!projects.length) return `<div class="offline-note">${icon('check')} Saved on this device — works with no signal</div>`;
         return '';
       })()}
-      <div class="quick-row" aria-label="Shortcuts">
-        <button type="button" class="quick-btn" id="qk-note" title="Voice notes" aria-label="Voice notes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Notes</span></button>
+      <div class="round-row" aria-label="Shortcuts">
+        <button type="button" class="rnd-btn" id="qk-note" title="Voice notes" aria-label="Voice notes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Notes</span></button>
+        <button type="button" class="rnd-btn" id="scan-door" title="Scan a door label" aria-label="Scan a door label">${SCAN_ICON}<span>Scan</span></button>
         ${(() => {
-          // owner, 7 Dec 2026: the price lock and the backup light are tiles beside Voice notes (the top bar was crowded)
+          // owner, 16 Dec 2026: Notes, Scan, Lock and Backup as evenly spaced round copper buttons across the top
           const driveAt = lists.lastDriveAt || (lists.driveBackupFolder ? lists.lastBackupAt : '');
           const days = driveAt ? Math.floor((Date.now() - Date.parse(driveAt)) / 864e5) : null;
           const tone = days === null || days >= 3 ? 'red' : days === 2 ? 'amber' : 'green';
           const when = days === null ? 'not yet' : days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
           const said = days === null ? 'Not backed up to Google Drive yet' : `Backed up to Google Drive ${when}`;
-          const lock = lists.libPin ? `<button type="button" class="quick-btn qk-lock ${priced() ? 'is-open' : ''}" id="owner-lock" role="switch" aria-checked="${priced() ? 'true' : 'false'}" aria-label="${priced() ? 'Prices unlocked: tap to lock' : 'Prices locked: tap to unlock'}"><span class="lock-sw ${priced() ? 'is-open' : ''}" aria-hidden="true"><span class="lock-knob"></span></span><span>${priced() ? 'Unlocked' : 'Locked'}</span><small>${priced() ? 'prices shown' : 'prices hidden'}</small></button>` : '';
-          return `${lock}<button type="button" class="quick-btn qk-bk bk-${tone}" id="home-backup" title="${esc(said)}" aria-label="${esc(said)}: tap to back up now"><span class="bk-dot bk-${tone}" aria-hidden="true">${icon('cloud')}</span><span>Backup</span><small>${esc(when)}</small></button>`;
+          const open = priced();
+          const padlock = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${open ? 'M8 11V7a4 4 0 0 1 7.5-2' : 'M8 11V7a4 4 0 0 1 8 0v4'}"/></svg>`;
+          const lock = lists.libPin ? `<button type="button" class="rnd-btn rnd-lock ${open ? 'is-open' : ''}" id="owner-lock" role="switch" aria-checked="${open ? 'true' : 'false'}" title="${open ? 'Prices shown' : 'Prices hidden'}" aria-label="${open ? 'Prices unlocked: tap to lock' : 'Prices locked: tap to unlock'}">${padlock}<span>${open ? 'Unlocked' : 'Locked'}</span></button>` : '';
+          return `${lock}<button type="button" class="rnd-btn rnd-bk bk-${tone}" id="home-backup" title="${esc(said)}" aria-label="${esc(said)}: tap to back up now">${icon('cloud')}<span>Backup</span></button>`;
         })()}
       </div>
       <div class="time-bar" id="time-bar"></div>
@@ -622,7 +625,6 @@ async function renderProjects() {
       </div>
       <div id="project-groups">${groupedHtml}</div>
       <p class="app-ver muted small"><span class="rev-chip">Rev ${esc(VERSION_TAG.replace(/^app v/, ''))}</span> close and reopen the app to get the latest version</p>
-      <button type="button" class="scan-fab" id="scan-door" aria-label="Scan a door label">${SCAN_ICON}<span>Scan</span></button>
       ${projects.length ? '' : `
         <section class="empty">
           <div class="empty-ico">${icon('door')}</div>
@@ -2316,7 +2318,7 @@ async function seedTools() {
 // Supplier added (or an existing "Roundtower" filled in, blank boxes only); third supplier set only where that slot is
 // empty and Roundtower is not already one of the item's suppliers; quoted prices added where none is set.
 async function seedRoundtower() {
-  if ((lists.roundtower1 && lists.roundtower2) || isOperative() || !lists.stockSeed1) return;
+  if ((lists.roundtower1 && lists.roundtower2 && lists.mmGraphite1) || isOperative() || !lists.stockSeed1) return;
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
   if (lists.roundtower1) return seedMannMcGowan();
@@ -2349,22 +2351,29 @@ async function seedRoundtower() {
   if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
 }
 // Mann McGowan seals + hinge pads as their own stock items (owner, 16 Dec 2026), Roundtower preferred, qty 0, once per device.
-// The seals are "sodium silicate" in the name and notes (owner's instruction); the quote's own wording is kept in the notes.
+// Graphite seals (owner corrected 16 Dec 2026: first said sodium silicate, then "they are graphite, the note can be removed").
 async function seedMannMcGowan() {
+  if (lists.roundtower2 && !lists.mmGraphite1) {
+    // devices that got v0.103.2: sodium silicate out of the names and notes
+    for (const x of (await db.all('settings')).filter((r) => r.kind === 'stock' && /^SEA-02[6-8]$/i.test(r.code || '') && /sodium silicate/i.test((r.name || '') + (r.notes || '')))) {
+      await db.put('settings', { ...x, name: String(x.name || '').replace(/sodium silicate/gi, 'graphite'), notes: String(x.notes || '').split('\n').filter((l) => !/sodium silicate/i.test(l)).join('\n') });
+    }
+    await saveLists({ mmGraphite1: true });
+    if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
+  }
   if (lists.roundtower2) return;
   const all = await db.all('settings');
   const sup = all.find((x) => x.kind === 'supplier' && /roundtower/i.test(x.name || ''));
   const sid = sup ? sup.id : '';
   let n = 0;
-  for (const [code, name, unit, supCode, eur, quoted, ss] of RT_STOCK) {
+  for (const [code, name, unit, supCode, eur, quoted] of RT_STOCK) {
     const id = 'stock-seed-' + code.toLowerCase().replace(/[^a-z0-9]/g, '');
     if ((await db.getRaw('settings', id)) || all.some((x) => x.kind === 'stock' && (String(x.code || '').toUpperCase() === code || /mann ?mc ?gowan/i.test(x.name || '') && x.name === name))) continue;
-    const notes = [ss ? 'SODIUM SILICATE intumescent seal (owner, 16/12/2026). Check the type and CF number on the Mann McGowan data sheet and certificate / global assessment (the quote describes it as graphite).' : '',
-      `Mann McGowan. Roundtower Hardware code ${supCode}, €${eur.toFixed(2)} ex VAT (${RT_SRC}, valid to 16/01/2027).`, `Quoted as: ${quoted}.`].filter(Boolean).join('\n');
+    const notes = [`Mann McGowan. Roundtower Hardware code ${supCode}, €${eur.toFixed(2)} ex VAT (${RT_SRC}, valid to 16/01/2027).`, `Quoted as: ${quoted}.`].filter(Boolean).join('\n');
     await db.put('settings', { id, kind: 'stock', name, cat: 'Intumescent & smoke seals, hinge pads, fire protection', unit, code, supCode, qty: 0, min: 0, kept: '', photos: [], supplierId: sid, supplier2Id: '', supplier3Id: '', supPrices: sid ? { [sid]: eur } : {}, notes });
     n++;
   }
-  await saveLists({ roundtower2: true });
+  await saveLists({ roundtower2: true, mmGraphite1: true });
   if (n) toast(`Stock list: ${n} Mann McGowan items added at 0 (Roundtower Hardware)`);
   if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
 }
@@ -3810,7 +3819,8 @@ async function drawTimeBar() {
   const who = await whoAmINow();
   const last = await lastTimeEvent(who);
   const inNow = last?.ev === 'in' && new Date(last.at).toDateString() === new Date().toDateString();
-  el.innerHTML = `<span class="tb-state ${inNow ? 'is-in' : ''}">${icon('clock')}<span>${inNow ? `Since ${esc(new Date(last.at).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }))} · ${esc(catLabel(last))}` : 'Signed out'}</span></span>
+  el.classList.toggle('tb-out', !inNow);
+  el.innerHTML = `${inNow ? `<span class="tb-state is-in">${icon('clock')}<span>Since ${esc(new Date(last.at).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }))} · ${esc(catLabel(last))}</span></span>` : ''}
     <span class="tb-btns">${inNow ? '<button type="button" class="btn sm" id="tb-switch">Switch</button>' : ''}<button type="button" class="btn sm ${inNow ? '' : 'primary'}" id="tb-sign">${inNow ? 'Sign out' : 'Sign in'}</button><button type="button" class="btn sm ${inNow ? 'tb-wide' : ''}" id="tb-sheet">Timesheet</button></span>`;
   $('#tb-sign', el).onclick = () => signInOut(inNow ? 'out' : 'in');
   $('#tb-switch', el)?.addEventListener('click', () => signInOut('in', { switching: true }));
@@ -10501,9 +10511,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.103.2';
+const VERSION_TAG = 'app v0.103.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Mann McGowan seals (sodium silicate) and Interdens hinge pads added to your stock list as their own items (supplier Roundtower Hardware). The greeting now shows once the app is on screen, stays 6 seconds, and shows again when you come back to the app after 2 hours.';
+const WHATS_NEW = 'Notes, Scan, Lock and Backup are now round buttons across the top of Home (the floating Scan button is gone), the Signed out line is gone, and the Mann McGowan seals are noted as graphite.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

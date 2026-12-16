@@ -6,21 +6,21 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '59';
+export const GUIDE_REV = '60';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
   ['Home', 'The first screen. Your sites, shortcuts and the day at a glance. When the app opens it says Good morning (until 12:00), Good afternoon (12:00 to 16:00) or Good evening (from 16:00) with your name for a few seconds.', [
     ['Settings (cog, top right)', 'Your company details, logo, checklists, defect lists, prices, the drawing reader key, online sync and backups. See Settings below.'],
     ['Date and time', 'Day, date and time on the same line as FSCF IRELAND LTD.'],
-    ['Scan (round copper button, bottom right, above the tabs)', 'Scans the QR code on an FSCF door label and opens that door at its inspection. Uses the live camera where the phone allows it; otherwise tap Take a photo of the label. The door must be on this phone (its site synced or restored). Where the phone can read NFC (Chrome on Android, on the web address), Tap an NFC tag opens the door written on that tag.'],
+    ['Scan (round button, top row)', 'Scans the QR code on an FSCF door label and opens that door at its inspection. Uses the live camera where the phone allows it; otherwise tap Take a photo of the label. The door must be on this phone (its site synced or restored). Where the phone can read NFC (Chrome on Android, on the web address), Tap an NFC tag opens the door written on that tag.'],
     ['Time bar: Sign in / Switch / Sign out / Timesheet', 'Sign in and say what you are doing (a job or admin, office, travel, meetings and so on). Switch when you change activity; Sign out at the end of the day. Timesheet opens your week.', [
       ['Timesheet', 'Your week, day by day: under each day, every stretch of time with what it was and how long, on-site work, breaks (15 min off a day over 4½ hours, 30 min more over 6 hours), then the day total (signed, breaks, paid, leave, on-site work). Edit on each time line (owner): change the start, end or what it was for, or delete it; + Add sign in and out adds a missed one; changes are marked Edited / Added by hand with what was recorded first. Week before / Week after, Add time or leave, PDF, Save to Drive. A PDF of each finished week is saved in My files › Timesheets and in Google Drive automatically.'],
       ['Saturday reminder', 'When the app is opened on a Saturday and a weekday of this week has nothing recorded (no sign-in, added time, leave or service), it lists those days once that day, with Open timesheet.'],
       ['Email timesheets', 'Owner. Type the email addresses the timesheets go to (yours, your accountant\'s; comma between them) and how often: every week, every 2 weeks or every month. When a period ends, the app makes the PDFs and offers them as a Gmail draft with the PDFs attached (you check and press Send; the app never sends by itself), or Share / Save PDFs on the web address. Save and send the last period now does it straight away.'],
     ]],
-    ['Locked / Unlocked button (beside Notes)', 'Shown once an owner PIN is set. Slide switch: Locked hides prices, costs and time; tap it and enter your PIN to unlock, tap again to lock.'],
-    ['Backup button (beside Notes)', 'Cloud coloured green = backed up to Google Drive today or yesterday, orange = 2 days, red = 3 days or more / never. Tap it to back up now: everything goes to Google Drive › 16 FSCF IRELAND APP BACKUPS. On the web address your phone asks which app: pick Drive.'],
+    ['Locked / Unlocked button (top row)', 'Round padlock button, shown once an owner PIN is set. Charcoal and closed = Locked: prices, costs and time are hidden; tap it and enter your PIN to unlock (it turns green and open), tap again to lock.'],
+    ['Backup button (top row)', 'Round cloud button: green = backed up to Google Drive today or yesterday, orange = 2 days, red = 3 days or more / never. Tap it to back up now: everything goes to Google Drive › 16 FSCF IRELAND APP BACKUPS. On the web address your phone asks which app: pick Drive.'],
     ['Continue', 'Under the site search, with New site and Quote. Opens the last pin you were working on.'],
     ['New site', 'Starts a new site (project): blank, from a drawing, from an inspection report (PDF), or from a saved site file (.json) sent to you.'],
     ['Quote', 'Quote from report. Owner PIN. Makes a quote from a site\'s inspection results.'],
@@ -162,7 +162,7 @@ const INK = [30, 30, 30]; const ORANGE = [194, 103, 44]; const GREY = [100, 100,
 // Paths (and everything under them) an operative never sees (isOperative(): priced() false, owner-only views refused).
 export const OWNER_ONLY = [
   'Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Document control › Issue a new revision',
-  'Home › Locked / Unlocked button (beside Notes)',
+  'Home › Locked / Unlocked button (top row)',
   'Home › Quote',
   'Home › Tiles: Ask Claude, Health & safety, Tools, My files › My files',
   'Home › Tiles: Ask Claude, Health & safety, Tools, My files › Forms › Form templates',

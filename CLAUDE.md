@@ -1323,3 +1323,22 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   sodium silicate: owner said "seals"); `seedMannMcGowan` (flag roundtower2), Roundtower preferred, qty 0, quote prices.
   Owner: "the greeting never came up" → greet now waits until the page is visible, shows 1.5 s after start for 6 s (tap to
   close), and again when the app comes back to the front after 2 h or more away (`showGreet`, visibilitychange).
+- v0.103.3 (16 Dec 2026, owner): Mann McGowan seals ARE GRAPHITE (owner: "I was wrong … they are graphite, sodium silicate note
+  can be removed"): RT_STOCK names say graphite; flag mmGraphite1 sweeps devices that got v0.103.2 (name → graphite, the
+  sodium silicate note line removed). HOME TOP ROW = round buttons (`.round-row` / `.rnd-btn`, evenly spaced, 62 px, word inside
+  like the old Scan): Notes (copper), Scan (copper, #scan-door; the floating .scan-fab is gone), Lock (#owner-lock, padlock,
+  charcoal Locked / green Unlocked, only with a PIN), Backup (#home-backup, cloud, green / orange / red by last Drive backup).
+  Time bar: no "Signed out" text (class tb-out, Sign in | Timesheet fill the row); signed in still shows "Since hh:mm · activity".
+  The "Saved on this device — works with no signal" line only shows when the device has no sites (left as is, owner).
+  GUIDE_REV 60.
+- ROADMAP (owner, 16 Dec 2026): PURCHASE ORDER (PO) SYSTEM for every order of materials. Each order gets a PO number
+  (e.g. FSCF-PO-0001, numbering FSCF practice), supplier (from the stock suppliers), job number (A- / B- job numbers) and / or
+  site, items (from the stock list or own items: codes, qty, € each ex VAT, priced() only), delivery address / date, notes;
+  PO PDF with the FSCF banner + document control line, sent as a Gmail draft to the supplier (never sends); status draft /
+  sent / part delivered / delivered / invoiced; deliveries booked against the PO (stockDel rows carry poId) put the stock in;
+  supplier invoice matched to the PO (links to Suppliers & subcontractors spend); Reorder list → "Make a PO". Settings rows kind
+  'po' (sync per record). Ask the owner before building: PO number format, who may raise POs (operatives?), approval needed?
+  ALSO (owner, same day: "and for subcontractor approved quotes"): a PO for every subcontractor quote he approves: payee
+  (Suppliers & subcontractors payees, RCT rate), job / site, scope, quoted amount ex VAT, the subcontractor's quote attached
+  (PDF / photo), approved by + date; PO PDF / Gmail draft; their invoices matched against it (amount invoiced vs PO, RCT
+  deducted) in the spend page.

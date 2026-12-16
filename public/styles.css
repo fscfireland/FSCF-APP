@@ -2352,3 +2352,19 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .row-btns.door-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; align-items: stretch; }
 .row-btns.door-tools > .btn { width: 100%; justify-content: center; text-align: center; margin: 0; min-height: 40px; }
 .row-btns.door-tools > .dt-wide { grid-column: 1 / -1; }
+/* v0.103.3 (owner, 16 Dec 2026): Notes, Scan, Lock and Backup as evenly spaced round copper buttons across the top of Home */
+.round-row { display: flex; justify-content: space-evenly; align-items: center; gap: 8px; margin: 2px 0 14px; }
+.rnd-btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 62px; height: 62px; flex: none;
+  border-radius: 50%; border: 0; padding: 0; background: var(--accent, #c2672c); color: #fff; font: 700 10px var(--font); letter-spacing: .02em;
+  box-shadow: 0 3px 10px rgba(0,0,0,.22); cursor: pointer; }
+.rnd-btn .ico, .rnd-btn svg { width: 22px; height: 22px; flex: none; }
+.rnd-btn span { line-height: 1.05; white-space: nowrap; }
+.rnd-btn:active { transform: scale(.95); }
+.rnd-btn.rnd-lock { background: var(--brand, #23282d); }
+.rnd-btn.rnd-lock.is-open { background: #2e7d32; }
+.rnd-btn.rnd-bk.bk-green { background: #2e7d32; }
+.rnd-btn.rnd-bk.bk-amber { background: #ef6c00; }
+.rnd-btn.rnd-bk.bk-red { background: #c62828; }
+@media (max-width: 360px) { .rnd-btn { width: 56px; height: 56px; font-size: 9.5px; } }
+/* no "Signed out" line: Sign in and Timesheet fill the row */
+.time-bar.tb-out .tb-btns { flex: 1 1 100%; }
