@@ -1342,3 +1342,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (Suppliers & subcontractors payees, RCT rate), job / site, scope, quoted amount ex VAT, the subcontractor's quote attached
   (PDF / photo), approved by + date; PO PDF / Gmail draft; their invoices matched against it (amount invoiced vs PO, RCT
   deducted) in the spend page.
+  OWNER'S ANSWERS (16 Dec 2026): PO numbers FSCF-PO-0001, FSCF-PO-0002… (one series for materials and subcontractor POs);
+  only the owner raises POs (operatives never: owner only, like priced()); every PO needs his approval (status draft →
+  approved, approved by + date, before the PDF / Gmail draft can be made). Not built yet (roadmap).
