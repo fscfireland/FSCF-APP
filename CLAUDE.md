@@ -1295,3 +1295,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   2027): change WEB_ADDRESS, keep the old address forwarding to the new one (printed labels), add the new address to Supabase
   Site URL and the Google sign-in. Google sign-in (OAuth, ~30 min, for Gmail / Drive / Calendar / Tasks on the web address)
   not started: to be set up for the official address.
+- 16 Dec 2026: owner set Supabase Site URL + Redirect URL to the Cloudflare address. HOW TO MOVE TO HIS OWN DOMAIN LATER:
+  docs/CHANGE-WEB-ADDRESS.md (step by step: domain, Cloudflare custom domain, WEB_ADDRESS, Supabase, Google sign-in,
+  forward the old address, sync every device, re-invite customers).
