@@ -1808,3 +1808,12 @@ export const RT_PRICES = [
   [['SEA-025'], 30.00, 'HGE 1mm Inter', 'Interdens 1mm hinge pad, square – 100x29mm, 100 at €0.30'],
 ];
 export const RT_SRC = 'Roundtower quote SQ-00007183, 16/12/2026';
+// Mann McGowan items as their own stock items (owner, 16 Dec 2026: "add the Mann McGowan seals as their own stock items,
+// ensure they are noted as sodium silicate seals on the main info and notes"). Preferred supplier Roundtower, qty 0.
+// [FSCF code, name, unit, Roundtower code, € ex VAT, quote description, sodium silicate]
+export const RT_STOCK = [
+  ['SEA-026', 'Mann McGowan Pyrostrip 10x4 SS sodium silicate intumescent seal, fire & smoke, white – 2.1m', 'length', '500PSSSA/BB', 2.85, 'PYROSTRIP 10x4 SS 10mm x 4mm WHITE Graphite Based Intumescent Fire & Smoke Only Seal x 2.1m Length', true],
+  ['SEA-027', 'Mann McGowan Pyrostrip 15x4 sodium silicate intumescent seal, fire only, white – 2.1m', 'length', '500PSA 15X4', 2.06, 'Pirostrip 15mm X 4mm X 2.1m length - white graphite intumescent - fire only seal', true],
+  ['SEA-028', 'Mann McGowan Pyrostrip 20x4 SS sodium silicate intumescent seal, brush pile fire & smoke, white – 2.1m', 'length', '500PSSSA/BB', 4.00, 'PYROSTRIP 20x4 SS 20mm x 4mm x 2.1m Length White Graphite Intumescent Brush Pile Fire and Smoke Seal', true],
+  ['SEA-029', 'Mann McGowan Interdens 1mm intumescent hinge pad, square – 100x29mm', 'each', 'HGE 1mm Inter', 0.30, '1mm Interdens Hinge Pad Square - 100mm x 29mm', false],
+];

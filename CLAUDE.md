@@ -1316,3 +1316,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   seedStock, flag roundtower1, owner only) sets supplier3Id on RT_ITEMS (SEA-001–025 except SEA-014 batwing) where the third
   slot is empty, and RT_PRICES (Mann McGowan Pyrostrip / Interdens prices, ex VAT) on the same size / type items, with a note
   naming the quoted product. No 38mm in stock at Roundtower (25mm largest).
+- v0.103.2 (16 Dec 2026, owner: "add the Mann McGowan seals as their own stock items, noted as sodium silicate seals on the
+  main info and notes"): RT_STOCK in stock-seed.js = SEA-026 10x4 SS, SEA-027 15x4 fire only, SEA-028 20x4 SS brush pile
+  (names + notes say SODIUM SILICATE, owner's instruction; the Roundtower quote's own wording, which says "graphite", is kept
+  in the notes with "check the type and CF number on the data sheet"), SEA-029 Interdens 1mm square hinge pad (not marked
+  sodium silicate: owner said "seals"); `seedMannMcGowan` (flag roundtower2), Roundtower preferred, qty 0, quote prices.
+  Owner: "the greeting never came up" → greet now waits until the page is visible, shows 1.5 s after start for 6 s (tap to
+  close), and again when the app comes back to the front after 2 h or more away (`showGreet`, visibilitychange).

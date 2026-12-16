@@ -29,7 +29,7 @@ import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { TALKS, LETTERS, quizScore, tbtPdf } from './toolbox.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
 import { SEED_TOOLS, TOOL_SEED_SRC } from './tool-seed.js';
-import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SUP_DETAILS, RT_SUPPLIER, RT_ITEMS, RT_PRICES, RT_SRC, STOCK_CATS, guessStockCat } from './stock-seed.js';
+import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SUP_DETAILS, RT_STOCK, RT_SUPPLIER, RT_ITEMS, RT_PRICES, RT_SRC, STOCK_CATS, guessStockCat } from './stock-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
@@ -2316,9 +2316,10 @@ async function seedTools() {
 // Supplier added (or an existing "Roundtower" filled in, blank boxes only); third supplier set only where that slot is
 // empty and Roundtower is not already one of the item's suppliers; quoted prices added where none is set.
 async function seedRoundtower() {
-  if (lists.roundtower1 || isOperative() || !lists.stockSeed1) return;
+  if ((lists.roundtower1 && lists.roundtower2) || isOperative() || !lists.stockSeed1) return;
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
+  if (lists.roundtower1) return seedMannMcGowan();
   const all = await db.all('settings');
   let sup = all.find((x) => x.kind === 'supplier' && /roundtower/i.test(x.name || ''));
   if (!sup) { sup = { ...RT_SUPPLIER, kind: 'supplier' }; await db.put('settings', sup); }
@@ -2344,6 +2345,27 @@ async function seedRoundtower() {
   }
   await saveLists({ roundtower1: true });
   if (n) toast(`Roundtower Hardware added as the third supplier on ${n} intumescent seal and hinge pad items`);
+  await seedMannMcGowan();
+  if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
+}
+// Mann McGowan seals + hinge pads as their own stock items (owner, 16 Dec 2026), Roundtower preferred, qty 0, once per device.
+// The seals are "sodium silicate" in the name and notes (owner's instruction); the quote's own wording is kept in the notes.
+async function seedMannMcGowan() {
+  if (lists.roundtower2) return;
+  const all = await db.all('settings');
+  const sup = all.find((x) => x.kind === 'supplier' && /roundtower/i.test(x.name || ''));
+  const sid = sup ? sup.id : '';
+  let n = 0;
+  for (const [code, name, unit, supCode, eur, quoted, ss] of RT_STOCK) {
+    const id = 'stock-seed-' + code.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if ((await db.getRaw('settings', id)) || all.some((x) => x.kind === 'stock' && (String(x.code || '').toUpperCase() === code || /mann ?mc ?gowan/i.test(x.name || '') && x.name === name))) continue;
+    const notes = [ss ? 'SODIUM SILICATE intumescent seal (owner, 16/12/2026). Check the type and CF number on the Mann McGowan data sheet and certificate / global assessment (the quote describes it as graphite).' : '',
+      `Mann McGowan. Roundtower Hardware code ${supCode}, €${eur.toFixed(2)} ex VAT (${RT_SRC}, valid to 16/01/2027).`, `Quoted as: ${quoted}.`].filter(Boolean).join('\n');
+    await db.put('settings', { id, kind: 'stock', name, cat: 'Intumescent & smoke seals, hinge pads, fire protection', unit, code, supCode, qty: 0, min: 0, kept: '', photos: [], supplierId: sid, supplier2Id: '', supplier3Id: '', supPrices: sid ? { [sid]: eur } : {}, notes });
+    n++;
+  }
+  await saveLists({ roundtower2: true });
+  if (n) toast(`Stock list: ${n} Mann McGowan items added at 0 (Roundtower Hardware)`);
   if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
 }
 // the materials from the owner's stock list in Drive (stock-seed.js), added once on each device at quantity 0, minimum 0
@@ -3742,21 +3764,41 @@ function greetName(st) {
   }
   return (lists.inspector || '').trim().split(/\s+/)[0] || '';
 }
-let greeted = false;
+let greeted = false, greetSt = null, hiddenAt = 0;
+// owner, 16 Dec 2026: "the greeting never came up". It was shown the moment the app started (often before the screen was
+// drawn or while the Claude app was still opening it) and for 3.5 s only. Now: shown once the app is on screen and visible,
+// 1.5 s after the first screen is drawn, for 6 s (tap to close), and again when the app comes back to the front after
+// being away 2 hours or more (phones keep the app open in the background, so it is not "opened" again).
 async function greet(st) {
   if (greeted) return;
+  greetSt = st;
   if (st?.user && !st.role) return; // account not set up yet: the gate page says so
   if (!st?.user && await needsGate().catch(() => false)) return; // sign-in page
   if (greeted) return;
   greeted = true;
-  const name = greetName(st);
+  const go = () => setTimeout(showGreet, 1500);
+  if (document.visibilityState === 'visible') go();
+  else { const on = () => { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', on); go(); } }; document.addEventListener('visibilitychange', on); }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt >= 2 * 3600e3) setTimeout(showGreet, 800);
+    hiddenAt = 0;
+  });
+}
+function showGreet() {
+  if (document.visibilityState !== 'visible') return;
+  document.querySelectorAll('.greet-bar').forEach((x) => x.remove());
+  const name = greetName(greetSt);
   const el = document.createElement('div');
   el.className = 'greet-bar';
   el.setAttribute('role', 'status');
   el.textContent = `${greetWord(new Date().getHours())}${name ? ', ' + name : ''}`;
   document.body.append(el);
-  requestAnimationFrame(() => el.classList.add('show'));
-  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 600); }, 3500);
+  const close = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 600); };
+  el.addEventListener('click', close);
+  el.getBoundingClientRect(); // so the fade-in runs
+  el.classList.add('show');
+  setTimeout(close, 6000);
 }
 // who this device's person is: the signed-in email, else the inspector name on Settings
 async function whoAmINow() { return (await sync.status()).user?.email || lists.inspector || 'Owner'; }
@@ -10459,9 +10501,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.103.1';
+const VERSION_TAG = 'app v0.103.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Roundtower Hardware (Harry Good-Stephenson) added as the third supplier on your intumescent seals and hinge pads, with the prices from their quote of 16/12/2026.';
+const WHATS_NEW = 'Mann McGowan seals (sodium silicate) and Interdens hinge pads added to your stock list as their own items (supplier Roundtower Hardware). The greeting now shows once the app is on screen, stays 6 seconds, and shows again when you come back to the app after 2 hours.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
