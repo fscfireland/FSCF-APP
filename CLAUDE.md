@@ -1278,3 +1278,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   household / heating items (radiator, copper pipe, plumbing fittings, worktop trims, frame, reviver oil, electrical tape /
   terminal block) and the KCM20 (personal account) invoices in the FRAZER LTD folder. No Frazers invoices found for Jan–Mar,
   May or June 2026.
+- v0.102.5 (16 Dec 2026, owner: signs "pretty good" but): (1) the information sign (FSCF-SIGN-09) foreman row = hard hat icon
+  (`hardHat` in signs.js, drawn like the plan's icons: charcoal circle, copper hat) + SITE FOREMAN: name, and phone icon +
+  FOREMAN PHONE: number; each typed in the sign dialog (remembered in lists.signContact.foreman / foremanPhone) or left blank
+  for a line to write on by hand; all four contact rows (email, office, foreman, foreman phone) share one icon column with the labels and values lined up (owner: "align the icons"). (2) Arrows on every arrow sign (02, 03, 05, 07, 08, 10) are
+  softer and better proportioned: ARROW_SHAPE head 0.44 L, head half-width 0.40 L, shaft half 0.155 L (thicker), every corner
+  rounded (`roundCorners`, sampled quadratic fillets). Signs 02/03/05/07/08/10 → REV 2 (R2A), 09 → REV 2. __qa.signs([[id, opts]])
+  for tests. GUIDE_REV 58 (text only).

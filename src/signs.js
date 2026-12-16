@@ -44,17 +44,18 @@ const ANG = { right: 0, 'up-right': -45, up: -90, 'up-left': -135, left: 180, do
 export const STOP_WORDS = ['NO ACCESS', 'NO ACCESS – WORKS IN PROGRESS', 'EMERGENCY ACCESS ONLY'];
 const R0 = (c) => ['0', '2026-12-11', c];
 const R1 = (c = 'Banner logo and layout from Business Plan rev 142, 15.5') => ['1', '2026-12-11', c];
+const R2A = ['2', '2026-12-16', 'Softer, rounded arrow with a thicker shaft and broader head (owner, 16/12/2026)'];
 export const SIGNS = [
   { id: 'stop', no: '01', name: 'STOP / No access', bp: true, sym: 'stop', tone: 'red', lines: ['{stop}'], opts: ['stop'], refs: ['bp', 'colours', 'reg160'], revs: [R0('First issue in the app (from STOP.DOCX)'), R1('Stop / No Access wording, banner logo (Business Plan rev 142, 15.5)')] },
-  { id: 'divert', no: '02', name: 'Please follow diversion (arrow)', sym: 'arrow', tone: 'brand', lines: ['PLEASE FOLLOW', 'DIVERSION'], opts: ['arrow'], orient: 'l', refs: ['bp', 'noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE FOLLOW DIVERSION SIGNS.DOCX)'), R1()] },
-  { id: 'works', no: '03', name: 'Works in progress – please follow diversions', sym: 'arrow', tone: 'brand', lines: ['{works} IN PROGRESS', 'PLEASE FOLLOW DIVERSIONS'], opts: ['works', 'arrow'], refs: ['bp', 'noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE FOLLOW DIVERSION SIGS CARPENTRY WORKS IN PROGRESS.DOCX)'), R1()] },
+  { id: 'divert', no: '02', name: 'Please follow diversion (arrow)', sym: 'arrow', tone: 'brand', lines: ['PLEASE FOLLOW', 'DIVERSION'], opts: ['arrow'], orient: 'l', refs: ['bp', 'noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE FOLLOW DIVERSION SIGNS.DOCX)'), R1(), R2A] },
+  { id: 'works', no: '03', name: 'Works in progress – please follow diversions', sym: 'arrow', tone: 'brand', lines: ['{works} IN PROGRESS', 'PLEASE FOLLOW DIVERSIONS'], opts: ['works', 'arrow'], refs: ['bp', 'noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE FOLLOW DIVERSION SIGS CARPENTRY WORKS IN PROGRESS.DOCX)'), R1(), R2A] },
   { id: 'caution', no: '04', name: 'Caution – restricted access', sym: 'warn', tone: 'yellow', lines: ['CAUTION', 'RESTRICTED ACCESS ONLY', '{works} IN PROGRESS'], opts: ['works'], refs: ['colours', 'warn', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE FOLLOW CAUTION CARPENTRY WORKS IN PROGRESS.DOCX)'), R1()] },
-  { id: 'usedoor', no: '05', name: 'Please use this door only – sorry for the inconvenience', sym: 'arrow', tone: 'brand', lines: ['PLEASE USE THIS DOOR ONLY', 'WHILST WORKS ARE CARRIED OUT'], sub: 'WE APOLOGISE FOR THE INCONVENIENCE', opts: ['arrow'], noArrowOk: true, refs: ['noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE USE THIS DOOR ONLY WHILST WORKS ARE CARRIED OUT.DOCX)'), R1()] },
+  { id: 'usedoor', no: '05', name: 'Please use this door only – sorry for the inconvenience', sym: 'arrow', tone: 'brand', lines: ['PLEASE USE THIS DOOR ONLY', 'WHILST WORKS ARE CARRIED OUT'], sub: 'WE APOLOGISE FOR THE INCONVENIENCE', opts: ['arrow'], noArrowOk: true, refs: ['noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE USE THIS DOOR ONLY WHILST WORKS ARE CARRIED OUT.DOCX)'), R1(), R2A] },
   { id: 'sorry', no: '06', name: 'Apologies for inconvenience', bp: true, sym: 'info', tone: 'brand', lines: ['{works} IN PROGRESS'], sub: 'WE APOLOGISE FOR ANY INCONVENIENCE CAUSED', opts: ['works'], refs: ['bp', 'noGreen'], revs: [R0('First issue in the app'), R1('Apologies for Inconvenience with the info icon and banner logo (Business Plan rev 142, 15.5)')] },
-  { id: 'arrow', no: '07', name: 'Directional arrow', bp: true, sym: 'arrow', tone: 'brand', lines: [], big: true, opts: ['arrow', 'word'], orient: 'l', refs: ['bp', 'noGreen', 'own'], revs: [R0('First issue in the app (from ARROW.DOCX)'), R1()] },
-  { id: 'place', no: '08', name: 'Follow diversion to a place (e.g. X-ray)', sym: 'arrow', tone: 'brand', lines: ['{place}', 'FOLLOW DIVERSIONS', 'FOR ACCESS'], opts: ['place', 'arrow'], refs: ['noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from X RAY DIVERSION.DOCX)'), R1()] },
-  { id: 'details', no: '09', name: 'FSCF information sign (main entrance)', bp: true, sym: 'none', tone: 'brand', details: true, opts: ['details'], refs: ['bp'], revs: [R0('First issue in the app (contractor details)'), R1('Rebuilt to the FSCF Ireland Ltd information sign in Business Plan rev 142, 15.5: works in progress, apology, email, office phone, site foreman')] },
-  { id: 'custom', no: '10', name: 'Own wording', sym: 'none', tone: 'brand', lines: [], opts: ['custom', 'symbol', 'arrow'], refs: ['noGreen', 'reg160'], revs: [R0('First issue in the app'), R1()] },
+  { id: 'arrow', no: '07', name: 'Directional arrow', bp: true, sym: 'arrow', tone: 'brand', lines: [], big: true, opts: ['arrow', 'word'], orient: 'l', refs: ['bp', 'noGreen', 'own'], revs: [R0('First issue in the app (from ARROW.DOCX)'), R1(), R2A] },
+  { id: 'place', no: '08', name: 'Follow diversion to a place (e.g. X-ray)', sym: 'arrow', tone: 'brand', lines: ['{place}', 'FOLLOW DIVERSIONS', 'FOR ACCESS'], opts: ['place', 'arrow'], refs: ['noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from X RAY DIVERSION.DOCX)'), R1(), R2A] },
+  { id: 'details', no: '09', name: 'FSCF information sign (main entrance)', bp: true, sym: 'none', tone: 'brand', details: true, opts: ['details'], refs: ['bp'], revs: [R0('First issue in the app (contractor details)'), R1('Rebuilt to the FSCF Ireland Ltd information sign in Business Plan rev 142, 15.5: works in progress, apology, email, office phone, site foreman'), ['2', '2026-12-16', 'Site foreman row with a hard hat icon and his name, plus a phone icon and his number (typed in the app or written on the line) (owner, 16/12/2026)']] },
+  { id: 'custom', no: '10', name: 'Own wording', sym: 'none', tone: 'brand', lines: [], opts: ['custom', 'symbol', 'arrow'], refs: ['noGreen', 'reg160'], revs: [R0('First issue in the app'), R1(), R2A] },
 ];
 
 export const signRev = (s) => s.revs[s.revs.length - 1];
@@ -83,12 +84,45 @@ function octagon(doc, cx, cy, r) {
   const pts = []; for (let i = 0; i < 8; i++) { const a = ((22.5 + 45 * i) * Math.PI) / 180; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
   return pts;
 }
+// Arrow (owner, 16 Dec 2026: "the arrow needs to be softer like the round edges on the sheets … better proportioned"):
+// a thicker shaft and a broader head, every corner rounded (a fillet drawn as a short curve), so it matches the rounded border.
+const ARROW_SHAPE = { head: 0.44, headHalf: 0.4, shaftHalf: 0.155 }; // fractions of the arrow's length
+function roundCorners(pts, rad) {
+  // rad: radius per corner (fraction of the arrow length already scaled); each corner becomes a sampled quadratic curve
+  const out = [];
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const P = pts[i]; const A = pts[(i + n - 1) % n]; const B = pts[(i + 1) % n];
+    const la = Math.hypot(A[0] - P[0], A[1] - P[1]); const lb = Math.hypot(B[0] - P[0], B[1] - P[1]);
+    const r = Math.min(rad[i], la * 0.45, lb * 0.45);
+    const P1 = [P[0] + ((A[0] - P[0]) / la) * r, P[1] + ((A[1] - P[1]) / la) * r];
+    const P2 = [P[0] + ((B[0] - P[0]) / lb) * r, P[1] + ((B[1] - P[1]) / lb) * r];
+    for (let t = 0; t <= 1.0001; t += 1 / 8) {
+      const u = 1 - t;
+      out.push([u * u * P1[0] + 2 * u * t * P[0] + t * t * P2[0], u * u * P1[1] + 2 * u * t * P[1] + t * t * P2[1]]);
+    }
+  }
+  return out;
+}
 function arrowPts(cx, cy, len, dir) {
-  // arrow pointing right, centred, then rotated
-  const L = len; const sh = L * 0.2; const hw = L * 0.36; const hl = L * 0.42;
-  const base = [[-L / 2, -sh / 2], [L / 2 - hl, -sh / 2], [L / 2 - hl, -hw], [L / 2, 0], [L / 2 - hl, hw], [L / 2 - hl, sh / 2], [-L / 2, sh / 2]];
+  // arrow pointing right, centred, rounded, then rotated
+  const L = len; const { head, headHalf, shaftHalf } = ARROW_SHAPE; const hl = L * head; const hw = L * headHalf; const sh = L * shaftHalf;
+  const base = [[-L / 2, -sh], [L / 2 - hl, -sh], [L / 2 - hl, -hw], [L / 2, 0], [L / 2 - hl, hw], [L / 2 - hl, sh], [-L / 2, sh]];
+  // tail corners, inner (shaft meets head), head back corners, tip
+  const rr = [0.07, 0.035, 0.07, 0.07, 0.07, 0.035, 0.07].map((f) => f * L);
+  const pts = roundCorners(base, rr);
   const a = ((ANG[dir] ?? 0) * Math.PI) / 180;
-  return base.map(([x, y]) => [cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)]);
+  return pts.map(([x, y]) => [cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)]);
+}
+// Hard hat icon for the site foreman row (owner, 16 Dec 2026): drawn like the plan's icons, charcoal circle, copper symbol
+function hardHat(D, x, y, d) {
+  const cx = x + d / 2; const cy = y + d / 2; const R = d / 2;
+  D.setFillColor(...C.ink); D.circle(cx, cy, R, 'F');
+  const s = R; const by = cy + 0.22 * s; // base of the dome
+  const dome = []; for (let i = 0; i <= 24; i++) { const a = Math.PI + (Math.PI * i) / 24; dome.push([cx + 0.58 * s * Math.cos(a), by + 0.66 * s * Math.sin(a)]); }
+  D.setFillColor(...C.copper); poly(D, dome, 'F');
+  D.roundedRect(cx - 0.78 * s, by - 0.03 * s, 1.56 * s, 0.2 * s, 0.09 * s, 0.09 * s, 'F'); // brim
+  D.setFillColor(...C.ink); D.roundedRect(cx - 0.065 * s, by - 0.56 * s, 0.13 * s, 0.52 * s, 0.05 * s, 0.05 * s, 'F'); // ridge
 }
 
 // biggest font size (pt) at which the words, wrapped at word breaks, fit the box (w × h mm); never cut off
@@ -206,27 +240,45 @@ function detailsLayout(doc, o, X0, IW, top, k, draw) {
   y += 12 * k;
   D.setDrawColor(...C.copper); D.setLineWidth(0.8 * k); D.line(X0 + IW * 0.2, y, X0 + IW * 0.8, y);
   y += 20 * k;
-  // contact rows with the plan's icons; the email keeps its small letters (an address as written)
-  const ic = 20 * k; const gap = 6 * k;
-  const rows = [['mail', o.email || 'f.s.c.f.ireland@gmail.com', true], ['phone', `OFFICE: ${o.phone || '083 100 7192'}`, false]];
-  for (const [icn, txt, asIs] of rows) {
-    const fz = fitBox(doc, [asIs ? txt : txt.toUpperCase()], IW - ic - gap, 30 * k, 32 * k, 12 * k, 1.1);
-    D.setFontSize(fz.pt); D.setTextColor(...C.ink);
-    const tw = Math.max(...fz.lines.map((l) => D.getTextWidth(l)));
-    const x0 = X0 + (IW - (ic + gap + tw)) / 2;
-    D.addImage(SIGN_ICONS[icn], 'PNG', x0, y - ic / 2, ic, ic);
-    fz.lines.forEach((l, i) => D.text(asIs ? D.asWritten(l) : l, x0 + ic + gap, y + fz.pt * 0.3528 * 0.35 + i * fz.pt * 0.3528 * 1.1));
-    y += Math.max(ic, fz.lines.length * fz.pt * 0.3528 * 1.1) + 12 * k;
+  // contact rows with the plan's icons, all icons in one column and the words lined up beside them (owner, 16 Dec 2026:
+  // "align the icons"). The email keeps its small letters (an address as written). Site foreman (owner, 16 Dec 2026): hard hat
+  // icon + his name, phone icon + his number, typed in the app or a line to fill in by hand when left blank.
+  const ic = 20 * k; const gap = 6 * k; const lg = 4 * k;
+  const rows = [
+    ['mail', '', o.email || 'f.s.c.f.ireland@gmail.com', true],
+    ['phone', 'OFFICE:', o.phone || '083 100 7192'],
+    ['hat', 'SITE FOREMAN:', o.foreman, false, true],
+    ['phone', 'FOREMAN PHONE:', o.foremanPhone, false, true],
+  ];
+  D.setFont('helvetica', 'bold');
+  const val = (r) => String(r[2] || '').trim();
+  const lineMin = 45 * k;
+  let fz = 32 * k; let labW = 0; let textW = 0;
+  for (; fz > 10 * k; fz -= 0.5) {
+    D.setFontSize(fz);
+    labW = Math.max(...rows.filter((r) => r[1]).map((r) => D.getTextWidth(r[1])));
+    textW = Math.max(...rows.map((r) => (r[1] ? labW + lg + Math.max(r[4] && !val(r) ? lineMin : 0, D.getTextWidth(r[3] ? val(r) : val(r).toUpperCase())) : D.getTextWidth(val(r)))));
+    if (ic + gap + textW <= IW) break;
   }
-  // Site Foreman: name typed in the app, or a line to fill in by hand
-  y += 12 * k;
-  D.setFont('helvetica', 'bold'); D.setFontSize(28 * k); D.setTextColor(...C.ink);
-  const lab = 'SITE FOREMAN:'; const lw = D.getTextWidth(lab);
-  const lineW = Math.min(IW - lw - 4 * k, 95 * k); const x0 = X0 + (IW - lw - 4 * k - lineW) / 2;
-  D.text(lab, x0, y);
-  if (o.foreman) { D.setFontSize(28 * k); D.text(String(o.foreman).toUpperCase(), x0 + lw + 4 * k, y, { maxWidth: lineW }); }
-  else { D.setDrawColor(...C.ink); D.setLineWidth(0.5 * k); D.line(x0 + lw + 4 * k, y + 1 * k, x0 + lw + 4 * k + lineW, y + 1 * k); }
-  return y + 4 * k;
+  const lineW = Math.max(lineMin, Math.min(80 * k, IW - ic - gap - labW - lg));
+  const blockW = Math.min(IW, ic + gap + Math.max(textW, labW + lg + lineW * 0.8));
+  const fx = X0 + (IW - blockW) / 2; const tx0 = fx + ic + gap; const vx = tx0 + labW + lg;
+  rows.forEach((r, i) => {
+    if (i === 2) y += 8 * k; // a little space before the foreman rows
+    const [icn, lab, , asIs, blankLine] = r;
+    if (icn === 'hat') { if (draw) hardHat(doc, fx, y - ic / 2, ic); } else D.addImage(SIGN_ICONS[icn], 'PNG', fx, y - ic / 2, ic, ic);
+    const ty = y + fz * 0.3528 * 0.35;
+    D.setFontSize(fz); D.setTextColor(...C.ink);
+    const v = asIs ? val(r) : val(r).toUpperCase();
+    if (!lab) D.text(asIs ? D.asWritten(v) : v, tx0, ty);
+    else {
+      D.text(lab, tx0, ty);
+      if (v) D.text(v, vx, ty);
+      else if (blankLine) { D.setDrawColor(...C.ink); D.setLineWidth(0.5 * k); D.line(vx, ty + 1 * k, Math.min(vx + lineW, X0 + IW), ty + 1 * k); }
+    }
+    y += ic + 10 * k;
+  });
+  return y - 6 * k;
 }
 
 // items: [{ sign, opts }] ; opts: { size 'a4'|'a3', orient 'p'|'l', works, arrow, place, word, custom, symbol, site, contact, phone, email, dates }

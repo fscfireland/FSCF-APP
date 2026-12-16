@@ -131,7 +131,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -8419,7 +8419,7 @@ const SCAN_ICON = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="curr
 // ---- Site signs (owner, 11 Dec 2026): printable signs with the FSCF logo, sign number and revision (src/signs.js) ----
 function signContact() {
   const c = lists.signContact || {};
-  return { phone: c.phone || '083 100 7192', email: c.email || 'f.s.c.f.ireland@gmail.com' };
+  return { phone: c.phone || '083 100 7192', email: c.email || 'f.s.c.f.ireland@gmail.com', foreman: c.foreman || '', foremanPhone: c.foremanPhone || '' };
 }
 async function signDialog(sign) {
   if (!sign) return;
@@ -8438,7 +8438,8 @@ async function signDialog(sign) {
     ${has('arrow') ? `<label class="field"><span>Arrow</span><select name="arrow">${arrowOpts.map(([k, n]) => `<option value="${k}" ${k === arrow0 ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
     ${has('word') ? '<label class="field"><span>Words with the arrow (optional)</span><input name="word" value="" placeholder="e.g. EXIT VIA RECEPTION"></label>' : ''}
     ${has('stop') ? `<label class="field"><span>Words</span><select name="stopWord">${STOP_WORDS.map((w) => `<option>${esc(w)}</option>`).join('')}</select></label>` : ''}
-    ${has('details') ? `<label class="field"><span>Site foreman (leave blank to write it in by hand)</span><input name="foreman" value=""></label>
+    ${has('details') ? `<label class="field"><span>Site foreman's name (leave blank to write it on the line by hand)</span><input name="foreman" value="${esc(c.foreman)}"></label>
+      <label class="field"><span>Site foreman's phone (leave blank to write it on the line by hand)</span><input name="foremanPhone" inputmode="tel" value="${esc(c.foremanPhone)}"></label>
       <label class="field"><span>Email</span><input name="email" inputmode="email" class="keep-case" value="${esc(c.email)}"></label>
       <label class="field"><span>Office phone</span><input name="phone" inputmode="tel" value="${esc(c.phone)}"></label>` : ''}
     <label class="field"><span>Site (optional: printed on the sign, PDF saved in its Files › ${SIGN_FOLDER})</span><select name="pid"><option value="">No site (My files › ${SIGN_FOLDER})</option>${projects.map((p) => `<option value="${esc(p.id)}" ${p.id === state.projectId ? 'selected' : ''}>${esc(p.site || 'Site')}</option>`).join('')}</select></label>
@@ -8471,7 +8472,7 @@ async function signDialog(sign) {
   });
   if (r.value !== true) return;
   const o = read(r.form);
-  await saveLists({ signLast: { works: o.works || last.works, place: o.place || last.place, custom: o.custom || last.custom, arrow: o.arrow && o.arrow !== 'none' ? o.arrow : last.arrow, size: o.size }, ...(has('details') ? { signContact: { phone: o.phone, email: o.email } } : {}) });
+  await saveLists({ signLast: { works: o.works || last.works, place: o.place || last.place, custom: o.custom || last.custom, arrow: o.arrow && o.arrow !== 'none' ? o.arrow : last.arrow, size: o.size }, ...(has('details') ? { signContact: { phone: o.phone, email: o.email, foreman: o.foreman || '', foremanPhone: o.foremanPhone || '' } } : {}) });
   const nm = safeName(`${signNo(sign)} REV ${signRev(sign)[0]} ${sign.name}${o.site ? ' ' + o.site : ''}`) + '.pdf';
   await makeSignFile([{ sign, opts: o }], nm, o.pid);
 }
@@ -8494,7 +8495,7 @@ async function makeSignFile(items, name, pid) {
 }
 async function allSignsPdf() {
   const c = signContact(); const last = lists.signLast || {};
-  const items = SIGNS.filter((g) => g.id !== 'custom').map((g) => ({ sign: g, opts: { size: 'a4', orient: g.orient || 'p', works: last.works, place: last.place || 'X-RAY', arrow: g.noArrowOk ? 'none' : 'right', phone: c.phone, email: c.email } }));
+  const items = SIGNS.filter((g) => g.id !== 'custom').map((g) => ({ sign: g, opts: { size: 'a4', orient: g.orient || 'p', works: last.works, place: last.place || 'X-RAY', arrow: g.noArrowOk ? 'none' : 'right', phone: c.phone, email: c.email, foreman: c.foreman, foremanPhone: c.foremanPhone } }));
   await makeSignFile(items, safeName(`FSCF site signs (all) ${today()}`) + '.pdf', '');
 }
 const padNo = (n) => String(n || '').padStart(3, '0');
@@ -10392,9 +10393,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.102.4';
+const VERSION_TAG = 'app v0.102.5';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Stock list: 11 more Frazers items added at 0 (adhesives, silicone, nails, paint, sand and cement, rigid angle, door stop), from your Frazers invoices.';
+const WHATS_NEW = 'Site signs: softer rounded arrows, and the information sign has the site foreman (hard hat icon) and his phone number (phone icon).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

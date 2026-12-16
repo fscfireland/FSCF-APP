@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '57';
+export const GUIDE_REV = '58';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -46,7 +46,7 @@ export const GUIDE = [
           ['Training records', 'Every talk given (tap to open its PDF, or to continue one not finished) and everyone trained, with their last date, score and pass or re-brief.'],
           ['Aspergillus sign-off sheet', 'Infection control checklist for healthcare sites (Business Plan 25.7, HPSC 2018), signed by you and optionally the IPCT / Estates. Every sheet made is listed below it.'],
         ]],
-        ['Site signs', 'Your printable site signs with the FSCF Ireland Ltd banner logo, laid out as in your Business Plan 15.5: STOP / No access, Apologies for inconvenience, Directional arrow and the FSCF information sign for the main entrance (works in progress, apology, email, office phone, site foreman), plus Please follow diversion, Works in progress, Caution (restricted access), Please use this door only, Diversion to a place (e.g. X-ray) and Own wording. Each has its sign number and revision (e.g. FSCF-SIGN-01 REV 1) printed on it. Tap a sign to pick the arrow, works and site (A4 / A3 / A5, portrait / landscape) with a preview; All signs in one PDF prints the set. Saved in the site\'s Files › Signs or My files › Signs.'],
+        ['Site signs', 'Your printable site signs with the FSCF Ireland Ltd banner logo, laid out as in your Business Plan 15.5: STOP / No access, Apologies for inconvenience, Directional arrow and the FSCF information sign for the main entrance (works in progress, apology, email, office phone, and the site foreman with a hard hat icon and his phone with a phone icon: type them in, or leave blank for a line to write on), plus Please follow diversion, Works in progress, Caution (restricted access), Please use this door only, Diversion to a place (e.g. X-ray) and Own wording. The arrows have soft rounded corners. Each has its sign number and revision (e.g. FSCF-SIGN-01 REV 1) printed on it. Tap a sign to pick the arrow, works and site (A4 / A3 / A5, portrait / landscape) with a preview; All signs in one PDF prints the set. Saved in the site\'s Files › Signs or My files › Signs.'],
         ['Ladder checks', 'Each ladder with its status. Add ladder, then check it (FSCF Form 129, every item referenced). PDF saved in My files › Ladder checks.'],
         ['Make a RAMS', 'A signed RAMS for any site, or a job not in the app, without starting a visit. Tick to add the Aspergillus sheet.'],
         ['RAMS templates', 'The standard wording for each trade and type of work, with a sample PDF.'],
