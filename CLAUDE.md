@@ -1269,3 +1269,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   flamed items stay in their own category fold AND show as a copy in Most ordered (both rows act on the one record); the
   Most ordered fold also shows on short lists (≤ 12 items); search / flat list keeps the normal order (no hot-first sort).
   GUIDE_REV 57 (text only).
+- v0.102.4 (16 Dec 2026, owner: "very few items from Frazers … check my VAT returns"): every Frazers invoice in Drive was read
+  (VAT RETURNS 2026 › <period> › FRAZERS folders + Andrea's monthly "Invoice(s) and/or Credit Note(s)" bundles: Apr, Jul, Aug,
+  Sep, Oct, Nov 2026; about 25 invoices). 35 Frazers items were already in the stock list; SEED_STOCK3 (stock-seed.js,
+  STOCK3_SRC, flag stockSeed3) adds the 11 missing work materials at qty 0 (FIX-016/017, FIL-009–012, BLD-013–016, HDL-008),
+  price = line amount ÷ qty after discount, ex VAT. Left out: timber / skirting / door linings (WR32/42/62/92, WDP21, RDP4H1H,
+  DPSS, DPSHS), tools already on the tool list (mitre box, bit set, Hilka bar), CP-60 (returned on credit note C00036044),
+  household / heating items (radiator, copper pipe, plumbing fittings, worktop trims, frame, reviver oil, electrical tape /
+  terminal block) and the KCM20 (personal account) invoices in the FRAZER LTD folder. No Frazers invoices found for Jan–Mar,
+  May or June 2026.

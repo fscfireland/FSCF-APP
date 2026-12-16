@@ -1725,6 +1725,26 @@ export const SEED_STOCK2 = [
   ['TIM-010', 'Timber & lippings', 'Mahogany strip 2100 x 70 x 7 mm', 'each', false, INN, 'MAH-2100x70x7', 9.45, '2026-12-14', '', 'Quoted as about €4.50 a metre'],
 ];
 
+// More Frazers items found in the owner's Frazers invoices (VAT return folders + Andrea's monthly invoice emails,
+// April–November 2026), checked 16/12/2026. Price = line amount ÷ quantity after discount, ex VAT. Left out: timber /
+// skirting / door linings (owner: no timber), tools already on the tool list, items returned on credit notes, and
+// household / heating items (radiator, copper pipe, plumbing fittings, worktop trims, picture frame, reviver oil).
+export const STOCK3_SRC = 'Frazers invoices Apr–Nov 2026';
+const FRZ = 'James R Frazer Ltd (Frazers)';
+export const SEED_STOCK3 = [
+  ['FIX-016', 'Screws & fixings', 'Steel nails 50mm, box', 'box', false, FRZ, 'MN50', 3.38, '2026-11-06', 'I01603954', ''],
+  ['FIX-017', 'Screws & fixings', 'Corner brace 2", pack of 4', 'pack', false, FRZ, 'CB2', 2.59, '2026-11-11', 'I01605308', ''],
+  ['FIL-009', 'Fillers, sealants, plaster & adhesives', 'Gripfill adhesive 350ml', 'each', false, FRZ, 'GF350', 4.05, '2026-11-06', 'I01603954', ''],
+  ['FIL-010', 'Fillers, sealants, plaster & adhesives', 'Evo-Stik wood adhesive 500ml', 'each', false, FRZ, 'EWA500', 11.68, '2026-11-06', 'I01603954', ''],
+  ['FIL-011', 'Fillers, sealants, plaster & adhesives', 'Evo-Stik Gun-O-Prene panel adhesive', 'each', false, FRZ, 'EPA', 5.82, '2026-11-07', 'I01604330', ''],
+  ['FIL-012', 'Fillers, sealants, plaster & adhesives', 'Clear silicone multi-purpose 300ml', 'each', false, FRZ, 'SSC310', 5.65, '2026-11-11', 'I01605308', ''],
+  ['BLD-013', 'General building materials', 'Rigid angle 25 x 25', 'length', false, FRZ, 'RA-25', 5.58, '2026-09-03', 'I01587537', 'Also bought 27/08/2026 (I01585705)'],
+  ['BLD-014', 'General building materials', 'Kilsaran sand & cement mix 3:1, 25kg', 'bag', false, FRZ, 'SCMM10', 6.5, '2026-11-05', 'I01603636', ''],
+  ['BLD-015', 'General building materials', 'Fleetwood Pro Clean Scuff Defence paint, white 10L', 'tin', false, FRZ, 'FPCSD10', 77.02, '2026-11-30', 'I01610326', ''],
+  ['BLD-016', 'General building materials', 'Advance quick-drying satin paint, white 5L', 'tin', false, FRZ, 'AS5BW', 64.77, '2026-11-30', 'I01610326', ''],
+  ['HDL-008', 'Levers, escutcheons, pull handles & bolts', 'Rubber door stop, black', 'each', false, FRZ, 'RDS', 1.63, '2026-11-11', 'I01605308', ''],
+];
+
 // Supplier contact details from the owner's emails (copied from the email signatures, 14/12/2026).
 // Key = first word of the supplier name (as seedStock's key()). Only blank fields are filled.
 export const SUP_DETAILS = {

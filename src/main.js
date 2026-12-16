@@ -29,7 +29,7 @@ import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { TALKS, LETTERS, quizScore, tbtPdf } from './toolbox.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
 import { SEED_TOOLS, TOOL_SEED_SRC } from './tool-seed.js';
-import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SUP_DETAILS, STOCK_CATS, guessStockCat } from './stock-seed.js';
+import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SUP_DETAILS, STOCK_CATS, guessStockCat } from './stock-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
@@ -2332,7 +2332,7 @@ async function seedStock() {
     if (moved) toast(`Stock list: ${moved} of your items moved into their categories${left ? `, ${left} left in Other (open one and pick its Category)` : ''}`);
     if (moved && state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
   }
-  const runs = [[SEED_STOCK, STOCK_SEED_SRC, 'stockSeed1'], [SEED_STOCK2, STOCK2_SRC, 'stockSeed2']].filter((r) => !lists[r[2]]);
+  const runs = [[SEED_STOCK, STOCK_SEED_SRC, 'stockSeed1'], [SEED_STOCK2, STOCK2_SRC, 'stockSeed2'], [SEED_STOCK3, STOCK3_SRC, 'stockSeed3']].filter((r) => !lists[r[2]]);
   if ((!runs.length && lists.supDetails1 && lists.supDetails2) || isOperative()) return;
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
@@ -2343,7 +2343,7 @@ async function seedStock() {
   const key = (n) => low(n).replace(/\(.*?\)/g, ' ').replace(/\b(ltd|limited|group|ireland|architectural|hardware)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim().split(' ')[0];
   const supId = {};
   let newSups = 0, supFilled = 0;
-  const supNames = [...new Set([...SEED_STOCK, ...SEED_STOCK2].map((r) => r[5]).filter(Boolean))];
+  const supNames = [...new Set([...SEED_STOCK, ...SEED_STOCK2, ...SEED_STOCK3].map((r) => r[5]).filter(Boolean))];
   for (const name of supNames) {
     const k = key(name);
     const nick = (name.match(/\(([^)]+)\)/) || [])[1];
@@ -2389,7 +2389,7 @@ async function seedStock() {
     await db.put('settings', { id, kind: 'stock', name, cat, unit, code, supCode, qty: 0, min: 0, kept: '', photos: [], supplierId: sid, supplier2Id: '', supplier3Id: '', supPrices: sid && cost ? { [sid]: cost } : {}, notes: line });
     added++;
   }
-  await saveLists({ stockSeed1: true, stockSeed2: true, supDetails1: true, supDetails2: true });
+  await saveLists({ stockSeed1: true, stockSeed2: true, stockSeed3: true, supDetails1: true, supDetails2: true });
   if (added || filled || supFilled) toast(`Stock list: ${added} items added at 0${filled ? `, ${filled} already there filled in` : ''}${newSups ? `, ${newSups} suppliers added` : ''}${supFilled ? `, ${supFilled} suppliers' details filled in` : ''}`);
   if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
 }
@@ -10392,9 +10392,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.102.3';
+const VERSION_TAG = 'app v0.102.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Stock list: items in Most ordered now also stay in their own category; the drop-down at the top holds a copy.';
+const WHATS_NEW = 'Stock list: 11 more Frazers items added at 0 (adhesives, silicone, nails, paint, sand and cement, rigid angle, door stop), from your Frazers invoices.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
