@@ -1345,3 +1345,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   OWNER'S ANSWERS (16 Dec 2026): PO numbers FSCF-PO-0001, FSCF-PO-0002… (one series for materials and subcontractor POs);
   only the owner raises POs (operatives never: owner only, like priced()); every PO needs his approval (status draft →
   approved, approved by + date, before the PDF / Gmail draft can be made). Not built yet (roadmap).
+- v0.103.4 (17 Dec 2026, owner: "greeting still didn't work, nothing came up today"): the floating pop-up (needsGate / visibility
+  checks) never showed in the Claude app. Now `maybeGreet` draws a `.greet-line` INSIDE the page (prepended to main.page) when Home
+  (.round-row) or the customer portal (#pt-main) is drawn: first time after opening, then again after 2 h; 8 s, tap to close; put
+  back if Home re-renders while it is up (greetUntil). Triggered by a MutationObserver on #app + visibilitychange. Tested with
+  visibilityState forced to 'hidden'. Name = Settings inspector (owner) / sign-in name (operative, customer).

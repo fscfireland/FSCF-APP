@@ -3773,42 +3773,33 @@ function greetName(st) {
   }
   return (lists.inspector || '').trim().split(/\s+/)[0] || '';
 }
-let greeted = false, greetSt = null, hiddenAt = 0;
-// owner, 16 Dec 2026: "the greeting never came up". It was shown the moment the app started (often before the screen was
-// drawn or while the Claude app was still opening it) and for 3.5 s only. Now: shown once the app is on screen and visible,
-// 1.5 s after the first screen is drawn, for 6 s (tap to close), and again when the app comes back to the front after
-// being away 2 hours or more (phones keep the app open in the background, so it is not "opened" again).
-async function greet(st) {
-  if (greeted) return;
-  greetSt = st;
-  if (st?.user && !st.role) return; // account not set up yet: the gate page says so
-  if (!st?.user && await needsGate().catch(() => false)) return; // sign-in page
-  if (greeted) return;
-  greeted = true;
-  const go = () => setTimeout(showGreet, 1500);
-  if (document.visibilityState === 'visible') go();
-  else { const on = () => { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', on); go(); } }; document.addEventListener('visibilitychange', on); }
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
-    if (hiddenAt && Date.now() - hiddenAt >= 2 * 3600e3) setTimeout(showGreet, 800);
-    hiddenAt = 0;
-  });
-}
-function showGreet() {
-  if (document.visibilityState !== 'visible') return;
-  document.querySelectorAll('.greet-bar').forEach((x) => x.remove());
+let greetSt = null, greetAt = 0;
+// owner, 17 Dec 2026: "the greeting still didn't work, nothing came up". The floating pop-up depended on the browser saying
+// the page was visible and on the sign-in check, which the Claude app does not always report the way a browser does. Now the
+// greeting is a line drawn INSIDE the Home page (and the customer portal) the first time it is shown after the app opens,
+// and again when Home is shown after 2 hours or more; it stays 8 seconds (tap to close) and then folds away.
+async function greet(st) { greetSt = st; }
+let greetUntil = 0;
+function maybeGreet() {
+  const page = document.querySelector('#app main.page');
+  if (!page || !(document.querySelector('.round-row') || document.getElementById('pt-main')) || page.querySelector('.greet-line')) return;
+  const now = Date.now();
+  if (now >= greetUntil) { // not showing now: a new greeting only on the first Home after opening, or after 2 hours
+    if (greetAt && now - greetAt < 2 * 3600e3) return;
+    greetAt = now; greetUntil = now + 8000;
+  } // else Home was drawn again while the greeting was up: put it back for the time left
   const name = greetName(greetSt);
   const el = document.createElement('div');
-  el.className = 'greet-bar';
+  el.className = 'greet-line';
   el.setAttribute('role', 'status');
   el.textContent = `${greetWord(new Date().getHours())}${name ? ', ' + name : ''}`;
-  document.body.append(el);
-  const close = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 600); };
+  page.prepend(el);
+  const close = () => { greetUntil = 0; el.classList.add('going'); setTimeout(() => el.remove(), 500); };
   el.addEventListener('click', close);
-  el.getBoundingClientRect(); // so the fade-in runs
-  el.classList.add('show');
-  setTimeout(close, 6000);
+  setTimeout(() => { if (el.isConnected) close(); }, Math.max(500, greetUntil - now));
 }
+new MutationObserver(() => { if (document.querySelector('.round-row') || document.getElementById('pt-main')) maybeGreet(); }).observe(document.getElementById('app') || document.body, { childList: true });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(maybeGreet, 600); });
 // who this device's person is: the signed-in email, else the inspector name on Settings
 async function whoAmINow() { return (await sync.status()).user?.email || lists.inspector || 'Owner'; }
 const timeRows = async () => (await db.all('settings')).filter((x) => x.kind === 'time');
@@ -10511,9 +10502,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.103.3';
+const VERSION_TAG = 'app v0.103.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Notes, Scan, Lock and Backup are now round buttons across the top of Home (the floating Scan button is gone), the Signed out line is gone, and the Mann McGowan seals are noted as graphite.';
+const WHATS_NEW = 'The greeting (Good morning / afternoon / evening) now shows as a line at the top of Home each time you open the app, and again when you come back after 2 hours.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

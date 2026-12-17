@@ -2368,3 +2368,8 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 @media (max-width: 360px) { .rnd-btn { width: 56px; height: 56px; font-size: 9.5px; } }
 /* no "Signed out" line: Sign in and Timesheet fill the row */
 .time-bar.tb-out .tb-btns { flex: 1 1 100%; }
+/* v0.103.4 greeting drawn inside the page (owner, 17 Dec 2026: the floating one never showed on his phone) */
+.greet-line { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--brand, #23282d); color: #fff;
+  border-bottom: 3px solid var(--accent, #c2672c); font-weight: 700; font-size: 16px; text-align: center; cursor: pointer;
+  max-height: 80px; overflow: hidden; transition: opacity .45s, max-height .45s, margin .45s, padding .45s; }
+.greet-line.going { opacity: 0; max-height: 0; margin: 0; padding-top: 0; padding-bottom: 0; }
