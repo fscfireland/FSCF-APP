@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '60';
+export const GUIDE_REV = '61';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -94,6 +94,7 @@ export const GUIDE = [
     ]],
     ['Doors tab', 'Every door on the site as a list, with search. Add door (no drawing), which asks which check the door gets, and the tool buttons in a grid under it: Labels, Logbook, Door types, Forms, Import Excel and Template (an Excel template for importing a door list). Doors with a label fitted show a Label tag.', [
       ['Door types', 'Two A3 drawing sheets with your logo: every door style in elevation (with or without vision panel) and plan (swing), single acting, double acting and leaf and a half. The type number is the door style only: types 1–7 plain doors (single, double, leaf and a half, double acting), types 8–14 with over panels and side panels, and on sheet 2 types 15–25 the same doors with small vision panels and types 26–28 double acting doors with over panels and the double acting unequal pair. The fire rating (e.g. E30Sa (FD30S)) is given per door on the schedule, as the notes say. Vision panels drawn in the Part M zone (500–1500 mm above floor) with a note of the Part M vision panel requirements. Finishes key: P primed, V veneered (veneer type noted, e.g. 2-V (OAK)), F/EL Formica with exposed lippings, F/UL Formica with unexposed lippings. Drawing no. FSCF-DT-01. Saved in the site\'s Files › Door types; Save PDF or Share.'],
+      ['Materials needed', 'Every stock item the failed doors on this site need, from the materials linked to their fail items: code, item, total quantity and number of doors, then a list by door. PDF saved in the site\'s Files › Reports; Save PDF or Share. Codes and quantities only, no prices. Taking the materials off stock is on the roadmap.'],
       ['Logbook', 'One PDF with each door\'s whole history: details, every inspection (the latest and the earlier ones) with checks, fail items and remedials, repairs done and who checked them, signs, products, photos, the same door on other services and the change log. All doors or picked ones. No prices and no access codes. Saved in the site\'s Files › Logbooks; Save PDF or Share.'],
       ['Labels', 'Makes QR door labels for the site\'s doors: all, only those with no label yet, or picked ones; on 36 mm or 24 mm label-printer tape or A4 sticker sheets (21 per sheet). Each label has the FSCF logo, the QR code, door number, place, site and rating. The PDF is saved in the site\'s Files › Labels; Print shares it to the printer\'s app (e.g. Brother iPrint). Also in each drawing\'s menu (Door labels…) for that drawing only. A label opens the newest copy of its door (the latest service).'],
       ['Forms', 'The Forms page for this site: its forms in progress and signed, and Fill in a form with the site filled in.'],
@@ -120,7 +121,7 @@ export const GUIDE = [
     ['Fire stopping (penetrations)', 'A check type for fire stopping: pick Fire stopping for a drawing (or one pin) and pin each penetration, linear gap or void. 9 checks citing the Building Regulations (Part B, B3), I.S. EN 1366-3 / 1366-4 and I.S. EN 13501-2, each linked to its fail item and remedial. Penetration details: wall / floor, construction, required rating, size, services, product, tested system / ETA, classification, label no. and work done. Link a data sheet / certificate from My files or the site\'s Files. Photos: tap Before, During or After before taking them; tap a photo to change its tag.'],
     ['FDIS 86 point inspection', 'A check type (pick it for a drawing, or tap the check name for one pin): your FDIS scheme checks, 25 sections and 86 checks, each citing its FDIS number. Each section has a heading with Section N/A (e.g. no panic set or floor spring): tap it to answer the whole section N/A, tap again to undo. Each fail gives an FDIS fail item whose remedial quotes the R.N. repair numbers of the FDIS inspection sheet (Rev 3).'],
     ['Photos', 'Photo, Video, Gallery.'],
-    ['Defects', 'Each fail item with its remedial and references, and a photo per fail item.'],
+    ['Defects', 'Each fail item with its remedial and references, a photo per fail item, and its materials with their stock codes and quantities (from Settings › Defect list › Materials). Change materials changes the list for this door only. No prices.'],
     ['Prev / Done / Next', 'Moves between pins on the same drawing.'],
   ]],
   ['Schedule tab', 'Doors due for inspection by site and drawing: overdue, next 30 days, upcoming.', [
@@ -141,7 +142,7 @@ export const GUIDE = [
     ['Customer portal: From customers', 'Faults reported and quote answers sent from the portal, newest first, New ones marked. Photo, Signature, Add to the door (puts the fault in the door\'s notes), Record on the quote (accepted / declined with name, date and signature), Reply / status (the customer sees your reply and Seen / Done). Needs supabase/portal2.sql run once in Supabase.'],
     ['Quotes & invoices: Customer portal', 'On a quote, Customer portal puts the quote PDF (customer prices only) on the site\'s portal so the customer can open it and accept or decline it with a signature.'],
   ]],
-  ['Defects tab', 'Opens Settings › Defect list: the fail items for each check, their remedial wording, references and costs.'],
+  ['Defects tab', 'Opens Settings › Defect list: the fail items for each check, their remedial wording, references and costs. Materials on each fail item links stock items (with their codes) and how many: they show on every door where that item fails.'],
   ['Settings', 'Opened with the cog on Home.', [
     ['Inspection checks', 'Pick a check type, then edit its questions, item types, defects and prices.'],
     ['You and your company', 'Your name, signature, company details and logo.'],

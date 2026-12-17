@@ -1350,3 +1350,14 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (.round-row) or the customer portal (#pt-main) is drawn: first time after opening, then again after 2 h; 8 s, tap to close; put
   back if Home re-renders while it is up (greetUntil). Triggered by a MutationObserver on #app + visibilitychange. Tested with
   visibilityState forced to 'hidden'. Name = Settings inspector (owner) / sign-in name (operative, customer).
+- v0.104.0 (17 Dec 2026, owner: "link a fail item on a service visit to a coded stock item … I'm not necessarily going with the
+  codes you have created so far but I will need that association"; answers: taking off stock = roadmap; operatives see the
+  materials (codes + qty, no prices); pricing stays a one-line price per doorset, not from the codes): FAIL ITEM → STOCK
+  MATERIALS. Kit defects carry `stock: [{sid, qty}]` (sid = stock RECORD id, so re-coding keeps the link; the current code is
+  always shown). Settings › Defect list: each row has Materials (`pickStockList`: search by code / name, grouped by category,
+  tick + qty) and a summary line (not behind the PIN). Pin › each fail item card: "Materials (stock codes)" list + Change materials
+  (door.stockNeed {'d:<label>': [{sid, qty}]} = this door only; `doorStockFor` falls back to the kit's list). Site › Doors tab ›
+  Materials needed (`failMaterials`, `siteMaterialRows`: newest copy per door family, totals per stock item + by door) → PDF
+  (listpdf `materialsPdf`, FSCF-LST-03 REV 0, no prices) in the site's Files › Reports. GUIDE_REV 61.
+  ROADMAP (owner, 17 Dec 2026): TAKE MATERIALS OFF STOCK when the repair is done (from the door's materials list, logged like
+  Used on jobs).

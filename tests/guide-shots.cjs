@@ -94,6 +94,7 @@ const SPEC = [
   ['A site › Doors tab › Labels', { go: 'doors', sel: '#door-labels' }],
   ['A site › Doors tab › Logbook', { go: 'doors', sel: '#door-logbook' }],
   ['A site › Doors tab › Door types', { go: 'doors', sel: '#door-types' }],
+  ['A site › Doors tab › Materials needed', { go: 'doors', sel: '#site-mats' }],
   ['A pin (door) › History › Door logbook', { go: 'pin', sel: '#sh-logbook', prep: 'svc' }],
   ['A site › Repairs tab', { go: 'repairs' }],
   ['A site › Files tab', { go: 'files' }],

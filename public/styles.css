@@ -2373,3 +2373,17 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
   border-bottom: 3px solid var(--accent, #c2672c); font-weight: 700; font-size: 16px; text-align: center; cursor: pointer;
   max-height: 80px; overflow: hidden; transition: opacity .45s, max-height .45s, margin .45s, padding .45s; }
 .greet-line.going { opacity: 0; max-height: 0; margin: 0; padding-top: 0; padding-bottom: 0; }
+/* v0.104.0 fail item -> stock materials */
+.def-stock { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.def-stock .ds-list { margin: 0; padding-left: 18px; font-size: 13px; }
+.def-stock .ds-list li { margin: 2px 0; overflow-wrap: anywhere; }
+.de-stock { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-top: 8px; }
+.de-stock-t { flex: 1 1 180px; overflow-wrap: anywhere; }
+.pp-row.sk-pick { grid-template-columns: 1fr 72px; }
+.sk-pick .dc-tick { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.sk-pick .dc-tick span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.mn-row { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; padding: 6px 0; border-bottom: 1px solid var(--line, #e3e3e3); font-size: 14px; }
+.mn-row small { grid-column: 2 / 4; color: var(--ink-2); }
+.mn-row span { overflow-wrap: anywhere; }
+.mn-doors { margin-top: 10px; }
+.sk-pick b { font-size: 13.5px; font-weight: 600; }

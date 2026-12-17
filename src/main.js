@@ -34,7 +34,7 @@ import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
-import { stockPdf, toolsPdf, docRegisterPdf } from './listpdf.js';
+import { stockPdf, toolsPdf, docRegisterPdf, materialsPdf } from './listpdf.js';
 import { DC_FIRST, DC_REF, DC_PRACTICE, DC_GROUPS, CHK_NOS, fnv, dcDate, setDocRows, setDocExtra, docEntries, docEntry, docHistory, docCurrent, docSnap, stampText, sweepRows, changeLines, ramsKey } from './doccontrol.js';
 import { coForm, coWire, coLine } from './clearop.js';
 import { markupPhoto, plainThumb } from './photomark.js';
@@ -131,7 +131,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -3259,6 +3259,43 @@ const stockLow = (x) => Number(x.min) > 0 && (Number(x.qty) || 0) <= Number(x.mi
 const stockMat = (x) => (lists.materials || []).find((m) => m.id === x.matId) || null;
 const stockName = (x) => stockMat(x)?.name || x.name || 'Item';
 const stockCat = (x) => x.cat || stockMat(x)?.cat || '';
+// ---- Fail item -> coded stock materials (owner, 17 Dec 2026: "if a door fails on question 3 it opens up a fail list of
+// materials which have stock codes ... I'm not necessarily going with the codes you have created so far but I will need that
+// association"). Each fail item (kit defect) carries stock: [{ sid, qty }] = the stock RECORD (not its code), so re-coding the
+// stock list keeps every link. A door can change its own list per fail item: door.stockNeed = { 'd:<label>': [{ sid, qty }] }.
+// Codes and quantities only (operatives see them too); pricing stays on the price list / Set cost (owner: "most likely a one
+// line price for the doorset"). Taking the materials off stock = roadmap.
+const stockRowsAll = async () => (await db.all('settings')).filter((x) => x.kind === 'stock');
+const stockUnit = (x) => (x?.unit || stockMat(x)?.unit || 'each');
+const stockLine = (x, qty) => (x ? `${x.code ? x.code + ' · ' : ''}${stockName(x)} × ${qty}${stockUnit(x) !== 'each' ? ' ' + stockUnit(x) : ''}` : `Item no longer in the stock list × ${qty}`);
+const defStockDefault = (kindId, label) => ((kitOf(kindId).defects || []).find((d) => d.label === label)?.stock || []).filter((m) => m && m.sid && Number(m.qty) > 0);
+const doorStockFor = (door, kindId, label) => { const own = door?.stockNeed?.['d:' + label]; return Array.isArray(own) ? own : defStockDefault(kindId, label); };
+async function pickStockList(cur, title, intro) {
+  const items = (await stockRowsAll()).sort((a, b) => stockCat(a).localeCompare(stockCat(b)) || String(a.code || '').localeCompare(String(b.code || '')) || stockName(a).localeCompare(stockName(b)));
+  if (!items.length) { toast('Your stock list is empty: add items in Tools & stock › Stock list first'); return null; }
+  const have = new Map((cur || []).map((m) => [m.sid, Number(m.qty) || 1]));
+  const cats = [...new Set(items.map((x) => stockCat(x) || 'Other'))];
+  const row = (x, j) => `<div class="pp-row sk-pick" data-n="${esc((String(x.code || '') + ' ' + String(x.supCode || '') + ' ' + stockName(x)).toLowerCase())}"><label class="dc-tick"><input type="checkbox" name="c${j}" ${have.has(x.id) ? 'checked' : ''}><span><b>${esc(x.code ? x.code + ' · ' : '')}${esc(stockName(x))}</b><small>${esc(stockUnit(x) !== 'each' ? 'per ' + stockUnit(x) : 'each')}</small></span></label>
+      <input class="pp-qty sk-qty" type="number" inputmode="decimal" min="0" step="any" name="q${j}" value="${esc(have.get(x.id) || 1)}" aria-label="Quantity"></div>`;
+  const r = await dialog({
+    title,
+    body: `${intro ? `<p class="small muted">${intro}</p>` : ''}
+      <label class="field"><span>Find an item (code or name)</span><input type="search" class="pp-find" placeholder="e.g. SEA-012 or hinge"></label>
+      ${(cur || []).length ? `<h3 class="pp-h">Chosen</h3><div class="pp-list">${items.map((x, j) => [x, j]).filter(([x]) => have.has(x.id)).map(([x, j]) => row(x, j)).join('')}</div>` : ''}
+      ${cats.map((g) => `<h3 class="pp-h pp-cat" data-g="${esc(g)}">${esc(g)}</h3><div class="pp-list" data-g="${esc(g)}">${items.map((x, j) => [x, j]).filter(([x]) => (stockCat(x) || 'Other') === g && !have.has(x.id)).map(([x, j]) => row(x, j)).join('')}</div>`).join('')}`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Save materials', value: true, kind: 'primary' }],
+    onOpen: (form) => {
+      $$('.sk-qty', form).forEach((q) => q.addEventListener('input', () => { q.closest('.pp-row').querySelector('input[type=checkbox]').checked = Number(q.value) > 0; }));
+      $('.pp-find', form).addEventListener('input', (e) => {
+        const t = e.target.value.trim().toLowerCase();
+        $$('.pp-row', form).forEach((rw) => { rw.hidden = !!t && !rw.dataset.n.includes(t) && !rw.querySelector('input[type=checkbox]').checked; });
+        $$('.pp-list[data-g]', form).forEach((l) => { const any = $$('.pp-row', l).some((x) => !x.hidden); l.hidden = !any; const h = $(`.pp-cat[data-g="${CSS.escape(l.dataset.g)}"]`, form); if (h) h.hidden = !any; });
+      });
+    },
+  });
+  if (!r.value) return null;
+  return items.map((x, j) => [x, j]).filter(([, j]) => r.data['c' + j] && Number(r.data['q' + j]) > 0).map(([x, j]) => ({ sid: x.id, qty: Number(r.data['q' + j]) }));
+}
 // unit cost: the item's own cost if set, else the price list's material cost (owner, 5 Dec 2026)
 // unit cost for the stock value (owner, 14 Dec 2026: a price per supplier): the item's own unit cost, else the preferred
 // supplier's price, else the cheapest supplier price, else the price list's material cost
@@ -8753,6 +8790,58 @@ async function doorLogbook(project, doors, one = false) {
   } catch (err) { bz.done(); toast(err.message || 'Could not make the logbook', 'error'); }
 }
 // ---- Door types sheet (owner, 14 Dec 2026): A3 CAD-style sheet, types 1–7 at 30 min, 8–14 at 60 min (src/doortypes.js) ----
+// Materials needed on a site (owner, 17 Dec 2026): every door's current fail items -> their coded stock materials, totalled
+// per stock item. Only the newest copy of a door served on several services counts (door family, sourceDoorId).
+function siteMaterialRows(doors, plans) {
+  const ids = new Set(doors.map((d) => d.id));
+  const newest = new Map();
+  for (const d of doors) {
+    let root = d.id; const seen = new Set([d.id]);
+    for (let x = d; x?.sourceDoorId && ids.has(x.sourceDoorId) && !seen.has(x.sourceDoorId); x = doors.find((y) => y.id === x.sourceDoorId)) { seen.add(x.sourceDoorId); root = x.sourceDoorId; }
+    const was = newest.get(root);
+    if (!was || String(d.createdAt || '') > String(was.createdAt || '')) newest.set(root, d);
+  }
+  const out = [];
+  for (const d of newest.values()) {
+    const plan = plans.find((p) => p.id === d.planId);
+    const kind = kindOfDoor(d, plan);
+    for (const f of d.defects || []) for (const m of doorStockFor(d, kind, f.label)) out.push({ door: d, plan, label: f.label, sid: m.sid, qty: Number(m.qty) || 0 });
+  }
+  return out;
+}
+async function failMaterials(project, doors, plans) {
+  const rows = siteMaterialRows(doors.filter((d) => !d.deleted), plans);
+  const byId = new Map((await stockRowsAll()).map((x) => [x.id, x]));
+  const tot = new Map();
+  for (const r of rows) { const t = tot.get(r.sid) || { sid: r.sid, qty: 0, doors: new Set() }; t.qty += r.qty; t.doors.add(r.door.id); tot.set(r.sid, t); }
+  const totals = [...tot.values()].map((t) => ({ ...t, x: byId.get(t.sid) })).sort((a, b) => String(a.x?.code || '~').localeCompare(String(b.x?.code || '~')) || stockName(a.x || {}).localeCompare(stockName(b.x || {})));
+  const doorName = (d) => `${String(d.pinNo ?? '').padStart(3, '0')}${d.location ? ' · ' + d.location : ''}`;
+  const q = (n) => Math.round(n * 100) / 100;
+  const pdfRows = { totals: totals.map((t) => ({ code: t.x?.code || '', supCode: t.x?.supCode || '', name: t.x ? stockName(t.x) : 'Item no longer in the stock list', unit: stockUnit(t.x), qty: q(t.qty), doors: t.doors.size })),
+    lines: rows.map((r) => { const x = byId.get(r.sid); return { door: doorName(r.door), drawing: r.plan?.name || '', fail: r.label, code: x?.code || '', name: x ? stockName(x) : 'Item no longer in the stock list', qty: q(r.qty), unit: stockUnit(x) }; }) };
+  const r = await dialog({
+    title: 'Materials needed',
+    body: rows.length ? `<p class="small muted">From each door's current fail items and the stock materials linked to them (Settings › Defect list › Materials, or changed on the door). Codes and quantities only.</p>
+      <div class="mn-tot">${totals.map((t) => `<div class="mn-row"><b>${esc(t.x?.code || '–')}</b><span>${esc(t.x ? stockName(t.x) : 'Item no longer in the stock list')}</span><b class="mn-q">${q(t.qty)}${stockUnit(t.x) !== 'each' ? ' ' + esc(stockUnit(t.x)) : ''}</b><small>${t.doors.size} door${t.doors.size === 1 ? '' : 's'}</small></div>`).join('')}</div>
+      <details class="mn-doors"><summary>By door (${new Set(rows.map((x) => x.door.id)).size})</summary>${pdfRows.lines.map((l) => `<p class="small"><b>${esc(l.door)}</b> · ${esc(l.fail)}: ${esc(l.code ? l.code + ' · ' : '')}${esc(l.name)} × ${l.qty}</p>`).join('')}</details>`
+      : '<p>No materials yet. Link stock items to fail items in Settings › Defect list › Materials (or on a door\'s fail item), then failed doors on this site list them here.</p>',
+    buttons: rows.length ? [{ label: 'Close', value: false }, { label: 'PDF', value: 'pdf', kind: 'primary' }] : [{ label: 'OK', value: false, kind: 'primary' }],
+  });
+  if (r.value !== 'pdf') return;
+  const bz = busy('Making the materials list…');
+  try {
+    const blob = await materialsPdf(pdfRows, { site: project?.site || '', client: project?.client || '' });
+    const name = safeName(`Materials needed ${project?.site || ''} ${today()}`) + '.pdf';
+    if (project) await addBlob(project.id, blob, name, 'Reports');
+    bz.done();
+    const file = new File([blob], name, { type: 'application/pdf' });
+    const share = canShareFile(file);
+    const r2 = await dialog({ title: 'Materials list ready', body: `<p>${totals.length} stock item${totals.length === 1 ? '' : 's'} for ${new Set(rows.map((x) => x.door.id)).size} door${new Set(rows.map((x) => x.door.id)).size === 1 ? '' : 's'}; saved in the site's Files › Reports.</p>`,
+      buttons: [{ label: 'Save PDF', value: 'save' }, ...(share ? [{ label: 'Share', value: 'share', kind: 'primary' }] : [{ label: 'Done', value: false, kind: 'primary' }])] });
+    if (r2.value === 'share') await navigator.share({ files: [file], title: name }).catch(() => {});
+    else if (r2.value === 'save') await saveFile(name, blob);
+  } catch (err) { bz.done(); toast(err.message || 'Could not make the list', 'error'); }
+}
 async function doorTypesSheet(project) {
   const bz = busy('Making the door types sheet…');
   try {
@@ -8990,6 +9079,7 @@ function renderDoorsTab(body, project, plans, doors) {
       <button class="btn sm" id="door-logbook">${icon('report')} Logbook</button>
       <button class="btn sm" id="door-types">${icon('door')} Door types</button>
       <button class="btn sm" id="site-forms">${icon('check')} Forms</button>
+      <button class="btn sm dt-wide" id="site-mats">${icon('list')} Materials needed</button>
       ${doors.some((d) => kitOf(kindOfDoor(d, plans.find((p) => p.id === d.planId))).base === 'fstop') ? `<button class="btn sm dt-wide" id="fs-register">${icon('sheet')} Fire stopping register</button>` : ''}
       <label class="btn sm">${icon('upload')} Import Excel<input type="file" id="imp-file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label>
       <button class="btn sm" id="imp-template">${icon('download')} Template</button>
@@ -9038,6 +9128,7 @@ function renderDoorsTab(body, project, plans, doors) {
   $('#door-labels', body)?.addEventListener('click', () => printLabels(project, doors, ''));
   $('#door-logbook', body)?.addEventListener('click', () => doorLogbook(project, doors));
   $('#door-types', body)?.addEventListener('click', () => doorTypesSheet(project));
+  $('#site-mats', body)?.addEventListener('click', () => failMaterials(project, doors, plans));
   $('#fs-register', body)?.addEventListener('click', () => fstopRegister(project));
   $('#site-forms', body)?.addEventListener('click', () => go({ view: 'forms', projectId: project.id }));
   $('#add-nodraw', body)?.addEventListener('click', async () => {
@@ -10502,9 +10593,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.103.4';
+const VERSION_TAG = 'app v0.104.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'The greeting (Good morning / afternoon / evening) now shows as a line at the top of Home each time you open the app, and again when you come back after 2 hours.';
+const WHATS_NEW = 'Fail items can now be linked to coded stock materials (Settings › Defect list › Materials). A failed door shows the materials with their stock codes, and each site has a Materials needed list (Doors tab) with totals and a PDF.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -11031,6 +11122,27 @@ async function drawSheet(door) {
       $$('.def-ph-th', list).forEach((b) => (b.onclick = () => openPhoto(mine.find((p) => p.id === b.dataset.id), () => { fillDefectPhotos(); drawPhotosRef?.(); })));
     });
   };
+  // coded stock materials for each fail item (owner, 17 Dec 2026): the fail item's list from Settings › Defect list, or this
+  // door's own list once changed here
+  const fillDefectStock = async () => {
+    const boxes = $$('.def-stock', el);
+    if (!boxes.length) return;
+    const byId = new Map((await stockRowsAll()).map((x) => [x.id, x]));
+    boxes.forEach((box) => {
+      const label = box.dataset.label;
+      const list = doorStockFor(current, kindNow, label);
+      const own = Array.isArray(current.stockNeed?.[box.dataset.key]);
+      box.innerHTML = `<span class="def-prods-h">Materials (stock codes)${own ? ' · changed on this door' : ''}</span>
+        ${list.length ? `<ul class="ds-list">${list.map((m) => `<li>${esc(stockLine(byId.get(m.sid), m.qty))}</li>`).join('')}</ul>` : '<p class="muted small">None set for this fail item.</p>'}
+        <button type="button" class="btn sm ds-change">${icon('list')} ${list.length ? 'Change materials' : 'Add materials'}</button>`;
+      $('.ds-change', box).onclick = async () => {
+        const next = await pickStockList(list, `Materials: ${label}`, 'The stock items this door needs for this fail item. To change what every door gets for it, use Settings › Defect list › Materials.');
+        if (!next) return;
+        queue({ stockNeed: { ...(current.stockNeed || {}), [box.dataset.key]: next } });
+        fillDefectStock();
+      };
+    });
+  };
   const drawDefects = () => {
     const list = current.defects || [];
     $('#def-n').textContent = list.length ? `(${list.length})` : '';
@@ -11047,6 +11159,7 @@ async function drawSheet(door) {
             <label class="field"><span>Remedial work</span><textarea rows="2" class="def-rem" id="def-rem-${i}">${esc(d.remedial)}</textarea></label>
             ${linked.length ? '' : `<label class="field qty"><span>Qty</span><input type="number" inputmode="numeric" min="1" class="def-qty" id="def-qty-${i}" value="${esc(d.qty ?? 1)}"></label>`}
           </div>
+          <div class="def-stock" data-key="${esc(key)}" data-label="${esc(d.label)}"></div>
           <div class="def-ph" data-key="${esc(key)}"><span class="def-ph-list"></span>
             <label class="btn sm def-ph-btn">${icon('camera')} Photo<input type="file" accept="image/*" capture="environment" class="def-ph-cam" hidden></label>
             <label class="btn ghost sm def-ph-btn">${icon('image')} Gallery<input type="file" accept="image/*" multiple class="def-ph-gal" hidden></label></div>
@@ -11095,6 +11208,7 @@ async function drawSheet(door) {
       toast(`"${name}" saved to your products, ready to pick on any site`);
     };
     fillDefectPhotos();
+    fillDefectStock();
     $$('.defect', el).forEach((row) => {
       const i = Number(row.dataset.i);
       const d = current.defects[i];
@@ -12892,7 +13006,17 @@ async function renderSettings() {
         <textarea class="de-rem" id="de-rem-${i}" rows="2" aria-label="Remedial work">${esc(d.remedial)}</textarea>
         <button class="icon-btn sm de-del" aria-label="Remove">${icon('trash')}</button>
         ${priced() ? `<div class="de-cost"><span>${sums[i].html}</span><button type="button" class="btn sm de-setcost">${icon('list')} Set cost</button></div>` : ''}
+        <div class="de-stock"><span class="de-stock-t small"></span><button type="button" class="btn sm de-mats">${icon('list')} Materials</button></div>
       </div>`).join('');
+    stockRowsAll().then((rows) => {
+      const byId = new Map(rows.map((x) => [x.id, x]));
+      $$('.def-edit').forEach((row) => {
+        const d = kd()[Number(row.dataset.i)]; const t = $('.de-stock-t', row);
+        if (!d || !t) return;
+        const st = (d.stock || []).filter((m) => m && m.sid);
+        t.innerHTML = st.length ? `<b>Materials:</b> ${esc(st.map((m) => stockLine(byId.get(m.sid), m.qty)).join(' · '))}` : '<span class="muted">No stock materials linked</span>';
+      });
+    }).catch(() => {});
     $$('.def-edit').forEach((row) => {
       const i = Number(row.dataset.i);
       const upd = () => {
@@ -12902,6 +13026,14 @@ async function renderSettings() {
       $('.de-label', row).onchange = upd;
       $('.de-rem', row).onchange = upd;
       $('.de-setcost', row)?.addEventListener('click', () => setDefectCost(i));
+      $('.de-mats', row)?.addEventListener('click', async () => {
+        const d = kd()[i];
+        const next = await pickStockList(d.stock || [], `Materials: ${d.label}`, 'Tick the stock items this fail item needs and how many. Whenever it fails on a door these show on the pin with their stock codes (the door can change its own list). Linked to the item itself, so changing an item\'s code later keeps the link.');
+        if (!next) return;
+        await saveKit({ defects: kd().map((x, j) => (j === i ? { ...x, stock: next } : x)) });
+        drawDefs();
+        toast(next.length ? `${next.length} material${next.length === 1 ? '' : 's'} linked to "${d.label}"` : `Materials cleared for "${d.label}"`);
+      });
       $('.de-del', row).onclick = async () => {
         await saveKit({ defects: kd().filter((_, j) => j !== i) });
         drawDefs();

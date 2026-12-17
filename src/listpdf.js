@@ -86,3 +86,16 @@ export async function docRegisterPdf(rows, { ref = '', practice = '' } = {}) {
   stampDoc(doc, 'oth-dcreg');
   return doc.output('blob');
 }
+
+// Materials needed on a site (owner, 17 Dec 2026): fail items -> linked stock materials. Codes and quantities only, never prices.
+// data = { totals: [{ code, supCode, name, unit, qty, doors }], lines: [{ door, drawing, fail, code, name, qty, unit }] }
+export async function materialsPdf(data, { site = '', client = '' } = {}) {
+  const u = (x) => (x && x !== 'each' ? ' ' + x : '');
+  const doc = await start('MATERIALS NEEDED', `${site ? site + ' · ' : ''}${client ? client + ' · ' : ''}Printed ${fmt(new Date())} · ${data.totals.length} stock item${data.totals.length === 1 ? '' : 's'}`);
+  table(doc, ['FSCF code', 'Supplier code', 'Item', 'Total needed', 'Doors'], data.totals.map((t) => [t.code || '', t.supCode || '', t.name, `${t.qty}${u(t.unit)}`, String(t.doors)]), 32);
+  const y = (doc.lastAutoTable?.finalY || 40) + 8;
+  table(doc, ['Door', 'Drawing', 'Fail item', 'FSCF code', 'Item', 'Qty'], data.lines.map((l) => [l.door, l.drawing, l.fail, l.code || '', l.name, `${l.qty}${u(l.unit)}`]), y > 170 ? 32 : y, { ...(y > 170 ? { pageBreak: 'always' } : {}), columnStyles: { 0: { cellWidth: 38 }, 1: { cellWidth: 32 }, 2: { cellWidth: 62 }, 3: { cellWidth: 22 }, 5: { cellWidth: 24 } } });
+  stampDoc(doc, 'oth-matneed');
+  foot(doc, 'From each door\'s current fail items and the stock materials linked to them in the app (Settings › Defect list › Materials, or changed on the door). The materials for each fail item are set by FSCF Ireland Ltd (FSCF practice, source to be confirmed); each fail item cites its own source on the inspection report. Codes and quantities only.');
+  return doc.output('blob');
+}
