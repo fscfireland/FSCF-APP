@@ -988,6 +988,12 @@ export const DEFAULT_TEMPLATES = {
   },
   // FDIS 86-point inspection (owner's FDIS scheme checks + FDIS inspection sheet Rev 3 R.N. repairs): src/fdis.js
   fdis: FDIS_TEMPLATE,
+  // Call-out (owner, 18 Dec 2026: "I didn't need the question list … a tick box option that I could add the tick boxes
+  // to … repair to panic bar system and tick it to say that it's done"). No checklist: the pin shows a Work done tick
+  // list (door.tasks) typed on the day, plus photos and notes. The items are the operative's own record of work done.
+  callout: {
+    base: 'fd', name: 'Call-out', item: 'Item', report: 'Call-out Report', callout: true, questions: [],
+  },
   // Final exits with panic hardware: users may not know the building (EN 1125).
   // Regulations 11 and 12 of the General Application Regulations 2007 (HSA guide),
   // and the DHF Best Practice Guide to BS EN 1125 / BS EN 179.

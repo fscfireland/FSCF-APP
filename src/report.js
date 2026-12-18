@@ -800,6 +800,23 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
       y = doc.lastAutoTable.finalY + 5;
     }
 
+    // Call-out work done tick list (owner, 18 Dec 2026)
+    if ((d.tasks || []).length) {
+      doc.autoTable({
+        startY: y,
+        margin: { left: M, right: M, top: M + 10 },
+        head: [['Work done', 'Done', 'When / by']],
+        body: d.tasks.map((x) => [t(x.text), x.done ? 'Yes' : 'No', x.done && x.doneAt ? t(new Date(x.doneAt).toLocaleString('en-IE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + (x.doneBy ? ' · ' + x.doneBy : '')) : '']),
+        styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 1.6, textColor: C.ink, lineColor: C.line, lineWidth: 0.15 },
+        headStyles: { fillColor: C.soft, textColor: C.ink, fontStyle: 'bold' },
+        columnStyles: { 1: { cellWidth: 14, halign: 'center', fontStyle: 'bold' }, 2: { cellWidth: 44 } },
+        didParseCell: (h) => {
+          if (h.section === 'body' && h.column.index === 1) h.cell.styles.textColor = d.tasks[h.row.index].done ? STATUS_RGB.pass : STATUS_RGB.fail;
+        },
+      });
+      y = doc.lastAutoTable.finalY + 5;
+    }
+
     // Signs
     if ((d.signs || []).length) {
       doc.autoTable({

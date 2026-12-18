@@ -108,6 +108,7 @@ const SPEC = [
   ['A pin (door) › Replacement', { go: 'pin', sel: '#f-repl', prep: 'svc' }],
   ['A pin (door) › Replacement › Clear opening at 90°', { go: 'pin', sel: '#f-repl', prep: 'svc' }],
   ['A pin (door) › Result, category and risk', { go: 'pin', sel: '#sj-result', prep: 'svc' }],
+  ['A pin (door) › Work done (Call-out)', { go: 'pin', sel: '#sh-kind', prep: 'svc' }],
   ['A pin (door) › Inspection', { go: 'pin', sel: '#sj-insp', prep: 'svc' }],
   ['A pin (door) › Final exits', { go: 'pin', sel: '#f-type', prep: 'svc' }],
   ['A pin (door) › Fire stopping (penetrations)', { go: 'pin', sel: '#sh-kind', prep: 'svc' }],

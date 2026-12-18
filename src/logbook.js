@@ -103,6 +103,7 @@ export async function logbookPdf(project, doors, lists, opts = {}) {
       table(['Fail item', 'Remedial work required'], (v.defects || []).map((x) => [t(x.label) + (Number(x.qty) > 1 ? ` (×${x.qty})` : ''), t(x.remedial || '') + (x.art ? t('\n' + x.art) : '')]), { headStyles: { fillColor: ST.fail, textColor: [255, 255, 255], fontStyle: 'bold' }, columnStyles: { 0: { cellWidth: 70, fontStyle: 'bold' } } });
       const acts = v._cur ? doorActions(d) : (v.actions || []);
       if (acts.length) table(['Recommended action'], acts.map((a) => [t(a)]));
+      if ((v.tasks || []).length) table(['Work done (call-out)', 'Done'], v.tasks.map((x) => [t(x.text), x.done ? t('Yes' + (x.doneAt ? ' ' + new Date(x.doneAt).toLocaleDateString('en-IE') : '')) : 'No']), { columnStyles: { 1: { cellWidth: 30, halign: 'center', fontStyle: 'bold' } } });
       if (v.notes) para('Notes: ' + v.notes, 8.8, C.ink2);
     }
 

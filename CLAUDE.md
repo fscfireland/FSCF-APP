@@ -1388,3 +1388,18 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   the app filled; note "N/A – Type n has no glazing" (ref FSCF-DT-01, FSCF practice). Side / over panels count as GLAZED unless
   the "Panels solid" option is ticked (owner: normally glazed, give the option). Single-leaf N/As (astragal, selector, flush
   bolts, floor springs): owner undecided, ask again. Do not start until the owner confirms the door types sheet.
+- v0.105.0 (18 Dec 2026, owner after a call-out at Meadhill National School: "no option of a callout … I didn't need the question
+  list … a tick box option that I could add the tick boxes to … the note section I would leave in"; camera "always opened facing
+  me"; "take multiple photographs at a time"; video "great"): (1) CALL-OUT check: DEFAULT_TEMPLATES.callout (base fd, name
+  'Call-out', item 'Item', callout: true, no questions) — so it appears in the site's Type of work drop-down (template names are
+  work types), Add door (no drawing) / pickKind and the pin's Check type. On a callout pin: section #sj-tasks "Work done"
+  (jump chip Work done n/m) = door.tasks [{id, text, done, at, doneAt, doneBy}] typed on the day (Add, Enter), tick = done
+  (stamps date/time + Settings inspector; first tick fills Inspected on / by), cross takes it off (confirm); typed items
+  remembered in lists.taskSugg (datalist, last 40); every change logged. Inspection, Replacement, Defects, Recommendations, Signs,
+  Materials hidden; Photos, Notes (call-out placeholder), Result, History stay. kindOfDoor never swaps a callout door to the exit
+  checklists. PDF report: "Work done / Done / When / by" table per door; door logbook: Work done (call-out) table. The items are
+  the operative's own record (no reference needed). (2) CAMERA: src/camera.js `wireCamera(input, onFiles)` on the pin Photo,
+  fail item Photo and repair sheet Photo: on a top-level page (web address) the app's own camera (getUserMedia facingMode
+  environment = BACK camera), shutter as often as wanted, thumbnails, Done saves all, Cancel keeps none; inside the Claude app
+  (embedded page, no live camera) the phone's camera app opens (capture="environment", which some Samsung camera apps ignore and
+  open the last-used lens) and after each photo a "Take another" toast button reopens it. GUIDE_REV 64.

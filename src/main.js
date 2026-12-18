@@ -83,6 +83,7 @@ import { THEME_BG } from './themebg.js';
 import { doorTypesPdf } from './doortypes.js';
 document.documentElement.style.setProperty('--theme-bg', `url("${THEME_BG}")`);
 import { icon, $, $$, esc, toast, toastAction, dialog, confirmBox, busy, fmtDate, today, makeSortable } from './ui.js';
+import { wireCamera } from './camera.js';
 
 const app = document.getElementById('app');
 const sheetRoot = document.getElementById('sheet-root');
@@ -326,7 +327,7 @@ const kindOfDoor = (d, plan) => {
   const k = d?.kind || plan?.inspType || 'fd';
   // a final exit (EN 179 / EN 1125) on a check with no questions gets its own exit checklist (owner, 3 Dec 2026)
   const x = exitKindOf(d?.doorType);
-  if (x && x !== k && DEFAULT_TEMPLATES[x] && !(kitOf(k).questions || []).length) return x;
+  if (x && x !== k && DEFAULT_TEMPLATES[x] && !kitOf(k).callout && !(kitOf(k).questions || []).length) return x;
   return k;
 };
 // Questions that start as N/A on every door once it is looked at, whatever the other answers or the result,
@@ -7826,7 +7827,7 @@ async function drawRepairSheet(door) {
     $('#rs-repaired')?.addEventListener('click', async () => { await save({ status: 'repaired' }); toast(`Door set to ${statusById.repaired.label}`); draw(); if (state.view === 'plan') refreshPins(); });
     let nt = null;
     $('#rs-notes').oninput = (e) => { clearTimeout(nt); const v = e.target.value; nt = setTimeout(() => save({ repairNotes: v }), 500); };
-    $('#rs-cam').onchange = (e) => { addRepairPhotos([...e.target.files]); e.target.value = ''; };
+    wireCamera($('#rs-cam'), addRepairPhotos, { title: 'Repair photos' });
     $('#rs-lib').onchange = (e) => { addRepairPhotos([...e.target.files]); e.target.value = ''; };
     $('#rs-vid').onchange = (e) => { addRepairPhotos([...e.target.files]); e.target.value = ''; };
     drawPhotos();
@@ -10595,9 +10596,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.104.3';
+const VERSION_TAG = 'app v0.105.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Pin top tidied: the first button now says Check type (tap to see or change the check), Saved is gone and the name line is a little smaller.';
+const WHATS_NEW = 'Call-out: pick Call-out as the type of work or the check, then add your own tick list of work done (no questions). Photo now opens the back camera and lets you take several in a row.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -10635,7 +10636,7 @@ async function drawSheet(door) {
     </header>
     <div class="sheet-body">
       ${door.planId ? `<button type="button" class="door-map" id="door-map" aria-label="Show on the drawing"><img alt="Where this door is on ${esc(plan?.name || 'the drawing')}" id="door-map-img"><span>${icon('plan')} ${esc(plan?.name || 'Drawing')} · tap to view</span></button>` : ''}
-      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to"><button type="button" class="chip sj-kind" id="sh-kind" aria-label="Check type: ${esc(K.name)}. Tap to change" title="${esc(K.name)}">Check type ${icon('down')}</button>${[['sj-info', 'Info'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['rep-block', kitOf(kindNow).base === 'fstop' ? 'Penetration' : 'Replacement'], ['sj-defs', 'Defects', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Materials'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
+      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to"><button type="button" class="chip sj-kind" id="sh-kind" aria-label="Check type: ${esc(K.name)}. Tap to change" title="${esc(K.name)}">Check type ${icon('down')}</button>${[['sj-info', 'Info'], ['sj-tasks', 'Work done', 'task-n'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['rep-block', kitOf(kindNow).base === 'fstop' ? 'Penetration' : 'Replacement'], ['sj-defs', 'Defects', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Materials'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
       <div class="dup-row" id="sj-info">
         <button type="button" class="btn" id="sh-dup" title="Duplicate this pin here">${icon('plus')} Duplicate</button>
         <button type="button" class="btn" id="sh-copyto" title="Copy this pin to another drawing">${icon('plan')} Copy to…</button>
@@ -10669,7 +10670,14 @@ async function drawSheet(door) {
       <datalist id="zone-names">${[...new Set(zones.map(([, nm]) => nm).filter(Boolean))].map((nm) => `<option value="${esc(nm)}"></option>`).join('')}</datalist>
 
 
-      <section class="block" id="sj-insp">
+      <section class="block" id="sj-tasks" ${K.callout ? '' : 'hidden'}>
+        <div class="block-head"><h3>Work done <span class="muted" id="task-n"></span></h3></div>
+        <div id="tasks"></div>
+        <div class="task-add"><input id="task-new" placeholder="e.g. Repair to panic bar system" autocomplete="off" list="task-sugg" aria-label="New work item"><button type="button" class="btn sm primary" id="task-add">${icon('plus')} Add</button></div>
+        <datalist id="task-sugg">${(lists.taskSugg || []).map((t) => `<option value="${esc(t)}"></option>`).join('')}</datalist>
+      </section>
+
+      <section class="block" id="sj-insp" ${K.callout ? 'hidden' : ''}>
         <div class="block-head"><h3>Inspection questions <span class="muted" id="q-n"></span></h3>
           <span class="row-btns">
             <button type="button" class="btn sm q-all q-all-pass" id="q-all-pass" aria-pressed="false" title="Set every question to ${esc(ANSWERS[0].label)}; tap again to undo">${icon('check')} All ${esc(ANSWERS[0].label)}</button>
@@ -10697,7 +10705,7 @@ async function drawSheet(door) {
         <div class="photo-strip" id="photos"></div>
       </section>
 
-      <section class="block rep-block" id="rep-block">
+      <section class="block rep-block" id="rep-block" ${K.callout ? 'hidden' : ''}>
         ${kitOf(kindNow).base === 'fstop' ? '<div id="fs-doc"></div>' : ''}<label class="field" ${kitOf(kindNow).base === 'fstop' ? 'hidden' : ''}><span>Replacement</span>
           <select id="f-repl">${REPLACEMENTS.map(([v, l]) => `<option value="${v}" ${v === (door.replacement || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
         ${kitOf(kindNow).base === 'fd' ? `<label class="field"><span>Fire door status</span>
@@ -10708,7 +10716,7 @@ async function drawSheet(door) {
         <div id="rep-clear"></div>
       </section>
 
-      <section class="block" id="sj-defs">
+      <section class="block" id="sj-defs" ${K.callout ? 'hidden' : ''}>
         <div class="block-head"><h3>Defects &amp; remedial work <span class="muted" id="def-n"></span></h3>
           <button class="btn sm" id="add-defect">${icon('plus')} Add defect</button>
         </div>
@@ -10717,20 +10725,20 @@ async function drawSheet(door) {
         <div id="defects"></div>
       </section>
 
-      <section class="block" id="sj-acts">
+      <section class="block" id="sj-acts" ${K.callout ? 'hidden' : ''}>
         <div class="block-head"><h3>Recommended actions <span class="muted" id="act-n"></span></h3>
           <button class="btn sm" id="add-action">${icon('plus')} Add action</button>
         </div>
         <div id="actions"></div>
       </section>
 
-      <section class="block" id="sj-signs" ${(door.signs || []).length ? '' : 'hidden'}>
+      <section class="block" id="sj-signs" ${(door.signs || []).length && !K.callout ? '' : 'hidden'}>
         <div class="block-head"><h3>Signs <span class="muted" id="sign-n"></span></h3></div>
         <div class="sign-add" id="sign-add"></div>
         <div id="signs"></div>
       </section>
 
-      <section class="block" id="sj-mats">
+      <section class="block" id="sj-mats" ${K.callout ? 'hidden' : ''}>
         <div class="block-head"><h3>Materials</h3>
           <span class="row-btns"><button class="btn ghost sm" id="fill-mats" hidden>${icon('check')} From defects</button>
           <button class="btn sm" id="add-material">${icon('plus')} Add material</button></span>
@@ -10738,7 +10746,7 @@ async function drawSheet(door) {
         <div id="materials"></div>
       </section>
 
-      <label class="field" id="sj-dates"><span>Notes</span><textarea id="f-notes" data-k="notes" rows="3" placeholder="Anything else about this door">${esc(door.notes)}</textarea></label>
+      <label class="field" id="sj-dates"><span>Notes</span><textarea id="f-notes" data-k="notes" rows="3" placeholder="${K.callout ? 'What was found, what was done, anything to come back for' : 'Anything else about this door'}">${esc(door.notes)}</textarea></label>
       <div class="grid2">
         <label class="field"><span>Inspected on</span><input type="date" id="f-on" data-k="inspectedOn" value="${esc(door.inspectedOn)}"></label>
         <label class="field"><span>Inspected by</span><input id="f-by" data-k="inspectedBy" value="${esc(door.inspectedBy)}" placeholder="Name"></label>
@@ -11231,7 +11239,7 @@ async function drawSheet(door) {
           fillDefectPhotos(); drawPhotosRef?.();
         } catch (e) { bz.done(); toast('Could not save: ' + e.message, 'error'); }
       };
-      $('.def-ph-cam', row).onchange = (e) => { addDefPhotos([...e.target.files]); e.target.value = ''; };
+      wireCamera($('.def-ph-cam', row), addDefPhotos, { title: 'Fail item photos' });
       $('.def-ph-gal', row).onchange = (e) => { addDefPhotos([...e.target.files]); e.target.value = ''; };
       $('.def-del', row).onclick = () => {
         const defects = [...current.defects];
@@ -11337,6 +11345,47 @@ async function drawSheet(door) {
     });
   };
   drawDefects();
+  // ---- call-out work done tick list (owner, 18 Dec 2026): door.tasks [{id, text, done, doneAt, doneBy}]
+  const drawTasks = () => {
+    const box = $('#tasks');
+    if (!box) return;
+    const list = current.tasks || [];
+    $('#task-n').textContent = list.length ? `(${list.filter((t) => t.done).length}/${list.length} done)` : '';
+    box.innerHTML = list.length ? list.map((t, i) => `<div class="task-row ${t.done ? 'is-done' : ''}"><label class="task-tick"><input type="checkbox" data-i="${i}" ${t.done ? 'checked' : ''}><span>${esc(t.text)}${t.done && t.doneAt ? `<small class="muted"> · done ${esc(new Date(t.doneAt).toLocaleString('en-IE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}${t.doneBy ? ' · ' + esc(t.doneBy) : ''}</small>` : ''}</span></label><button type="button" class="icon-btn task-del" data-i="${i}" aria-label="Remove ${esc(t.text)}">${icon('close')}</button></div>`).join('')
+      : '<p class="muted small">Add each job you do, then tick it when it is done.</p>';
+    for (const c of $$('input[type=checkbox]', box)) c.onchange = async () => {
+      const tasks = [...(current.tasks || [])];
+      const t = { ...tasks[+c.dataset.i], done: c.checked };
+      if (c.checked) { t.doneAt = new Date().toISOString(); t.doneBy = lists.inspector || ''; } else { t.doneAt = ''; t.doneBy = ''; }
+      tasks[+c.dataset.i] = t;
+      queue({ tasks, ...(c.checked && !current.inspectedOn ? { inspectedOn: today() } : {}), ...(c.checked && !current.inspectedBy && lists.inspector ? { inspectedBy: lists.inspector } : {}) });
+      drawTasks();
+      await flushSave(); await logEvent(door.id, `${c.checked ? 'Ticked done' : 'Unticked'}: ${t.text}`);
+    };
+    for (const b of $$('.task-del', box)) b.onclick = async () => {
+      const t = (current.tasks || [])[+b.dataset.i];
+      if (!t || !(await confirmBox('Take this item off?', t.text, 'Take off', true))) return;
+      queue({ tasks: (current.tasks || []).filter((_, j) => j !== +b.dataset.i) });
+      drawTasks();
+      await flushSave(); await logEvent(door.id, `Took off work item: ${t.text}`);
+    };
+  };
+  const addTask = async () => {
+    const inp = $('#task-new');
+    const text = inp.value.trim();
+    if (!text) { inp.focus(); return; }
+    queue({ tasks: [...(current.tasks || []), { id: db.uid(), text, done: false, at: new Date().toISOString() }] });
+    inp.value = '';
+    drawTasks();
+    await flushSave(); await logEvent(door.id, `Added work item: ${text}`);
+    const sugg = [text, ...(lists.taskSugg || []).filter((t) => t.toLowerCase() !== text.toLowerCase())].slice(0, 40);
+    saveLists({ taskSugg: sugg });
+  };
+  if ($('#task-add')) {
+    $('#task-add').onclick = addTask;
+    $('#task-new').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); addTask(); } };
+    drawTasks();
+  }
   $('#add-defect').onclick = async () => {
     const picked = await pickDefects(current.defects || []);
     if (!picked) return;
@@ -11761,7 +11810,7 @@ async function drawSheet(door) {
       toast('Could not save: ' + e.message, 'error');
     }
   };
-  $('#ph-cam').onchange = (e) => { addPhotos([...e.target.files]); e.target.value = ''; };
+  wireCamera($('#ph-cam'), addPhotos);
   $('#ph-lib').onchange = (e) => { addPhotos([...e.target.files]); e.target.value = ''; };
   $('#ph-vid').onchange = (e) => { addPhotos([...e.target.files]); e.target.value = ''; };
 
@@ -11959,7 +12008,7 @@ async function drawSheet(door) {
       queue({ switches: { ...(current.switches || {}), [cb.dataset.switch]: cb.checked } });
       drawRep();
     }));
-    $('#rep-block').hidden = !kitOf(kindNow).base && !secs.length && !(lists.fieldSections || []).some((sc) => sc.when === 'replacement' && (!sc.base || kitOf(kindNow).base === sc.base || kindNow === sc.base));
+    $('#rep-block').hidden = !!kitOf(kindNow).callout || !kitOf(kindNow).base && !secs.length && !(lists.fieldSections || []).some((sc) => sc.when === 'replacement' && (!sc.base || kitOf(kindNow).base === sc.base || kindNow === sc.base));
     const a = current.attrs || {};
     const fieldHtml = (f) => {
       const v = a[f.id] ?? '';
