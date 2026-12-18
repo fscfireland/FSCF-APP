@@ -1491,4 +1491,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Business tab card #bh-pos, Stock list button #st-pos, stock item dialog fold "Purchase orders" (New PO for this item), supplier
   dialog fold (New PO to this supplier), Reorder list "Make a PO" per supplier (laterPo waits 400 ms so the page behind redraws
   first). Owner only (isOperative guard, priced()). The owner's old Drive sheet FSCF PURCHASE ORDER LOG (Sent POs reached #30,
-  mixed formats) is not changed. Owner (18 Dec 2026): "start afresh for 2027" = numbering starts at FSCF-PO-0001 (default, lists.poStart unset). Question on adding app POs to the old log sheet explained again; awaiting answer. GUIDE_REV 69.
+  mixed formats) is not changed. Owner (18 Dec 2026): "start afresh for 2027" = numbering starts at FSCF-PO-0001 (default, lists.poStart unset). Owner: keep the old log sheet separate (app POs are NOT added to it). GUIDE_REV 69.
