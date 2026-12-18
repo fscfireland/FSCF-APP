@@ -1379,3 +1379,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.104.3 (18 Dec 2026, owner): the jump-bar chip reads "Check type" (works for any check; current name in its title / the
   picker); the pin header's Saved word is hidden (CSS; #saved kept for the save code); .sheet-head title 16 px, small line 12 px.
   GUIDE_REV 63.
+- ROADMAP (owner, 18 Dec 2026, ON HOLD: "before you do anything I need to confirm the door types … it will affect pricing as
+  well. Just put it on the roadmap"): DOOR TYPE PER PIN → AUTO N/A ON GLAZING QUESTIONS. Pin Info gets a Door type drop-down
+  (the FSCF-DT-01 types with small pictures, plus "Not on the sheet"); picking a type also fills Leaf / swing where the type
+  makes it clear (owner: yes). Glazing questions are tagged per checklist (FDIS Glazing / Glazing installation sections; others
+  by "GLAZING:" / vision panel wording, owner confirms in Settings). Flush type → N/A on glazing questions, only where
+  unanswered (same way as naDefaultsFor); a glazed type leaves them Pass / Fail; changing to a glazed type clears only the N/As
+  the app filled; note "N/A – Type n has no glazing" (ref FSCF-DT-01, FSCF practice). Side / over panels count as GLAZED unless
+  the "Panels solid" option is ticked (owner: normally glazed, give the option). Single-leaf N/As (astragal, selector, flush
+  bolts, floor springs): owner undecided, ask again. Do not start until the owner confirms the door types sheet.
