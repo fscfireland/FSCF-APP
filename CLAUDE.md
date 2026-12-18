@@ -1458,3 +1458,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - TIMESHEETS DIFFER between the Claude app and the web address (owner asked 18 Dec 2026): (1) the Claude app can't reach
   Supabase, so its sign-ins stay on that phone; (2) whoAmINow() = signed-in email on the web address but Settings inspector name
   in the Claude app, so the same person shows as two people. Offered: treat the owner's inspector name and sign-in email as one.
+  Owner (18 Dec 2026): "no", don't build the name merge; he will Save backup file in the Claude app and Restore from file on the
+  web address.
