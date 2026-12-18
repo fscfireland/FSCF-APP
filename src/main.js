@@ -4455,7 +4455,8 @@ async function renderGate(st) {
         <label class="field"><span>Email</span><input id="gt-email" type="email" autocomplete="username" value="${esc(lists.syncEmail || '')}"></label>
         <label class="field"><span>Password</span><input id="gt-pass" type="password" autocomplete="current-password"></label>
         <div class="row-btns"><button type="button" class="btn primary" id="gt-in">Sign in</button><button type="button" class="btn" id="gt-new">Create account</button></div>
-        <p class="muted small">First time: tap Create account, open the confirmation email and tap the link in it, then come back and sign in.</p></div>
+        <button type="button" class="btn ghost sm" id="gt-forgot">Forgot password? Set a new one</button>
+        <p class="muted small">First time: tap Create account, open the confirmation email and tap the link in it, then come back and sign in. Already have an account but no password, or forgot it: tap Forgot password.</p></div>
       `}
     </main>`;
   const done = async (role) => { myRole = role || null; document.body.classList.remove('is-portal'); mountedKey = null; if (role && role !== 'customer') { await runSync(true).catch(() => {}); } render(); };
@@ -4468,6 +4469,15 @@ async function renderGate(st) {
     try { const role = await sync.signIn(email, pass); await saveLists({ syncEmail: email }); bz.done(); done(role); }
     catch (err) { bz.done(); toast('Sign in failed: ' + err.message, 'error'); }
   });
+  $('#gt-forgot')?.addEventListener('click', async () => {
+    const email = $('#gt-email').value.trim();
+    if (!/.+@.+\..+/.test(email)) return toast('Type your email in the Email box first', 'error');
+    const bz = busy('Sending the email…');
+    try {
+      await sync.recoverPassword(email); await saveLists({ syncEmail: email }); bz.done();
+      await dialog({ title: 'Check your email', body: `<p>If <b class="keep-case">${esc(email)}</b> has an account, an email with a link to set a new password is on its way (from Supabase). Open it <b>on this phone</b> and tap the link: this page opens and asks for the new password.</p><p class="muted small">Not there in a few minutes? Look in Spam / Promotions.</p>`, buttons: [{ label: 'OK', value: true, kind: 'primary' }] });
+    } catch (err) { bz.done(); toast('Could not send the email: ' + err.message, 'error'); }
+  });
   $('#gt-new')?.addEventListener('click', async () => {
     const email = $('#gt-email').value.trim(); const pass = $('#gt-pass').value;
     if (!email || pass.length < 8) return toast('Enter your email and a password of at least 8 characters', 'error');
@@ -4478,6 +4488,30 @@ async function renderGate(st) {
       else done(role);
     } catch (err) { bz.done(); toast('Could not create the account: ' + err.message, 'error'); }
   });
+}
+// after the forgot-password email link: choose the new password (the link has already signed the person in)
+async function newPassword() {
+  for (;;) {
+    const r = await dialog({
+      title: 'Set your new password',
+      body: `<label class="field"><span>New password (at least 8 characters)</span><input name="p1" type="password" autocomplete="new-password"></label><label class="field"><span>Type it again</span><input name="p2" type="password" autocomplete="new-password"></label>`,
+      buttons: [{ label: 'Later', value: false }, { label: 'Save password', value: true, kind: 'primary' }],
+    });
+    if (r.value !== true) return;
+    const p1 = r.data?.p1 || '', p2 = r.data?.p2 || '';
+    if (p1.length < 8) { toast('At least 8 characters', 'error'); continue; }
+    if (p1 !== p2) { toast('The two passwords are not the same', 'error'); continue; }
+    const bz = busy('Saving…');
+    try {
+      await sync.setPassword(p1); bz.done();
+      toast('Password saved. Use it to sign in on your other phones and laptop.');
+      const role = await sync.whoAmI().catch(() => null);
+      myRole = role || null; mountedKey = null; document.body.classList.remove('is-portal');
+      if (role && role !== 'customer') await runSync(true).catch(() => {});
+      render();
+      return;
+    } catch (err) { bz.done(); toast('Could not save the password: ' + err.message, 'error'); }
+  }
 }
 let pendingPortalDoor = ''; // a #door= link opened by a customer: shown on the portal, not in the app
 async function renderPortal() {
@@ -10613,9 +10647,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.106.1';
+const VERSION_TAG = 'app v0.106.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Backups to Google Drive from the web address: sign in with Google (Settings › Google), then Back up sends big backups straight to the 16 FSCF IRELAND APP BACKUPS folder.';
+const WHATS_NEW = 'Sign-in page: Forgot password? Set a new one. An email link lets you choose a new password (also for an account that never had one).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -13455,7 +13489,13 @@ async function start() {
   }
   registerHeadTexts();
   startCaps(document.body);
+  // a link from a Supabase email (forgot password / confirm account): take it before the sign-in page shows
+  const authLink = sync.authLinkFrom(location.hash);
+  if (authLink) history.replaceState(history.state, '', location.pathname + location.search);
+  if (authLink && !authLink.error) { try { await sync.takeAuthLink(authLink); } catch (err) { toast('The email link did not work: ' + err.message, 'error'); } }
   render();
+  if (authLink?.error) setTimeout(() => toast('The email link did not work (' + authLink.error + '). Ask for a new one: Forgot password.', 'error'), 600);
+  else if (authLink?.type === 'recovery') setTimeout(() => newPassword().catch((err) => console.error(err)), 700);
   // a door label scanned with the phone's own camera opens the app at <web address>#door=<id>
   { const id = doorIdFrom(location.hash); if (id) { history.replaceState(history.state, '', location.pathname + location.search); pendingPortalDoor = id; setTimeout(() => { if (myRole !== 'customer') { pendingPortalDoor = ''; openDoorById(id); } }, 1200); } }
   window.addEventListener('fscf-toast', (e) => toast(e.detail));

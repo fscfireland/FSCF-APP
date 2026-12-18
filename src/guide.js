@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '65';
+export const GUIDE_REV = '66';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -184,6 +184,7 @@ export const OWNER_ONLY = [
 export const CLIENT_GUIDE = [
   ['Signing in', 'Open the FSCF Ireland Ltd web address that FSCF Ireland Ltd sent you, on your phone, tablet or computer.', [
     ['Create account (first time)', 'Type your email and a password (at least 8 characters) and tap Create account. Open the confirmation email, tap the link in it, then come back and tap Sign in.'],
+    ['Forgot password? Set a new one', 'Type your email and tap it. Open the email on the same phone and tap the link: the page opens and asks for a new password.'],
     ['Sign in', 'Your email and password. Use the same email FSCF Ireland Ltd has for you: they give that email access to your sites.'],
     ['Your account is not set up yet', 'Shown until FSCF Ireland Ltd has shared your sites with you. Tap Check again later, or ask FSCF Ireland Ltd.'],
   ]],

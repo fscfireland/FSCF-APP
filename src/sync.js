@@ -90,6 +90,27 @@ export async function signUp(email, password) {
   if (r?.access_token) { await saveDevice({ session: keep(r), lastPull: {} }); return whoAmI(); }
   return null; // confirmation email sent
 }
+// Forgot password: Supabase emails a link back to this web address (#access_token=…&type=recovery).
+export async function recoverPassword(email) {
+  await http('/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + '/'), { method: 'POST', body: { email }, auth: false });
+}
+// the link's part after # → { type, access_token, … } or { error } ; null when it is not a Supabase link
+export function authLinkFrom(hash) {
+  const p = new URLSearchParams(String(hash || '').replace(/^#/, ''));
+  if (p.get('state')) return null; // Google sign-in (google.js)
+  if (p.get('error_code') || (p.get('error') && p.get('error_description'))) return { error: p.get('error_description') || p.get('error_code') };
+  if (!p.get('access_token') || !p.get('refresh_token')) return null;
+  return { type: p.get('type') || '', access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, expires_at: +p.get('expires_at') || 0 };
+}
+// keep the session from an emailed link (password reset or account confirmation)
+export async function takeAuthLink(l) {
+  const user = await http('/auth/v1/user', { auth: false, headers: { Authorization: `Bearer ${l.access_token}` } });
+  await saveDevice({ session: keep({ ...l, user }), lastPull: {} });
+  return user;
+}
+export async function setPassword(password) {
+  await http('/auth/v1/user', { method: 'PUT', body: { password } });
+}
 export async function signOut() {
   try { await http('/auth/v1/logout', { method: 'POST' }); } catch { /* signing out anyway */ }
   await saveDevice({ session: null, role: null });

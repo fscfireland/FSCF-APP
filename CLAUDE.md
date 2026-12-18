@@ -1424,3 +1424,15 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   On the web address, once signed in with Google, Back up goes straight to Drive › 16 FSCF IRELAND APP BACKUPS (driveStatus
   → googleMcp); not signed in → "Sign in with Google first". Inside the Claude app it still uses the Drive connector, which
   has never uploaded from the owner's phone (reason unknown), so the web address is the way to back up to Drive.
+- v0.106.2 (18 Dec 2026, owner: "have I to create an account as I don't have a password set up" → then "I got signed in"): sign-in
+  page (renderGate) has "Forgot password? Set a new one" (#gt-forgot → sync.recoverPassword: Supabase /auth/v1/recover with
+  redirect_to = location.origin + '/'). The emailed link opens the app with #access_token…&type=recovery: start() takes it
+  BEFORE the first render (sync.authLinkFrom / takeAuthLink; Google links with state= are left to google.js; error links → toast),
+  then `newPassword()` dialog → PUT /auth/v1/user {password} → whoAmI, sync, render. Tested with a stand-in Supabase ($S/pw.cjs).
+  Client guide entry added. GUIDE_REV 66.
+- ROADMAP (owner, 18 Dec 2026: "I'll want to create a website very like this app and connected to it"): FSCF IRELAND LTD WEBSITE
+  in the app's look (charcoal / copper theme, logo, banner) and connected to it: public pages (services: inspection, remedials,
+  replacements, fire stopping; about / accreditations from Company documents; contact / request a quote → arrives in the app),
+  customer login = the existing customer portal, same Supabase. Needs his own domain (planned Jan 2027, docs/CHANGE-WEB-ADDRESS.md;
+  e.g. fscfireland.ie for the website and app.fscfireland.ie for the app). Not started: ask what pages / content he wants first,
+  mock-up before building.
