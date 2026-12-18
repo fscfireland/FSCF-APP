@@ -10647,9 +10647,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.106.4';
+const VERSION_TAG = 'app v0.106.5';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Backup wording: the daily automatic backup only runs while the app is open and Google Drive can be reached (on the web address: while signed in to Google). Watch the Backup button colour.';
+const WHATS_NEW = 'Save backup file now says where the file went (Downloads) and how to open it with Restore from file.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -13176,9 +13176,17 @@ async function renderSettings() {
   $('#s-backup').onclick = async () => {
     const b = busy('Preparing backup…');
     try {
-      const { result, videosLeftOut } = await backupProjects(projects, { library: true });
+      const { file, videosLeftOut } = await backupFile(projects, { library: true });
+      const result = await saveFile(file.name, file);
       b.done();
-      if (result === 'saved') saveLists({ lastFileAt: new Date().toISOString() }), toast(videosLeftOut ? `Backup file saved on this device (${videosLeftOut} video(s)/large file(s) left out – too large)` : 'Backup file saved on this device (not in Google Drive)');
+      if (result === 'saved') {
+        await saveLists({ lastFileAt: new Date().toISOString() });
+        await dialog({
+          title: 'Backup file saved',
+          body: `<p><b class="keep-case">${esc(file.name)}</b> · ${(file.size / 1048576).toFixed(1)} MB</p><p>It is in this device's <b>Downloads</b> folder (on a phone: My Files › Downloads). This button only saves a file here; it does not go to Google Drive (use <b>Back up everything to Google Drive</b> for that).</p><p class="small">To open it on the web address: Settings › <b>Restore from file(s)</b> and pick this file from Downloads. On another device, first get the file there (e.g. upload it to Drive, then pick it from Drive).</p>${videosLeftOut ? `<p class="small">${videosLeftOut} video(s) / large file(s) left out (too large).</p>` : ''}`,
+          buttons: [{ label: 'OK', value: true, kind: 'primary' }],
+        });
+      }
     } catch (e) {
       b.done();
       toast(e.message, 'error');

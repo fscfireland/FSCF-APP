@@ -1460,3 +1460,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   in the Claude app, so the same person shows as two people. Offered: treat the owner's inspector name and sign-in email as one.
   Owner (18 Dec 2026): "no", don't build the name merge; he will Save backup file in the Claude app and Restore from file on the
   web address.
+- v0.106.5 (18 Dec 2026, owner: "same issue as google drive back up when tapping save back up file"): Settings › Save backup file
+  now shows a "Backup file saved" box: file name + size, it is in this device's Downloads (phone: My Files › Downloads), this
+  button does not go to Google Drive, and how to open it (Settings › Restore from file(s), pick it from Downloads).
