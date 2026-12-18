@@ -320,6 +320,8 @@ function withExitPrefix(loc, kind) {
   const rest = String(loc || '').replace(/^\s*final exit\b\s*(\(?\s*(emergency|panic)\s*\)?)?\s*[–\-:·]?\s*/i, '');
   return pre + rest;
 }
+// short check name for the pin header chip (owner, 18 Dec 2026: "Fire doors – 6 point check" -> "FD – 6 point check")
+const shortKind = (n) => String(n || '').replace(/^Fire doors?\s*[–-]\s*/i, 'FD – ').replace(/^Fire doors?$/i, 'FD');
 const kindOfDoor = (d, plan) => {
   const k = d?.kind || plan?.inspType || 'fd';
   // a final exit (EN 179 / EN 1125) on a check with no questions gets its own exit checklist (owner, 3 Dec 2026)
@@ -3553,7 +3555,7 @@ const stockGroupsHtml = (shown, row, flat) => {
   // each item also stays in its own place below (owner: "should still stay in its original position, just duplicate")
   const hot = shown.filter((x) => x.hot);
   state.stCats ||= {};
-  if (state.stCats.__hot === undefined) state.stCats.__hot = true; // open the first time
+  // Most ordered starts closed like the other folds (owner, 18 Dec 2026); state.stCats remembers it once opened
   const hotLow = hot.filter(stockLow).length;
   const hotHtml = `<details class="ffold st-cat st-hot" data-c="__hot" ${state.stCats.__hot ? 'open' : ''}><summary><span class="st-hot-ic">${FLAME}</span><b>Most ordered</b><span class="muted">${hot.length}${hotLow ? ` · ${hotLow} low` : ''}</span></summary><div class="ffold-body tool-list">${hot.length ? hot.map(row).join('') : '<p class="muted small">Nothing here yet. Tap the flame on any item to put it in this list; tap it again to take it out.</p>'}</div></details>`;
   if (shown.length <= 12) return (hot.length ? hotHtml : '') + shown.map(row).join('');
@@ -10593,9 +10595,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.104.0';
+const VERSION_TAG = 'app v0.104.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Fail items can now be linked to coded stock materials (Settings › Defect list › Materials). A failed door shows the materials with their stock codes, and each site has a Materials needed list (Doors tab) with totals and a PDF.';
+const WHATS_NEW = 'Shorter check name at the top of a pin (FD – 6 point check), and Most ordered on the stock list now starts closed.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -10628,7 +10630,7 @@ async function drawSheet(door) {
     <div class="sheet-grip" aria-hidden="true"></div>
     <header class="sheet-head">
       <span class="pin-badge lg ${s.id === 'not_inspected' ? 'is-hollow' : ''}" id="sh-badge" style="--pin:${s.color}">${door.pinNo}</span>
-      <div class="sheet-title"><b><span id="sh-title">${esc(door.ref || K.item + ' ' + door.pinNo)}</span><span class="sh-loc" id="sh-loc">${withExitPrefix(door.location, kindNow) ? ' · ' + esc(withExitPrefix(door.location, kindNow)) : ''}</span></b><small><button type="button" class="kind-chip kind-pick ${kcls(kindNow)}" id="sh-kind" aria-label="Inspection type: ${esc(K.name)}. Tap to change">${esc(K.name)} ${icon('down')}</button><span class="sh-plan">${esc(plan?.name || '')}</span><span id="saved" class="saved">Saved</span></small></div>
+      <div class="sheet-title"><b><span id="sh-title">${esc(door.ref || K.item + ' ' + door.pinNo)}</span><span class="sh-loc" id="sh-loc">${withExitPrefix(door.location, kindNow) ? ' · ' + esc(withExitPrefix(door.location, kindNow)) : ''}</span></b><small><button type="button" class="kind-chip kind-pick ${kcls(kindNow)}" id="sh-kind" aria-label="Inspection type: ${esc(K.name)}. Tap to change" title="${esc(K.name)}">${esc(shortKind(K.name))} ${icon('down')}</button><span class="sh-plan">${esc(plan?.name || '')}</span><span id="saved" class="saved">Saved</span></small></div>
       <button class="icon-btn" id="sh-close" aria-label="Close">${icon('close')}</button>
     </header>
     <div class="sheet-body">

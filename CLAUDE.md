@@ -1361,3 +1361,15 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (listpdf `materialsPdf`, FSCF-LST-03 REV 0, no prices) in the site's Files › Reports. GUIDE_REV 61.
   ROADMAP (owner, 17 Dec 2026): TAKE MATERIALS OFF STOCK when the repair is done (from the door's materials list, logged like
   Used on jobs).
+- v0.104.1 (18 Dec 2026, owner review: Home, Schedule, Repairs, My files, Useful links, signs, ladder checks, Business "no
+  issues"; drawing service tabs "very good", he may condense them later): pin header check chip shortened (`shortKind`:
+  "Fire doors – 6 point check" → "FD – 6 point check", full name in the title); stock list "Most ordered" fold starts closed
+  like the others. FINISH-OUT ROADMAP PDF for the owner to print and tick: docs/FSCF-APP-FINISH-ROADMAP.pdf (generator kept in
+  the session scratchpad rm/roadmap.py; rebuild by hand when the list changes): A = owner's jobs (Google sign-in with
+  step-by-step Google Cloud instructions on page 3, Client ID only, accountant's email, TGD M, Q-Mark certificate, optional
+  timesheets.sql, unknown payees, ash lippings price, materials per fail item, own domain Jan 2027, references to confirm);
+  B = NEXT BIG ITEM (owner): question Pass / Fail / Action / No action → its materials (stock codes) → quote generated after
+  the visit (one-line doorset prices) → take off stock; C = POs, owner-only price list costs, mark invoice sent; D = photo of
+  plan → sketch, condense service tabs, stairs / symbols on sketches, mm readings + no-access, reference audit, BM TRADA
+  paperwork; E = Gmail / Drive / Calendar / Tasks on the web address, Saturday push, technical library + share target,
+  onboarding, portal charts, laptop layout.
