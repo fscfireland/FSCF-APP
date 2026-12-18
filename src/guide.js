@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '64';
+export const GUIDE_REV = '65';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -150,6 +150,7 @@ export const GUIDE = [
     ['Lists used on every project', 'Materials, risks, categories, work types and other lists.'],
     ['Drawing reader', 'Your Claude key for reading drawings and tidying voice notes. Cost is charged to your account.'],
     ['Fields', 'Replacement fields and extra fields on a door.'],
+    ['Google', 'Only on the web address. Sign in with Google: then Gmail drafts, reading a site\'s or customer\'s emails, Drive backups and files from your Drive, and Calendar reminders work there too (inside the Claude app they use Claude\'s connectors). The sign-in lasts about an hour on this device; tap Sign in again when asked. Sign out of Google removes it from this device. The app never sends email, it makes drafts.'],
     ['Online sync', 'Sign in so your phone, tablet and laptop share the same data. People: add operatives.'],
     ['Backup', 'Back up to Google Drive, save a backup file, Restore from file.'],
     ['App guide', 'This guide as a PDF, plus the three short guides: for you (owner), for an operative and for a client. The three are also saved in My files › App guides and made again by themselves each time the app changes.'],
@@ -163,6 +164,7 @@ const INK = [30, 30, 30]; const ORANGE = [194, 103, 44]; const GREY = [100, 100,
 // tree, so they change whenever GUIDE changes; saved in My files › App guides each time GUIDE_REV goes up.
 // Paths (and everything under them) an operative never sees (isOperative(): priced() false, owner-only views refused).
 export const OWNER_ONLY = [
+  'Settings › Google',
   'Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Document control › Issue a new revision',
   'Home › Locked / Unlocked button (top row)',
   'Home › Quote',

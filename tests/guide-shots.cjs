@@ -136,6 +136,7 @@ const SPEC = [
   ['Settings › Lists used on every project', { go: { view: 'settings' }, sel: '#s-mats' }],
   ['Settings › Drawing reader', { go: { view: 'settings' }, sel: '#s-aikey' }],
   ['Settings › Fields', { go: { view: 'settings' }, sel: '#s-fields' }],
+  ['Settings › Google', { go: { view: 'settings' }, sel: '#s-google' }],
   ['Settings › Online sync', { go: { view: 'settings' }, sel: '#s-sync' }],
   ['Settings › Backup', { go: { view: 'settings' }, sel: '#s-backup' }],
   ['Settings › App guide', { go: { view: 'settings' }, sel: '#s-guide' }],

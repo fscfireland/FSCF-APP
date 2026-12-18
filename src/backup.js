@@ -3,6 +3,7 @@
 // included, so the file can be large.
 
 import * as db from './db.js';
+import { googleHere, googleRoute } from './google.js';
 import { mergeCustomers } from './customers.js';
 import { blobToBase64, base64ToBlob, saveFile, safeName } from './files.js';
 
@@ -102,6 +103,11 @@ const FOLDER = '16 FSCF IRELAND APP BACKUPS';
 const DRIVE_FOLDER_ID = '1NOIIZ0iNsIFQB8zUYQeGTtOCWubN2w7H';
 // Can this view reach Google Drive? { mcp } when it can, else { reason }
 export async function driveStatus() {
+  // on the web address: Google sign-in (google.js) instead of Claude's connector
+  if (googleHere() && (!window.claude?.use || !(await window.claude.use('mcp').catch(() => null)))) {
+    const g = googleRoute();
+    return g ? { mcp: g } : { reason: 'google' };
+  }
   if (!window.claude?.use) return { reason: 'outside' };
   let mcp = null;
   try {
@@ -126,6 +132,7 @@ export const DRIVE_REASONS = {
   notconnected: 'Google Drive is not connected to your Claude account on this device. Connect it in Claude: Settings › Connectors › Google Drive, then reopen the app.',
   nofiles: 'This version of the Claude app cannot send files to Drive yet. Update the Claude app from the Play Store, or open the app at claude.ai in Chrome.',
   error: 'Google Drive did not answer. Check you have signal and try again.',
+  google: 'Sign in with Google first: Settings › Google › Sign in with Google (it lasts about an hour each time), then back up again.',
 };
 export async function driveAvailable() {
   return (await driveStatus()).mcp || null;
@@ -187,6 +194,7 @@ export async function backupToDrive(projects, { library = false, folderId = '', 
 // Plain-language message for a Drive backup that failed
 export function driveError(e) {
   const c = e?.code;
+  if (c === 'google_signin') return e.message;
   if (c === 'not_in_manifest' || c === 'approval_required') return 'Google Drive was not allowed for the app. Tap Back up again and choose Allow.';
   if (c === 'server_not_connected' || c === 'needs_reauth' || c === 'selection_required') return 'Connect Google Drive in claude.ai Settings › Connectors, then try again.';
   if (c === 'bad_request') return 'That backup part was too large to send. Use "Save backup file" instead.';
@@ -252,6 +260,7 @@ export async function driveDownload(fileId) {
   const st = await driveStatus();
   if (!st.mcp) return { unavailable: st.reason };
   const r = await st.mcp.callTool(DRIVE, 'download_file_content', { fileId });
+  if (r?.blob) return { blob: r.blob, title: r.payload?.title || '' }; // web address (Google sign-in)
   const blocks = [...(r?.content || [])];
   const meta = r?.payload && typeof r.payload === 'object' ? r.payload : {};
   let b64 = '', type = meta.mimeType || '';

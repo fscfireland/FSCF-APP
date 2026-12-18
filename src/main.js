@@ -84,6 +84,7 @@ import { doorTypesPdf } from './doortypes.js';
 document.documentElement.style.setProperty('--theme-bg', `url("${THEME_BG}")`);
 import { icon, $, $$, esc, toast, toastAction, dialog, confirmBox, busy, fmtDate, today, makeSortable } from './ui.js';
 import { wireCamera } from './camera.js';
+import { googleHere, googleState, googleSignIn, googleSignOut } from './google.js';
 
 const app = document.getElementById('app');
 const sheetRoot = document.getElementById('sheet-root');
@@ -132,7 +133,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -3139,6 +3140,22 @@ async function editTool(t0 = null) {
   if (priced() && (String(vals.newValue) !== String(t.newValue ?? '') || String(vals.usedValue) !== String(t.usedValue ?? ''))) vals.valuesAt = today();
   await db.put('settings', { ...t, ...vals, id: t.id || 'tool-' + db.uid(), kind: 'tool', name: d.name.trim(), ident: d.ident || '', make: d.make || '', cat: d.cat, ...locRead(d, t), check: d.check, every: Number(d.every) || '', lastCheck: d.lastCheck || '', bought: d.bought || '', notes: d.notes || '', retired: !!d.retired, photos });
   toast(t0 ? 'Tool saved' : 'Tool added');
+}
+
+// ---------- Google sign-in on the web address (google.js; owner sent the Client ID 18 Dec 2026) ----------
+function drawGooglePanel() {
+  const el = $('#s-google');
+  if (!el) return;
+  const g = googleState();
+  el.innerHTML = `<p class="small">${g.signedIn ? `${icon('check')} Signed in to Google${g.email ? ` as <b class="keep-case">${esc(g.email)}</b>` : ''}. Gmail drafts, reading emails, Drive backups and files, and Calendar events work here now.` : g.expired ? 'Your Google sign-in has run out (it lasts about an hour). Sign in again to use Gmail, Drive and Calendar here.' : 'Sign in with Google so Gmail drafts, reading emails, Drive backups and files, and Calendar events work on this web address (inside the Claude app they use Claude\'s connectors instead).'}</p>
+    <div class="row-btns"><button class="btn primary" id="gg-in">${icon('mail')} ${g.signedIn ? 'Sign in again' : 'Sign in with Google'}</button>${g.signedIn || g.expired ? '<button class="btn ghost" id="gg-out">Sign out of Google</button>' : ''}</div>
+    <p class="muted small">Uses your own Google Cloud project (FSCF Ireland App). The sign-in is kept on this device only and lasts about an hour, then tap Sign in again. The app never sends email: it makes drafts for you to send. If Google says it hasn't verified the app, tap Continue (it is your own app).</p>`;
+  $('#gg-in', el).onclick = async () => {
+    try { await googleSignIn(); toast('Signed in to Google'); }
+    catch (e) { toast(e.message, 'error'); }
+    drawGooglePanel();
+  };
+  $('#gg-out', el)?.addEventListener('click', () => { googleSignOut(); toast('Signed out of Google on this device'); drawGooglePanel(); });
 }
 
 // ---------- Online sync (Supabase, see sync.js): Settings panel and automatic sync ----------
@@ -8146,7 +8163,7 @@ async function openMailbox({ title = 'Emails', query, projectId = null }) {
   const conn = await connectorStatus();
   const gmailSearch = (q) => `https://mail.google.com/mail/u/0/#search/${encodeURIComponent(q)}`;
   if (!conn.mcp || conn.gmail !== 'ok') {
-    const why = conn.gmail === 'outside' ? 'Emails can be read inside the app only when it is opened in the Claude app (Gmail connector).' : conn.gmail === 'needs_reauth' ? 'Gmail needs signing in again: claude.ai › Settings › Connectors › Gmail.' : conn.gmail === 'notconnected' ? 'Gmail is not connected: claude.ai › Settings › Connectors › Gmail.' : 'Gmail can\'t be reached from here.';
+    const why = conn.gmail === 'google' ? CONNECT_HELP.google : conn.gmail === 'outside' ? 'Emails can be read inside the app only when it is opened in the Claude app (Gmail connector).' : conn.gmail === 'needs_reauth' ? 'Gmail needs signing in again: claude.ai › Settings › Connectors › Gmail.' : conn.gmail === 'notconnected' ? 'Gmail is not connected: claude.ai › Settings › Connectors › Gmail.' : 'Gmail can\'t be reached from here.';
     await dialog({ title, body: `<p>${esc(why)}</p><p><a class="btn sm" href="${esc(gmailSearch(query))}" target="_blank" rel="noopener">${icon('mail')} Open this search in Gmail</a></p>` });
     return;
   }
@@ -10596,9 +10613,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.105.0';
+const VERSION_TAG = 'app v0.106.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Call-out: pick Call-out as the type of work or the check, then add your own tick list of work done (no questions). Photo now opens the back camera and lets you take several in a row.';
+const WHATS_NEW = 'Google sign-in on the web address: Settings › Google › Sign in with Google, then Gmail drafts and emails, Drive backups and Calendar reminders work there too.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -12651,6 +12668,8 @@ async function renderSettings() {
       </section>
       <div class="set-group"><h2>Fields</h2></div>
       <section class="panel" id="s-fields"></section>
+      ${googleHere() && !isOperative() ? `<div class="set-group"><h2>Google</h2></div>
+      <section class="panel" id="s-google"></section>` : ''}
       <div class="set-group"><h2>Online sync</h2></div>
       <section class="panel" id="s-sync"><p class="muted small">Loading…</p></section>
       <div class="set-group"><h2>App guide</h2></div>
@@ -12674,6 +12693,7 @@ async function renderSettings() {
     </main>`;
   $('#back').onclick = back;
   drawSyncPanel().catch((err) => console.error(err));
+  drawGooglePanel();
   $('#s-gps').onchange = (e) => saveLists({ gps: e.target.checked });
   $('#s-aikey-save').onclick = async () => {
     const k = $('#s-aikey').value.trim();

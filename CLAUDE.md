@@ -1403,3 +1403,19 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   environment = BACK camera), shutter as often as wanted, thumbnails, Done saves all, Cancel keeps none; inside the Claude app
   (embedded page, no live camera) the phone's camera app opens (capture="environment", which some Samsung camera apps ignore and
   open the last-used lens) and after each photo a "Take another" toast button reopens it. GUIDE_REV 64.
+- v0.106.0 (18 Dec 2026, owner sent the Google OAuth CLIENT ID 454708283851-pjlhji3an6qe0tbo02o2go6sglu0h2tf.apps.googleusercontent.com,
+  made with the roadmap PDF page 3 steps; public, no secret): GOOGLE SIGN-IN ON THE WEB ADDRESS. `src/google.js`: OAuth 2.0 token flow
+  in a pop-up (accounts.google.com/o/oauth2/v2/auth, response_type token, redirect_uri = location.origin + '/', state fscfg…; the
+  pop-up loads the app, `catchReturn` at module load posts the token to the opener and closes; with no opener it saves the token
+  and the app's window picks it up via the storage event). Scopes: openid email, gmail.compose, gmail.readonly, drive,
+  calendar.events. Token in localStorage 'fscf-google' (this device only, never synced), ~1 hour, no refresh: expired → error code
+  'google_signin' "Settings › Google › Sign in with Google". `googleMcp()` = a stand-in for Claude's mcp namespace (listTools,
+  describeTool, callTool) answering the calls the app already makes: Google Drive create_file (multipart upload / folder) and
+  download_file_content (returns {blob}); Gmail create_draft (MIME with attachments, reply threading via In-Reply-To),
+  search_threads, get_thread; Google Calendar create_event. `googleHere()` = top-level page (web address / localhost), so inside
+  Claude the connectors are still used. agenda.js connectorStatus and backup.js driveStatus use googleRoute() on the web address
+  (reason / status 'google' when not signed in; CONNECT_HELP.google, DRIVE_REASONS.google); driveDownload accepts r.blob.
+  Settings › Google panel (#s-google, owner only, web address only): Sign in with Google / Sign in again / Sign out of Google.
+  Tested with Playwright against stand-in Google endpoints ($S/gg.cjs); the real Google can't be reached from this container.
+  Google Tasks not built yet (the Tasks API scope is not requested). GUIDE_REV 65. The web address gets it only with the next
+  build there (Cloudflare seems to rebuild on every push; Netlify hold still on).

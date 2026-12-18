@@ -12,6 +12,7 @@
 //    or from the site's inspection frequency) falls in the window.
 
 import { saveFile } from './files.js';
+import { googleHere, googleRoute } from './google.js';
 
 const CAL = 'Google Calendar';
 const GMAIL = 'Gmail';
@@ -94,10 +95,12 @@ export function saveIcs(items, name = 'FSCF reminders') {
 
 // ---------- Connectors ----------
 export async function connectorStatus() {
-  if (!window.claude?.use) return { mcp: null, cal: 'outside', gmail: 'outside' };
+  // on the web address: Google sign-in (google.js) instead of Claude's connectors
+  const viaGoogle = () => { const g = googleRoute(); return g ? { mcp: g, cal: 'ok', gmail: 'ok' } : { mcp: null, cal: 'google', gmail: 'google' }; };
+  if (!window.claude?.use) return googleHere() ? viaGoogle() : { mcp: null, cal: 'outside', gmail: 'outside' };
   let mcp = null;
   try { mcp = await window.claude.use('mcp'); } catch { /* not served */ }
-  if (!mcp) return { mcp: null, cal: 'noview', gmail: 'noview' };
+  if (!mcp) return googleHere() ? viaGoogle() : { mcp: null, cal: 'noview', gmail: 'noview' };
   let lt = null;
   try { lt = await mcp.listTools(); } catch { /* treat as unknown */ }
   const st = (name) => {
@@ -110,12 +113,14 @@ export async function connectorStatus() {
 }
 export const CONNECT_HELP = {
   outside: 'This copy of the app is open outside Claude, so it cannot reach Google.',
+  google: 'Sign in with Google first: Settings › Google › Sign in with Google (it lasts about an hour each time).',
   noview: 'Google cannot be reached from the app here. Open the app in the Claude app or at claude.ai, signed in.',
   notconnected: (n) => `${n} is not connected to your Claude account. Connect it in claude.ai › Settings › Connectors › ${n}, then reopen the app.`,
   needs_reauth: (n) => `${n} needs signing in again: claude.ai › Settings › Connectors › ${n}.`,
 };
 export function connectorError(e, server) {
   const c = e?.code;
+  if (c === 'google_signin' || c === 'popup') return e.message;
   if (c === 'server_not_connected' || c === 'selection_required' || c === 'server_not_found') return `${server} is not connected. Connect it in claude.ai › Settings › Connectors › ${server}.`;
   if (c === 'needs_reauth') return `${server} needs signing in again: claude.ai › Settings › Connectors › ${server}.`;
   if (c === 'not_in_manifest' || c === 'approval_required' || c === 'consent_required') return `${server} was not allowed for the app. Tap the button again and choose Allow.`;
