@@ -1443,3 +1443,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   instead of syncing them, smaller photo size option, move old finished sites' media to Drive. Owner confirmed Supabase stays
   (Cloudflare = the address, Supabase = sign-in, sync, portal); Netlify no longer needed (keep only if labels printed before
   16 Dec 2026 point to it).
+- v0.106.3 (18 Dec 2026, owner: "backup saved on phone not in drive … on laptop it says phone"): backup messages say "this
+  device" (not phone). "Not uploaded to Google Drive" dialog shows a Reason code; on the web address with no Google sign-in
+  (reason 'google') it has one button "Sign in with Google and back up" (googleSignIn from the tap, then backs up); elsewhere
+  "Send to Google Drive" (share sheet) or Save a backup file. On the Google route a 404 / 403 on the backup folder (signed in
+  with an account that can't see 16 FSCF IRELAND APP BACKUPS, owned by f.s.c.f.ireland@gmail.com) now stops with "pick
+  f.s.c.f.ireland@gmail.com" instead of making a new folder in the wrong Drive; the success toast names the Google account.
+  gfetch errors carry `status`. Claude-app reason still unknown until the owner reads the reason code.

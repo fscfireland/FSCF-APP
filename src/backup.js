@@ -132,7 +132,7 @@ export const DRIVE_REASONS = {
   notconnected: 'Google Drive is not connected to your Claude account on this device. Connect it in Claude: Settings › Connectors › Google Drive, then reopen the app.',
   nofiles: 'This version of the Claude app cannot send files to Drive yet. Update the Claude app from the Play Store, or open the app at claude.ai in Chrome.',
   error: 'Google Drive did not answer. Check you have signal and try again.',
-  google: 'Sign in with Google first: Settings › Google › Sign in with Google (it lasts about an hour each time), then back up again.',
+  google: 'You are not signed in to Google on this device (the sign-in lasts about an hour). Tap Sign in with Google and back up, and pick f.s.c.f.ireland@gmail.com, the account that owns the backup folder.',
 };
 export async function driveAvailable() {
   return (await driveStatus()).mcp || null;
@@ -181,6 +181,10 @@ export async function backupToDrive(projects, { library = false, folderId = '', 
       r = await send(folder);
     } catch (e) {
       // the folder was deleted or moved: make a new one and try once more
+      if (i === 0 && e?.code === 'tool_error' && mcp.google && (e.status === 404 || e.status === 403)) {
+        // signed in to Google with an account that can't see the backup folder (e.g. a personal Gmail)
+        throw Object.assign(new Error('The Google account you signed in with cannot open the 16 FSCF IRELAND APP BACKUPS folder. Settings › Google › Sign out of Google, then Sign in with Google and pick f.s.c.f.ireland@gmail.com (the account that owns the folder).'), { code: 'google_signin' });
+      }
       if (i === 0 && e?.code === 'tool_error') {
         folder = await newFolder();
         r = await send(folder);

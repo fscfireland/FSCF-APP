@@ -97,7 +97,7 @@ async function gfetch(url, opts = {}) {
   if (!r.ok) {
     let m = '';
     try { m = (await r.json())?.error?.message || ''; } catch { /* not json */ }
-    throw Object.assign(new Error(m || `Google answered ${r.status}`), { code: 'tool_error' });
+    throw Object.assign(new Error(m || `Google answered ${r.status}`), { code: 'tool_error', status: r.status });
   }
   return r;
 }

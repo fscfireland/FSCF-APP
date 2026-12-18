@@ -676,7 +676,7 @@ async function renderProjects() {
       b.done();
       if (result === 'saved') {
         await saveLists({ lastFileAt: new Date().toISOString() });
-        toast(videosLeftOut ? `Backup file saved on this phone (${videosLeftOut} large file(s) left out)` : 'Backup file saved on this phone');
+        toast(videosLeftOut ? `Backup file saved on this device (${videosLeftOut} large file(s) left out)` : 'Backup file saved on this device (not in Google Drive)');
         refresh();
       }
     } catch (e) {
@@ -9428,7 +9428,7 @@ function renderExportTab(body, project, plans, allDoors) {
     try {
       const { result, videosLeftOut } = await backupProjects([project]);
       b.done();
-      if (result === 'saved') saveLists({ lastFileAt: new Date().toISOString() }), toast(videosLeftOut ? `Backup file saved on this phone (${videosLeftOut} video(s)/large file(s) left out – too large)` : 'Backup file saved on this phone');
+      if (result === 'saved') saveLists({ lastFileAt: new Date().toISOString() }), toast(videosLeftOut ? `Backup file saved on this device (${videosLeftOut} video(s)/large file(s) left out – too large)` : 'Backup file saved on this device (not in Google Drive)');
     } catch (e) {
       b.done();
       toast(e.message, 'error');
@@ -10647,9 +10647,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.106.2';
+const VERSION_TAG = 'app v0.106.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Sign-in page: Forgot password? Set a new one. An email link lets you choose a new password (also for an account that never had one).';
+const WHATS_NEW = 'Backups: messages now say this device (not phone). If Drive is not reached, one tap: Sign in with Google and back up (web address) or Send to Google Drive (phone).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -12721,7 +12721,7 @@ async function renderSettings() {
         </div>
         <label class="check-line"><input type="checkbox" id="s-autobk" ${lists.autoBackup ? 'checked' : ''}> Back up to Google Drive automatically, once a day</label>
         <p class="muted small">Runs whenever the app is open on this device (it can't run while the app is closed). Turns on after your first Google Drive backup on this device.${lists.autoBackupIssue ? ` <b class="warn-text">Last automatic backup didn't run: ${esc(DRIVE_REASONS[lists.autoBackupIssue] || DRIVE_REASONS.error)}</b>` : ''}</p>
-        <p class="muted small">Google Drive backups go in the <b>16 FSCF IRELAND APP BACKUPS</b> folder: every site, drawing, pin, photo, file, quote and your settings. Big backups are split into parts; to restore, pick all the parts together. Videos over 50 MB stay on the phone. Last upload to Google Drive: <b>${(lists.lastDriveAt || (lists.driveBackupFolder && lists.lastBackupAt)) ? esc(new Date(lists.lastDriveAt || lists.lastBackupAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })) : 'never from this device'}</b>.${lists.lastFileAt ? ` Last backup file saved on this phone: ${esc(new Date(lists.lastFileAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}.` : ''}${lists.autoBackupIssue ? ` Why Drive didn't work: ${esc(DRIVE_REASONS[lists.autoBackupIssue] || DRIVE_REASONS.error)}` : ''}</p>
+        <p class="muted small">Google Drive backups go in the <b>16 FSCF IRELAND APP BACKUPS</b> folder: every site, drawing, pin, photo, file, quote and your settings. Big backups are split into parts; to restore, pick all the parts together. Videos over 50 MB stay on the device. Last upload to Google Drive: <b>${(lists.lastDriveAt || (lists.driveBackupFolder && lists.lastBackupAt)) ? esc(new Date(lists.lastDriveAt || lists.lastBackupAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })) : 'never from this device'}</b>.${lists.lastFileAt ? ` Last backup file saved on this device: ${esc(new Date(lists.lastFileAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}.` : ''}${lists.autoBackupIssue ? ` Why Drive didn't work: ${esc(DRIVE_REASONS[lists.autoBackupIssue] || DRIVE_REASONS.error)}` : ''}</p>
       </section>
       <p class="muted small pad">FSCF Ireland Ltd app · data stays on this device until cloud sync is set up.</p>
     </main>`;
@@ -13178,7 +13178,7 @@ async function renderSettings() {
     try {
       const { result, videosLeftOut } = await backupProjects(projects, { library: true });
       b.done();
-      if (result === 'saved') saveLists({ lastFileAt: new Date().toISOString() }), toast(videosLeftOut ? `Backup file saved on this phone (${videosLeftOut} video(s)/large file(s) left out – too large)` : 'Backup file saved on this phone');
+      if (result === 'saved') saveLists({ lastFileAt: new Date().toISOString() }), toast(videosLeftOut ? `Backup file saved on this device (${videosLeftOut} video(s)/large file(s) left out – too large)` : 'Backup file saved on this device (not in Google Drive)');
     } catch (e) {
       b.done();
       toast(e.message, 'error');
@@ -13434,22 +13434,29 @@ async function backupEverythingToDrive(projects, { quiet = false } = {}) {
       await saveLists({ autoBackupIssue: r.unavailable });
       if (quiet) return true;
       if (r.unavailable === 'outside') return sendBackupToDrive(projects);
+      const gIn = r.unavailable === 'google' && googleHere();
       const ask = await dialog({
         title: 'Not uploaded to Google Drive',
-        body: `<p><b>Nothing has gone to Google Drive.</b> ${esc(DRIVE_REASONS[r.unavailable] || DRIVE_REASONS.error)}</p><p class="small">Instead, save a backup file. When your phone asks where to save it, choose <b>Drive › 16 FSCF IRELAND APP BACKUPS</b>. If it goes to Downloads, it is only on this phone.</p>`,
-        buttons: [{ label: 'Not now', value: false }, { label: 'Save a backup file', value: true, kind: 'primary' }],
+        body: `<p><b>Nothing has gone to Google Drive.</b> ${esc(DRIVE_REASONS[r.unavailable] || DRIVE_REASONS.error)}</p><p class="small">${gIn ? 'Or save a backup file on this device and upload it to <b>Drive › 16 FSCF IRELAND APP BACKUPS</b> yourself.' : 'Instead, send or save a backup file. On a phone, <b>Send to Google Drive</b> lets you pick Drive and the folder <b>16 FSCF IRELAND APP BACKUPS</b>. A file saved to Downloads is only on this device.'}</p><p class="muted small">Reason code: ${esc(r.unavailable)}</p>`,
+        buttons: [{ label: 'Not now', value: false }, gIn ? { label: 'Save a file', value: true } : { label: 'Send to Google Drive', value: 'share', kind: 'primary' }, ...(gIn ? [{ label: 'Sign in with Google and back up', value: 'google', kind: 'primary' }] : [{ label: 'Save a backup file', value: true }])],
       });
+      if (ask.value === 'google') {
+        try { await googleSignIn(); } catch (e) { toast(e.message, 'error'); return true; }
+        backingUp = false;
+        return backupEverythingToDrive(projects);
+      }
+      if (ask.value === 'share') { backingUp = false; return sendBackupToDrive(projects); }
       if (ask.value === true) {
         const b2 = busy('Preparing backup…');
         const { result } = await backupProjects(projects, { library: true });
         b2.done();
-        if (result === 'saved') { await saveLists({ lastFileAt: new Date().toISOString() }); toast('Backup file saved on this phone (not uploaded). Put it in Drive › 16 FSCF IRELAND APP BACKUPS if it isn\'t there.'); refresh(); }
+        if (result === 'saved') { await saveLists({ lastFileAt: new Date().toISOString() }); toast('Backup file saved on this device only (not in Google Drive). Upload it to Drive › 16 FSCF IRELAND APP BACKUPS.'); refresh(); }
       }
       return true;
     }
     const first = !lists.driveBackupFolder;
     await saveLists({ lastBackupAt: new Date().toISOString(), lastDriveAt: new Date().toISOString(), driveBackupFolder: r.folderId, autoBackupIssue: '' });
-    toast(`Backed up to Google Drive › 16 FSCF IRELAND APP BACKUPS${r.parts > 1 ? ` (${r.parts} parts)` : ''}${r.videosLeftOut ? ` · ${r.videosLeftOut} large video(s) left on the device` : ''}`);
+    toast(`Backed up to Google Drive › 16 FSCF IRELAND APP BACKUPS${googleHere() && googleState().email ? ` (${googleState().email})` : ''}${r.parts > 1 ? ` (${r.parts} parts)` : ''}${r.videosLeftOut ? ` · ${r.videosLeftOut} large video(s) left on the device` : ''}`);
     if (!quiet && first && lists.autoBackup === undefined) {
       const ok = await confirmBox('Back up automatically?', 'Back up to the same Google Drive folder once a day whenever the app is open on this device. You can turn this off in Settings › Backup.', 'Yes, every day', false);
       await saveLists({ autoBackup: !!ok });
