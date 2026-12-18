@@ -2424,3 +2424,30 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
       var(--theme-bg) right bottom / 504px auto no-repeat, #1f2b34;
   }
 }
+
+/* v0.107.0 purchase orders */
+.po-st { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--surface-2, #eef0f2); color: var(--ink-2); border: 1px solid var(--line); }
+.po-st.po-approved, .po-st.po-sent { background: #fbeee4; color: #8a4518; border-color: #e6b894; }
+.po-st.po-part { background: #fff4d6; color: #7a5600; border-color: #f0d48a; }
+.po-st.po-delivered, .po-st.po-invoiced, .po-st.po-closed { background: #e3f3e6; color: #1d6b2e; border-color: #a8d8b3; }
+.po-st.po-cancelled { background: #fbe4e4; color: #9b1c1c; border-color: #eab0b0; text-decoration: line-through; }
+.po-row, .po-mini { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; }
+.po-row .q-main, .po-mini .q-main { flex: 1; min-width: 0; }
+.po-seg { display: flex; flex-wrap: wrap; gap: 6px; border: 0; grid-template-columns: none; overflow: visible; margin: 10px 0; }
+.po-seg button { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 13px; color: var(--ink-2); }
+.po-seg button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+.po-seg button small { opacity: .75; margin-left: 2px; }
+.po-nodrive { color: #b45309; font-weight: 700; }
+.po-line { border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin: 8px 0; background: var(--surface); }
+.po-l1 { display: flex; align-items: center; gap: 8px; }
+.po-l1 > b { min-width: 18px; color: var(--accent); }
+.po-l1 input { flex: 1; min-width: 0; }
+.po-l2 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; margin-top: 6px; align-items: end; }
+.po-l2 label { display: flex; flex-direction: column; min-width: 0; }
+.po-l2 input { width: 100%; min-width: 0; }
+.po-ltot { font-weight: 700; text-align: right; display: flex; flex-direction: column; justify-content: flex-end; }
+.po-lsrc { display: block; margin-top: 4px; }
+.po-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0 12px; }
+.po-diff { color: #b45309; font-weight: 600; }
+.reo-po { margin-top: 8px; }
+@media (min-width: 700px) { .po-l2 { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

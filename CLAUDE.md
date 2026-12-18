@@ -1475,3 +1475,20 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.106.8 (18 Dec 2026, owner: top band "blurred" on the laptop): the theme picture (756 px) was stretched by cover on wide
   screens. At 700 px and wider `.bar.themed` draws it at 504 px wide at the right, faded into the charcoal by a gradient (styles.css
   block v0.106.8). Phones unchanged.
+- v0.107.0 (18 Dec 2026, owner: "a PO … stand alone … or connected to an order of materials, always sequential and always
+  recorded in Drive … supplier, value, free text, quote association … traced back to a product, supplier or job number"):
+  PURCHASE ORDERS. `src/po.js` (PO_STATUS draft / approved / sent / part / delivered / invoiced / closed / cancelled; PO_TYPES
+  materials / subcon / hire / service / other; poRef FSCF-PO-0001; nextPoNo = max(lists.poStart, highest + 1); poPdf FSCF-PUR-01;
+  poRegisterPdf FSCF-PUR-02). Settings rows kind 'po' (sync per record). main.js views `pos` (list, search over poWords, filter
+  chips, clash banner + "Give it the next number", "not in Drive yet" + Send to Drive, Register PDF, Numbering with lists.poStart
+  editable only before the first number) and `po` (draft: supplier = stock supplier / payee (subcontractor) / typed, type, job
+  number, site, our quote / invoice ref, supplier's quote, required by, deliver to, description, item lines from the stock list
+  (codes + supplier price) or typed, agreed value, notes, attached files; Approve and number → number given at approval (no gaps),
+  PDF in My files › Purchase orders + Drive folder PURCHASE ORDERS › PURCHASE ORDERS FROM THE APP (FSCF-PO) 16B_1VLETqYDXiz2n4cC9xq1lfunMAbje;
+  approved: Open PDF, Email to supplier (Gmail draft with PDF), Book in a delivery (stockDel rows with poId / poRef, stock goes
+  up), Supplier invoice (amount ex VAT, attach; invoiced when it reaches the value), Status, Copy to a new draft, Cancel (never
+  deleted; CANCELLED copy to Drive), history log). Approved POs not in Drive are retried 15 s after opening (posToDrive). Entry:
+  Business tab card #bh-pos, Stock list button #st-pos, stock item dialog fold "Purchase orders" (New PO for this item), supplier
+  dialog fold (New PO to this supplier), Reorder list "Make a PO" per supplier (laterPo waits 400 ms so the page behind redraws
+  first). Owner only (isOperative guard, priced()). The owner's old Drive sheet FSCF PURCHASE ORDER LOG (Sent POs reached #30,
+  mixed formats) is not changed. Asked the owner: start at 1 or 31; whether to add app POs to that sheet. GUIDE_REV 69.

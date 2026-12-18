@@ -126,6 +126,12 @@ const SPEC = [
   ['Business tab › Quotes & invoices', { go: { view: 'bizhub' }, sel: '#bh-quotes' }],
   ['Business tab › Customers', { go: { view: 'bizhub' }, sel: '#bh-customers' }],
   ['Business tab › Suppliers & subcontractors', { go: { view: 'bizhub' }, sel: '#bh-spend' }],
+  ['Business tab › Purchase orders', { go: { view: 'bizhub' }, sel: '#bh-pos' }],
+  ['Business tab › Purchase orders › Approve and number', { go: { view: 'po', poId: 'po-gs-d' }, sel: '#po-approve' }],
+  ['Business tab › Purchase orders › Email to supplier', { go: { view: 'po', poId: 'po-gs-a' }, sel: '#po-mail' }],
+  ['Business tab › Purchase orders › Book in a delivery', { go: { view: 'po', poId: 'po-gs-a' }, sel: '#po-deliv' }],
+  ['Business tab › Purchase orders › Supplier invoice', { go: { view: 'po', poId: 'po-gs-a' }, sel: '#po-inv' }],
+  ['Business tab › Purchase orders › Register PDF', { go: { view: 'pos' }, sel: '#po-reg' }],
   ['Business tab › Company documents', { go: { view: 'bizhub' }, sel: '#bh-cdocs' }],
   ['Business tab › Company documents › Contractor pack', { go: { view: 'cdocs' }, sel: '#cd-pack' }],
   ['Business tab › Customer portal', { go: { view: 'bizhub' }, sel: '#bh-portal' }],
@@ -162,6 +168,9 @@ const SPEC = [
     const dr = (await db.all('doors')).filter((x) => x.planId === pl.id).sort((a, b) => (b.defects?.length || 0) - (a.defects?.length || 0))[0];
     return { pid: pr.id, plid: pl.id, did: dr.id };
   });
+  // two sample purchase orders (a draft and an approved one) for the PO pictures
+  await p.evaluate(async () => { const db = window.__qa.db; const base = { kind: 'po', type: 'materials', date: '2026-12-18', createdAt: '2026-12-18T09:00:00Z', supName: 'SAMPLE SUPPLIER', job: 'A-101', items: [{ name: 'Intumescent seal 15 x 4', code: 'SEA-002', qty: 10, unit: 'each', price: 1.2 }], files: [], deliveries: [], invoices: [], log: [] };
+    await db.put('settings', { ...base, id: 'po-gs-d', status: 'draft' }); await db.put('settings', { ...base, id: 'po-gs-a', status: 'approved', no: 1, ref: 'FSCF-PO-0001', approvedAt: '2026-12-18T10:00:00Z', approvedBy: 'OWNER', driveFor: 'issued' }); });
   const goOf = (g) => (typeof g === 'object' ? g : g === 'drawing' ? { view: 'plan', projectId: ids.pid, planId: ids.plid }
     : g === 'pin' ? { view: 'plan', projectId: ids.pid, planId: ids.plid, doorId: ids.did } : { view: 'project', projectId: ids.pid, tab: g });
   const setSvc = (on) => p.evaluate(async (on) => { const db = window.__qa.db; for (const pr of await db.all('projects')) { const services = {}; if (on) for (const pl of (await db.all('plans')).filter((x) => x.projectId === pr.id)) services['plan:' + pl.id] = { startedAt: new Date().toISOString(), sessions: [{ start: new Date().toISOString(), end: null }], work: 'insp' }; await db.put('projects', { ...pr, services }); } }, on);

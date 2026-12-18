@@ -41,6 +41,7 @@ import { markupPhoto, plainThumb } from './photomark.js';
 import { SIGNS, STOP_WORDS, SIGN_FOLDER, SIGN_REF, WORKS as SIGN_WORKS, ARROWS as SIGN_ARROWS, signsPdf, signControl, signRev, signNo, setSignControl } from './signs.js';
 import { INC_FORMS, INC_FOLDER, REF as INC_REF, incidentPdf, incidentRegisterPdf, incAnswer } from './incidents.js';
 import { PAYEE_SEED, ROW_SEED, SEED_FILE, RCT_RATES, RCT_REF, rowKey, buildSpend, spendYears, byPayee, looksLikeRct20 } from './spend.js';
+import { PO_DRIVE_FOLDER, PO_DRIVE_NAME, PO_FOLDER, PO_STATUS, PO_TYPES, poRef, poNoOf, nextPoNo, lineTotal, itemsTotal, poTotal, invoicedTotal, poClashes, poWords, poPdf, poRegisterPdf } from './po.js';
 import { CDOC_SEED, CDOC_CATS, CDOC_FOLDER, PACK_FOLDER, CDOC_WARN_DAYS, cdocStatus, contractorPackPdf } from './compdocs.js';
 import { MODULES, TRAINING_REV, TRAINING_DRIVE_FOLDER, moduleTitle, fileUrl, fileDownload } from './training.js';
 import { LIB_DOCS, LIB_LINKS, OTHER_SECS } from './techlib.js';
@@ -430,7 +431,7 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend'].includes(state.view)) {
+    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po'].includes(state.view)) {
       // the business side is the owner's only (roadmap 3)
       app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
       $('#back').onclick = back;
@@ -457,6 +458,8 @@ async function render() {
     else if (state.view === 'formTpl') await renderFormTpl();
     else if (state.view === 'cdocs') await renderCompanyDocs();
     else if (state.view === 'spend') await renderSpend();
+    else if (state.view === 'pos') await renderPos();
+    else if (state.view === 'po') await renderPo();
     else if (state.view === 'notes') await renderNotes();
     else if (state.view === 'sitemap') await renderSiteMap();
     else if (state.view === 'note') await renderNote();
@@ -1994,6 +1997,7 @@ async function renderBizHub() {
       <button type="button" class="lib-card" id="bh-portal">${icon('shield')}<span><b>Customer portal</b><small>Who can see which sites · sign-ins, views and downloads</small></span>${icon('more')}</button>
       ${priced() ? `
         <button class="lib-card" id="bh-business">${icon('sheet')}<span><b>Business</b><small>Invoices, customers, reminders</small></span>${icon('more')}</button>
+        <button class="lib-card" id="bh-pos">${icon('file')}<span><b>Purchase orders</b><small>FSCF-PO numbers · supplier, job, site, quote, items · saved in Drive</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-spend">${icon('list')}<span><b>Suppliers &amp; subcontractors</b><small>What you spent with each this year · RCT</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-quotes">${icon('report')}<span><b>Quotes &amp; invoices</b><small>Make, send, add to workbook</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-pricing">${icon('list')}<span><b>Pricing Hub</b><small>Prices, margin, fail item costs</small></span>${icon('more')}</button>
@@ -2008,6 +2012,7 @@ async function renderBizHub() {
   $('#bh-business')?.addEventListener('click', () => go({ view: 'business' }));
   $('#bh-quotes')?.addEventListener('click', () => go({ view: 'quotes' }));
   $('#bh-spend')?.addEventListener('click', () => go({ view: 'spend' }));
+  $('#bh-pos')?.addEventListener('click', () => go({ view: 'pos' }));
   $('#bh-pricing')?.addEventListener('click', () => go({ view: 'pricing' }));
   $('#bh-fails')?.addEventListener('click', () => { openFolds.add('defs'); go({ view: 'settings', focus: 's-defs' }); });
   $('#bh-lock')?.addEventListener('click', () => { libUnlocked = false; toast('Locked: prices and time hidden'); refresh(); });
@@ -3344,8 +3349,19 @@ async function editSupplier(sp0 = null) {
       <label class="field"><span>Address</span><textarea name="address" rows="3" placeholder="Street, town, county, Eircode">${esc(sp.address || '')}</textarea></label>
       <label class="field"><span>Email (optional)</span><input name="email" type="email" value="${esc(sp.email || '')}" autocomplete="off"></label>
       <label class="field"><span>Notes (optional)</span><input name="notes" value="${esc(sp.notes || '')}" placeholder="e.g. account number, opening hours" autocomplete="off"></label>
-      ${(sp.history || []).length ? `<details class="ffold"><summary><b>Previous details</b><span class="muted">${sp.history.length}</span></summary><div class="ffold-body">${sp.history.map((h) => `<p class="small"><b>${esc(fmtDate(h.at))}</b> · changed ${esc(h.changed.join(', '))}<br>${esc(SUP_FIELDS.map(([k, l]) => h.before[k] ? `${l}: ${String(h.before[k]).replace(/\n/g, ', ')}` : '').filter(Boolean).join(' · '))}</p>`).join('')}</div></details>` : ''}`,
+      ${(sp.history || []).length ? `<details class="ffold"><summary><b>Previous details</b><span class="muted">${sp.history.length}</span></summary><div class="ffold-body">${sp.history.map((h) => `<p class="small"><b>${esc(fmtDate(h.at))}</b> · changed ${esc(h.changed.join(', '))}<br>${esc(SUP_FIELDS.map(([k, l]) => h.before[k] ? `${l}: ${String(h.before[k]).replace(/\n/g, ', ')}` : '').filter(Boolean).join(' · '))}</p>`).join('')}</div></details>` : ''}
+      ${sp0 && !isOperative() ? `<details class="ffold"><summary>${icon('file')}<b>Purchase orders</b><span class="muted" id="sup-pon"></span></summary><div class="ffold-body"><div id="sup-polist"></div><div class="row-btns"><button type="button" class="btn sm primary" id="sup-ponew">${icon('plus')} New PO to this supplier</button></div></div></details>` : ''}`,
     buttons: [...(sp0 ? [{ label: 'Delete', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
+    onOpen: (form) => {
+      if (!sp0 || !$('#sup-polist', form)) return;
+      poList().then((all) => {
+        const mine = all.filter((p) => p.supplierId === sp0.id);
+        $('#sup-pon', form).textContent = mine.length;
+        $('#sup-polist', form).innerHTML = poMiniList(mine);
+        wirePoMini($('#sup-polist', form), () => closeModal(form));
+      }).catch(() => {});
+      $('#sup-ponew', form).onclick = () => { closeModal(form); laterPo({ supplierId: sp0.id, from: 'the supplier' }); };
+    },
   });
   if (r.value === 'del') {
     const used = (await stockList()).filter((x) => SUP_KEYS.some((k) => x[k] === sp0.id));
@@ -3386,7 +3402,7 @@ async function reorderList(low, supOf) {
       <div class="reo-tbl"><table><thead><tr><th>FSCF code</th><th>Supplier code</th><th>Item</th><th>Order</th></tr></thead><tbody>
       ${xs.map((x) => `<tr><td>${esc(x.code || '–')}</td><td>${esc(x.supCode || '–')}</td><td>${esc(stockName(x))}<small>in stock ${Number(x.qty) || 0} · min ${esc(x.min)}</small></td><td><input class="reo-q" data-id="${esc(x.id)}" type="number" min="0" step="any" inputmode="decimal" value="${need(x)}"></td></tr>`).join('')}
       </tbody></table></div>
-      ${sp?.email ? `<a class="btn sm reo-mail" href="#" target="_blank" rel="noopener">${icon('mail')} Email order (draft)</a>` : sp ? '<small class="muted">No email saved for this supplier.</small>' : ''}</div>`;
+      <div class="row-btns reo-po">${isOperative() ? '' : `<button type="button" class="btn sm primary reo-mkpo">${icon('file')} Make a PO</button>`}${sp?.email ? `<a class="btn sm reo-mail" href="#" target="_blank" rel="noopener">${icon('mail')} Email order (draft)</a>` : sp ? '<small class="muted">No email saved for this supplier.</small>' : ''}</div></div>`;
   }).join('');
   await dialog({
     title: `Reorder list · ${low.length}`,
@@ -3400,6 +3416,12 @@ async function reorderList(low, supOf) {
         a.href = gmailCompose([sp.email], 'Order from FSCF Ireland Ltd', mailBody(sp, xs, qty));
       });
       $$('.reo-q', f).forEach((i) => i.addEventListener('input', upd)); upd();
+      $$('.reo-mkpo', f).forEach((b) => (b.onclick = () => {
+        const g = b.closest('.reo-grp');
+        const items = $$('.reo-q', g).map((i) => ({ sid: i.dataset.id, qty: Number(i.value) || 0 })).filter((x) => x.qty > 0);
+        closeModal(f);
+        laterPo({ supplierId: g.dataset.sid || '', items, from: 'the reorder list' });
+      }));
     },
   });
 }
@@ -3607,7 +3629,7 @@ async function renderStock() {
       <div class="bar-title"><b>Stock list</b><small>${items.length} item${items.length === 1 ? '' : 's'}${low ? ` · ${low} low` : ''}${priced() && value ? ` · stock value ${euro(value)} ex VAT` : ''}</small></div>
     </header>
     <main class="page">
-      <div class="row-btns"><button type="button" class="btn primary" id="st-add">${icon('plus')} Add from price list</button><button type="button" class="btn" id="st-own">${icon('plus')} Add your own item</button><button type="button" class="btn" id="st-pdf">${icon('file')} Stock PDF</button><button type="button" class="btn" id="st-del">${icon('plus')} Book in a delivery</button></div>
+      <div class="row-btns"><button type="button" class="btn primary" id="st-add">${icon('plus')} Add from price list</button><button type="button" class="btn" id="st-own">${icon('plus')} Add your own item</button><button type="button" class="btn" id="st-pdf">${icon('file')} Stock PDF</button><button type="button" class="btn" id="st-del">${icon('plus')} Book in a delivery</button>${isOperative() ? '' : `<button type="button" class="btn" id="st-pos">${icon('file')} Purchase orders</button>`}</div>
       ${items.length > 6 ? `<label class="field"><span>Search</span><input id="st-q" value="${esc(state.sq || '')}" placeholder="e.g. hinge, seal, van, docket no." autocomplete="off"></label>` : ''}
       ${low ? `<div class="st-warn">${icon('shield')}<span><b>${low} item${low === 1 ? '' : 's'} low</b><small>at or below the minimum you keep</small></span><button type="button" class="btn sm primary" id="st-reorder">Reorder list</button></div>` : ''}
       <div class="tool-list">${shown.length ? stockGroupsHtml(shown, stRow, !!q) : ''}${shown.length ? '' : `<p class="muted small">${items.length ? 'No items match.' : 'No stock yet. Add items from your price list, then set how many you have and the minimum you want to keep.'}</p>`}</div>
@@ -3633,6 +3655,7 @@ async function renderStock() {
   $('.use-fold')?.addEventListener('toggle', (e) => { state.useOpen = e.target.open; });
   $('.del-fold')?.addEventListener('toggle', (e) => { state.delOpen = e.target.open; });
   $('#st-del').onclick = async () => { if (await bookDelivery()) { state.delOpen = true; renderStock(); } };
+  $('#st-pos')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) go({ view: 'pos' }); });
   wireDelRows($('#del-all'), dels, renderStock);
   $('#use-add').onclick = async () => { if (await recordStockUse()) { state.useOpen = true; renderStock(); } };
   const groups = jobGroups(uses);
@@ -3773,6 +3796,15 @@ async function editStock(x0 = null) {
           sups = await supplierList(); supOf = Object.fromEntries(sups.map((s2) => [s2.id, s2]));
           drawDels();
         };
+        if ($('#st-polist', form)) {
+          poList().then((all) => {
+            const mine = all.filter((p) => (p.items || []).some((l) => l.sid === x0.id));
+            $('#st-pon', form).textContent = mine.length;
+            $('#st-polist', form).innerHTML = poMiniList(mine);
+            wirePoMini($('#st-polist', form), () => closeModal(form));
+          }).catch(() => {});
+          $('#st-ponew', form).onclick = () => { closeModal(form); laterPo({ supplierId: form.elements.supplierId?.value && form.elements.supplierId.value !== '__new' ? form.elements.supplierId.value : x0.supplierId || '', items: [{ sid: x0.id, qty: Math.max(1, (Number(x0.min) || 0) - (Number(x0.qty) || 0)) }], from: 'a stock item' }); };
+        }
       }
       $('#st-cam', form).onchange = (e) => { addPics(form, [...e.target.files]); e.target.value = ''; };
       locWire(form);
@@ -3796,6 +3828,7 @@ async function editStock(x0 = null) {
       ${priced() ? `<div class="grid2 st-supline"><label class="field"><span>Second supplier</span>${supSel('supplier2Id', x.supplier2Id)}</label><label class="field"><span>Price € each ex VAT</span><input name="price2" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.supPrices?.[x.supplier2Id] || '')}" placeholder="this supplier's price"></label></div>` : `<label class="field"><span>Second supplier</span>${supSel('supplier2Id', x.supplier2Id)}</label>`}<div id="st-sup2"></div>
       ${priced() ? `<div class="grid2 st-supline"><label class="field"><span>Third supplier</span>${supSel('supplier3Id', x.supplier3Id)}</label><label class="field"><span>Price € each ex VAT</span><input name="price3" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.supPrices?.[x.supplier3Id] || '')}" placeholder="this supplier's price"></label></div>` : `<label class="field"><span>Third supplier</span>${supSel('supplier3Id', x.supplier3Id)}</label>`}<div id="st-sup3"></div>
       ${x0 ? `<details class="ffold" id="st-dels"><summary>${icon('file')}<b>Deliveries</b><span class="muted" id="st-deln"></span></summary><div class="ffold-body"><div id="st-dellist"></div><div class="row-btns"><button type="button" class="btn sm primary" id="st-delbook">${icon('plus')} Book in a delivery</button></div></div></details>` : ''}
+      ${x0 && !isOperative() ? `<details class="ffold" id="st-pos1"><summary>${icon('file')}<b>Purchase orders</b><span class="muted" id="st-pon"></span></summary><div class="ffold-body"><div id="st-polist"></div><div class="row-btns"><button type="button" class="btn sm primary" id="st-ponew">${icon('plus')} New PO for this item</button></div></div></details>` : ''}
       <label class="field"><span>Notes</span><input name="notes" value="${esc(x.notes || '')}" placeholder="e.g. order code"></label>`,
     buttons: [...(x0 ? [{ label: 'Remove', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
   });
@@ -3814,6 +3847,417 @@ async function editStock(x0 = null) {
   if (priced()) [[supplierId, r.data.price1], [supplier2Id, r.data.price2], [supplier3Id, r.data.price3]].forEach(([id, v]) => { if (!id) return; if (Number(v) > 0) supPrices[id] = Number(v); else delete supPrices[id]; });
   await db.put('settings', { ...x, supPrices, id: x.id || 'stock-' + db.uid(), kind: 'stock', ...(m ? {} : { name: r.data.name.trim() }), ...(priced() ? { cost: Number(r.data.cost) || 0 } : {}), cat: r.data.cat || '', code: (r.data.code || '').trim(), supCode: (r.data.supCode || '').trim(), photos, qty: Math.max(0, Number(r.data.qty) || 0), min: Math.max(0, Number(r.data.min) || 0), ...locRead(r.data, x), supplierId, supplier2Id, supplier3Id, notes: r.data.notes || '' });
 }
+
+// ---------- Purchase orders (owner, 16 + 18 Dec 2026): src/po.js ----------
+// Stand-alone or from stock / a supplier / a subcontractor / a reorder list; number FSCF-PO-nnnn given in order when the owner
+// approves it; always kept in My files › Purchase orders and Google Drive; traced by supplier, job, site, quote and item code.
+const poList = async () => (await db.all('settings')).filter((x) => x.kind === 'po');
+const poSort = (a, b) => (b.no || 1e9) - (a.no || 1e9) || String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+const poLabel = (p) => p.ref || 'Draft';
+const poStatusChip = (p) => `<span class="po-st po-${esc(p.status || 'draft')}">${esc(PO_STATUS[p.status] || p.status || 'Draft')}</span>`;
+const poLog = (p, what) => ({ ...p, log: [{ at: new Date().toISOString(), what }, ...(p.log || [])].slice(0, 80) });
+// quote numbers the PO can be tied to: the app's quotes and the workbook's
+async function poQuoteRefs() {
+  const out = new Set();
+  for (const d of await db.all('quotes')) { if (d.quote) out.add(d.quote); if (d.inv) out.add(d.inv); }
+  const book = await quoteBook().catch(() => null);
+  for (const r of book?.register || []) { if (r.quote) out.add(r.quote); if (r.inv) out.add(r.inv); }
+  return [...out].sort().reverse();
+}
+// a new draft PO, filled in from where it was started (a stock item, a supplier, a subcontractor, a reorder list, a site)
+async function newPo(pre = {}) {
+  if (isOperative()) return toast('Purchase orders are for the owner only', 'error');
+  if (!priced() && !(await unlockOwner({ redraw: false }))) return;
+  const sups = await supplierList();
+  const sp = pre.supplierId ? sups.find((s2) => s2.id === pre.supplierId) : null;
+  const pay = pre.payeeId ? (await payeeList()).find((p) => p.id === pre.payeeId) : null;
+  const items = [];
+  for (const it of pre.items || []) {
+    const x = await db.get('settings', it.sid);
+    if (x) items.push({ sid: x.id, code: x.code || '', supCode: x.supCode || '', name: stockName(x), unit: stockUnit(x), qty: Number(it.qty) || 1, price: Number(x.supPrices?.[pre.supplierId || x.supplierId]) || stockCost(x) || 0 });
+  }
+  const p = pre.projectId ? await db.get('projects', pre.projectId) : null;
+  const po = {
+    id: 'po-' + db.uid(), kind: 'po', status: 'draft', type: pay ? 'subcon' : pre.type || 'materials', createdAt: new Date().toISOString(), date: today(),
+    supKind: sp ? 'supplier' : pay ? 'payee' : '', supplierId: sp?.id || '', payeeId: pay?.id || '',
+    supName: sp?.name || pay?.name || '', supContact: sp?.contact || '', supPhone: sp?.phone || '', supEmail: sp?.email || '', supAddress: sp?.address || '',
+    job: pre.job || '', projectId: p?.id || '', site: p ? p.site || '' : '', quoteRef: pre.quoteRef || '', supQuote: '', needBy: '', deliverTo: '',
+    desc: pre.desc || '', items, value: 0, notes: '', files: [], deliveries: [], invoices: [], log: [{ at: new Date().toISOString(), what: `Draft started${pre.from ? ' from ' + pre.from : ''}` }],
+  };
+  await db.put('settings', po);
+  go({ view: 'po', poId: po.id });
+}
+// make (again) the PO's PDF in My files › Purchase orders; returns { rec, blob }
+async function poMakeFile(po) {
+  const blob = await poPdf(po);
+  if (po.fileId) await db.remove('files', po.fileId).catch(() => {});
+  const name = `${po.ref || 'Draft PO'}${po.supName ? ' - ' + po.supName : ''}${po.status === 'cancelled' ? ' - CANCELLED' : ''}.pdf`;
+  const rec = await addBlob(LIB, blob, name, PO_FOLDER, { poId: po.id, poRef: po.ref || '' });
+  return { rec, blob, name };
+}
+// keep the approved PO in Google Drive (cancelled ones again, marked CANCELLED). Returns true when it is there.
+async function poToDrive(po0) {
+  const po = (await db.get('settings', po0.id)) || po0;
+  const want = po.status === 'cancelled' ? 'cancelled' : 'issued';
+  if (!po.no || po.driveFor === want) return true;
+  const f = po.fileId ? await db.get('files', po.fileId) : null;
+  const blob = f?.blob || (await poMakeFile(po)).blob;
+  const name = f?.name || `${po.ref}.pdf`;
+  const r = await fileToDrive(blob, name, PO_DRIVE_FOLDER);
+  if (r.unavailable) return false;
+  const cur = (await db.get('settings', po.id)) || po;
+  await db.put('settings', poLog({ ...cur, driveId: r.id || 'sent', driveAt: new Date().toISOString(), driveFor: want }, `Saved in Google Drive${want === 'cancelled' ? ' (cancelled copy)' : ''}`));
+  return true;
+}
+// approved POs not in Drive yet (made where Drive could not be reached): sent the next time it can
+async function posToDrive() {
+  if (isOperative()) return 0;
+  let n = 0;
+  for (const p of (await poList()).filter((x) => x.no && x.driveFor !== (x.status === 'cancelled' ? 'cancelled' : 'issued'))) { if (!(await poToDrive(p))) break; n++; }
+  return n;
+}
+async function renderPos() {
+  if (!priced()) {
+    app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Purchase orders</b></div></header>
+      <main class="page"><section class="panel"><p><b>Owner only</b></p><p class="small muted">Purchase orders carry prices: unlock with your owner PIN.</p><button class="btn primary" id="po-unlock">${icon('shield')} Unlock</button></section></main>`;
+    $('#back').onclick = back; $('#po-unlock').onclick = async () => { if (await unlockOwner({ redraw: false })) renderPos(); };
+    return;
+  }
+  const all = (await poList()).sort(poSort);
+  const next = poRef(nextPoNo(all, lists.poStart));
+  const clashes = poClashes(all);
+  const notDrive = all.filter((p) => p.no && p.driveFor !== (p.status === 'cancelled' ? 'cancelled' : 'issued'));
+  const f = state.poF || 'open';
+  const q = (state.poQ || '').trim().toLowerCase();
+  const OPEN = ['approved', 'sent', 'part', 'delivered'];
+  const inF = (p) => f === 'all' || (f === 'open' ? OPEN.includes(p.status) || (p.status === 'invoiced' && invoicedTotal(p) < poTotal(p) - 0.005) : f === 'draft' ? p.status === 'draft' : f === 'done' ? ['invoiced', 'closed'].includes(p.status) : p.status === 'cancelled');
+  const shown = all.filter((p) => (q ? poWords(p).includes(q) : inF(p)));
+  const n = (k) => all.filter((p) => (k === 'open' ? OPEN.includes(p.status) : k === 'draft' ? p.status === 'draft' : k === 'done' ? ['invoiced', 'closed'].includes(p.status) : k === 'cancelled' ? p.status === 'cancelled' : true)).length;
+  const row = (p) => `<button type="button" class="doc-row po-row" data-id="${esc(p.id)}"><span class="q-main"><b>${esc(poLabel(p))}${p.supName ? ' · ' + esc(p.supName) : ''}</b>
+      <small>${esc([fmtDate(p.approvedAt || p.date), p.job, p.site, p.quoteRef && 'Quote ' + p.quoteRef, PO_TYPES[p.type]].filter(Boolean).join(' · '))}${p.no && p.driveFor !== (p.status === 'cancelled' ? 'cancelled' : 'issued') ? ' · <span class="po-nodrive">not in Drive yet</span>' : ''}</small></span>
+      <span class="q-amt"><b>${poTotal(p) ? euro(poTotal(p)) : ''}</b>${poStatusChip(p)}</span></button>`;
+  app.innerHTML = `
+    <header class="bar">
+      <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>Purchase orders</b><small>${all.filter((p) => p.no).length} issued · next number ${esc(next)}</small></div>
+    </header>
+    <main class="page">
+      ${clashes.length ? `<div class="cdoc-banner">${icon('shield')} <span>The same number was given twice (two devices that had not synced): ${clashes.map((xs) => `<b>${esc(xs[0].ref)}</b> (${xs.map((x) => esc(x.supName || 'no supplier')).join(' and ')})`).join(' · ')}. Open the later one and tap <b>Give it the next number</b>.</span></div>` : ''}
+      <div class="row-btns"><button type="button" class="btn primary" id="po-new">${icon('plus')} New purchase order</button><button type="button" class="btn" id="po-reg">${icon('file')} Register PDF</button></div>
+      ${notDrive.length ? `<div class="st-warn">${icon('shield')}<span><b>${notDrive.length} not in Google Drive yet</b><small>Google Drive could not be reached when ${notDrive.length === 1 ? 'it was' : 'they were'} approved</small></span><button type="button" class="btn sm primary" id="po-drive">Send to Drive</button></div>` : ''}
+      <label class="field"><span>Find (PO number, supplier, job, site, quote, item code or name, docket, invoice)</span><input type="search" id="po-q" value="${esc(state.poQ || '')}" placeholder="e.g. A-081, Laydex, SEA-012"></label>
+      ${q ? '' : `<div class="seg po-seg">${[['open', 'Open'], ['draft', 'Drafts'], ['done', 'Invoiced / closed'], ['cancelled', 'Cancelled'], ['all', 'All']].map(([k, l]) => `<button type="button" class="${f === k ? 'on' : ''}" data-f="${k}">${l} <small>${n(k)}</small></button>`).join('')}</div>`}
+      <div class="doc-list">${shown.map(row).join('') || `<p class="muted small">${q ? 'Nothing found.' : 'No purchase orders here yet.'}</p>`}</div>
+      <details class="ffold"><summary>${icon('gear')}<b>Numbering</b><span class="muted">${esc(next)}</span></summary><div class="ffold-body">
+        <p class="small">Numbers go in order, FSCF-PO-0001, FSCF-PO-0002…, one series for materials, subcontractors and everything else. A PO gets its number when you approve it, so a draft you never use leaves no gap. An approved PO is never deleted: cancel it and it stays in the register marked Cancelled.</p>
+        ${all.some((p) => p.no) ? `<p class="small muted">Numbering has started, so the first number can no longer be changed.</p>` : `<label class="field"><span>First number</span><input id="po-start" type="number" min="1" step="1" inputmode="numeric" value="${esc(lists.poStart || 1)}"></label><p class="small muted">Your older log (Drive › PURCHASE ORDERS › FSCF PURCHASE ORDER LOG) used PO #0001 to PO #30. Start at 31 to carry on from it, or keep 1 for the new FSCF-PO series.</p>`}
+        <p class="small muted">Each approved PO is saved in My files › ${esc(PO_FOLDER)} and in Google ${esc(PO_DRIVE_NAME)}. Numbering = FSCF practice (owner, 16 Dec 2026).</p>
+      </div></details>
+    </main>`;
+  $('#back').onclick = back;
+  $('#po-new').onclick = () => newPo();
+  $$('.po-seg button').forEach((b) => (b.onclick = () => { state.poF = b.dataset.f; renderPos(); }));
+  const qi = $('#po-q'); let t = 0;
+  qi.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { state.poQ = qi.value; renderPos().then(() => { const el = $('#po-q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }); }, 350); });
+  $$('.po-row').forEach((b) => (b.onclick = () => go({ view: 'po', poId: b.dataset.id })));
+  $('#po-start')?.addEventListener('change', async (e) => { await saveLists({ poStart: Math.max(1, Math.round(Number(e.target.value) || 1)) }); renderPos(); });
+  $('#po-drive')?.addEventListener('click', async () => {
+    const bz = busy('Saving to Google Drive…'); const k = await posToDrive().catch((err) => { toast(err.message, 'error'); return 0; }); bz.done();
+    toast(k ? `${k} saved in Google Drive` : 'Google Drive could not be reached: inside the Claude app it uses the Drive connector; on the web address sign in with Google (Settings › Google)', k ? '' : 'error');
+    renderPos();
+  });
+  $('#po-reg').onclick = async () => {
+    const bz = busy('Making the register…');
+    try {
+      const blob = await poRegisterPdf(q ? shown : all, { filter: q });
+      const rec = await addBlob(LIB, blob, `Purchase order register ${today()}.pdf`, PO_FOLDER, { poRegister: true });
+      bz.done();
+      const r = await fileToDrive(blob, rec.name, PO_DRIVE_FOLDER).catch(() => ({ unavailable: 'error' }));
+      toastAction(`Register saved in My files › ${PO_FOLDER}${r.unavailable ? '' : ' and Google Drive'}`, 'Open', () => openFile(rec));
+    } catch (err) { bz.done(); toast(err.message, 'error'); }
+  };
+}
+async function renderPo() {
+  const po = await db.get('settings', state.poId);
+  if (!po) { toast('That purchase order is not on this device'); return go({ view: 'pos' }, { replace: true }); }
+  if (!priced()) { state.view = 'pos'; return renderPos(); }
+  const draft = po.status === 'draft';
+  const all = await poList();
+  const clash = po.no && all.some((x) => x.id !== po.id && x.no === po.no && !x.deleted && String(x.approvedAt || '') <= String(po.approvedAt || ''));
+  const sups = await supplierList();
+  const payees = (await payeeList()).sort((a, b) => (!/sub/i.test(a.kind || '')) - (!/sub/i.test(b.kind || '')) || (a.name || '').localeCompare(b.name || ''));
+  const projects = (await db.all('projects')).filter((p) => p.id !== LIB).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
+  const quotes = await poQuoteRefs();
+  const files = (await Promise.all((po.files || []).map((id) => db.get('files', id)))).filter(Boolean);
+  const supVal = po.supKind === 'supplier' ? 's:' + po.supplierId : po.supKind === 'payee' ? 'p:' + po.payeeId : po.supName ? 'other' : '';
+  const lineRow = (l, i) => `<div class="po-line" data-i="${i}">
+      <div class="po-l1"><b>${i + 1}</b><input class="po-in" data-k="name" value="${esc(l.name || '')}" placeholder="Item / description" ${draft ? '' : 'disabled'}>${draft ? `<button type="button" class="icon-btn po-ldel" data-i="${i}" aria-label="Remove line">${icon('trash')}</button>` : ''}</div>
+      <div class="po-l2">
+        <label><small>FSCF code</small><input class="po-in" data-k="code" value="${esc(l.code || '')}" ${draft ? '' : 'disabled'}></label>
+        <label><small>Supplier code</small><input class="po-in" data-k="supCode" value="${esc(l.supCode || '')}" ${draft ? '' : 'disabled'}></label>
+        <label><small>Qty</small><input class="po-in" data-k="qty" type="number" inputmode="decimal" min="0" step="any" value="${esc(l.qty ?? 1)}" ${draft ? '' : 'disabled'}></label>
+        <label><small>Unit</small><input class="po-in" data-k="unit" value="${esc(l.unit || 'each')}" ${draft ? '' : 'disabled'}></label>
+        <label><small>€ each ex VAT</small><input class="po-in" data-k="price" type="number" inputmode="decimal" min="0" step="any" value="${esc(l.price || '')}" ${draft ? '' : 'disabled'}></label>
+        <span class="po-ltot">${l.price ? euro(lineTotal(l)) : ''}${!draft && l.received ? `<small>${esc(l.received)} received</small>` : ''}</span>
+      </div>${l.sid ? '<small class="muted po-lsrc">from the stock list</small>' : ''}</div>`;
+  const dis = draft ? '' : 'disabled';
+  app.innerHTML = `
+    <header class="bar">
+      <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>${esc(poLabel(po))}</b><small>${esc(PO_STATUS[po.status] || '')}${po.approvedAt ? ' · approved ' + esc(fmtDate(po.approvedAt)) : ''}</small></div>
+    </header>
+    <main class="page po-page">
+      ${clash ? `<div class="cdoc-banner">${icon('shield')} <span>${esc(po.ref)} was also given to another PO (two devices that had not synced). <button type="button" class="btn sm primary" id="po-renum">Give it the next number</button></span></div>` : ''}
+      ${draft ? `<p class="small muted">Draft: fill in what you know, then <b>Approve and number</b>. The number is given in order when you approve it. Saved as you type.</p>` : `<div class="po-sum">${poStatusChip(po)}<b>${poTotal(po) ? euro(poTotal(po)) + ' ex VAT' : 'No value given'}</b>${po.invoices?.length ? `<small>Invoiced ${euro(invoicedTotal(po))} ex VAT${poTotal(po) ? ` of ${euro(poTotal(po))}` : ''}</small>` : ''}<small>${po.driveFor ? 'In Google Drive' : 'Not in Google Drive yet'}</small></div>`}
+      ${draft ? '' : `<div class="row-btns po-acts">
+        <button type="button" class="btn primary" id="po-pdf">${icon('file')} Open PDF</button>
+        ${po.status !== 'cancelled' ? `<button type="button" class="btn" id="po-mail">${icon('mail')} Email to supplier</button>
+        <button type="button" class="btn" id="po-deliv">${icon('plus')} Book in a delivery</button>
+        <button type="button" class="btn" id="po-inv">${icon('plus')} Supplier invoice</button>
+        <button type="button" class="btn" id="po-status">${icon('pencil')} Status</button>` : ''}
+        ${po.driveFor !== (po.status === 'cancelled' ? 'cancelled' : 'issued') ? `<button type="button" class="btn" id="po-todrive">${icon('upload')} Save to Google Drive</button>` : ''}
+        <button type="button" class="btn ghost" id="po-copy">${icon('file')} Copy to a new draft</button>
+      </div>`}
+      <section class="panel">
+        <div class="grid2">
+          <label class="field"><span>Type</span><select id="po-type" ${dis}>${Object.entries(PO_TYPES).map(([k, l]) => `<option value="${k}" ${po.type === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+          <label class="field"><span>Order date</span><input id="po-date" type="date" value="${esc(po.approvedAt ? po.approvedAt.slice(0, 10) : po.date || today())}" disabled></label>
+        </div>
+        <label class="field"><span>Supplier / subcontractor</span><select id="po-sup" ${dis}>
+          <option value="">Pick…</option>
+          ${sups.length ? `<optgroup label="Suppliers (stock list)">${sups.map((s2) => `<option value="s:${esc(s2.id)}" ${supVal === 's:' + s2.id ? 'selected' : ''}>${esc(s2.name)}</option>`).join('')}</optgroup>` : ''}
+          ${payees.length ? `<optgroup label="Suppliers &amp; subcontractors (Business)">${payees.map((p) => `<option value="p:${esc(p.id)}" ${supVal === 'p:' + p.id ? 'selected' : ''}>${esc(p.name)}${p.rct ? ` (RCT ${esc(p.rct)}%)` : ''}</option>`).join('')}</optgroup>` : ''}
+          <option value="other" ${supVal === 'other' ? 'selected' : ''}>Someone not on a list (type below)</option>
+          <option value="new">+ Add a new supplier…</option>
+        </select></label>
+        <div class="grid2">
+          <label class="field"><span>Supplier name</span><input id="po-supName" value="${esc(po.supName || '')}" ${dis} autocomplete="off"></label>
+          <label class="field"><span>Contact</span><input id="po-supContact" value="${esc(po.supContact || '')}" ${dis} autocomplete="off"></label>
+          <label class="field"><span>Phone</span><input id="po-supPhone" type="tel" value="${esc(po.supPhone || '')}" ${dis} autocomplete="off"></label>
+          <label class="field"><span>Email</span><input id="po-supEmail" type="email" class="keep-case" value="${esc(po.supEmail || '')}" ${dis} autocomplete="off"></label>
+        </div>
+        <label class="field"><span>Supplier address</span><textarea id="po-supAddress" rows="2" ${dis}>${esc(po.supAddress || '')}</textarea></label>
+      </section>
+      <section class="panel">
+        <div class="grid2">
+          <label class="field"><span>Job number</span><select id="po-job" ${dis}>${jobOptions(po.job)}${po.job && !jobGroups([]).some((g) => g.jobs.includes(po.job)) ? `<option selected>${esc(po.job)}</option>` : ''}</select></label>
+          <label class="field"><span>Site / project</span><select id="po-proj" ${dis}><option value="">None</option>${projects.map((p) => `<option value="${esc(p.id)}" ${po.projectId === p.id ? 'selected' : ''}>${esc(p.site || p.client || 'Site')}</option>`).join('')}</select></label>
+          <label class="field"><span>Our quote / customer ref</span><input id="po-quoteRef" list="po-quotes" value="${esc(po.quoteRef || '')}" ${dis} autocomplete="off" placeholder="e.g. A-081"><datalist id="po-quotes">${quotes.slice(0, 400).map((x) => `<option value="${esc(x)}">`).join('')}</datalist></label>
+          <label class="field"><span>Supplier's quote / ref</span><input id="po-supQuote" value="${esc(po.supQuote || '')}" ${dis} autocomplete="off" placeholder="e.g. SQ-00007183"></label>
+          <label class="field"><span>Required by</span><input id="po-needBy" type="date" value="${esc(po.needBy || '')}" ${dis}></label>
+          <label class="field"><span>Deliver to</span><input id="po-deliverTo" value="${esc(po.deliverTo || '')}" ${dis} autocomplete="off" placeholder="e.g. site address, or Collect"></label>
+        </div>
+        <label class="field"><span>Description / scope (free text)</span><textarea id="po-desc" rows="3" ${dis} placeholder="What is being ordered, or the subcontract scope">${esc(po.desc || '')}</textarea></label>
+      </section>
+      <section class="panel">
+        <h2 class="h2">Items <small class="muted">${(po.items || []).length}</small></h2>
+        <div id="po-lines">${(po.items || []).map(lineRow).join('') || '<p class="small muted">No item lines. Add from your stock list, add a line, or just give the agreed value below.</p>'}</div>
+        ${draft ? `<div class="row-btns"><button type="button" class="btn sm primary" id="po-addstock">${icon('plus')} Add from stock list</button><button type="button" class="btn sm" id="po-addline">${icon('plus')} Add a line</button></div>` : ''}
+        <label class="field"><span>Agreed value € ex VAT (used when the lines have no prices, e.g. a subcontract)</span><input id="po-value" type="number" inputmode="decimal" min="0" step="any" value="${esc(po.value || '')}" ${dis}></label>
+        <p class="small"><b>Order value: <span id="po-total">${euro(poTotal(po))}</span> ex VAT</b></p>
+        <label class="field"><span>Notes (printed on the PO)</span><textarea id="po-notes" rows="2" ${dis}>${esc(po.notes || '')}</textarea></label>
+      </section>
+      <section class="panel">
+        <h2 class="h2">Attached <small class="muted">${files.length}</small></h2>
+        <div class="doc-list">${files.map((x) => `<div class="doc-row"><button type="button" class="q-main po-fopen" data-id="${esc(x.id)}"><b>${esc(x.name)}</b><small>${esc(x.poRole || '')}</small></button></div>`).join('') || '<p class="small muted">The supplier\'s quote, a photo of the docket, their invoice…</p>'}</div>
+        <div class="row-btns"><label class="btn sm">${icon('plus')} Attach a file or photo<input type="file" id="po-attach" multiple hidden></label></div>
+      </section>
+      ${po.deliveries?.length ? `<section class="panel"><h2 class="h2">Deliveries</h2>${po.deliveries.map((d) => `<p class="small"><b>${esc(fmtDate(d.date))}</b> · ${esc([d.docket && 'Docket ' + d.docket, d.despatch && 'Despatch ' + d.despatch].filter(Boolean).join(' · '))}<br>${esc(d.lines.map((x) => `${x.qty} × ${(po.items[x.i] || {}).name || ''}`).join(', '))}</p>`).join('')}</section>` : ''}
+      ${po.invoices?.length ? `<section class="panel"><h2 class="h2">Supplier invoices</h2>${po.invoices.map((x) => `<p class="small"><b>${esc(x.no || 'Invoice')}</b> · ${esc(fmtDate(x.date))} · ${euro(x.amount)} ex VAT${x.note ? ' · ' + esc(x.note) : ''}</p>`).join('')}${poTotal(po) ? `<p class="small ${Math.abs(invoicedTotal(po) - poTotal(po)) > 0.005 ? 'po-diff' : 'muted'}">Invoiced ${euro(invoicedTotal(po))} against ${euro(poTotal(po))} ordered (difference ${euro(invoicedTotal(po) - poTotal(po))}).</p>` : ''}</section>` : ''}
+      <details class="ffold"><summary>${icon('list')}<b>History</b><span class="muted">${(po.log || []).length}</span></summary><div class="ffold-body">${(po.log || []).map((l) => `<p class="small"><b>${esc(fmtDate(l.at))} ${esc(new Date(l.at).toTimeString().slice(0, 5))}</b> · ${esc(l.what)}</p>`).join('')}</div></details>
+      ${draft ? `<div class="row-btns"><button type="button" class="btn primary" id="po-approve">${icon('check')} Approve and number</button><button type="button" class="btn" id="po-preview">${icon('file')} Preview PDF</button><button type="button" class="btn ghost danger-text" id="po-del">${icon('trash')} Delete draft</button></div>` : po.status !== 'cancelled' ? `<div class="row-btns"><button type="button" class="btn ghost danger-text" id="po-cancel">Cancel this PO</button></div>` : ''}
+      <p class="small muted">All prices ex VAT. The supplier is asked to quote the PO number (and job number) on the docket and invoice, so every delivery and invoice can be traced back to this order, its job and its items.</p>
+    </main>`;
+  $('#back').onclick = back;
+  const cur = async () => (await db.get('settings', po.id)) || po;
+  const put = async (p, what) => { await db.put('settings', what ? poLog(p, what) : p); };
+  $$('.po-fopen').forEach((b) => (b.onclick = () => openFile(files.find((x) => x.id === b.dataset.id)).catch((e) => toast(e.message, 'error'))));
+  $('#po-attach').onchange = async (e) => {
+    const list = [...e.target.files]; e.target.value = ''; if (!list.length) return;
+    const bz = busy('Attaching…'); const p = await cur(); const ids = [...(p.files || [])];
+    try {
+      for (const file of list) {
+        let blob = file; if (/^image\//.test(file.type)) blob = (await compressImage(file, 1800, 0.85)).blob;
+        const rec = await addBlob(LIB, blob, `${p.ref || 'Draft PO'} - ${file.name}`, PO_FOLDER, { poId: p.id, poRole: 'Attached' });
+        ids.push(rec.id);
+      }
+      await put({ ...p, files: ids }, `Attached ${list.length} file${list.length === 1 ? '' : 's'}`);
+    } catch (err) { toast(err.message, 'error'); }
+    bz.done(); renderPo();
+  };
+  if (draft) {
+    const stockById = Object.fromEntries((await stockList()).map((x) => [x.id, x]));
+    // autosave every box as it is typed
+    let saveT = 0;
+    const read = async () => {
+      const p = await cur();
+      const items = $$('.po-line').map((row) => { const i = +row.dataset.i; const old = (p.items || [])[i] || {}; const o = { ...old }; $$('.po-in', row).forEach((inp) => { o[inp.dataset.k] = ['qty', 'price'].includes(inp.dataset.k) ? Number(inp.value) || 0 : inp.value; }); return o; });
+      const proj = projects.find((x) => x.id === $('#po-proj').value);
+      return { ...p, type: $('#po-type').value, supName: $('#po-supName').value.trim(), supContact: $('#po-supContact').value.trim(), supPhone: $('#po-supPhone').value.trim(), supEmail: $('#po-supEmail').value.trim(), supAddress: $('#po-supAddress').value.trim(),
+        job: $('#po-job').value, projectId: proj?.id || '', site: proj ? proj.site || '' : '', quoteRef: $('#po-quoteRef').value.trim(), supQuote: $('#po-supQuote').value.trim(), needBy: $('#po-needBy').value, deliverTo: $('#po-deliverTo').value.trim(),
+        desc: $('#po-desc').value, items, value: Number($('#po-value').value) || 0, notes: $('#po-notes').value };
+    };
+    const save = () => { clearTimeout(saveT); saveT = setTimeout(async () => { const p = await read(); await db.put('settings', p); $('#po-total').textContent = euro(poTotal(p)); $$('.po-line').forEach((row) => { const l = p.items[+row.dataset.i]; const t2 = $('.po-ltot', row); if (t2) t2.textContent = l?.price ? euro(lineTotal(l)) : ''; }); }, 400); };
+    $$('.po-page input, .po-page textarea, .po-page select').forEach((el) => { if (el.id !== 'po-sup' && el.id !== 'po-attach') { el.addEventListener('input', save); el.addEventListener('change', save); } });
+    $('#po-sup').onchange = async (e) => {
+      const v = e.target.value; const p = await read();
+      if (v === 'new') { const sp = await editSupplier(); if (sp) await put({ ...p, supKind: 'supplier', supplierId: sp.id, payeeId: '', supName: sp.name, supContact: sp.contact || '', supPhone: sp.phone || '', supEmail: sp.email || '', supAddress: sp.address || '' }); return renderPo(); }
+      if (v.startsWith('s:')) { const sp = sups.find((x) => x.id === v.slice(2)); await put({ ...p, supKind: 'supplier', supplierId: sp.id, payeeId: '', supName: sp.name, supContact: sp.contact || '', supPhone: sp.phone || '', supEmail: sp.email || '', supAddress: sp.address || '', items: p.items.map((l) => (l.sid && Number(sp && (stockById[l.sid]?.supPrices || {})[sp.id]) ? { ...l, price: Number(stockById[l.sid].supPrices[sp.id]) } : l)) }); }
+      else if (v.startsWith('p:')) { const pay = payees.find((x) => x.id === v.slice(2)); await put({ ...p, supKind: 'payee', payeeId: pay.id, supplierId: '', supName: pay.name, type: p.type === 'materials' && /sub/i.test(pay.kind || '') ? 'subcon' : p.type }); }
+      else await put({ ...p, supKind: v ? 'other' : '', supplierId: '', payeeId: '' });
+      renderPo();
+    };
+    $('#po-addstock').onclick = async () => {
+      const p = await read();
+      const picks = await pickStockList([], 'Add from stock list', 'Tick the items for this order and give the quantity. The price is this supplier\'s price where you have one, else the item\'s unit cost.');
+      if (!picks?.length) return;
+      const items = [...p.items];
+      for (const { sid, qty } of picks) { const x = stockById[sid] || (await db.get('settings', sid)); if (!x) continue; items.push({ sid, code: x.code || '', supCode: x.supCode || '', name: stockName(x), unit: stockUnit(x), qty, price: Number(x.supPrices?.[p.supplierId]) || stockCost(x) || 0 }); }
+      await put({ ...p, items }, `${picks.length} item${picks.length === 1 ? '' : 's'} added from the stock list`); renderPo();
+    };
+    $('#po-addline').onclick = async () => { const p = await read(); await put({ ...p, items: [...p.items, { name: '', qty: 1, unit: 'each', price: 0 }] }); renderPo().then(() => { const ins = $$('.po-line [data-k=name]'); ins[ins.length - 1]?.focus(); }); };
+    $$('.po-ldel').forEach((b) => (b.onclick = async () => { const p = await read(); p.items.splice(+b.dataset.i, 1); await put(p); renderPo(); }));
+    $('#po-preview').onclick = async () => { const p = await read(); const bz = busy('Making the PDF…'); try { const blob = await poPdf(p); bz.done(); await saveFile('Draft purchase order.pdf', blob); } catch (err) { bz.done(); toast(err.message, 'error'); } };
+    $('#po-del').onclick = async () => { if (!(await confirmBox('Delete this draft?', 'It has no number yet, so nothing is lost from the series.', 'Delete', true))) return; for (const id of po.files || []) await db.remove('files', id).catch(() => {}); await db.remove('settings', po.id); go({ view: 'pos' }, { replace: true }); };
+    $('#po-approve').onclick = async () => {
+      clearTimeout(saveT);
+      const p = await read();
+      if (!p.supName) return toast('Name the supplier first', 'error');
+      if (!p.items.some((l) => String(l.name || '').trim()) && !String(p.desc || '').trim()) return toast('Add an item line or a description', 'error');
+      p.items = p.items.filter((l) => String(l.name || '').trim() || l.code);
+      const no = nextPoNo(await poList(), lists.poStart);
+      const ok = await confirmBox(`Approve as ${poRef(no)}?`, `${esc(p.supName)} · ${poTotal(p) ? euro(poTotal(p)) + ' ex VAT' : 'no value given'}${p.job ? ' · job ' + esc(p.job) : ''}. Once approved the PO can't be changed or deleted (cancel it instead), and it is saved in My files and Google Drive.`, 'Approve');
+      if (!ok) return;
+      const bz = busy('Approving…');
+      try {
+        const now = new Date().toISOString();
+        let rec = { ...p, no, ref: poRef(no), status: 'approved', approvedAt: now, approvedBy: lists.inspector || (await whoAmINow()) };
+        rec = poLog(rec, `Approved and numbered ${rec.ref} by ${rec.approvedBy}`);
+        const { rec: f } = await poMakeFile(rec);
+        rec.fileId = f.id;
+        await db.put('settings', rec);
+        // files attached as a draft take the number too
+        for (const id of rec.files || []) { const x = await db.get('files', id); if (x && /^Draft PO - /.test(x.name)) await db.put('files', { ...x, name: x.name.replace(/^Draft PO/, rec.ref), poRef: rec.ref }); }
+        bz.update('Saving to Google Drive…');
+        const inDrive = await poToDrive(rec).catch(() => false);
+        bz.done();
+        toast(`${rec.ref} approved · saved in My files › ${PO_FOLDER}${inDrive ? ' and Google Drive' : ' (Google Drive could not be reached: it goes the next time it can)'}`, inDrive ? '' : 'error');
+      } catch (err) { bz.done(); toast(err.message, 'error'); }
+      renderPo();
+    };
+    return;
+  }
+  // ---- approved / sent / … ----
+  $('#po-pdf').onclick = async () => { const p = await cur(); let f = p.fileId && (await db.get('files', p.fileId)); if (!f) { f = (await poMakeFile(p)).rec; await put({ ...p, fileId: f.id }); } openFile(f).catch((e) => toast(e.message, 'error')); };
+  $('#po-todrive')?.addEventListener('click', async () => { const bz = busy('Saving to Google Drive…'); const ok = await poToDrive(await cur()).catch((e) => { toast(e.message, 'error'); return false; }); bz.done(); toast(ok ? 'Saved in Google Drive' : 'Google Drive could not be reached: inside the Claude app it uses the Drive connector; on the web address sign in with Google (Settings › Google)', ok ? '' : 'error'); renderPo(); });
+  $('#po-copy').onclick = async () => {
+    const p = await cur();
+    const copy = { ...p, id: 'po-' + db.uid(), status: 'draft', no: null, ref: '', oldRefs: '', approvedAt: '', approvedBy: '', fileId: '', driveId: '', driveFor: '', driveAt: '', cancelledAt: '', sentAt: '', files: [], deliveries: [], invoices: [], createdAt: new Date().toISOString(), date: today(), items: (p.items || []).map(({ received, ...l }) => l), log: [{ at: new Date().toISOString(), what: `Draft copied from ${p.ref}` }] };
+    await db.put('settings', copy); go({ view: 'po', poId: copy.id });
+  };
+  $('#po-renum')?.addEventListener('click', async () => {
+    const p = await cur(); const no = nextPoNo(await poList(), lists.poStart);
+    if (!(await confirmBox(`Renumber as ${poRef(no)}?`, `${esc(p.ref)} was given twice. This PO becomes ${poRef(no)}; the old number is kept in its history and on the register. Tell ${esc(p.supName || 'the supplier')} the new number if the PO was sent.`, 'Renumber'))) return;
+    let rec = poLog({ ...p, no, ref: poRef(no), oldRefs: [p.oldRefs, p.ref].filter(Boolean).join(', '), driveFor: '' }, `Renumbered from ${p.ref} to ${poRef(no)} (number given twice)`);
+    rec.fileId = (await poMakeFile(rec)).rec.id; await db.put('settings', rec); await poToDrive(rec).catch(() => false); renderPo();
+  });
+  $('#po-cancel')?.addEventListener('click', async () => {
+    const p = await cur();
+    const r = await dialog({ title: `Cancel ${p.ref}?`, body: `<p class="small">It stays in the register and in Google Drive marked CANCELLED, so the number series has no gap.</p><label class="field"><span>Reason</span><input name="why" autocomplete="off" placeholder="e.g. supplier could not supply"></label>`, buttons: [{ label: 'Keep it', value: false }, { label: 'Cancel the PO', value: true, kind: 'primary danger' }] });
+    if (r.value !== true) return;
+    const bz = busy('Cancelling…');
+    let rec = poLog({ ...p, status: 'cancelled', cancelledAt: new Date().toISOString(), cancelWhy: r.data.why || '' }, `Cancelled${r.data.why ? ': ' + r.data.why : ''}`);
+    rec.fileId = (await poMakeFile(rec)).rec.id; await db.put('settings', rec);
+    const ok = await poToDrive(rec).catch(() => false); bz.done();
+    toast(`${p.ref} cancelled${ok ? ' · cancelled copy saved in Google Drive' : ''}`); renderPo();
+  });
+  $('#po-status')?.addEventListener('click', async () => {
+    const p = await cur();
+    const r = await dialog({ title: `Status of ${p.ref}`, pickOnTap: 'st', body: Object.entries(PO_STATUS).filter(([k]) => !['draft', 'cancelled'].includes(k)).map(([k, l]) => `<label class="check-line"><input type="radio" name="st" value="${k}" ${p.status === k ? 'checked' : ''}> ${esc(l)}</label>`).join(''), buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }] });
+    if (!r.value || !r.data.st || r.data.st === p.status) return;
+    await put({ ...p, status: r.data.st }, `Status: ${PO_STATUS[r.data.st]}`); renderPo();
+  });
+  $('#po-mail')?.addEventListener('click', async () => {
+    const p = await cur();
+    let f = p.fileId && (await db.get('files', p.fileId)); if (!f) { f = (await poMakeFile(p)).rec; await put({ ...p, fileId: f.id }); }
+    const subject = `Purchase order ${p.ref}${p.job ? ' – job ' + p.job : ''} – FSCF Ireland Ltd`;
+    const body = [`Hi${p.supContact ? ' ' + p.supContact.split(' ')[0] : ''},`, '', `Please find attached purchase order ${p.ref}${p.supQuote ? ` (your quote ${p.supQuote})` : ''}${poTotal(p) ? `, value ${euro(poTotal(p))} ex VAT` : ''}.`, p.needBy ? `Required by ${fmtDate(p.needBy)}.` : '', p.deliverTo ? `Deliver to: ${p.deliverTo}.` : '', '', `Please quote ${p.ref}${p.job ? ' and job ' + p.job : ''} on your delivery docket and invoice.`, '', 'Kind regards,', 'Mark Crosby', 'FSCF Ireland Ltd'].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
+    const to = p.supEmail ? [p.supEmail] : [];
+    const conn = await connectorStatus();
+    if (conn.mcp && conn.gmail === 'ok') {
+      const bz = busy('Making a Gmail draft…');
+      try { const lt = await conn.mcp.listTools().catch(() => null); const d = await gmailDraft(conn.mcp, { to, subject, body, file: lt?.fileArgs === false ? null : { blob: f.blob, name: f.name, type: 'application/pdf' } }); bz.done();
+        await put({ ...(await cur()), status: p.status === 'approved' ? 'sent' : p.status, sentAt: new Date().toISOString() }, `Gmail draft made${to.length ? ' to ' + to.join(', ') : ''}`);
+        await dialog({ title: 'Draft in Gmail', body: `<p>${esc(p.ref)} is in your Gmail Drafts with the PDF attached${to.length ? '' : ' (add the supplier\'s email address there)'}. Check it and press Send.</p>${d.link ? `<p><a href="${esc(d.link)}" target="_blank" rel="noopener">Open the draft</a></p>` : ''}` });
+      } catch (err) { bz.done(); toast(connectorError(err, CONNECTORS.GMAIL), 'error'); }
+      return renderPo();
+    }
+    // no Gmail connection: the phone's share sheet with the PDF, else a new Gmail message (attach the PDF yourself)
+    const file = new File([f.blob], f.name, { type: 'application/pdf' });
+    if (canShareFile(file)) { try { await navigator.share({ files: [file], title: subject, text: body }); } catch { return; } }
+    else { await saveFile(f.name, f.blob); window.open(gmailCompose(to, subject, body + '\n\n(PDF attached)'), '_blank', 'noopener'); toast('PDF saved on this device: attach it to the email'); }
+    await put({ ...(await cur()), status: p.status === 'approved' ? 'sent' : p.status, sentAt: new Date().toISOString() }, 'Shared with the supplier');
+    renderPo();
+  });
+  $('#po-deliv')?.addEventListener('click', async () => {
+    const p = await cur();
+    const items = p.items || [];
+    const left = (l) => Math.max(0, (Number(l.qty) || 0) - (Number(l.received) || 0));
+    const r = await dialog({
+      title: `Delivery against ${p.ref}`,
+      body: `<div class="grid2"><label class="field"><span>Delivery docket no.</span><input name="docket" autocomplete="off"></label><label class="field"><span>Despatch note no.</span><input name="despatch" autocomplete="off"></label></div>
+        <label class="field"><span>Date delivered</span><input name="date" type="date" value="${today()}"></label>
+        ${items.length ? items.map((l, i) => `<label class="field"><span>${esc((l.code ? l.code + ' · ' : '') + (l.name || 'Line ' + (i + 1)))} <small class="muted">(${esc(left(l))} of ${esc(l.qty)} to come)</small></span><input name="q${i}" type="number" inputmode="decimal" min="0" step="any" value="${esc(left(l))}"></label>`).join('') : '<p class="small muted">This PO has no item lines: the delivery is noted against it.</p>'}
+        ${items.some((l) => l.sid) ? '<label class="check-line"><input type="checkbox" name="add" value="1" checked> Add stock-list items to stock (each one is also booked in on its item, with this PO number)</label>' : ''}`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Book in', value: true, kind: 'primary' }],
+    });
+    if (r.value !== true) return;
+    const docket = String(r.data.docket || '').trim(); const despatch = String(r.data.despatch || '').trim();
+    if (!docket && !despatch) return toast('Give the delivery docket number or the despatch note number', 'error');
+    const lines = items.map((l, i) => ({ i, qty: Math.max(0, Number(r.data['q' + i]) || 0) })).filter((x) => x.qty);
+    const who = await whoAmINow();
+    for (const x of lines) {
+      const l = items[x.i]; l.received = (Number(l.received) || 0) + x.qty;
+      if (l.sid) {
+        await db.put('settings', { id: 'stockdel-' + db.uid(), kind: 'stockDel', stockId: l.sid, itemName: l.name, date: r.data.date || today(), docket, despatch, supplierId: p.supplierId || '', supplierName: p.supName || '', qty: x.qty, added: !!r.data.add, note: `PO ${p.ref}`, poId: p.id, poRef: p.ref, photos: [], at: new Date().toISOString(), who });
+        if (r.data.add) { const it = await db.get('settings', l.sid); if (it) await db.put('settings', { ...it, qty: (Number(it.qty) || 0) + x.qty }); }
+      }
+    }
+    const full = items.length && items.every((l) => left(l) <= 0);
+    const status = ['invoiced', 'closed'].includes(p.status) ? p.status : full || !items.length ? 'delivered' : 'part';
+    await put({ ...p, items, status, deliveries: [...(p.deliveries || []), { at: new Date().toISOString(), date: r.data.date || today(), docket, despatch, lines, who }] }, `Delivery booked in (${[docket && 'docket ' + docket, despatch && 'despatch ' + despatch].filter(Boolean).join(', ')})${status !== p.status ? ' · ' + PO_STATUS[status] : ''}`);
+    toast('Delivery booked in'); renderPo();
+  });
+  $('#po-inv')?.addEventListener('click', async () => {
+    const p = await cur();
+    const r = await dialog({
+      title: `Supplier invoice for ${p.ref}`,
+      body: `<div class="grid2"><label class="field"><span>Their invoice no.</span><input name="no" required autocomplete="off"></label><label class="field"><span>Invoice date</span><input name="date" type="date" value="${today()}"></label></div>
+        <label class="field"><span>Amount € ex VAT</span><input name="amount" type="number" inputmode="decimal" min="0" step="any" value="${esc(Math.max(0, poTotal(p) - invoicedTotal(p)).toFixed(2))}"></label>
+        <label class="field"><span>Note (optional)</span><input name="note" autocomplete="off" placeholder="e.g. RCT deducted, part invoice"></label>
+        <label class="btn sm">${icon('plus')} Attach the invoice<input type="file" name="f" id="po-invf" hidden></label> <small class="muted" id="po-invn"></small>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
+      onOpen: (f) => { $('#po-invf', f).onchange = (e) => { $('#po-invn', f).textContent = e.target.files[0]?.name || ''; }; },
+    });
+    if (r.value !== true) return;
+    if (!String(r.data.no || '').trim()) return toast('Give the invoice number', 'error');
+    const ids = [...(p.files || [])];
+    const file = r.form?.querySelector('#po-invf')?.files?.[0] || (r.data.f && r.data.f.size ? r.data.f : null);
+    if (file) { const rec = await addBlob(LIB, file, `${p.ref} - invoice ${r.data.no} - ${file.name}`, PO_FOLDER, { poId: p.id, poRole: 'Supplier invoice' }); ids.push(rec.id); }
+    const invoices = [...(p.invoices || []), { no: String(r.data.no).trim(), date: r.data.date, amount: Number(r.data.amount) || 0, note: r.data.note || '', at: new Date().toISOString() }];
+    const tot = invoices.reduce((s, x) => s + x.amount, 0);
+    const status = p.status === 'closed' ? p.status : poTotal(p) && tot >= poTotal(p) - 0.005 ? 'invoiced' : p.status;
+    await put({ ...p, invoices, files: ids, status }, `Supplier invoice ${r.data.no} (${euro(Number(r.data.amount) || 0)} ex VAT)${status !== p.status ? ' · ' + PO_STATUS[status] : ''}`);
+    renderPo();
+  });
+}
+// purchase orders that contain a stock item / are to a supplier (shown on the item and the supplier)
+// close an open pop-up the same way its Cancel / Close button does
+// a PO started from inside a pop-up: wait until the page behind it has redrawn, then open the new draft
+const laterPo = (pre) => setTimeout(() => newPo(pre).catch((err) => toast(err.message, 'error')), 400);
+const closeModal = (form) => { const b = [...form.querySelectorAll('.modal-actions button')].find((x) => /^(Cancel|Close)$/.test(x.textContent.trim())); if (b) b.click(); else form.closest('.modal-wrap')?.remove(); };
+const poMiniList = (pos) => pos.length ? pos.sort(poSort).slice(0, 30).map((p) => `<button type="button" class="doc-row po-mini" data-id="${esc(p.id)}"><span class="q-main"><b>${esc(poLabel(p))}</b><small>${esc([fmtDate(p.approvedAt || p.date), p.supName, p.job].filter(Boolean).join(' · '))}</small></span>${poStatusChip(p)}</button>`).join('') : '<p class="small muted">None yet.</p>';
+const wirePoMini = (root, close) => $$('.po-mini', root).forEach((b) => (b.onclick = () => { close?.(); go({ view: 'po', poId: b.dataset.id }); }));
 
 // ---------- GPS timesheets (roadmap 4): see timesheet.js ----------
 // Greeting when the app opens (owner, 14 Dec 2026): Good morning until 12:00, Good afternoon 12:00–16:00, Good evening
@@ -10647,9 +11091,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.106.8';
+const VERSION_TAG = 'app v0.107.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'The picture in the top band is sharp on laptops and big screens.';
+const WHATS_NEW = 'Purchase orders: numbered FSCF-PO-0001 on, from a supplier, stock item, reorder list or Business tab, saved in Google Drive.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -13502,6 +13946,7 @@ async function start() {
   setTimeout(() => autoTimesheets().catch((err) => console.error(err)).then(() => setTimeout(() => tsMailDue().catch((err) => console.error(err)), 4000)), 6000);
   setTimeout(() => { if (!document.querySelector('.modal-wrap')) tsSaturday().catch((err) => console.error(err)); }, 9000);
   setTimeout(() => autoGuides().catch((err) => console.error(err)), 12000);
+  setTimeout(() => posToDrive().catch((err) => console.error(err)), 15000);
   refreshDocs().catch(() => {});
   docSweepSoon(8000);
   // Inside the Claude app a published update can't announce itself while the app is open,
