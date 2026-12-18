@@ -10509,7 +10509,7 @@ function wireSheetJump(el) {
   // only change what differs, and ignore changes inside the bar itself, so
   // updating the bar never sets off another update
   const sync = () => {
-    for (const c of $$('.chip', bar)) {
+    for (const c of $$('.chip[data-to]', bar)) {
       const hide = !visible($('#' + c.dataset.to, el));
       if (c.hidden !== hide) c.hidden = hide;
       const n = c.querySelector('b[data-n]');
@@ -10527,7 +10527,7 @@ function wireSheetJump(el) {
     requestAnimationFrame(() => { queued = false; sync(); });
   });
   mo.observe($('.sheet-body', el) || el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
-  for (const c of $$('.chip', bar)) {
+  for (const c of $$('.chip[data-to]', bar)) {
     c.onclick = () => {
       const t = $('#' + c.dataset.to, el);
       if (!t) return;
@@ -10595,9 +10595,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.104.1';
+const VERSION_TAG = 'app v0.104.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Shorter check name at the top of a pin (FD – 6 point check), and Most ordered on the stock list now starts closed.';
+const WHATS_NEW = 'On a pin the check type (e.g. FD – 6 point check) is now the first button in the row across the top: tap it to change the check.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -10630,12 +10630,12 @@ async function drawSheet(door) {
     <div class="sheet-grip" aria-hidden="true"></div>
     <header class="sheet-head">
       <span class="pin-badge lg ${s.id === 'not_inspected' ? 'is-hollow' : ''}" id="sh-badge" style="--pin:${s.color}">${door.pinNo}</span>
-      <div class="sheet-title"><b><span id="sh-title">${esc(door.ref || K.item + ' ' + door.pinNo)}</span><span class="sh-loc" id="sh-loc">${withExitPrefix(door.location, kindNow) ? ' · ' + esc(withExitPrefix(door.location, kindNow)) : ''}</span></b><small><button type="button" class="kind-chip kind-pick ${kcls(kindNow)}" id="sh-kind" aria-label="Inspection type: ${esc(K.name)}. Tap to change" title="${esc(K.name)}">${esc(shortKind(K.name))} ${icon('down')}</button><span class="sh-plan">${esc(plan?.name || '')}</span><span id="saved" class="saved">Saved</span></small></div>
+      <div class="sheet-title"><b><span id="sh-title">${esc(door.ref || K.item + ' ' + door.pinNo)}</span><span class="sh-loc" id="sh-loc">${withExitPrefix(door.location, kindNow) ? ' · ' + esc(withExitPrefix(door.location, kindNow)) : ''}</span></b><small><span class="sh-plan">${esc(plan?.name || '')}</span><span id="saved" class="saved">Saved</span></small></div>
       <button class="icon-btn" id="sh-close" aria-label="Close">${icon('close')}</button>
     </header>
     <div class="sheet-body">
       ${door.planId ? `<button type="button" class="door-map" id="door-map" aria-label="Show on the drawing"><img alt="Where this door is on ${esc(plan?.name || 'the drawing')}" id="door-map-img"><span>${icon('plan')} ${esc(plan?.name || 'Drawing')} · tap to view</span></button>` : ''}
-      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to">${[['sj-info', 'Info'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['rep-block', kitOf(kindNow).base === 'fstop' ? 'Penetration' : 'Replacement'], ['sj-defs', 'Defects', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Materials'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
+      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to"><button type="button" class="chip sj-kind" id="sh-kind" aria-label="Check type: ${esc(K.name)}. Tap to change" title="${esc(K.name)}">${esc(shortKind(K.name))} ${icon('down')}</button>${[['sj-info', 'Info'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['rep-block', kitOf(kindNow).base === 'fstop' ? 'Penetration' : 'Replacement'], ['sj-defs', 'Defects', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Materials'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
       <div class="dup-row" id="sj-info">
         <button type="button" class="btn" id="sh-dup" title="Duplicate this pin here">${icon('plus')} Duplicate</button>
         <button type="button" class="btn" id="sh-copyto" title="Copy this pin to another drawing">${icon('plan')} Copy to…</button>

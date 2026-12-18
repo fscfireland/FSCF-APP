@@ -2387,3 +2387,6 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .mn-row span { overflow-wrap: anywhere; }
 .mn-doors { margin-top: 10px; }
 .sk-pick b { font-size: 13.5px; font-weight: 600; }
+/* v0.104.2 check type as the first chip of the pin's top row */
+.sheet-jump .chip.sj-kind { border-color: var(--accent); color: var(--accent); font-weight: 650; display: inline-flex; align-items: center; gap: 3px; }
+.sheet-jump .chip.sj-kind svg { width: 14px; height: 14px; }

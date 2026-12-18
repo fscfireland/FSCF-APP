@@ -1373,3 +1373,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   plan → sketch, condense service tabs, stairs / symbols on sketches, mm readings + no-access, reference audit, BM TRADA
   paperwork; E = Gmail / Drive / Calendar / Tasks on the web address, Saturday push, technical library + share target,
   onboarding, portal charts, laptop layout.
+- v0.104.2 (18 Dec 2026, owner: check name under the pin name "looks clunky"): the check type chip (#sh-kind, shortKind name +
+  down arrow, same pickKind for this pin only) is now the first chip of the pin's sticky jump bar (.chip.sj-kind, copper
+  outline); wireSheetJump only handles .chip[data-to]. GUIDE_REV 62.

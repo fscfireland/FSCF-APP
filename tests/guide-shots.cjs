@@ -103,7 +103,7 @@ const SPEC = [
   ['A pin (door) › Door label fitted', { go: 'pin', sel: '#f-label', prep: 'svc' }],
   ['A pin (door) › Copy to…', { go: 'pin', sel: '#sh-copyto', prep: 'svc' }],
   ['A pin (door) › History › This door', { go: 'pin', sel: '#sj-hist', prep: 'svc' }],
-  ['A pin (door) › Check name', { go: 'pin', sel: '#sh-kind', prep: 'svc' }],
+  ['A pin (door) › Check type (first button in the row across the top)', { go: 'pin', sel: '#sh-kind', prep: 'svc' }],
   ['A pin (door) › Info', { go: 'pin', sel: '#sj-info', prep: 'svc' }],
   ['A pin (door) › Replacement', { go: 'pin', sel: '#f-repl', prep: 'svc' }],
   ['A pin (door) › Replacement › Clear opening at 90°', { go: 'pin', sel: '#f-repl', prep: 'svc' }],

@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '61';
+export const GUIDE_REV = '62';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -111,7 +111,7 @@ export const GUIDE = [
     ['History › Door logbook (PDF)', 'The logbook for this one door: its whole history in one PDF, saved in the site\'s Files › Logbooks.'],
     ['History › Fill in a form', 'Starts a form (pick which) for this door, with the site and drawing filled in.'],
     ['History › This door on other services', 'Every other copy of this door (other months / drawings), with its result; tap one to open it.'],
-    ['Check name (under the pin number)', 'Changes the check for this pin only. The drawing and other pins keep theirs.'],
+    ['Check type (first button in the row across the top)', 'Shows the check this pin uses (e.g. FD – 6 point check). Tap it to change the check for this pin only. The drawing and other pins keep theirs.'],
     ['Info', 'Pin ref, zone no. and leaf / swing on one line; location, door type (e.g. E30Sa (FD30S)) and fire alarm zone name full width; access (none / code / swipe). What the door type and leaf letters mean is printed on the PDF report for the client.'],
     ['Replacement (below Photos)', 'Replacement drop-down and its fields, and Fire door status: Nominal, Notional, Evidenced or Certificated (shown on the report).'],
     ['Replacement › Clear opening at 90°', 'On a door marked for replacement: Work it out opens the clear opening calculator with the door\'s width filled in; Save keeps the answer (mm, Pass / Fail and the minimum) on the door, the PDF report, the door logbook and the production list.'],
