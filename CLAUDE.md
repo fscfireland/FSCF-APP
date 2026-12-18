@@ -1472,3 +1472,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   later part alone brought no times. splitBackup now puts settings + quotes in every part (merge makes repeats harmless).
   Restore toast says how many timesheet times were added (restoreBackup.times) and to pick the name in the Person box.
   Tested: restore on a second device adds the rows. Exact cause on the owner's devices not confirmed (asked which file he picked).
+- v0.106.8 (18 Dec 2026, owner: top band "blurred" on the laptop): the theme picture (756 px) was stretched by cover on wide
+  screens. At 700 px and wider `.bar.themed` draws it at 504 px wide at the right, faded into the charcoal by a gradient (styles.css
+  block v0.106.8). Phones unchanged.
