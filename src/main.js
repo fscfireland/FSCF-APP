@@ -10647,9 +10647,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.106.5';
+const VERSION_TAG = 'app v0.106.6';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Save backup file now says where the file went (Downloads) and how to open it with Restore from file.';
+const WHATS_NEW = 'Settings › Backup: the Save backup file button is gone. Back up to Google Drive, and do timesheets on the web address so they sync.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -12716,7 +12716,6 @@ async function renderSettings() {
         <p class="muted small">${projects.length} project(s) on this phone${est ? ` · using ${(est.usage / 1048576).toFixed(1)} MB` : ''}</p>
         <div class="row-btns">
           <button class="btn primary" id="s-backup-drive">${icon('cloud')} Back up everything to Google Drive</button>
-          <button class="btn" id="s-backup">Save backup file</button>
           <label class="btn">Restore from file(s)<input type="file" accept="application/json,.json" id="s-restore" multiple hidden></label>
         </div>
         <label class="check-line"><input type="checkbox" id="s-autobk" ${lists.autoBackup ? 'checked' : ''}> Try to back up to Google Drive once a day by itself</label>
@@ -13173,25 +13172,6 @@ async function renderSettings() {
     else toast(e.target.checked ? 'Automatic backup on' : 'Automatic backup off');
   };
   drawFieldsEditor($('#s-fields'));
-  $('#s-backup').onclick = async () => {
-    const b = busy('Preparing backup…');
-    try {
-      const { file, videosLeftOut } = await backupFile(projects, { library: true });
-      const result = await saveFile(file.name, file);
-      b.done();
-      if (result === 'saved') {
-        await saveLists({ lastFileAt: new Date().toISOString() });
-        await dialog({
-          title: 'Backup file saved',
-          body: `<p><b class="keep-case">${esc(file.name)}</b> · ${(file.size / 1048576).toFixed(1)} MB</p><p>It is in this device's <b>Downloads</b> folder (on a phone: My Files › Downloads). This button only saves a file here; it does not go to Google Drive (use <b>Back up everything to Google Drive</b> for that).</p><p class="small">To open it on the web address: Settings › <b>Restore from file(s)</b> and pick this file from Downloads. On another device, first get the file there (e.g. upload it to Drive, then pick it from Drive).</p>${videosLeftOut ? `<p class="small">${videosLeftOut} video(s) / large file(s) left out (too large).</p>` : ''}`,
-          buttons: [{ label: 'OK', value: true, kind: 'primary' }],
-        });
-      }
-    } catch (e) {
-      b.done();
-      toast(e.message, 'error');
-    }
-  };
   $('#s-restore').onchange = async (e) => {
     const fs = [...e.target.files];
     e.target.value = '';

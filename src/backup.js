@@ -201,7 +201,7 @@ export function driveError(e) {
   if (c === 'google_signin') return e.message;
   if (c === 'not_in_manifest' || c === 'approval_required') return 'Google Drive was not allowed for the app. Tap Back up again and choose Allow.';
   if (c === 'server_not_connected' || c === 'needs_reauth' || c === 'selection_required') return 'Connect Google Drive in claude.ai Settings › Connectors, then try again.';
-  if (c === 'bad_request') return 'That backup part was too large to send. Use "Save backup file" instead.';
+  if (c === 'bad_request') return 'That backup part was too large to send. Use "Save a backup file" in the box that comes up instead.';
   return 'Google Drive backup failed: ' + (e?.message || 'unknown error');
 }
 

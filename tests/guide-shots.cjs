@@ -138,7 +138,7 @@ const SPEC = [
   ['Settings › Fields', { go: { view: 'settings' }, sel: '#s-fields' }],
   ['Settings › Google', { go: { view: 'settings' }, sel: '#s-google' }],
   ['Settings › Online sync', { go: { view: 'settings' }, sel: '#s-sync' }],
-  ['Settings › Backup', { go: { view: 'settings' }, sel: '#s-backup' }],
+  ['Settings › Backup', { go: { view: 'settings' }, sel: '#s-backup-drive' }],
   ['Settings › App guide', { go: { view: 'settings' }, sel: '#s-guide' }],
 ];
 

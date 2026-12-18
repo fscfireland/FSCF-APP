@@ -1463,3 +1463,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.106.5 (18 Dec 2026, owner: "same issue as google drive back up when tapping save back up file"): Settings › Save backup file
   now shows a "Backup file saved" box: file name + size, it is in this device's Downloads (phone: My Files › Downloads), this
   button does not go to Google Drive, and how to open it (Settings › Restore from file(s), pick it from Downloads).
+- v0.106.6 (18 Dec 2026, owner: "get rid of the additional back up save button if not needed"): Settings › Backup has no "Save
+  backup file" button any more (Back up everything to Google Drive + Restore from file(s) only). A backup file can still be saved
+  from the "Not uploaded to Google Drive" box when Drive fails. Advice given: do timesheets on the web address (added to the phone's
+  Home screen) so they sync; the Claude app never syncs. GUIDE_REV 68 (text only).
