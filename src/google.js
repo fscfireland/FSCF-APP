@@ -135,6 +135,17 @@ const TOOLS = {
       const meta = { name: i.title, mimeType: i.contentMimeType, ...(i.parentId ? { parents: [i.parentId] } : {}) };
       const blob = fileOf(i.base64Content);
       if (!blob) return { payload: await gjson('https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id,name', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meta) }) };
+      if (blob.size > 4 * 1048576) {
+        // big files (backups up to 12 MB a part): Google's resumable upload; the simple one is for 5 MB or less
+        const start = await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,name', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': blob.type || i.contentMimeType || 'application/octet-stream', 'X-Upload-Content-Length': String(blob.size) },
+          body: JSON.stringify(meta),
+        });
+        const loc = start.headers.get('Location');
+        if (!loc) throw Object.assign(new Error('Google Drive did not start the upload. Try again.'), { code: 'tool_error' });
+        return { payload: await gjson(loc, { method: 'PUT', headers: { 'Content-Type': blob.type || i.contentMimeType || 'application/octet-stream' }, body: blob }) };
+      }
       const fd = new FormData();
       fd.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
       fd.append('file', blob);

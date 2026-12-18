@@ -1419,3 +1419,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Tested with Playwright against stand-in Google endpoints ($S/gg.cjs); the real Google can't be reached from this container.
   Google Tasks not built yet (the Tasks API scope is not requested). GUIDE_REV 65. The web address gets it only with the next
   build there (Cloudflare seems to rebuild on every push; Netlify hold still on).
+- v0.106.1 (18 Dec 2026, owner: "will my save to Google Drive now work as it has not been working"): google.js create_file uses
+  Google's resumable upload for files over 4 MB (backup parts are up to 12 MB; the multipart upload is for 5 MB or less).
+  On the web address, once signed in with Google, Back up goes straight to Drive › 16 FSCF IRELAND APP BACKUPS (driveStatus
+  → googleMcp); not signed in → "Sign in with Google first". Inside the Claude app it still uses the Drive connector, which
+  has never uploaded from the owner's phone (reason unknown), so the web address is the way to back up to Drive.
