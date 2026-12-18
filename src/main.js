@@ -10595,9 +10595,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.104.2';
+const VERSION_TAG = 'app v0.104.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'On a pin the check type (e.g. FD – 6 point check) is now the first button in the row across the top: tap it to change the check.';
+const WHATS_NEW = 'Pin top tidied: the first button now says Check type (tap to see or change the check), Saved is gone and the name line is a little smaller.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -10635,7 +10635,7 @@ async function drawSheet(door) {
     </header>
     <div class="sheet-body">
       ${door.planId ? `<button type="button" class="door-map" id="door-map" aria-label="Show on the drawing"><img alt="Where this door is on ${esc(plan?.name || 'the drawing')}" id="door-map-img"><span>${icon('plan')} ${esc(plan?.name || 'Drawing')} · tap to view</span></button>` : ''}
-      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to"><button type="button" class="chip sj-kind" id="sh-kind" aria-label="Check type: ${esc(K.name)}. Tap to change" title="${esc(K.name)}">${esc(shortKind(K.name))} ${icon('down')}</button>${[['sj-info', 'Info'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['rep-block', kitOf(kindNow).base === 'fstop' ? 'Penetration' : 'Replacement'], ['sj-defs', 'Defects', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Materials'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
+      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to"><button type="button" class="chip sj-kind" id="sh-kind" aria-label="Check type: ${esc(K.name)}. Tap to change" title="${esc(K.name)}">Check type ${icon('down')}</button>${[['sj-info', 'Info'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['rep-block', kitOf(kindNow).base === 'fstop' ? 'Penetration' : 'Replacement'], ['sj-defs', 'Defects', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Materials'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
       <div class="dup-row" id="sj-info">
         <button type="button" class="btn" id="sh-dup" title="Duplicate this pin here">${icon('plus')} Duplicate</button>
         <button type="button" class="btn" id="sh-copyto" title="Copy this pin to another drawing">${icon('plan')} Copy to…</button>

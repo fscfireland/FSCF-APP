@@ -1376,3 +1376,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.104.2 (18 Dec 2026, owner: check name under the pin name "looks clunky"): the check type chip (#sh-kind, shortKind name +
   down arrow, same pickKind for this pin only) is now the first chip of the pin's sticky jump bar (.chip.sj-kind, copper
   outline); wireSheetJump only handles .chip[data-to]. GUIDE_REV 62.
+- v0.104.3 (18 Dec 2026, owner): the jump-bar chip reads "Check type" (works for any check; current name in its title / the
+  picker); the pin header's Saved word is hidden (CSS; #saved kept for the save code); .sheet-head title 16 px, small line 12 px.
+  GUIDE_REV 63.

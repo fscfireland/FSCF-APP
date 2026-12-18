@@ -2390,3 +2390,8 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 /* v0.104.2 check type as the first chip of the pin's top row */
 .sheet-jump .chip.sj-kind { border-color: var(--accent); color: var(--accent); font-weight: 650; display: inline-flex; align-items: center; gap: 3px; }
 .sheet-jump .chip.sj-kind svg { width: 14px; height: 14px; }
+
+/* v0.104.3: pin top: no Saved word, slightly smaller name / drawing line (owner) */
+.sheet-head .sheet-title .saved { display: none; }
+.sheet-head .sheet-title b { font-size: 16px; }
+.sheet-head .sheet-title small { font-size: 12px; }
