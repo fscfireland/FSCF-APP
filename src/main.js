@@ -10647,9 +10647,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.106.3';
+const VERSION_TAG = 'app v0.106.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Backups: messages now say this device (not phone). If Drive is not reached, one tap: Sign in with Google and back up (web address) or Send to Google Drive (phone).';
+const WHATS_NEW = 'Backup wording: the daily automatic backup only runs while the app is open and Google Drive can be reached (on the web address: while signed in to Google). Watch the Backup button colour.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -12719,8 +12719,8 @@ async function renderSettings() {
           <button class="btn" id="s-backup">Save backup file</button>
           <label class="btn">Restore from file(s)<input type="file" accept="application/json,.json" id="s-restore" multiple hidden></label>
         </div>
-        <label class="check-line"><input type="checkbox" id="s-autobk" ${lists.autoBackup ? 'checked' : ''}> Back up to Google Drive automatically, once a day</label>
-        <p class="muted small">Runs whenever the app is open on this device (it can't run while the app is closed). Turns on after your first Google Drive backup on this device.${lists.autoBackupIssue ? ` <b class="warn-text">Last automatic backup didn't run: ${esc(DRIVE_REASONS[lists.autoBackupIssue] || DRIVE_REASONS.error)}</b>` : ''}</p>
+        <label class="check-line"><input type="checkbox" id="s-autobk" ${lists.autoBackup ? 'checked' : ''}> Try to back up to Google Drive once a day by itself</label>
+        <p class="muted small">It only tries while the app is open on this device (never while it is closed), and only when Google Drive can be reached. ${googleHere() ? '<b>On the web address that means you must be signed in to Google</b> (Settings › Google), and the sign-in runs out after about an hour, so most days it will not run by itself: tap <b>Backup</b> on Home and sign in when asked.' : 'Inside the Claude app it uses Claude\'s Google Drive connection.'} Check the Backup button on Home: orange = 2 days since the last Drive backup, red = 3 days or more. Turns on after your first Google Drive backup on this device.${lists.autoBackupIssue ? ` <b class="warn-text">Last automatic backup didn't run: ${esc(DRIVE_REASONS[lists.autoBackupIssue] || DRIVE_REASONS.error)}</b>` : ''}</p>
         <p class="muted small">Google Drive backups go in the <b>16 FSCF IRELAND APP BACKUPS</b> folder: every site, drawing, pin, photo, file, quote and your settings. Big backups are split into parts; to restore, pick all the parts together. Videos over 50 MB stay on the device. Last upload to Google Drive: <b>${(lists.lastDriveAt || (lists.driveBackupFolder && lists.lastBackupAt)) ? esc(new Date(lists.lastDriveAt || lists.lastBackupAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })) : 'never from this device'}</b>.${lists.lastFileAt ? ` Last backup file saved on this device: ${esc(new Date(lists.lastFileAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}.` : ''}${lists.autoBackupIssue ? ` Why Drive didn't work: ${esc(DRIVE_REASONS[lists.autoBackupIssue] || DRIVE_REASONS.error)}` : ''}</p>
       </section>
       <p class="muted small pad">FSCF Ireland Ltd app · data stays on this device until cloud sync is set up.</p>
@@ -13458,7 +13458,7 @@ async function backupEverythingToDrive(projects, { quiet = false } = {}) {
     await saveLists({ lastBackupAt: new Date().toISOString(), lastDriveAt: new Date().toISOString(), driveBackupFolder: r.folderId, autoBackupIssue: '' });
     toast(`Backed up to Google Drive › 16 FSCF IRELAND APP BACKUPS${googleHere() && googleState().email ? ` (${googleState().email})` : ''}${r.parts > 1 ? ` (${r.parts} parts)` : ''}${r.videosLeftOut ? ` · ${r.videosLeftOut} large video(s) left on the device` : ''}`);
     if (!quiet && first && lists.autoBackup === undefined) {
-      const ok = await confirmBox('Back up automatically?', 'Back up to the same Google Drive folder once a day whenever the app is open on this device. You can turn this off in Settings › Backup.', 'Yes, every day', false);
+      const ok = await confirmBox('Back up automatically?', `Try to back up to the same Google Drive folder once a day while the app is open on this device.${googleHere() ? ' On the web address it only works while you are signed in to Google (about an hour each time), so most days you will still need to tap Backup on Home and sign in.' : ''} You can turn this off in Settings › Backup.`, 'Yes, every day', false);
       await saveLists({ autoBackup: !!ok });
     }
     refresh();

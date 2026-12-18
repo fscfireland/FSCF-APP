@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '66';
+export const GUIDE_REV = '67';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -20,7 +20,7 @@ export const GUIDE = [
       ['Email timesheets', 'Owner. Type the email addresses the timesheets go to (yours, your accountant\'s; comma between them) and how often: every week, every 2 weeks or every month. When a period ends, the app makes the PDFs and offers them as a Gmail draft with the PDFs attached (you check and press Send; the app never sends by itself), or Share / Save PDFs on the web address. Save and send the last period now does it straight away.'],
     ]],
     ['Locked / Unlocked button (top row)', 'Round padlock button, shown once an owner PIN is set. Charcoal and closed = Locked: prices, costs and time are hidden; tap it and enter your PIN to unlock (it turns green and open), tap again to lock.'],
-    ['Backup button (top row)', 'Round cloud button: green = backed up to Google Drive today or yesterday, orange = 2 days, red = 3 days or more / never. Tap it to back up now: everything goes to Google Drive › 16 FSCF IRELAND APP BACKUPS. On the web address your phone asks which app: pick Drive.'],
+    ['Backup button (top row)', 'Round cloud button: green = backed up to Google Drive today or yesterday, orange = 2 days, red = 3 days or more / never. Tap it to back up now: everything goes to Google Drive › 16 FSCF IRELAND APP BACKUPS. On the web address you must be signed in to Google (it lasts about an hour): if not, tap Sign in with Google and back up and pick f.s.c.f.ireland@gmail.com. The daily automatic backup only runs while the app is open and Drive can be reached, so on the web address it often will not run by itself: keep an eye on the colour.'],
     ['Continue', 'Under the site search, with New site and Quote. Opens the last pin you were working on.'],
     ['New site', 'Starts a new site (project): blank, from a drawing, from an inspection report (PDF), or from a saved site file (.json) sent to you.'],
     ['Quote', 'Quote from report. Owner PIN. Makes a quote from a site\'s inspection results.'],

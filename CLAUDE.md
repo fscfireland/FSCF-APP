@@ -1451,3 +1451,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   f.s.c.f.ireland@gmail.com" instead of making a new folder in the wrong Drive; the success toast names the Google account.
   gfetch errors carry `status`. Claude-app reason still unknown until the owner reads the reason code.
 - 18 Dec 2026: owner confirmed Drive backups now WORK on both the web address and the Claude app (after v0.106.3).
+- v0.106.4 (18 Dec 2026, owner: wording should not say it backs up daily by itself, "you choose the wording"): Settings › Backup
+  tick "Try to back up to Google Drive once a day by itself" + note: only while the app is open and Drive can be reached; on the
+  web address only while signed in to Google (about an hour), so most days tap Backup on Home; watch the button colour. Same in
+  the "Back up automatically?" question and the GUIDE Backup button entry. GUIDE_REV 67 (text only).
+- TIMESHEETS DIFFER between the Claude app and the web address (owner asked 18 Dec 2026): (1) the Claude app can't reach
+  Supabase, so its sign-ins stay on that phone; (2) whoAmINow() = signed-in email on the web address but Settings inspector name
+  in the Claude app, so the same person shows as two people. Offered: treat the owner's inspector name and sign-in email as one.
