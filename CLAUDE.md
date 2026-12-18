@@ -1436,3 +1436,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   customer login = the existing customer portal, same Supabase. Needs his own domain (planned Jan 2027, docs/CHANGE-WEB-ADDRESS.md;
   e.g. fscfireland.ie for the website and app.fscfireland.ie for the app). Not started: ask what pages / content he wants first,
   mock-up before building.
+- ROADMAP (owner, 18 Dec 2026: "photos and videos will be huge with me"): ONLINE SPACE USED. Supabase free plan = about 1 GB
+  file storage (bucket `media`: photos, videos, files) and 500 MB database; paid plan about $25 / month (check Supabase's
+  pricing page when built). Add a "Space used online" line in Settings › Online sync (total of uploaded sizes, `_up` / storage
+  list, split photos / videos / files, warning near the limit). Ideas to offer then: keep videos on the device / Google Drive
+  instead of syncing them, smaller photo size option, move old finished sites' media to Drive. Owner confirmed Supabase stays
+  (Cloudflare = the address, Supabase = sign-in, sync, portal); Netlify no longer needed (keep only if labels printed before
+  16 Dec 2026 point to it).
