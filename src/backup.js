@@ -71,15 +71,15 @@ export const canShareFile = (file) => { try { return !!navigator.canShare?.({ fi
 // restorable backup file; restoring all the parts puts everything back).
 function splitBackup(data, limit) {
   const parts = [];
-  const blank = () => ({ format: data.format, version: data.version, exportedAt: data.exportedAt, projects: [], plans: [], doors: [], photos: [], files: [], size: 0 });
+  // every part carries the settings (timesheets, stock, lists…) and quotes, so restoring any one part brings them back
+  // (owner, 18 Dec 2026: a later part on its own had no timesheet times); restoring them twice is harmless (merge)
+  const extra = JSON.stringify(data.settings || []).length + JSON.stringify(data.quotes || []).length;
+  const blank = () => ({ format: data.format, version: data.version, exportedAt: data.exportedAt, projects: [], plans: [], doors: [], photos: [], files: [], settings: data.settings, quotes: data.quotes, size: extra });
   let cur = blank();
-  cur.settings = data.settings;
-  cur.quotes = data.quotes;
-  cur.size = JSON.stringify(data.settings || []).length + JSON.stringify(data.quotes || []).length;
   for (const store of ['projects', 'plans', 'doors', 'photos', 'files']) {
     for (const r of data[store]) {
       const n = JSON.stringify(r).length;
-      if (cur.size + n > limit && cur.size > 0) {
+      if (cur.size + n > limit && cur.size > extra) {
         parts.push(cur);
         cur = blank();
       }
@@ -223,9 +223,10 @@ export async function restoreBackup(file) {
       if (store === 'projects') n++;
     }
   }
+  restoreBackup.times = restoreBackup.times || 0;
   for (const s of data.settings || []) {
     const here = await db.getRaw('settings', s.id);
-    if (!here) { await db.putRaw('settings', s); continue; }
+    if (!here) { await db.putRaw('settings', s); if (s.kind === 'time' && !s.deleted) restoreBackup.times++; continue; }
     await db.putRaw('settings', mergeSetting(here, s, fresh));
   }
   return n;

@@ -10647,9 +10647,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.106.6';
+const VERSION_TAG = 'app v0.106.7';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Settings › Backup: the Save backup file button is gone. Back up to Google Drive, and do timesheets on the web address so they sync.';
+const WHATS_NEW = 'Backups split into parts now carry your timesheet times in every part, and Restore says how many times it added.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -13179,10 +13179,12 @@ async function renderSettings() {
     const b = busy('Restoring…');
     try {
       let n = 0;
+      restoreBackup.times = 0;
       for (const f of fs) n += await restoreBackup(f);
       await loadLists();
       b.done();
-      toast(`Backup merged: ${n} site(s) added or updated. Anything newer on this device was kept, and customers and their archives were joined.`);
+      const tn = restoreBackup.times;
+      toast(`Backup merged: ${n} site(s) added or updated, ${tn} timesheet time(s) added${tn ? ' (on the Timesheet page pick the name they were recorded under in the Person box)' : ' (none new: this device already had them, or the file has none)'}. Anything newer on this device was kept.`);
       refresh();
     } catch (err) {
       b.done();

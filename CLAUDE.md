@@ -1467,3 +1467,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   backup file" button any more (Back up everything to Google Drive + Restore from file(s) only). A backup file can still be saved
   from the "Not uploaded to Google Drive" box when Drive fails. Advice given: do timesheets on the web address (added to the phone's
   Home screen) so they sync; the Claude app never syncs. GUIDE_REV 68 (text only).
+- v0.106.7 (18 Dec 2026, owner: backed up and restored but timesheets "did not show", no Person drop-down on the web address):
+  a backup split into parts carried the settings rows (timesheet times, stock, lists…) and quotes in PART 1 ONLY, so restoring a
+  later part alone brought no times. splitBackup now puts settings + quotes in every part (merge makes repeats harmless).
+  Restore toast says how many timesheet times were added (restoreBackup.times) and to pick the name in the Person box.
+  Tested: restore on a second device adds the rows. Exact cause on the owner's devices not confirmed (asked which file he picked).
