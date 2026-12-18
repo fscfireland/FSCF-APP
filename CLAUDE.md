@@ -1450,3 +1450,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   with an account that can't see 16 FSCF IRELAND APP BACKUPS, owned by f.s.c.f.ireland@gmail.com) now stops with "pick
   f.s.c.f.ireland@gmail.com" instead of making a new folder in the wrong Drive; the success toast names the Google account.
   gfetch errors carry `status`. Claude-app reason still unknown until the owner reads the reason code.
+- 18 Dec 2026: owner confirmed Drive backups now WORK on both the web address and the Claude app (after v0.106.3).
