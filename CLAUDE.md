@@ -1492,3 +1492,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   dialog fold (New PO to this supplier), Reorder list "Make a PO" per supplier (laterPo waits 400 ms so the page behind redraws
   first). Owner only (isOperative guard, priced()). The owner's old Drive sheet FSCF PURCHASE ORDER LOG (Sent POs reached #30,
   mixed formats) is not changed. Owner (18 Dec 2026): "start afresh for 2027" = numbering starts at FSCF-PO-0001 (default, lists.poStart unset). Owner: keep the old log sheet separate (app POs are NOT added to it). GUIDE_REV 69.
+- v0.107.1 (19 Dec 2026, owner picked "link POs to Suppliers & subcontractors"): spend page (renderSpend) — an opened payee lists
+  its approved, not-cancelled POs for the chosen year (po.payeeId = payee id, or the first word of the supplier name matches the
+  payee name's first word, ignoring ltd / limited / the / and): count, ordered € ex VAT, invoiced on the POs € ex VAT, still to
+  invoice / over by; tap a PO to open it (poMiniList / wirePoMini). GUIDE_REV 70 (text only).
+- ROADMAP (owner, 19 Dec 2026): TAKE MATERIALS OFF STOCK when a repair is done — owner wants it but "what's reported isn't always
+  what's physically needed": so never automatic; on ticking the repair done, show the materials with their quantities ticked and
+  editable (change qty, untick, add another item) and a Skip button, then take off only what is confirmed (logged like Used on jobs, Undo).

@@ -2770,10 +2770,21 @@ async function renderSpend() {
   const remit = d.rctRemitted.filter(inYr).reduce((s, r) => s + r.paid, 0);
   const unknown = groups.find((g) => !g.payee);
   const open = state.spPayee;
+  // purchase orders given to this supplier / subcontractor (owner, 19 Dec 2026): PO value against what was invoiced on the PO
+  const allPos = (await poList()).filter((p) => p.no && p.status !== 'cancelled');
+  const posOf = (py) => {
+    if (!py) return [];
+    const key = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !['ltd', 'limited', 'the', 'and'].includes(w))[0] || '';
+    const k = key(py.name);
+    return allPos.filter((p) => p.payeeId === py.id || (k && key(p.supName) === k)).filter((p) => !yr || String(p.approvedAt || p.date || '').startsWith(yr));
+  };
+  const poBlock = (py) => { const xs = posOf(py); if (!xs.length) return '';
+    const v = xs.reduce((a, p) => a + poTotal(p), 0); const iv = xs.reduce((a, p) => a + invoicedTotal(p), 0);
+    return `<div class="sp-pos"><p class="small"><b>Purchase orders ${xs.length}</b> · ordered ${euro(v)} ex VAT · invoiced on the POs ${euro(iv)} ex VAT${Math.abs(v - iv) > 0.005 ? ` · <span class="po-diff">${v > iv ? 'still to invoice ' + euro(v - iv) + ' ex VAT' : 'invoiced over the POs by ' + euro(iv - v) + ' ex VAT'}</span>` : ''}</p>${poMiniList(xs)}</div>`; };
   const payRow = (r) => `<button type="button" class="doc-row sp-row" data-key="${esc(r.key)}"><span class="q-main"><b>${esc(fmtDate(r.date))} · ${esc(r.desc)}</b><small class="muted">${esc([r.rec.inv && 'Inv ' + r.rec.inv, r.note, HOW[r.how]].filter(Boolean).join(' · '))}</small></span><span class="q-amt"><b>${euro(r.invoice)}</b>${r.rct ? `<small class="muted">paid ${euro(r.paid)} · RCT ${euro(r.rct)}</small>` : ''}</span></button>`;
   const grp = (g) => { const id = g.payee?.id || ''; const isOpen = open === id; const hint = g.payee?.kind === 'subcontractor' && (g.payee.rct === '' || g.payee.rct == null) && looksLikeRct20(g.rows);
     return `<div class="sp-grp ${isOpen ? 'open' : ''}"><button type="button" class="doc-row sp-head" data-id="${esc(id)}"><span class="q-main"><b>${esc(g.payee?.name || 'Not known yet')}</b><small class="muted">${g.rows.length} payment${g.rows.length === 1 ? '' : 's'}${g.toCheck ? ` · ${g.toCheck} to check` : ''}${g.payee?.kind === 'subcontractor' ? ` · RCT ${g.payee.rct === '' || g.payee.rct == null ? 'not set' : g.payee.rct + ' %'}` : ''}</small></span><span class="q-amt"><b>${euro(g.invoice)}</b>${g.rct ? `<small class="muted">paid ${euro(g.paid)}</small>` : ''}</span></button>
-      ${isOpen ? `<div class="sp-body">${hint ? '<p class="small cdoc-warn">Most payments are 80 % of a round figure: was 20 % RCT taken off? Set the RCT rate, or enter each invoice.</p>' : ''}${g.payee ? `<div class="row-btns"><button type="button" class="btn sm sp-editp" data-id="${esc(id)}">${icon('pencil')} Edit (name, RCT rate, words)</button></div>` : '<p class="small muted">Tap a payment to say who it was paid to.</p>'}${g.rows.sort((a, b) => b.date.localeCompare(a.date)).map(payRow).join('')}</div>` : ''}</div>`; };
+      ${isOpen ? `<div class="sp-body">${poBlock(g.payee)}${hint ? '<p class="small cdoc-warn">Most payments are 80 % of a round figure: was 20 % RCT taken off? Set the RCT rate, or enter each invoice.</p>' : ''}${g.payee ? `<div class="row-btns"><button type="button" class="btn sm sp-editp" data-id="${esc(id)}">${icon('pencil')} Edit (name, RCT rate, words)</button></div>` : '<p class="small muted">Tap a payment to say who it was paid to.</p>'}${g.rows.sort((a, b) => b.date.localeCompare(a.date)).map(payRow).join('')}</div>` : ''}</div>`; };
   const subs = groups.filter((g) => g.payee?.kind === 'subcontractor');
   const sups = groups.filter((g) => g.payee && g.payee.kind !== 'subcontractor');
   body.innerHTML = `
@@ -2790,6 +2801,7 @@ async function renderSpend() {
   $$('.sp-editp').forEach((b) => (b.onclick = async () => { if (await editPayee(d.payees.find((p) => p.id === b.dataset.id))) renderSpend(); }));
   $$('.sp-row').forEach((b) => (b.onclick = async () => { const x = d.rows.find((r) => r.key === b.dataset.key); if (x && (await editSpendRow(x, d.payees))) renderSpend(); }));
   $('#sp-add').onclick = async () => { if (await editPayee()) renderSpend(); };
+  wirePoMini(body);
   $('#sp-import').onchange = async (e) => { const f = e.target.files[0]; if (f) { await importQuoteBook(f); renderSpend(); } };
 }
 // ---------- Company documents + contractor pack (owner, 9 Dec 2026) ----------
@@ -11091,9 +11103,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.107.0';
+const VERSION_TAG = 'app v0.107.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Purchase orders: numbered FSCF-PO-0001 on, from a supplier, stock item, reorder list or Business tab, saved in Google Drive.';
+const WHATS_NEW = 'Suppliers & subcontractors: each name lists its purchase orders, with what was ordered against what was invoiced.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
