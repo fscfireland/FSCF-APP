@@ -46,16 +46,16 @@ const R0 = (c) => ['0', '2026-12-11', c];
 const R1 = (c = 'Banner logo and layout from Business Plan rev 142, 15.5') => ['1', '2026-12-11', c];
 const R2A = ['2', '2026-12-16', 'Softer, rounded arrow with a thicker shaft and broader head (owner, 16/12/2026)'];
 export const SIGNS = [
-  { id: 'stop', no: '01', name: 'STOP / No access', bp: true, sym: 'stop', tone: 'red', lines: ['{stop}'], opts: ['stop'], refs: ['bp', 'colours', 'reg160'], revs: [R0('First issue in the app (from STOP.DOCX)'), R1('Stop / No Access wording, banner logo (Business Plan rev 142, 15.5)')] },
-  { id: 'divert', no: '02', name: 'Please follow diversion (arrow)', sym: 'arrow', tone: 'brand', lines: ['PLEASE FOLLOW', 'DIVERSION'], opts: ['arrow'], orient: 'l', refs: ['bp', 'noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE FOLLOW DIVERSION SIGNS.DOCX)'), R1(), R2A] },
-  { id: 'works', no: '03', name: 'Works in progress – please follow diversions', sym: 'arrow', tone: 'brand', lines: ['{works} IN PROGRESS', 'PLEASE FOLLOW DIVERSIONS'], opts: ['works', 'arrow'], refs: ['bp', 'noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE FOLLOW DIVERSION SIGS CARPENTRY WORKS IN PROGRESS.DOCX)'), R1(), R2A] },
-  { id: 'caution', no: '04', name: 'Caution – restricted access', sym: 'warn', tone: 'yellow', lines: ['CAUTION', 'RESTRICTED ACCESS ONLY', '{works} IN PROGRESS'], opts: ['works'], refs: ['colours', 'warn', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE FOLLOW CAUTION CARPENTRY WORKS IN PROGRESS.DOCX)'), R1()] },
-  { id: 'usedoor', no: '05', name: 'Please use this door only – sorry for the inconvenience', sym: 'arrow', tone: 'brand', lines: ['PLEASE USE THIS DOOR ONLY', 'WHILST WORKS ARE CARRIED OUT'], sub: 'WE APOLOGISE FOR THE INCONVENIENCE', opts: ['arrow'], noArrowOk: true, refs: ['noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE USE THIS DOOR ONLY WHILST WORKS ARE CARRIED OUT.DOCX)'), R1(), R2A] },
-  { id: 'sorry', no: '06', name: 'Apologies for inconvenience', bp: true, sym: 'info', tone: 'brand', lines: ['{works} IN PROGRESS'], sub: 'WE APOLOGISE FOR ANY INCONVENIENCE CAUSED', opts: ['works'], refs: ['bp', 'noGreen'], revs: [R0('First issue in the app'), R1('Apologies for Inconvenience with the info icon and banner logo (Business Plan rev 142, 15.5)')] },
-  { id: 'arrow', no: '07', name: 'Directional arrow', bp: true, sym: 'arrow', tone: 'brand', lines: [], big: true, opts: ['arrow', 'word'], orient: 'l', refs: ['bp', 'noGreen', 'own'], revs: [R0('First issue in the app (from ARROW.DOCX)'), R1(), R2A] },
-  { id: 'place', no: '08', name: 'Follow diversion to a place (e.g. X-ray)', sym: 'arrow', tone: 'brand', lines: ['{place}', 'FOLLOW DIVERSIONS', 'FOR ACCESS'], opts: ['place', 'arrow'], refs: ['noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from X RAY DIVERSION.DOCX)'), R1(), R2A] },
-  { id: 'details', no: '09', name: 'FSCF information sign (main entrance)', bp: true, sym: 'none', tone: 'brand', details: true, opts: ['details'], refs: ['bp'], revs: [R0('First issue in the app (contractor details)'), R1('Rebuilt to the FSCF Ireland Ltd information sign in Business Plan rev 142, 15.5: works in progress, apology, email, office phone, site foreman'), ['2', '2026-12-16', 'Site foreman row with a hard hat icon and his name, plus a phone icon and his number (typed in the app or written on the line) (owner, 16/12/2026)']] },
-  { id: 'custom', no: '10', name: 'Own wording', sym: 'none', tone: 'brand', lines: [], opts: ['custom', 'symbol', 'arrow'], refs: ['noGreen', 'reg160'], revs: [R0('First issue in the app'), R1(), R2A] },
+  { id: 'stop', no: '01', name: 'STOP / No access', bp: true, sym: 'stop', tone: 'red', lines: ['{stop}'], opts: ['stop'], refs: ['bp', 'colours', 'reg160'], revs: [R0('First issue in the app (from STOP.DOCX)'), R1('Stop / No Access wording, banner logo (Business Plan rev 142, 15.5)'), ['2', '2026-12-20', 'Banner logo with rounded corners (owner, 20/12/2026)']] },
+  { id: 'divert', no: '02', name: 'Please follow diversion (arrow)', sym: 'arrow', tone: 'brand', lines: ['PLEASE FOLLOW', 'DIVERSION'], opts: ['arrow'], orient: 'l', refs: ['bp', 'noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE FOLLOW DIVERSION SIGNS.DOCX)'), R1(), R2A, ['3', '2026-12-20', 'Banner logo with rounded corners (owner, 20/12/2026)']] },
+  { id: 'works', no: '03', name: 'Works in progress – please follow diversions', sym: 'arrow', tone: 'brand', lines: ['{works} IN PROGRESS', 'PLEASE FOLLOW DIVERSIONS'], opts: ['works', 'arrow'], refs: ['bp', 'noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE FOLLOW DIVERSION SIGS CARPENTRY WORKS IN PROGRESS.DOCX)'), R1(), R2A, ['3', '2026-12-20', 'Banner logo with rounded corners (owner, 20/12/2026)']] },
+  { id: 'caution', no: '04', name: 'Caution – restricted access', sym: 'warn', tone: 'yellow', lines: ['CAUTION', 'RESTRICTED ACCESS ONLY', '{works} IN PROGRESS'], opts: ['works'], refs: ['colours', 'warn', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE FOLLOW CAUTION CARPENTRY WORKS IN PROGRESS.DOCX)'), R1(), ['2', '2026-12-20', 'Banner logo with rounded corners (owner, 20/12/2026)']] },
+  { id: 'usedoor', no: '05', name: 'Please use this door only – sorry for the inconvenience', sym: 'arrow', tone: 'brand', lines: ['PLEASE USE THIS DOOR ONLY', 'WHILST WORKS ARE CARRIED OUT'], sub: 'WE APOLOGISE FOR THE INCONVENIENCE', opts: ['arrow'], noArrowOk: true, refs: ['noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from PLEASE USE THIS DOOR ONLY WHILST WORKS ARE CARRIED OUT.DOCX)'), R1(), R2A, ['3', '2026-12-20', 'Banner logo with rounded corners (owner, 20/12/2026)']] },
+  { id: 'sorry', no: '06', name: 'Apologies for inconvenience', bp: true, sym: 'info', tone: 'brand', lines: ['{works} IN PROGRESS'], sub: 'WE APOLOGISE FOR ANY INCONVENIENCE CAUSED', opts: ['works'], refs: ['bp', 'noGreen'], revs: [R0('First issue in the app'), R1('Apologies for Inconvenience with the info icon and banner logo (Business Plan rev 142, 15.5)'), ['2', '2026-12-20', 'Banner logo with rounded corners (owner, 20/12/2026)']] },
+  { id: 'arrow', no: '07', name: 'Directional arrow', bp: true, sym: 'arrow', tone: 'brand', lines: [], big: true, opts: ['arrow', 'word'], orient: 'l', refs: ['bp', 'noGreen', 'own'], revs: [R0('First issue in the app (from ARROW.DOCX)'), R1(), R2A, ['3', '2026-12-20', 'Banner logo with rounded corners (owner, 20/12/2026)']] },
+  { id: 'place', no: '08', name: 'Follow diversion to a place (e.g. X-ray)', sym: 'arrow', tone: 'brand', lines: ['{place}', 'FOLLOW DIVERSIONS', 'FOR ACCESS'], opts: ['place', 'arrow'], refs: ['noGreen', 'reg160', 'own'], revs: [R0('First issue in the app (from X RAY DIVERSION.DOCX)'), R1(), R2A, ['3', '2026-12-20', 'Banner logo with rounded corners (owner, 20/12/2026)']] },
+  { id: 'details', no: '09', name: 'FSCF information sign (main entrance)', bp: true, sym: 'none', tone: 'brand', details: true, opts: ['details'], refs: ['bp'], revs: [R0('First issue in the app (contractor details)'), R1('Rebuilt to the FSCF Ireland Ltd information sign in Business Plan rev 142, 15.5: works in progress, apology, email, office phone, site foreman'), ['2', '2026-12-16', 'Site foreman row with a hard hat icon and his name, plus a phone icon and his number (typed in the app or written on the line) (owner, 16/12/2026)'], ['3', '2026-12-20', 'Banner logo with rounded corners (owner, 20/12/2026)']] },
+  { id: 'custom', no: '10', name: 'Own wording', sym: 'none', tone: 'brand', lines: [], opts: ['custom', 'symbol', 'arrow'], refs: ['noGreen', 'reg160'], revs: [R0('First issue in the app'), R1(), R2A, ['3', '2026-12-20', 'Banner logo with rounded corners (owner, 20/12/2026)']] },
 ];
 
 export const signRev = (s) => s.revs[s.revs.length - 1];
@@ -281,11 +281,28 @@ function detailsLayout(doc, o, X0, IW, top, k, draw) {
   return y - 6 * k;
 }
 
+// The banner logo with rounded corners, like the app's cards and tabs (owner, 20 Dec 2026).
+const roundCache = new Map();
+async function roundLogo(src) {
+  if (!src || typeof document === 'undefined') return src;
+  if (roundCache.has(src)) return roundCache.get(src);
+  let out = src;
+  try {
+    const img = new Image(); img.src = src; await img.decode();
+    const w = img.naturalWidth; const h = img.naturalHeight; const r = Math.round(h * 0.16);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.beginPath();
+    if (g.roundRect) g.roundRect(0, 0, w, h, r); else g.rect(0, 0, w, h);
+    g.clip(); g.drawImage(img, 0, 0); out = c.toDataURL('image/png');
+  } catch { /* keep the square logo */ }
+  roundCache.set(src, out); return out;
+}
+
 // items: [{ sign, opts }] ; opts: { size 'a4'|'a3', orient 'p'|'l', works, arrow, place, word, custom, symbol, site, contact, phone, email, dates }
 export async function signsPdf(items, { logo } = {}) {
   const JsPDF = await loadJsPdf();
   let doc = null;
-  const lg = logo || BRAND_BANNER?.data || '';
+  const lg = await roundLogo(logo || BRAND_BANNER?.data || '');
   for (const { sign, opts = {} } of items) {
     const fmt = ['a3', 'a5'].includes(opts.size) ? opts.size : 'a4';
     const or = opts.orient === 'l' ? 'l' : 'p';

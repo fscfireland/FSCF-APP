@@ -1499,3 +1499,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - ROADMAP (owner, 19 Dec 2026): TAKE MATERIALS OFF STOCK when a repair is done — owner wants it but "what's reported isn't always
   what's physically needed": so never automatic; on ticking the repair done, show the materials with their quantities ticked and
   editable (change qty, untick, add another item) and a Skip button, then take off only what is confirmed (logged like Used on jobs, Undo).
+- v0.107.2 (20 Dec 2026, owner: sign logo "rounder on the corners like all the tabs and blocks"): signs.js `roundLogo` clips the
+  banner logo to rounded corners (radius 16 % of its height, canvas, cached) before it goes on every sign PDF; every sign got a
+  revs line (20/12/2026).
