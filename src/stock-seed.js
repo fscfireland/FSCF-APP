@@ -5,7 +5,7 @@ export const SEED_STOCK = [
 [
 "SEA-001",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Exitex CF5607 intumescent 10x4 fire & smoke (black pile), brown – 2.1m",
+"Intumescent 10x4 fire & smoke (black pile), brown, 2.1m – Exitex – CF5607",
 "length",
 false,
 "Exitex Ltd",
@@ -18,7 +18,7 @@ false,
 [
 "SEA-002",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Exitex CF5607 intumescent 10x4 fire & smoke (black pile), white – 2.1m",
+"Intumescent 10x4 fire & smoke (black pile), white, 2.1m – Exitex – CF5607",
 "length",
 false,
 "Exitex Ltd",
@@ -31,7 +31,7 @@ false,
 [
 "SEA-003",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Exitex CF5607 intumescent 10x4 fire & smoke c/w 10mm black pile, brown – 2.1m",
+"Intumescent 10x4 fire & smoke c/w 10mm black pile, brown, 2.1m – Exitex – CF5607",
 "length",
 false,
 "Exitex Ltd",
@@ -44,7 +44,7 @@ false,
 [
 "SEA-004",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Exitex CF5607 intumescent 10x4 fire only, brown – 2.1m",
+"Intumescent 10x4 fire only, brown, 2.1m – Exitex – CF5607",
 "length",
 false,
 "Exitex Ltd",
@@ -57,7 +57,7 @@ false,
 [
 "SEA-005",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Exitex CF5607 intumescent 10x4 fire only, white – 2.1m",
+"Intumescent 10x4 fire only, white, 2.1m – Exitex – CF5607",
 "length",
 false,
 "Exitex Ltd",
@@ -70,7 +70,7 @@ false,
 [
 "SEA-006",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Exitex CF5607 intumescent 15x4 fire & smoke (black pile), brown – 2.1m",
+"Intumescent 15x4 fire & smoke (black pile), brown, 2.1m – Exitex – CF5607",
 "length",
 false,
 "Exitex Ltd",
@@ -83,7 +83,7 @@ false,
 [
 "SEA-007",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Exitex CF5607 intumescent 15x4 fire & smoke (black pile), white – 2.1m",
+"Intumescent 15x4 fire & smoke (black pile), white, 2.1m – Exitex – CF5607",
 "length",
 false,
 "Exitex Ltd",
@@ -96,7 +96,7 @@ false,
 [
 "SEA-008",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Exitex CF5607 intumescent 15x4 fire only, brown – 2.1m",
+"Intumescent 15x4 fire only, brown, 2.1m – Exitex – CF5607",
 "length",
 false,
 "Exitex Ltd",
@@ -109,7 +109,7 @@ false,
 [
 "SEA-009",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Exitex CF5607 intumescent 15x4 fire only, white – 2.1m",
+"Intumescent 15x4 fire only, white, 2.1m – Exitex – CF5607",
 "length",
 false,
 "Exitex Ltd",
@@ -122,7 +122,7 @@ false,
 [
 "SEA-010",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Exitex CF5607 intumescent 20x4 fire & smoke (black pile), brown – 2.1m",
+"Intumescent 20x4 fire & smoke (black pile), brown, 2.1m – Exitex – CF5607",
 "length",
 false,
 "Exitex Ltd",
@@ -135,7 +135,7 @@ false,
 [
 "SEA-011",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Exitex intumescent sheet – 300x200mm",
+"Intumescent sheet 300x200mm – Exitex",
 "sheet",
 false,
 "Exitex Ltd",
@@ -148,7 +148,7 @@ false,
 [
 "SEA-012",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Exitex radius self-adhesive intumescent hinge pad, graphite – 100x31x1mm",
+"Intumescent hinge pad, radius, self-adhesive, graphite, 100x31x1mm – Exitex",
 "each",
 false,
 "Proline Architectural Hardware",
@@ -161,7 +161,7 @@ false,
 [
 "SEA-013",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Exitex square self-adhesive intumescent hinge pad – 100x31x1mm",
+"Intumescent hinge pad, square, self-adhesive, 100x31x1mm – Exitex",
 "each",
 false,
 "Exitex Ltd",
@@ -174,7 +174,7 @@ false,
 [
 "SEA-014",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Norseal DF1212 batwing seal, brown – 2.1m",
+"Batwing seal, brown, 2.1m – Norseal DF1212",
 "length",
 false,
 "Proline Architectural Hardware",
@@ -187,7 +187,7 @@ false,
 [
 "SEA-015",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Pyroplex 15x4 fire/smoke/acoustic triple flipper, brown – 2.1m",
+"Triple flipper seal 15x4 fire / smoke / acoustic, brown, 2.1m – Pyroplex",
 "length",
 false,
 "Irish Intumescent Systems (IISL Celtic)",
@@ -200,7 +200,7 @@ false,
 [
 "SEA-016",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Pyroplex intumescent 10x4 fire & smoke, brown – 2.1m",
+"Intumescent 10x4 fire & smoke, brown, 2.1m – Pyroplex",
 "length",
 false,
 "Proline Architectural Hardware",
@@ -213,7 +213,7 @@ false,
 [
 "SEA-017",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Pyroplex intumescent 10x4 fire & smoke, brown – 2.1m",
+"Intumescent 10x4 fire & smoke, brown, 2.1m – Pyroplex",
 "length",
 false,
 "Irish Intumescent Systems (IISL Celtic)",
@@ -226,7 +226,7 @@ false,
 [
 "SEA-018",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Pyroplex intumescent 10x4 fire only, brown – 2.1m",
+"Intumescent 10x4 fire only, brown, 2.1m – Pyroplex",
 "length",
 false,
 "Irish Intumescent Systems (IISL Celtic)",
@@ -239,7 +239,7 @@ false,
 [
 "SEA-019",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Pyroplex intumescent 15x4 fire & smoke, brown – 2.1m",
+"Intumescent 15x4 fire & smoke, brown, 2.1m – Pyroplex",
 "length",
 false,
 "Proline Architectural Hardware",
@@ -252,7 +252,7 @@ false,
 [
 "SEA-020",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Pyroplex intumescent 15x4 fire & smoke, brown – 2.1m",
+"Intumescent 15x4 fire & smoke, brown, 2.1m – Pyroplex",
 "length",
 false,
 "Irish Intumescent Systems (IISL Celtic)",
@@ -265,7 +265,7 @@ false,
 [
 "SEA-021",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Pyroplex intumescent 20x4 fire & smoke, brown – 2.1m",
+"Intumescent 20x4 fire & smoke, brown, 2.1m – Pyroplex",
 "length",
 false,
 "Proline Architectural Hardware",
@@ -278,7 +278,7 @@ false,
 [
 "SEA-022",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Pyroplex intumescent 20x4 fire & smoke, brown – 2.1m",
+"Intumescent 20x4 fire & smoke, brown, 2.1m – Pyroplex",
 "length",
 false,
 "Irish Intumescent Systems (IISL Celtic)",
@@ -291,7 +291,7 @@ false,
 [
 "SEA-023",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Pyroplex intumescent 20x4 fire only, brown – 2.1m",
+"Intumescent 20x4 fire only, brown, 2.1m – Pyroplex",
 "length",
 false,
 "Proline Architectural Hardware",
@@ -304,7 +304,7 @@ false,
 [
 "SEA-024",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Pyroplex intumescent 25x4 fire & smoke, brown – 2.1m",
+"Intumescent 25x4 fire & smoke, brown, 2.1m – Pyroplex",
 "length",
 false,
 "Irish Intumescent Systems (IISL Celtic)",
@@ -317,7 +317,7 @@ false,
 [
 "SEA-025",
 "Intumescent & smoke seals, hinge pads, fire protection",
-"Vanquish intumescent hinge pads – 100x30mm, pack of 100",
+"Intumescent hinge pads 100x30mm, pack of 100 – Vanquish",
 "pack 100",
 false,
 "Proline Architectural Hardware",
@@ -330,7 +330,7 @@ false,
 [
 "DRP-001",
 "Drop seals, brush strips, threshold & meeting-stile seals",
-"Exitex 25mm brush strip, satin alu – 2134mm",
+"Brush strip 25mm, satin alu, 2134mm – Exitex",
 "length",
 false,
 "Proline Architectural Hardware",
@@ -343,7 +343,7 @@ false,
 [
 "DRP-002",
 "Drop seals, brush strips, threshold & meeting-stile seals",
-"Exitex Concealex facefix drop seal 430mm, SAA",
+"Drop seal facefix 430mm, SAA – Exitex Concealex",
 "each",
 false,
 "Exitex Ltd",
@@ -356,7 +356,7 @@ false,
 [
 "DRP-003",
 "Drop seals, brush strips, threshold & meeting-stile seals",
-"Exitex Concealex facefix drop seal 530mm, SAA",
+"Drop seal facefix 530mm, SAA – Exitex Concealex",
 "each",
 false,
 "Exitex Ltd",
@@ -369,7 +369,7 @@ false,
 [
 "DRP-004",
 "Drop seals, brush strips, threshold & meeting-stile seals",
-"Exitex Concealex facefix drop seal 830mm, SAA",
+"Drop seal facefix 830mm, SAA – Exitex Concealex",
 "each",
 false,
 "Exitex Ltd",
@@ -382,7 +382,7 @@ false,
 [
 "DRP-005",
 "Drop seals, brush strips, threshold & meeting-stile seals",
-"Exitex Concealex facefix drop seal 930mm, SAA",
+"Drop seal facefix 930mm, SAA – Exitex Concealex",
 "each",
 false,
 "Exitex Ltd",
@@ -395,7 +395,7 @@ false,
 [
 "DRP-006",
 "Drop seals, brush strips, threshold & meeting-stile seals",
-"Exitex double door centre (meeting stile) seal, satin alu – 2.4m",
+"Meeting stile (double door centre) seal, satin alu, 2.4m – Exitex",
 "length",
 false,
 "Proline Architectural Hardware",
@@ -408,7 +408,7 @@ false,
 [
 "DRP-007",
 "Drop seals, brush strips, threshold & meeting-stile seals",
-"Norseal NOR82 retro-fit drop down seal 900mm, satin alu",
+"Drop down seal retro-fit 900mm, satin alu – Norseal NOR82",
 "each",
 false,
 "Proline Architectural Hardware",
@@ -421,7 +421,7 @@ false,
 [
 "DRP-008",
 "Drop seals, brush strips, threshold & meeting-stile seals",
-"Norseal NOR820 retro-fit drop down seal 800mm, satin alu",
+"Drop down seal retro-fit 800mm, satin alu – Norseal NOR820",
 "each",
 false,
 "Proline Architectural Hardware",
@@ -434,7 +434,7 @@ false,
 [
 "DRP-009",
 "Drop seals, brush strips, threshold & meeting-stile seals",
-"Exitex CDT101 tie bar, satin alu – 2000mm",
+"Tie bar, satin alu, 2000mm – Exitex CDT101",
 "each",
 true,
 "Proline Architectural Hardware",
@@ -447,7 +447,7 @@ true,
 [
 "HNG-001",
 "Hinges",
-"Arrone AR8180-SSS square G13 hinge 102x76 (pair)",
+"Hinge G13 square 102x76 (pair) – Arrone AR8180-SSS",
 "pair",
 false,
 "Proline Architectural Hardware",
@@ -460,7 +460,7 @@ false,
 [
 "HNG-002",
 "Hinges",
-"Arrone AR8182-SSS radius G13 hinge 102x76 (pair)",
+"Hinge G13 radius 102x76 (pair) – Arrone AR8182-SSS",
 "pair",
 false,
 "Proline Architectural Hardware",
@@ -473,7 +473,7 @@ false,
 [
 "HNG-003",
 "Hinges",
-"Eclipse G11 ball bearing hinge 102x76x2.8, mild steel PC (pack of 3)",
+"Hinge G11 ball bearing 102x76x2.8, mild steel PC (pack of 3) – Eclipse",
 "pack 3",
 false,
 "Screwfix Ireland",
@@ -486,7 +486,7 @@ false,
 [
 "HNG-004",
 "Hinges",
-"KCC stainless ball bearing hinge, EN1935, Certifire CF336 – 102x76mm",
+"Hinge ball bearing, stainless, EN1935, 102x76mm – KCC – CF336",
 "each",
 false,
 "KCC Group",
@@ -499,7 +499,7 @@ false,
 [
 "LCK-001",
 "Locks, latches, cylinders & keys",
-"APE 64mm bathroom lock, square, satin nickel",
+"Bathroom lock 64mm, square, satin nickel – APE",
 "each",
 false,
 "Proline Architectural Hardware",
@@ -512,7 +512,7 @@ false,
 [
 "LCK-002",
 "Locks, latches, cylinders & keys",
-"ARC 70mm bathroom thumbturn cylinder",
+"Bathroom thumbturn cylinder 70mm – ARC",
 "each",
 false,
 "Proline Architectural Hardware",
@@ -525,7 +525,7 @@ false,
 [
 "LCK-003",
 "Locks, latches, cylinders & keys",
-"Arrone AR7004-63-SC euro sashlock, square, satin chrome – 63mm case",
+"Euro sashlock, square, satin chrome, 63mm case – Arrone AR7004-63-SC",
 "each",
 false,
 "Proline Architectural Hardware",
@@ -538,7 +538,7 @@ false,
 [
 "LCK-004",
 "Locks, latches, cylinders & keys",
-"Arrone AR7006-76-SC euro deadlock, square, satin chrome – 76mm case",
+"Euro deadlock, square, satin chrome, 76mm case – Arrone AR7006-76-SC",
 "each",
 false,
 "Proline Architectural Hardware",
@@ -551,7 +551,7 @@ false,
 [
 "LCK-005",
 "Locks, latches, cylinders & keys",
-"Arrone AR8100-S-60-SSS 72mm euro sashlock, square – 60mm backset",
+"Euro sashlock 72mm, square, 60mm backset – Arrone AR8100-S-60-SSS",
 "each",
 false,
 "Proline Architectural Hardware",
@@ -564,7 +564,7 @@ false,
 [
 "LCK-006",
 "Locks, latches, cylinders & keys",
-"Arrone AR913-S-60-SSS bathroom lock, square – 60mm backset",
+"Bathroom lock, square, 60mm backset – Arrone AR913-S-60-SSS",
 "each",
 false,
 "Proline Architectural Hardware",
@@ -577,7 +577,7 @@ false,
 [
 "LCK-007",
 "Locks, latches, cylinders & keys",
-"Arrone/ARC K-Differ 70mm cylinder & turn, SNP",
+"Cylinder & turn 70mm, K-Differ, SNP – Arrone / ARC",
 "each",
 false,
 "Proline Architectural Hardware",
@@ -616,7 +616,7 @@ true,
 [
 "LCK-010",
 "Locks, latches, cylinders & keys",
-"ARC MK1 master key",
+"Master key – ARC MK1",
 "each",
 true,
 "Proline Architectural Hardware",
@@ -629,7 +629,7 @@ true,
 [
 "LCK-011",
 "Locks, latches, cylinders & keys",
-"ARC UMK1 80mm cylinder & turn (master keyed), satin nickel",
+"Cylinder & turn 80mm (master keyed), satin nickel – ARC UMK1",
 "each",
 true,
 "Proline Architectural Hardware",
@@ -642,7 +642,7 @@ true,
 [
 "LCK-012",
 "Locks, latches, cylinders & keys",
-"UAP 45/45T 1-star cylinder & turn, stainless",
+"Cylinder & turn 45/45T 1-star, stainless – UAP",
 "each",
 true,
 "Proline Architectural Hardware",
@@ -655,7 +655,7 @@ true,
 [
 "HDL-001",
 "Levers, escutcheons, pull handles & bolts",
-"Arrone AR306YP-SSS euro cylinder pull, stainless",
+"Euro cylinder pull, stainless – Arrone AR306YP-SSS",
 "each",
 false,
 "Proline Architectural Hardware",
@@ -668,7 +668,7 @@ false,
 [
 "HDL-002",
 "Levers, escutcheons, pull handles & bolts",
-"Proline E-1 euro escutcheon 8mm, stainless (pair)",
+"Euro escutcheon 8mm, stainless (pair) – Proline E-1",
 "pair",
 false,
 "Proline Architectural Hardware",
@@ -681,7 +681,7 @@ false,
 [
 "HDL-003",
 "Levers, escutcheons, pull handles & bolts",
-"Proline indicator & release 8mm rose, stainless (TT008/TT004)",
+"Indicator & release 8mm rose, stainless – Proline TT008/TT004",
 "each",
 false,
 "Proline Architectural Hardware",
@@ -694,7 +694,7 @@ false,
 [
 "HDL-004",
 "Levers, escutcheons, pull handles & bolts",
-"Proline return-to-door lever on 8mm rose, stainless (TH101)",
+"Return-to-door lever on 8mm rose, stainless – Proline TH101",
 "pair",
 false,
 "Proline Architectural Hardware",
@@ -720,7 +720,7 @@ true,
 [
 "HDL-006",
 "Levers, escutcheons, pull handles & bolts",
-"Proline H-type pull handle 1200x32, back to back, stainless",
+"Pull handle H-type 1200x32, back to back, stainless – Proline",
 "pair",
 true,
 "Proline Architectural Hardware",
@@ -733,7 +733,7 @@ true,
 [
 "HDL-007",
 "Levers, escutcheons, pull handles & bolts",
-"Proline H-type pull handle 1200x32, bolt through, stainless",
+"Pull handle H-type 1200x32, bolt through, stainless – Proline",
 "each",
 true,
 "Proline Architectural Hardware",
@@ -837,7 +837,7 @@ true,
 [
 "CLS-001",
 "Door closers",
-"Arrone AR1500 door closer size 2-4, silver",
+"Door closer size 2-4, silver – Arrone AR1500",
 "each",
 false,
 "Proline Architectural Hardware",
@@ -850,7 +850,7 @@ false,
 [
 "CLS-002",
 "Door closers",
-"Arrone AR450-SE overhead door closer size 3, silver",
+"Overhead door closer size 3, silver – Arrone AR450-SE",
 "each",
 false,
 "Proline Architectural Hardware",
@@ -863,7 +863,7 @@ false,
 [
 "CLS-003",
 "Door closers",
-"Fireco Freedor wireless overhead closer size 4",
+"Wireless overhead closer size 4 – Fireco Freedor",
 "each",
 true,
 "Proline Architectural Hardware",
@@ -876,7 +876,7 @@ true,
 [
 "CLS-004",
 "Door closers",
-"Hoppe AR1998 EMF/FL overhead closer (hold-open), silver",
+"Overhead closer (hold-open), silver – Hoppe AR1998 EMF/FL",
 "each",
 true,
 "Proline Architectural Hardware",
@@ -889,7 +889,7 @@ true,
 [
 "CLS-005",
 "Door closers",
-"MAB 7705 floor spring box EN 2-4",
+"Floor spring box EN 2-4 – MAB 7705",
 "each",
 true,
 "Ariel Door Gears Ltd",
@@ -902,7 +902,7 @@ true,
 [
 "PAN-001",
 "Panic & emergency exit hardware",
-"ISEO IS941 horizontal pullman latches (pair)",
+"Horizontal pullman latches (pair) – ISEO IS941",
 "pair",
 true,
 "Proline Architectural Hardware",
@@ -915,7 +915,7 @@ true,
 [
 "PAN-002",
 "Panic & emergency exit hardware",
-"ISEO IS941 modular latch exit device, black",
+"Modular latch exit device, black – ISEO IS941",
 "each",
 true,
 "Proline Architectural Hardware",
@@ -928,7 +928,7 @@ true,
 [
 "PAN-003",
 "Panic & emergency exit hardware",
-"ISEO IS941 rods, covers & strikes 1340mm, black",
+"Rods, covers & strikes 1340mm, black – ISEO IS941",
 "each",
 true,
 "Proline Architectural Hardware",
@@ -941,7 +941,7 @@ true,
 [
 "PAN-004",
 "Panic & emergency exit hardware",
-"ISEO IS945 horizontal bar, red, 1130mm",
+"Horizontal bar, red, 1130mm – ISEO IS945",
 "each",
 true,
 "Proline Architectural Hardware",
@@ -1045,7 +1045,7 @@ false,
 [
 "SGN-008",
 "Signage",
-"Exidor \"Push Bar To Open\" sign, green/white",
+"\"Push Bar To Open\" sign, green/white – Exidor",
 "each",
 false,
 "Proline Architectural Hardware",
@@ -1097,7 +1097,7 @@ false,
 [
 "FIX-002",
 "Screws & fixings",
-"Essve woodscrew 3.5x40 CS, tub of 1250",
+"Woodscrew 3.5x40 CS, tub of 1250 – Essve",
 "tub 1250",
 false,
 "Proline Architectural Hardware",
@@ -1110,7 +1110,7 @@ false,
 [
 "FIX-003",
 "Screws & fixings",
-"Essve woodscrew 5.0x60 CS, tub of 450",
+"Woodscrew 5.0x60 CS, tub of 450 – Essve",
 "tub 450",
 false,
 "Proline Architectural Hardware",
@@ -1123,7 +1123,7 @@ false,
 [
 "FIX-004",
 "Screws & fixings",
-"Frisco pozi screw 12 x 1.1/2\" for G13 hinges, pack of 16",
+"Pozi screw 12 x 1.1/2\" for G13 hinges, pack of 16 – Frisco",
 "pack 16",
 false,
 "KCC Group",
@@ -1162,7 +1162,7 @@ false,
 [
 "FIX-007",
 "Screws & fixings",
-"Reisser wood screw 5x100",
+"Wood screw 5x100 – Reisser",
 "box",
 false,
 "James R Frazer Ltd (Frazers)",
@@ -1214,7 +1214,7 @@ false,
 [
 "FIX-011",
 "Screws & fixings",
-"Wurth AMO III frame spacing screw 7.5 x 152",
+"Frame spacing screw 7.5 x 152 – Wurth AMO III",
 "each",
 false,
 "Wurth Ireland",
@@ -1227,7 +1227,7 @@ false,
 [
 "FIX-012",
 "Screws & fixings",
-"Wurth Zebra rivet nut M10, countersunk, knurled, A2",
+"Rivet nut M10, countersunk, knurled, A2 – Wurth Zebra",
 "each",
 false,
 "Wurth Ireland",
@@ -1240,7 +1240,7 @@ false,
 [
 "FIX-013",
 "Screws & fixings",
-"Wurth Zebra rivet nut M4, countersunk, knurled",
+"Rivet nut M4, countersunk, knurled – Wurth Zebra",
 "each",
 false,
 "Wurth Ireland",
@@ -1253,7 +1253,7 @@ false,
 [
 "FIX-014",
 "Screws & fixings",
-"Wurth Zebra rivet nut M6, countersunk, knurled, A2",
+"Rivet nut M6, countersunk, knurled, A2 – Wurth Zebra",
 "each",
 false,
 "Wurth Ireland",
@@ -1266,7 +1266,7 @@ false,
 [
 "FIX-015",
 "Screws & fixings",
-"Wurth Zebra rivet nut M8, countersunk, knurled, A2",
+"Rivet nut M8, countersunk, knurled, A2 – Wurth Zebra",
 "each",
 false,
 "Wurth Ireland",
@@ -1279,7 +1279,7 @@ false,
 [
 "FIL-001",
 "Fillers, sealants, plaster & adhesives",
-"Fleetwood flexible filler / caulk 400ml",
+"Flexible filler / caulk 400ml – Fleetwood",
 "each",
 false,
 "James R Frazer Ltd (Frazers)",
@@ -1292,7 +1292,7 @@ false,
 [
 "FIL-002",
 "Fillers, sealants, plaster & adhesives",
-"Isopon P38 Easy Sand body filler 250ml",
+"Body filler, Easy Sand, 250ml – Isopon P38",
 "each",
 false,
 "James R Frazer Ltd (Frazers)",
@@ -1305,7 +1305,7 @@ false,
 [
 "FIL-003",
 "Fillers, sealants, plaster & adhesives",
-"Sealocrete foam filler 750ml",
+"Foam filler 750ml – Sealocrete",
 "each",
 false,
 "James R Frazer Ltd (Frazers)",
@@ -1344,7 +1344,7 @@ true,
 [
 "FIL-006",
 "Fillers, sealants, plaster & adhesives",
-"Gyproc Bonding plaster 25kg",
+"Bonding plaster 25kg – Gyproc",
 "bag",
 true,
 "James R Frazer Ltd (Frazers)",
@@ -1357,7 +1357,7 @@ true,
 [
 "FIL-007",
 "Fillers, sealants, plaster & adhesives",
-"Gyproc joint compound 25kg",
+"Joint compound 25kg – Gyproc",
 "bag",
 true,
 "James R Frazer Ltd (Frazers)",
@@ -1370,7 +1370,7 @@ true,
 [
 "FIL-008",
 "Fillers, sealants, plaster & adhesives",
-"Gyproc Skimcoat plaster 25kg",
+"Skimcoat plaster 25kg – Gyproc",
 "bag",
 true,
 "James R Frazer Ltd (Frazers)",
@@ -1539,7 +1539,7 @@ true,
 [
 "TLS-001",
 "Tools & site consumables",
-"Fitters gloves size 10 (Jefferson)",
+"Fitters gloves size 10 – Jefferson",
 "pair",
 false,
 "James R Frazer Ltd (Frazers)",
@@ -1643,7 +1643,7 @@ false,
 [
 "FST-001",
 "Firestopping: sealants, batts & pipe wraps",
-"Nullifire FB750 Intubatt 2, 50mm – 50mm batt",
+"Intumescent batt 50mm – Nullifire FB750 Intubatt 2",
 "each",
 false,
 "Laydex Ltd",
@@ -1656,7 +1656,7 @@ false,
 [
 "FST-002",
 "Firestopping: sealants, batts & pipe wraps",
-"Nullifire FS702 Intumastic sealant 310ml, white",
+"Intumescent sealant 310ml, white – Nullifire FS702 Intumastic",
 "each",
 false,
 "Laydex Ltd",
@@ -1669,7 +1669,7 @@ false,
 [
 "FST-003",
 "Firestopping: sealants, batts & pipe wraps",
-"Nullifire FS709 Intumastic HP sealant – 310ml",
+"Intumescent sealant HP 310ml – Nullifire FS709 Intumastic",
 "each",
 false,
 "Laydex Ltd",
@@ -1682,7 +1682,7 @@ false,
 [
 "FST-004",
 "Firestopping: sealants, batts & pipe wraps",
-"Nullifire Intuband pipe wrap 160mm (B300, 2hr)",
+"Pipe wrap 160mm (B300, 2hr) – Nullifire Intuband",
 "each",
 false,
 "Laydex Ltd",
@@ -1695,7 +1695,7 @@ false,
 [
 "FST-005",
 "Firestopping: sealants, batts & pipe wraps",
-"Nullifire Intuband pipe wrap 82mm (B300, 2hr)",
+"Pipe wrap 82mm (B300, 2hr) – Nullifire Intuband",
 "each",
 false,
 "Laydex Ltd",
@@ -1734,14 +1734,14 @@ const FRZ = 'James R Frazer Ltd (Frazers)';
 export const SEED_STOCK3 = [
   ['FIX-016', 'Screws & fixings', 'Steel nails 50mm, box', 'box', false, FRZ, 'MN50', 3.38, '2026-11-06', 'I01603954', ''],
   ['FIX-017', 'Screws & fixings', 'Corner brace 2", pack of 4', 'pack', false, FRZ, 'CB2', 2.59, '2026-11-11', 'I01605308', ''],
-  ['FIL-009', 'Fillers, sealants, plaster & adhesives', 'Gripfill adhesive 350ml', 'each', false, FRZ, 'GF350', 4.05, '2026-11-06', 'I01603954', ''],
-  ['FIL-010', 'Fillers, sealants, plaster & adhesives', 'Evo-Stik wood adhesive 500ml', 'each', false, FRZ, 'EWA500', 11.68, '2026-11-06', 'I01603954', ''],
-  ['FIL-011', 'Fillers, sealants, plaster & adhesives', 'Evo-Stik Gun-O-Prene panel adhesive', 'each', false, FRZ, 'EPA', 5.82, '2026-11-07', 'I01604330', ''],
+  ['FIL-009', 'Fillers, sealants, plaster & adhesives', "Adhesive 350ml – Gripfill", 'each', false, FRZ, 'GF350', 4.05, '2026-11-06', 'I01603954', ''],
+  ['FIL-010', 'Fillers, sealants, plaster & adhesives', "Wood adhesive 500ml – Evo-Stik", 'each', false, FRZ, 'EWA500', 11.68, '2026-11-06', 'I01603954', ''],
+  ['FIL-011', 'Fillers, sealants, plaster & adhesives', "Panel adhesive – Evo-Stik Gun-O-Prene", 'each', false, FRZ, 'EPA', 5.82, '2026-11-07', 'I01604330', ''],
   ['FIL-012', 'Fillers, sealants, plaster & adhesives', 'Clear silicone multi-purpose 300ml', 'each', false, FRZ, 'SSC310', 5.65, '2026-11-11', 'I01605308', ''],
   ['BLD-013', 'General building materials', 'Rigid angle 25 x 25', 'length', false, FRZ, 'RA-25', 5.58, '2026-09-03', 'I01587537', 'Also bought 27/08/2026 (I01585705)'],
-  ['BLD-014', 'General building materials', 'Kilsaran sand & cement mix 3:1, 25kg', 'bag', false, FRZ, 'SCMM10', 6.5, '2026-11-05', 'I01603636', ''],
-  ['BLD-015', 'General building materials', 'Fleetwood Pro Clean Scuff Defence paint, white 10L', 'tin', false, FRZ, 'FPCSD10', 77.02, '2026-11-30', 'I01610326', ''],
-  ['BLD-016', 'General building materials', 'Advance quick-drying satin paint, white 5L', 'tin', false, FRZ, 'AS5BW', 64.77, '2026-11-30', 'I01610326', ''],
+  ['BLD-014', 'General building materials', "Sand & cement mix 3:1, 25kg – Kilsaran", 'bag', false, FRZ, 'SCMM10', 6.5, '2026-11-05', 'I01603636', ''],
+  ['BLD-015', 'General building materials', "Scuff Defence paint, white, 10L – Fleetwood Pro Clean", 'tin', false, FRZ, 'FPCSD10', 77.02, '2026-11-30', 'I01610326', ''],
+  ['BLD-016', 'General building materials', "Quick-drying satin paint, white, 5L – Advance", 'tin', false, FRZ, 'AS5BW', 64.77, '2026-11-30', 'I01610326', ''],
   ['HDL-008', 'Levers, escutcheons, pull handles & bolts', 'Rubber door stop, black', 'each', false, FRZ, 'RDS', 1.63, '2026-11-11', 'I01605308', ''],
 ];
 
@@ -1813,8 +1813,487 @@ export const RT_SRC = 'Roundtower quote SQ-00007183, 16/12/2026';
 // removed"). Preferred supplier Roundtower, qty 0.
 // [FSCF code, name, unit, Roundtower code, € ex VAT, quote description]
 export const RT_STOCK = [
-  ['SEA-026', 'Mann McGowan Pyrostrip 10x4 SS graphite intumescent seal, fire & smoke, white – 2.1m', 'length', '500PSSSA/BB', 2.85, 'PYROSTRIP 10x4 SS 10mm x 4mm WHITE Graphite Based Intumescent Fire & Smoke Only Seal x 2.1m Length'],
-  ['SEA-027', 'Mann McGowan Pyrostrip 15x4 graphite intumescent seal, fire only, white – 2.1m', 'length', '500PSA 15X4', 2.06, 'Pirostrip 15mm X 4mm X 2.1m length - white graphite intumescent - fire only seal'],
-  ['SEA-028', 'Mann McGowan Pyrostrip 20x4 SS graphite intumescent seal, brush pile fire & smoke, white – 2.1m', 'length', '500PSSSA/BB', 4.00, 'PYROSTRIP 20x4 SS 20mm x 4mm x 2.1m Length White Graphite Intumescent Brush Pile Fire and Smoke Seal'],
-  ['SEA-029', 'Mann McGowan Interdens 1mm intumescent hinge pad, square – 100x29mm', 'each', 'HGE 1mm Inter', 0.30, '1mm Interdens Hinge Pad Square - 100mm x 29mm'],
+  ['SEA-026', "Intumescent 10x4 SS graphite, fire & smoke, white, 2.1m – Mann McGowan Pyrostrip", 'length', '500PSSSA/BB', 2.85, 'PYROSTRIP 10x4 SS 10mm x 4mm WHITE Graphite Based Intumescent Fire & Smoke Only Seal x 2.1m Length'],
+  ['SEA-027', "Intumescent 15x4 graphite, fire only, white, 2.1m – Mann McGowan Pyrostrip", 'length', '500PSA 15X4', 2.06, 'Pirostrip 15mm X 4mm X 2.1m length - white graphite intumescent - fire only seal'],
+  ['SEA-028', "Intumescent 20x4 SS graphite, brush pile fire & smoke, white, 2.1m – Mann McGowan Pyrostrip", 'length', '500PSSSA/BB', 4.00, 'PYROSTRIP 20x4 SS 20mm x 4mm x 2.1m Length White Graphite Intumescent Brush Pile Fire and Smoke Seal'],
+  ['SEA-029', "Intumescent hinge pad, square, 1mm, 100x29mm – Mann McGowan Interdens", 'each', 'HGE 1mm Inter', 0.30, '1mm Interdens Hinge Pad Square - 100mm x 29mm'],
+];
+
+// Name order (owner, 20 Dec 2026): details first, then the maker, then the CF number. [code, old name, new name]
+export const NAME_ORDER = [
+[
+"SEA-001",
+"Exitex CF5607 intumescent 10x4 fire & smoke (black pile), brown – 2.1m",
+"Intumescent 10x4 fire & smoke (black pile), brown, 2.1m – Exitex – CF5607"
+],
+[
+"SEA-002",
+"Exitex CF5607 intumescent 10x4 fire & smoke (black pile), white – 2.1m",
+"Intumescent 10x4 fire & smoke (black pile), white, 2.1m – Exitex – CF5607"
+],
+[
+"SEA-003",
+"Exitex CF5607 intumescent 10x4 fire & smoke c/w 10mm black pile, brown – 2.1m",
+"Intumescent 10x4 fire & smoke c/w 10mm black pile, brown, 2.1m – Exitex – CF5607"
+],
+[
+"SEA-004",
+"Exitex CF5607 intumescent 10x4 fire only, brown – 2.1m",
+"Intumescent 10x4 fire only, brown, 2.1m – Exitex – CF5607"
+],
+[
+"SEA-005",
+"Exitex CF5607 intumescent 10x4 fire only, white – 2.1m",
+"Intumescent 10x4 fire only, white, 2.1m – Exitex – CF5607"
+],
+[
+"SEA-006",
+"Exitex CF5607 intumescent 15x4 fire & smoke (black pile), brown – 2.1m",
+"Intumescent 15x4 fire & smoke (black pile), brown, 2.1m – Exitex – CF5607"
+],
+[
+"SEA-007",
+"Exitex CF5607 intumescent 15x4 fire & smoke (black pile), white – 2.1m",
+"Intumescent 15x4 fire & smoke (black pile), white, 2.1m – Exitex – CF5607"
+],
+[
+"SEA-008",
+"Exitex CF5607 intumescent 15x4 fire only, brown – 2.1m",
+"Intumescent 15x4 fire only, brown, 2.1m – Exitex – CF5607"
+],
+[
+"SEA-009",
+"Exitex CF5607 intumescent 15x4 fire only, white – 2.1m",
+"Intumescent 15x4 fire only, white, 2.1m – Exitex – CF5607"
+],
+[
+"SEA-010",
+"Exitex CF5607 intumescent 20x4 fire & smoke (black pile), brown – 2.1m",
+"Intumescent 20x4 fire & smoke (black pile), brown, 2.1m – Exitex – CF5607"
+],
+[
+"SEA-011",
+"Exitex intumescent sheet – 300x200mm",
+"Intumescent sheet 300x200mm – Exitex"
+],
+[
+"SEA-012",
+"Exitex radius self-adhesive intumescent hinge pad, graphite – 100x31x1mm",
+"Intumescent hinge pad, radius, self-adhesive, graphite, 100x31x1mm – Exitex"
+],
+[
+"SEA-013",
+"Exitex square self-adhesive intumescent hinge pad – 100x31x1mm",
+"Intumescent hinge pad, square, self-adhesive, 100x31x1mm – Exitex"
+],
+[
+"SEA-014",
+"Norseal DF1212 batwing seal, brown – 2.1m",
+"Batwing seal, brown, 2.1m – Norseal DF1212"
+],
+[
+"SEA-015",
+"Pyroplex 15x4 fire/smoke/acoustic triple flipper, brown – 2.1m",
+"Triple flipper seal 15x4 fire / smoke / acoustic, brown, 2.1m – Pyroplex"
+],
+[
+"SEA-016",
+"Pyroplex intumescent 10x4 fire & smoke, brown – 2.1m",
+"Intumescent 10x4 fire & smoke, brown, 2.1m – Pyroplex"
+],
+[
+"SEA-017",
+"Pyroplex intumescent 10x4 fire & smoke, brown – 2.1m",
+"Intumescent 10x4 fire & smoke, brown, 2.1m – Pyroplex"
+],
+[
+"SEA-018",
+"Pyroplex intumescent 10x4 fire only, brown – 2.1m",
+"Intumescent 10x4 fire only, brown, 2.1m – Pyroplex"
+],
+[
+"SEA-019",
+"Pyroplex intumescent 15x4 fire & smoke, brown – 2.1m",
+"Intumescent 15x4 fire & smoke, brown, 2.1m – Pyroplex"
+],
+[
+"SEA-020",
+"Pyroplex intumescent 15x4 fire & smoke, brown – 2.1m",
+"Intumescent 15x4 fire & smoke, brown, 2.1m – Pyroplex"
+],
+[
+"SEA-021",
+"Pyroplex intumescent 20x4 fire & smoke, brown – 2.1m",
+"Intumescent 20x4 fire & smoke, brown, 2.1m – Pyroplex"
+],
+[
+"SEA-022",
+"Pyroplex intumescent 20x4 fire & smoke, brown – 2.1m",
+"Intumescent 20x4 fire & smoke, brown, 2.1m – Pyroplex"
+],
+[
+"SEA-023",
+"Pyroplex intumescent 20x4 fire only, brown – 2.1m",
+"Intumescent 20x4 fire only, brown, 2.1m – Pyroplex"
+],
+[
+"SEA-024",
+"Pyroplex intumescent 25x4 fire & smoke, brown – 2.1m",
+"Intumescent 25x4 fire & smoke, brown, 2.1m – Pyroplex"
+],
+[
+"SEA-025",
+"Vanquish intumescent hinge pads – 100x30mm, pack of 100",
+"Intumescent hinge pads 100x30mm, pack of 100 – Vanquish"
+],
+[
+"SEA-026",
+"Mann McGowan Pyrostrip 10x4 SS graphite intumescent seal, fire & smoke, white – 2.1m",
+"Intumescent 10x4 SS graphite, fire & smoke, white, 2.1m – Mann McGowan Pyrostrip"
+],
+[
+"SEA-027",
+"Mann McGowan Pyrostrip 15x4 graphite intumescent seal, fire only, white – 2.1m",
+"Intumescent 15x4 graphite, fire only, white, 2.1m – Mann McGowan Pyrostrip"
+],
+[
+"SEA-028",
+"Mann McGowan Pyrostrip 20x4 SS graphite intumescent seal, brush pile fire & smoke, white – 2.1m",
+"Intumescent 20x4 SS graphite, brush pile fire & smoke, white, 2.1m – Mann McGowan Pyrostrip"
+],
+[
+"SEA-029",
+"Mann McGowan Interdens 1mm intumescent hinge pad, square – 100x29mm",
+"Intumescent hinge pad, square, 1mm, 100x29mm – Mann McGowan Interdens"
+],
+[
+"DRP-001",
+"Exitex 25mm brush strip, satin alu – 2134mm",
+"Brush strip 25mm, satin alu, 2134mm – Exitex"
+],
+[
+"DRP-002",
+"Exitex Concealex facefix drop seal 430mm, SAA",
+"Drop seal facefix 430mm, SAA – Exitex Concealex"
+],
+[
+"DRP-003",
+"Exitex Concealex facefix drop seal 530mm, SAA",
+"Drop seal facefix 530mm, SAA – Exitex Concealex"
+],
+[
+"DRP-004",
+"Exitex Concealex facefix drop seal 830mm, SAA",
+"Drop seal facefix 830mm, SAA – Exitex Concealex"
+],
+[
+"DRP-005",
+"Exitex Concealex facefix drop seal 930mm, SAA",
+"Drop seal facefix 930mm, SAA – Exitex Concealex"
+],
+[
+"DRP-006",
+"Exitex double door centre (meeting stile) seal, satin alu – 2.4m",
+"Meeting stile (double door centre) seal, satin alu, 2.4m – Exitex"
+],
+[
+"DRP-007",
+"Norseal NOR82 retro-fit drop down seal 900mm, satin alu",
+"Drop down seal retro-fit 900mm, satin alu – Norseal NOR82"
+],
+[
+"DRP-008",
+"Norseal NOR820 retro-fit drop down seal 800mm, satin alu",
+"Drop down seal retro-fit 800mm, satin alu – Norseal NOR820"
+],
+[
+"DRP-009",
+"Exitex CDT101 tie bar, satin alu – 2000mm",
+"Tie bar, satin alu, 2000mm – Exitex CDT101"
+],
+[
+"HNG-001",
+"Arrone AR8180-SSS square G13 hinge 102x76 (pair)",
+"Hinge G13 square 102x76 (pair) – Arrone AR8180-SSS"
+],
+[
+"HNG-002",
+"Arrone AR8182-SSS radius G13 hinge 102x76 (pair)",
+"Hinge G13 radius 102x76 (pair) – Arrone AR8182-SSS"
+],
+[
+"HNG-003",
+"Eclipse G11 ball bearing hinge 102x76x2.8, mild steel PC (pack of 3)",
+"Hinge G11 ball bearing 102x76x2.8, mild steel PC (pack of 3) – Eclipse"
+],
+[
+"HNG-004",
+"KCC stainless ball bearing hinge, EN1935, Certifire CF336 – 102x76mm",
+"Hinge ball bearing, stainless, EN1935, 102x76mm – KCC – CF336"
+],
+[
+"LCK-001",
+"APE 64mm bathroom lock, square, satin nickel",
+"Bathroom lock 64mm, square, satin nickel – APE"
+],
+[
+"LCK-002",
+"ARC 70mm bathroom thumbturn cylinder",
+"Bathroom thumbturn cylinder 70mm – ARC"
+],
+[
+"LCK-003",
+"Arrone AR7004-63-SC euro sashlock, square, satin chrome – 63mm case",
+"Euro sashlock, square, satin chrome, 63mm case – Arrone AR7004-63-SC"
+],
+[
+"LCK-004",
+"Arrone AR7006-76-SC euro deadlock, square, satin chrome – 76mm case",
+"Euro deadlock, square, satin chrome, 76mm case – Arrone AR7006-76-SC"
+],
+[
+"LCK-005",
+"Arrone AR8100-S-60-SSS 72mm euro sashlock, square – 60mm backset",
+"Euro sashlock 72mm, square, 60mm backset – Arrone AR8100-S-60-SSS"
+],
+[
+"LCK-006",
+"Arrone AR913-S-60-SSS bathroom lock, square – 60mm backset",
+"Bathroom lock, square, 60mm backset – Arrone AR913-S-60-SSS"
+],
+[
+"LCK-007",
+"Arrone/ARC K-Differ 70mm cylinder & turn, SNP",
+"Cylinder & turn 70mm, K-Differ, SNP – Arrone / ARC"
+],
+[
+"LCK-010",
+"ARC MK1 master key",
+"Master key – ARC MK1"
+],
+[
+"LCK-011",
+"ARC UMK1 80mm cylinder & turn (master keyed), satin nickel",
+"Cylinder & turn 80mm (master keyed), satin nickel – ARC UMK1"
+],
+[
+"LCK-012",
+"UAP 45/45T 1-star cylinder & turn, stainless",
+"Cylinder & turn 45/45T 1-star, stainless – UAP"
+],
+[
+"HDL-001",
+"Arrone AR306YP-SSS euro cylinder pull, stainless",
+"Euro cylinder pull, stainless – Arrone AR306YP-SSS"
+],
+[
+"HDL-002",
+"Proline E-1 euro escutcheon 8mm, stainless (pair)",
+"Euro escutcheon 8mm, stainless (pair) – Proline E-1"
+],
+[
+"HDL-003",
+"Proline indicator & release 8mm rose, stainless (TT008/TT004)",
+"Indicator & release 8mm rose, stainless – Proline TT008/TT004"
+],
+[
+"HDL-004",
+"Proline return-to-door lever on 8mm rose, stainless (TH101)",
+"Return-to-door lever on 8mm rose, stainless – Proline TH101"
+],
+[
+"HDL-006",
+"Proline H-type pull handle 1200x32, back to back, stainless",
+"Pull handle H-type 1200x32, back to back, stainless – Proline"
+],
+[
+"HDL-007",
+"Proline H-type pull handle 1200x32, bolt through, stainless",
+"Pull handle H-type 1200x32, bolt through, stainless – Proline"
+],
+[
+"CLS-001",
+"Arrone AR1500 door closer size 2-4, silver",
+"Door closer size 2-4, silver – Arrone AR1500"
+],
+[
+"CLS-002",
+"Arrone AR450-SE overhead door closer size 3, silver",
+"Overhead door closer size 3, silver – Arrone AR450-SE"
+],
+[
+"CLS-003",
+"Fireco Freedor wireless overhead closer size 4",
+"Wireless overhead closer size 4 – Fireco Freedor"
+],
+[
+"CLS-004",
+"Hoppe AR1998 EMF/FL overhead closer (hold-open), silver",
+"Overhead closer (hold-open), silver – Hoppe AR1998 EMF/FL"
+],
+[
+"CLS-005",
+"MAB 7705 floor spring box EN 2-4",
+"Floor spring box EN 2-4 – MAB 7705"
+],
+[
+"PAN-001",
+"ISEO IS941 horizontal pullman latches (pair)",
+"Horizontal pullman latches (pair) – ISEO IS941"
+],
+[
+"PAN-002",
+"ISEO IS941 modular latch exit device, black",
+"Modular latch exit device, black – ISEO IS941"
+],
+[
+"PAN-003",
+"ISEO IS941 rods, covers & strikes 1340mm, black",
+"Rods, covers & strikes 1340mm, black – ISEO IS941"
+],
+[
+"PAN-004",
+"ISEO IS945 horizontal bar, red, 1130mm",
+"Horizontal bar, red, 1130mm – ISEO IS945"
+],
+[
+"SGN-008",
+"Exidor \"Push Bar To Open\" sign, green/white",
+"\"Push Bar To Open\" sign, green/white – Exidor"
+],
+[
+"FIX-002",
+"Essve woodscrew 3.5x40 CS, tub of 1250",
+"Woodscrew 3.5x40 CS, tub of 1250 – Essve"
+],
+[
+"FIX-003",
+"Essve woodscrew 5.0x60 CS, tub of 450",
+"Woodscrew 5.0x60 CS, tub of 450 – Essve"
+],
+[
+"FIX-004",
+"Frisco pozi screw 12 x 1.1/2\" for G13 hinges, pack of 16",
+"Pozi screw 12 x 1.1/2\" for G13 hinges, pack of 16 – Frisco"
+],
+[
+"FIX-007",
+"Reisser wood screw 5x100",
+"Wood screw 5x100 – Reisser"
+],
+[
+"FIX-011",
+"Wurth AMO III frame spacing screw 7.5 x 152",
+"Frame spacing screw 7.5 x 152 – Wurth AMO III"
+],
+[
+"FIX-012",
+"Wurth Zebra rivet nut M10, countersunk, knurled, A2",
+"Rivet nut M10, countersunk, knurled, A2 – Wurth Zebra"
+],
+[
+"FIX-013",
+"Wurth Zebra rivet nut M4, countersunk, knurled",
+"Rivet nut M4, countersunk, knurled – Wurth Zebra"
+],
+[
+"FIX-014",
+"Wurth Zebra rivet nut M6, countersunk, knurled, A2",
+"Rivet nut M6, countersunk, knurled, A2 – Wurth Zebra"
+],
+[
+"FIX-015",
+"Wurth Zebra rivet nut M8, countersunk, knurled, A2",
+"Rivet nut M8, countersunk, knurled, A2 – Wurth Zebra"
+],
+[
+"FIL-001",
+"Fleetwood flexible filler / caulk 400ml",
+"Flexible filler / caulk 400ml – Fleetwood"
+],
+[
+"FIL-002",
+"Isopon P38 Easy Sand body filler 250ml",
+"Body filler, Easy Sand, 250ml – Isopon P38"
+],
+[
+"FIL-003",
+"Sealocrete foam filler 750ml",
+"Foam filler 750ml – Sealocrete"
+],
+[
+"FIL-006",
+"Gyproc Bonding plaster 25kg",
+"Bonding plaster 25kg – Gyproc"
+],
+[
+"FIL-007",
+"Gyproc joint compound 25kg",
+"Joint compound 25kg – Gyproc"
+],
+[
+"FIL-008",
+"Gyproc Skimcoat plaster 25kg",
+"Skimcoat plaster 25kg – Gyproc"
+],
+[
+"FIL-009",
+"Gripfill adhesive 350ml",
+"Adhesive 350ml – Gripfill"
+],
+[
+"FIL-010",
+"Evo-Stik wood adhesive 500ml",
+"Wood adhesive 500ml – Evo-Stik"
+],
+[
+"FIL-011",
+"Evo-Stik Gun-O-Prene panel adhesive",
+"Panel adhesive – Evo-Stik Gun-O-Prene"
+],
+[
+"BLD-014",
+"Kilsaran sand & cement mix 3:1, 25kg",
+"Sand & cement mix 3:1, 25kg – Kilsaran"
+],
+[
+"BLD-015",
+"Fleetwood Pro Clean Scuff Defence paint, white 10L",
+"Scuff Defence paint, white, 10L – Fleetwood Pro Clean"
+],
+[
+"BLD-016",
+"Advance quick-drying satin paint, white 5L",
+"Quick-drying satin paint, white, 5L – Advance"
+],
+[
+"FST-001",
+"Nullifire FB750 Intubatt 2, 50mm – 50mm batt",
+"Intumescent batt 50mm – Nullifire FB750 Intubatt 2"
+],
+[
+"FST-002",
+"Nullifire FS702 Intumastic sealant 310ml, white",
+"Intumescent sealant 310ml, white – Nullifire FS702 Intumastic"
+],
+[
+"FST-003",
+"Nullifire FS709 Intumastic HP sealant – 310ml",
+"Intumescent sealant HP 310ml – Nullifire FS709 Intumastic"
+],
+[
+"FST-004",
+"Nullifire Intuband pipe wrap 160mm (B300, 2hr)",
+"Pipe wrap 160mm (B300, 2hr) – Nullifire Intuband"
+],
+[
+"FST-005",
+"Nullifire Intuband pipe wrap 82mm (B300, 2hr)",
+"Pipe wrap 82mm (B300, 2hr) – Nullifire Intuband"
+],
+[
+"TLS-001",
+"Fitters gloves size 10 (Jefferson)",
+"Fitters gloves size 10 – Jefferson"
+]
 ];

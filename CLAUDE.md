@@ -1502,3 +1502,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.107.2 (20 Dec 2026, owner: sign logo "rounder on the corners like all the tabs and blocks"): signs.js `roundLogo` clips the
   banner logo to rounded corners (radius 16 % of its height, canvas, cached) before it goes on every sign PDF; every sign got a
   revs line (20/12/2026).
+- v0.107.3 (20 Dec 2026, owner: "the product must be first … details first then manufacturer second and CF number last"):
+  stock item names reordered as "<details> – <maker / product line> – <CF number>" (e.g. "Intumescent 20x4 fire & smoke, brown,
+  2.1m – Pyroplex", "… – Exitex – CF5607"). stock-seed.js seed names changed + NAME_ORDER [code, old, new] (96 items); main.js
+  `stockNameOrder` (after seedRoundtower, once per device, flag nameOrder1, owner only) renames an item only while its name is
+  still the old seeded one. RULE for new stock items: same order. Delivery docket photo (bookDelivery #dl-cam) now uses
+  wireCamera (back camera, several pages, Done).
