@@ -1571,3 +1571,14 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   and "For the owner only" to operatives. onbPdf → My files › Onboarding (replaced on each new PDF). doccontrol FSCF-HR-01
   REV 0. Only one programme (fire door inspector); the owner's programme mentions a "Fire Door Maintenance Carpenter
   Onboarding" that was not found in Drive (ask him for it to add a carpenter / installer programme). GUIDE_REV 72.
+- v0.108.1 (21 Dec 2026, owner: "use what I have for now and I'll look into getting copies" of I.S. 3217:2023 / I.S. 3218:2024,
+  both paid NSAI standards): fire alarm (`alarm`) and emergency lighting (`emlight`) kit questions and fail-item remedials cite
+  clauses of the 2013 editions in his Drive (I.S.3217-2013.PDF 1kqpiRNr0cYpiLM7hM4YHSV3hjGigenr4, I.S.3218-2013.PDF
+  1boArnlP3_Ax4BdhcnnYhECkWszUzrGdv; both copies are licensed to his former employer, only clause numbers are used): EM 16.2.2–16.2.5
+  inspection / testing, 9.3 test facility, 8.5 siting, 8.6 exit signs, 8.7, 8.9, 12.1 rated duration, 14 logbook, Annex D; FA 9.2.2.3
+  daily, 9.2.2.5.1 servicing / testing, 9.1.1.5 obstruction, 9.1.2.2 logbook, 6.12.8 zone indication / zone chart, 9.2.4, 9.2.5. EM
+  "Full-duration test passed (3 hours)" now "for the rated duration, 1 h or 3 h". kit.standard = 'I.S. 3217:2013' / 'I.S. 3218:2013'.
+  Saved kit copies updated once (flag isRefs1, only where the text is still the old built-in one). RAMS fire alarm / emergency
+  lighting templates and SYMBOL_REF give the 2013 editions; doccontrol revs on FSCF-RAMS-T08–T11. TO DO when the owner gets
+  I.S. 3217:2023 / I.S. 3218:2024: re-check every clause and change the editions. tests/screen-check.cjs: PINKIND=<kit> puts the demo
+  pin on that check and saves an extra "-insp" picture of its question list.

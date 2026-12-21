@@ -71,6 +71,8 @@ const overflow = (p) => p.evaluate(() => {
       const pr = projects[0]; const pl = plans.find((x) => x.projectId === pr.id); const dr = doors.filter((x) => x.planId === pl.id).sort((a, b) => (b.defects?.length || 0) - (a.defects?.length || 0))[0];
       return { pid: pr.id, plid: pl.id, did: dr.id, qid: quotes[0]?.id };
     });
+    // PINKIND=emlight (etc.): the demo pin uses that check, to look at another checklist's questions on the pin
+    if (process.env.PINKIND) await p.evaluate(async ([id, k]) => { const db = window.__qa.db; const d = await db.get('doors', id); await db.put('doors', { ...d, kind: k }); }, [ids.did, process.env.PINKIND]);
     const views = [
       ['home', { view: 'projects' }],
       ['schedule', { view: 'schedule' }],
@@ -137,6 +139,7 @@ const overflow = (p) => p.evaluate(() => {
         }
         if (scheme === 'light') { let sp = await spacing(p); if (name === 'pin') { const H2 = await p.evaluate(() => document.getElementById('sheet')?.scrollHeight || 0); for (let y = 600; y < H2; y += 600) { await p.evaluate((y) => document.getElementById('sheet').scrollTo(0, y), y); await p.waitForTimeout(60); sp = sp.concat(await spacing(p)); } await p.evaluate(() => document.getElementById('sheet').scrollTo(0, 0)); } o = o.concat([...new Set(sp)].map((x) => 'SPACING ' + x)); }
         if (scheme === 'light' || o.length) await p.screenshot({ path: `${OUT}/${tag}.png`, fullPage: name !== 'pin' && name !== 'drawing' });
+        if (name === 'pin' && process.env.PINKIND && scheme === 'light') { await p.evaluate(() => document.getElementById('sj-insp')?.scrollIntoView()); await p.waitForTimeout(200); await p.screenshot({ path: `${OUT}/${tag}-insp.png` }); }
         report.push([tag, o]);
         if (scheme === 'light') for (const sel of dialogs[name] || []) {
           let s2 = sel;

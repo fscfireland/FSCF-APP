@@ -240,6 +240,23 @@ async function loadLists() {
     } catch (err) { console.error(err); }
     await saveLists({ exitSign1: true });
   }
+  if (!lists.isRefs1) {
+    // owner, 21 Dec 2026: fire alarm / emergency lighting checks cite I.S. 3218:2013 / I.S. 3217:2013 clauses; saved copies
+    // of those checklists take the new wording only where a question or remedial is still the old built-in text
+    try {
+      const kits = { ...(lists.kits || {}) }; let changed = false;
+      const plain = (t) => String(t || '').replace(/ \(I\.S\. 321[78]:2013,.*\)$/, '');
+      for (const kind of ['alarm', 'emlight']) {
+        const own = kits[kind]; const t = DEFAULT_KITS[kind];
+        if (!own || !t) continue;
+        const qs = own.questions?.map((q) => { const n = t.questions.find((x) => x.id === q.id); return n && n.text !== q.text && (plain(n.text) === q.text || (q.id === 'em-4' && /^Full-duration test passed \(3 hours\)$/.test(q.text || ''))) ? { ...q, text: n.text } : q; });
+        const defs = own.defects?.map((d) => { const n = t.defects.find((x) => x.label === d.label); return n && n.remedial !== d.remedial && plain(n.remedial) === d.remedial ? { ...d, remedial: n.remedial } : d; });
+        kits[kind] = { ...own, ...(qs ? { questions: qs } : {}), ...(defs ? { defects: defs } : {}), ...(own.standard ? { standard: t.standard } : {}) }; changed = true;
+      }
+      if (changed) await saveLists({ kits });
+    } catch (err) { console.error(err); }
+    await saveLists({ isRefs1: true });
+  }
   if (!lists.bannerLtd1) {
     // the built-in banner now reads "FSCF Ireland Ltd" (owner, 13 Dec 2026); swap it only where the old built-in one is saved
     const bd = lists.logoBanner?.data || '';
@@ -11304,9 +11321,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.108.0';
+const VERSION_TAG = 'app v0.108.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Onboarding on the Business tab (behind your PIN): follow a new starter from day 1 to the 6-month review, with the safety induction, sign-offs and a record PDF.';
+const WHATS_NEW = 'Fire alarm and emergency lighting checks now give the I.S. 3218:2013 / I.S. 3217:2013 clause for every question and fail item.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

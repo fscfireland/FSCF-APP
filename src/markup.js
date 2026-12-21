@@ -35,7 +35,7 @@ export const SYMBOLS = [
   { id: 'elstrip', label: 'Emergency light (strip / bulkhead)', short: 'EL', shape: 'bar', text: 'EL' },
   { id: 'elround', label: 'Emergency light (round / downlight)', short: 'E', shape: 'circle', cross: true },
 ];
-export const SYMBOL_REF = 'Symbol shapes: smoke and heat detectors to I.S. 3218 (fire detection and alarm systems), emergency lights to I.S. 3217 (emergency lighting); symbol clause numbers to be confirmed. Fire-resistance circles, fire extinguisher and fire damper: FSCF practice, source to be confirmed.';
+export const SYMBOL_REF = 'Symbol shapes: smoke and heat detectors to I.S. 3218:2013 (fire detection and alarm systems), emergency lights to I.S. 3217:2013 (emergency lighting); symbol clause numbers to be confirmed. Fire-resistance circles, fire extinguisher and fire damper: FSCF practice, source to be confirmed.';
 export const SYM_SIZES = { S: 0.7, M: 1, L: 1.5 };
 export const symOf = (id) => SYMBOLS.find((x) => x.id === id) || SYMBOLS[0];
 // how many of each symbol a drawing has (for the legend on screen and in the report)
