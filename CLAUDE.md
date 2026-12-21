@@ -1607,3 +1607,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   says "closer adjustment, confirmed when repairs are carried out"; "flag for discussion with client" (wedged, letter plate, ATG,
   evidence) and "straight to replacement" (matching pair, no identification) are outcomes, not materials; opening force → "door
   adjust, check with force gauge"; signage = signage drop-down only. openpyxl drops the x14 materials drop-down: the script re-adds it.
+  REV 3 (same day, owner: "is the HSE 6 point check on there … make my text legible … most logical material codes and the wording in
+  brackets … how it would look on the app"): docs/FSCF SERVICE QUESTIONS AND MATERIALS rev 3.xlsx (script docs/tools/questions-fill-rev3.py,
+  replaces rev 2). His rows GREEN (wording tidied), copied rows COPPER, suggestions BLUE; material cells = "CODE – stock item (his wording)"
+  (e.g. SEA-013 hinge pads ×3, TIM-003 wedges, TIM-008 3 mm hardwood strip as packers, FIX-003 fixings, DRP-004 drop seal, SEA-001 seals ×3,
+  SEA-014 batwing, SEA-015 flipper, CLS-001 closer, SEA-011 intumescent sheet as lock wrap / closer wrap (no lock wraps in stock), HNG-004
+  hinges ×3, HDL-004, LCK-003, FST-002 mastic, BLD-006 mineral wool, SGN- signs, PAN- panic); outcomes (flag / replacement / force gauge)
+  in words; column R = preview of the app's fail view in capitals. fd6-1 (fire register) = NEVER.
