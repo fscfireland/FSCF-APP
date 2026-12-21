@@ -1637,3 +1637,15 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   siteMaterialRows / Materials needed (Doors tab) add failed questions' materials; qty 0 shows "Qty to confirm"; a code not in the
   stock list yet shows "<code> (not in the stock list yet)". Not yet: owner editing a question's standard list in Settings (change
   the Excel and rebuild qmats.js), taking materials off stock, €8.50 maintenance on IRON_MAINT. GUIDE_REV 73.
+- v0.109.1 (21 Dec 2026, owner: "reduce the check to FD on all door checks … not 2 places to add materials … a failed or action
+  required answer should bring up its materials automatically with quantities … defects and materials very text heavy"):
+  (1) `kindName(k)` = shortKind(kitOf(k).name) on every shown check name (plan card chip, add-mode chip, pickKind lists, check
+  selects, site card work type, Type of work drop-down, toasts); stored names / workType matching unchanged. (2) Pin › "Fail items
+  & materials" (#sj-defs, jump chip Fail items) = the ONE place for materials: each defect card shows "Q n" + label, then the
+  materials box (`.q-mats` data-key: 'q:<fromQ>' when the question has Excel materials, else 'd:<label>' from the defect list),
+  Photo / Gallery, and a closed fold "Remedial work, ART (& prices)" holding remedial, ART, qty and the price-list products
+  (products hidden unless priced()). A failed question with materials but no linked defect gets its own small card
+  (.defect-q). The question list no longer shows materials; drawQuestions redraws the fail items when the failed set changes
+  (qfSig). fillQMats works on any data-key; the per-line Excel wording is now only the row's title (tooltip). The old Materials
+  section (#sj-mats, price-list items) is "Priced products (owner)", hidden unless priced(). Materials needed no longer counts
+  a defect's 'd:' list when its question's 'q:' list is used. GUIDE_REV 74 ('Defects' entry → 'Fail items & materials').

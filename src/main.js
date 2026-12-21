@@ -352,6 +352,7 @@ function withExitPrefix(loc, kind) {
 }
 // short check name for the pin header chip (owner, 18 Dec 2026: "Fire doors – 6 point check" -> "FD – 6 point check")
 const shortKind = (n) => String(n || '').replace(/^Fire doors?\s*[–-]\s*/i, 'FD – ').replace(/^Fire doors?$/i, 'FD');
+const kindName = (k) => shortKind(kitOf(k).name); // shown names: "Fire doors – …" → "FD – …" (owner, 21 Dec 2026)
 const kindOfDoor = (d, plan) => {
   const k = d?.kind || plan?.inspType || 'fd';
   // a final exit (EN 179 / EN 1125) on a check with no questions gets its own exit checklist (owner, 3 Dec 2026)
@@ -804,7 +805,7 @@ function projectCard(p, doors, coll = '', nLive = 0) {
       ${p.loc || (p.address || '').trim() ? `<span class="pc-map" role="link" tabindex="0" data-map="${esc(mapsDirections(p))}">${icon('pin')} Directions</span>` : ''}
       ${nLive ? `<div class="pc-live"><span class="live-dot" aria-hidden="true"></span>${nLive} live drawing${nLive === 1 ? '' : 's'}</div>` : ''}
       <div class="pc-sub">${esc([p.client, p.address].filter(Boolean).join(' · '))}</div>
-      ${p.group || p.workType ? `<div class="pc-tags">${p.workType ? `<span class="pc-type">${esc(p.workType)}</span>` : ''}${p.group ? `<span class="pc-group">${icon('list')} ${esc(p.group)}</span>` : ''}</div>` : ''}
+      ${p.group || p.workType ? `<div class="pc-tags">${p.workType ? `<span class="pc-type">${esc(shortKind(p.workType))}</span>` : ''}${p.group ? `<span class="pc-group">${icon('list')} ${esc(p.group)}</span>` : ''}</div>` : ''}
       <div class="pc-scheme">${esc([coll, scheme.name].filter(Boolean).join(' · '))}</div>
       ${doors.length ? statusBar(doors) : ''}
       <div class="pc-counts">
@@ -928,7 +929,7 @@ async function importFromDrawing(file, { manual = false } = {}) {
         <label class="field"><span>Inspection date</span><input type="date" name="date" value="${today()}"></label></div>
       <label class="field"><span>Address / Eircode</span><input name="address"></label>
       <label class="field"><span>Inspection frequency</span><select name="frequency">${freqOpts('')}</select><small class="muted">Each door's next inspection due date is worked out from its inspection date.</small></label>
-      <label class="field"><span>Inspection type</span><select name="kind">${kindIds().map((k) => `<option value="${k}" ${k === 'fd' ? 'selected' : ''}>${esc(kitOf(k).name)}</option>`).join('')}</select></label>
+      <label class="field"><span>Inspection type</span><select name="kind">${kindIds().map((k) => `<option value="${k}" ${k === 'fd' ? 'selected' : ''}>${esc(kindName(k))}</option>`).join('')}</select></label>
       ${buildingField('')}
       ${lists.aiKey && !manual ? `<label class="check-line"><input type="checkbox" name="ai" checked> Auto-pin pages with no readable text using the drawing reader</label><p class="cost-note">${icon('spark')} <span><b>Cost will be charged to your account.</b> The drawing reader is billed by Anthropic to the account of the API key in Settings.</span></p>` : ''}`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Create project', value: true, kind: 'primary' }],
@@ -2431,7 +2432,7 @@ async function renderHealthSafety() {
     let kitId = kits.includes('fd6') ? 'fd6' : kits[0] || b.dataset.t;
     const make = () => buildRams({ trade: b.dataset.t, work: b.dataset.w, kit: kitOf(kitId), site: 'Sample site', visitPath: 'Sample site › Collection › Section', drawings: ['Ground floor'], date: fmtDate(today()) });
     let r = make();
-    const picker = kits.length > 1 ? `<label class="field"><span>Check type</span><select id="hs-kit">${kits.map((k) => `<option value="${k}" ${k === kitId ? 'selected' : ''}>${esc(kitOf(k).name)}</option>`).join('')}</select><small class="muted">On a site the RAMS uses the check type of the drawing the visit is started on.</small></label>` : '';
+    const picker = kits.length > 1 ? `<label class="field"><span>Check type</span><select id="hs-kit">${kits.map((k) => `<option value="${k}" ${k === kitId ? 'selected' : ''}>${esc(kindName(k))}</option>`).join('')}</select><small class="muted">On a site the RAMS uses the check type of the drawing the visit is started on.</small></label>` : '';
     const a = await dialog({
       title: `${r.tradeName}: ${r.workName}`,
       body: `${picker}<div class="rams-prev">${ramsHtml(r, esc)}</div>`,
@@ -6396,8 +6397,8 @@ async function importFieldwire(file) {
       <label class="field"><span>Address / Eircode</span><input name="address" value="${esc(fw.eircode)}"></label>
       <label class="field"><span>Inspection frequency</span><select name="frequency">${freqOpts('')}</select><small class="muted">Each door's next inspection due date is worked out from its inspection date.</small></label>
       ${fw.checklist.length ? `<label class="field"><span>Checklist</span><select name="kit">
-        ${match ? `<option value="${match}" selected>Use "${esc(kitOf(match).name)}" (same questions)</option>` : `<option value="__new" selected>Create "${esc(fw.checklist.length + ' point check')}" from the report</option>`}
-        ${kindIds().filter((k) => k !== match).map((k) => `<option value="${k}">${esc(kitOf(k).name)}</option>`).join('')}</select></label>` : ''}
+        ${match ? `<option value="${match}" selected>Use "${esc(kindName(match))}" (same questions)</option>` : `<option value="__new" selected>Create "${esc(fw.checklist.length + ' point check')}" from the report</option>`}
+        ${kindIds().filter((k) => k !== match).map((k) => `<option value="${k}">${esc(kindName(k))}</option>`).join('')}</select></label>` : ''}
       <p class="muted small">Doors come in <b>not yet placed</b>. Add the drawing on the Plans tab, then use <b>Place</b> to tap each door onto it. Doors with recommendations come in as Fail, with each recommendation as a repair action; the others as Pass.</p>`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Create project', value: true, kind: 'primary' }],
   });
@@ -6496,7 +6497,7 @@ async function editProject(existing) {
       <label class="field"><span>Client</span><input name="client" id="pf-client" value="${esc(p.client)}" placeholder="e.g. HSE Estates" list="pf-clients"></label>
       <div class="grid2">
         <label class="field"><span>Group</span><input name="group" id="pf-group" value="${esc(p.group || '')}" placeholder="e.g. Cavan / Monaghan, or Block B" list="pf-groups" autocomplete="off"></label>
-        <label class="field"><span>Type of work</span><select name="workType" id="pf-type">${workTypeOpts.map((t) => `<option value="${esc(t)}" ${t === wtNow ? 'selected' : ''}>${esc(t || 'None')}</option>`).join('')}<option value="__other">Other – type your own…</option></select>
+        <label class="field"><span>Type of work</span><select name="workType" id="pf-type">${workTypeOpts.map((t) => `<option value="${esc(t)}" ${t === wtNow ? 'selected' : ''}>${esc(shortKind(t) || 'None')}</option>`).join('')}<option value="__other">Other – type your own…</option></select>
           <input name="workTypeOther" id="pf-type-other" placeholder="e.g. Fire curtain check" autocomplete="off" hidden></label>
       </div>
       <datalist id="pf-groups">${groupNames.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist>
@@ -7401,7 +7402,7 @@ async function makeRams() {
     $('#mr-dwgs', form).innerHTML = plans.length ? `<legend>Drawings this RAMS covers</legend>${plans.map((x) => `<label class="check-line"><input type="checkbox" name="d_${x.id}" checked> <span>${esc(planSvcName(x))}</span></label>`).join('')}` : '';
     const kits = work === 'insp' ? kitsFor(trade) : [];
     if (!kits.includes(kitId)) kitId = kits.includes('fd6') ? 'fd6' : kits[0] || trade;
-    $('#mr-kit', form).innerHTML = kits.length > 1 ? `<label class="field"><span>Check type</span><select name="kit">${kits.map((k) => `<option value="${k}" ${k === kitId ? 'selected' : ''}>${esc(kitOf(k).name)}</option>`).join('')}</select></label>` : '';
+    $('#mr-kit', form).innerHTML = kits.length > 1 ? `<label class="field"><span>Check type</span><select name="kit">${kits.map((k) => `<option value="${k}" ${k === kitId ? 'selected' : ''}>${esc(kindName(k))}</option>`).join('')}</select></label>` : '';
     const sel = form.elements.kit; if (sel) sel.onchange = () => { kitId = sel.value; prev(form); };
     $$('#mr-dwgs input', form).forEach((x) => (x.onchange = () => prev(form)));
     if (p) { form.elements.ae.value = p.ramsAE || form.elements.ae.value; form.elements.siteNotes.value = p.ramsSiteNotes || ''; }
@@ -9020,7 +9021,7 @@ function renderPlansTab(body, project, plans, doors, active) {
             </span>
           </button>
           <div class="plan-meta">
-            <div><b>${esc(p.name)}</b><small><button type="button" class="kind-chip kind-pick ${kcls(kindOfPlan(p))}" data-id="${p.id}" aria-label="Inspection type: ${esc(kitOf(kindOfPlan(p)).name)}. Tap to change">${esc(kitOf(kindOfPlan(p)).name)} ${icon('down')}</button> ${n[p.id] || 0} pin${(n[p.id] || 0) === 1 ? '' : 's'}</small></div>
+            <div><b>${esc(p.name)}</b><small><button type="button" class="kind-chip kind-pick ${kcls(kindOfPlan(p))}" data-id="${p.id}" aria-label="Inspection type: ${esc(kindName(kindOfPlan(p)))}. Tap to change">${esc(kindName(kindOfPlan(p)))} ${icon('down')}</button> ${n[p.id] || 0} pin${(n[p.id] || 0) === 1 ? '' : 's'}</small></div>
             <button class="icon-btn sm plan-menu" data-id="${p.id}" aria-label="Plan options">${icon('more')}</button>
           </div>
           <div class="plan-svc">${svcControls(project, p)}</div>
@@ -9179,7 +9180,7 @@ async function copyCollectionDialog(project, plans, from) {
         <label class="scheme-opt"><input type="radio" name="mode" value="none">
           <span><b>Drawings only, no pins</b><small>Start a different inspection (e.g. dampers or emergency lighting) on the same drawings.</small></span></label>
       </fieldset>
-      <label class="field"><span>Inspection type for the copied drawings</span><select name="kind"><option value="">Same as now</option>${kindIds().map((k) => `<option value="${k}">${esc(kitOf(k).name)}</option>`).join('')}</select></label>
+      <label class="field"><span>Inspection type for the copied drawings</span><select name="kind"><option value="">Same as now</option>${kindIds().map((k) => `<option value="${k}">${esc(kindName(k))}</option>`).join('')}</select></label>
       <p class="muted small">Photos and videos aren't copied; they stay with "${esc(collLabel(from))}".</p>`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Copy', value: true, kind: 'primary' }],
   });
@@ -9280,7 +9281,7 @@ async function pickKind(title, current, opts = {}) {
   const r = await dialog({
     title,
     body: `<p class="muted small">${opts.noDrawing ? 'Sets the checklist, defects and item types for this door (it is not on a drawing). You can change it later on the door.' : opts.pin ? 'Changes the check for this pin only. The drawing and its other pins keep their own check.' : 'Sets the checklist, defects and item types for every new pin on the drawing.'}</p>
-      <div class="kind-list">${kindIds().map((k) => `<label class="kind-opt ${kcls(k)}"><input type="radio" name="kind" value="${k}" ${k === current ? 'checked' : ''}><span><b>${esc(kitOf(k).name)}</b><small>Each pin is ${/^[aeiou]/i.test(kitOf(k).item) ? 'an' : 'a'} ${esc(kitOf(k).item.toLowerCase())} · ${(kitOf(k).questions || []).filter((q) => q.text?.trim() && !q.hidden).length} checks</small></span></label>`).join('')}</div>
+      <div class="kind-list">${kindIds().map((k) => `<label class="kind-opt ${kcls(k)}"><input type="radio" name="kind" value="${k}" ${k === current ? 'checked' : ''}><span><b>${esc(kindName(k))}</b><small>Each pin is ${/^[aeiou]/i.test(kitOf(k).item) ? 'an' : 'a'} ${esc(kitOf(k).item.toLowerCase())} · ${(kitOf(k).questions || []).filter((q) => q.text?.trim() && !q.hidden).length} checks</small></span></label>`).join('')}</div>
       ${'building' in opts ? buildingField(opts.building) : ''}`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Use this type', value: true, kind: 'primary' }],
     pickOnTap: 'building' in opts ? null : 'kind',
@@ -9310,7 +9311,7 @@ async function setPlanKind(plan, newKind) {
     else if (!d.kind) await db.put('doors', { ...d, kind: oldKind });
   }
   await db.put('plans', { ...(await db.get('plans', plan.id)), inspType: newKind });
-  toast(`${plan.name}: ${kitOf(newKind).name}`);
+  toast(`${plan.name}: ${kindName(newKind)}`);
   return true;
 }
 
@@ -9325,7 +9326,7 @@ async function removePins(plan) {
   const r = await dialog({
     title: `Remove pins from "${plan.name}"`,
     body: `<p>Tick the pins to remove. Their details and photos are deleted; this cannot be undone.</p>
-      <div class="kind-list">${kinds.map((k) => `<label class="kind-opt ${kcls(k)}"><input type="checkbox" name="k_${k}" ${kinds.length === 1 || k !== kindOfPlan(plan) ? 'checked' : ''}><span><b>${esc(kitOf(k).name)}</b><small>${byKind[k].length} pin${byKind[k].length === 1 ? '' : 's'}${byKind[k].some((d) => (d.status || 'not_inspected') !== 'not_inspected') ? ` · ${byKind[k].filter((d) => (d.status || 'not_inspected') !== 'not_inspected').length} inspected` : ''}</small></span></label>`).join('')}</div>`,
+      <div class="kind-list">${kinds.map((k) => `<label class="kind-opt ${kcls(k)}"><input type="checkbox" name="k_${k}" ${kinds.length === 1 || k !== kindOfPlan(plan) ? 'checked' : ''}><span><b>${esc(kindName(k))}</b><small>${byKind[k].length} pin${byKind[k].length === 1 ? '' : 's'}${byKind[k].some((d) => (d.status || 'not_inspected') !== 'not_inspected') ? ` · ${byKind[k].filter((d) => (d.status || 'not_inspected') !== 'not_inspected').length} inspected` : ''}</small></span></label>`).join('')}</div>`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Remove', value: true, kind: 'primary danger' }],
   });
   if (r.value !== true) return;
@@ -9581,7 +9582,7 @@ function siteMaterialRows(doors, plans, byCode = new Map()) {
   for (const d of newest.values()) {
     const plan = plans.find((p) => p.id === d.planId);
     const kind = kindOfDoor(d, plan);
-    for (const f of d.defects || []) for (const m of doorStockFor(d, kind, f.label)) out.push({ door: d, plan, label: f.label, sid: m.sid, qty: Number(m.qty) || 0 });
+    for (const f of d.defects || []) for (const m of (f.fromQ && qmHas(d, f.fromQ) && d.checks?.[f.fromQ]?.answer === 'fail' ? [] : doorStockFor(d, kind, f.label))) out.push({ door: d, plan, label: f.label, sid: m.sid, qty: Number(m.qty) || 0 });
     for (const [qid, c] of Object.entries(d.checks || {})) {
       if (c?.answer !== 'fail' || !qmHas(d, qid)) continue;
       const label = String(c.text || qid).replace(/\s*\([^)]*\)\s*$/, '');
@@ -9818,7 +9819,7 @@ async function planMenu(plan, colls = []) {
   const r = await dialog({
     title: 'Plan',
     body: `<label class="field"><span>Name</span><input name="name" id="plan-name" value="${esc(plan.name)}"></label>
-      <label class="field"><span>Inspection type</span><select name="kind" id="plan-kind">${kindIds().map((k) => `<option value="${k}" ${k === kindOfPlan(plan) ? 'selected' : ''}>${esc(kitOf(k).name)}</option>`).join('')}</select>
+      <label class="field"><span>Inspection type</span><select name="kind" id="plan-kind">${kindIds().map((k) => `<option value="${k}" ${k === kindOfPlan(plan) ? 'selected' : ''}>${esc(kindName(k))}</option>`).join('')}</select>
         <small class="muted">Sets the checklist, defects and item types for every pin on this drawing.</small></label>
       ${buildingField(plan.building || '')}
       ${colls.length > 1 || plan.collection ? `<label class="field"><span>Collection</span>
@@ -11174,7 +11175,7 @@ function setMode(m, doorId = null) {
   banner.classList.remove('mk-hint', 'mk-scalebar');
   if (m === 'add') {
     banner.hidden = false;
-    banner.innerHTML = `<span>Tap to add</span><button type="button" class="kind-chip kind-pick ${kcls(planKind)}" id="add-kind" aria-label="New pin type: ${esc(kitOf(planKind).name)}. Tap to change">${esc(kitOf(planKind).name)} ${icon('down')}</button><button class="btn sm" id="cancel-mode">Cancel</button>`;
+    banner.innerHTML = `<span>Tap to add</span><button type="button" class="kind-chip kind-pick ${kcls(planKind)}" id="add-kind" aria-label="New pin type: ${esc(kindName(planKind))}. Tap to change">${esc(kindName(planKind))} ${icon('down')}</button><button class="btn sm" id="cancel-mode">Cancel</button>`;
     add.classList.add('is-on');
     add.innerHTML = `${icon('close')} Cancel`;
   } else if (m === 'move') {
@@ -11377,9 +11378,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.109.0';
+const VERSION_TAG = 'app v0.109.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Materials per question: a failed question now lists its materials with stock codes (from your Excel), each a drop-down with a quantity; new stock codes added at 0 and drop seals re-coded.';
+const WHATS_NEW = 'Check names shortened to FD – … everywhere. Materials now in one place: a failed (or action required) question shows under Fail items with its number and material drop-downs + quantities; remedial and ART folded away';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -11417,7 +11418,7 @@ async function drawSheet(door) {
     </header>
     <div class="sheet-body">
       ${door.planId ? `<button type="button" class="door-map" id="door-map" aria-label="Show on the drawing"><img alt="Where this door is on ${esc(plan?.name || 'the drawing')}" id="door-map-img"><span>${icon('plan')} ${esc(plan?.name || 'Drawing')} · tap to view</span></button>` : ''}
-      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to"><button type="button" class="chip sj-kind" id="sh-kind" aria-label="Check type: ${esc(K.name)}. Tap to change" title="${esc(K.name)}">Check type ${icon('down')}</button>${[['sj-info', 'Info'], ['sj-tasks', 'Work done', 'task-n'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['rep-block', kitOf(kindNow).base === 'fstop' ? 'Penetration' : 'Replacement'], ['sj-defs', 'Defects', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Materials'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
+      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to"><button type="button" class="chip sj-kind" id="sh-kind" aria-label="Check type: ${esc(K.name)}. Tap to change" title="${esc(K.name)}">Check type ${icon('down')}</button>${[['sj-info', 'Info'], ['sj-tasks', 'Work done', 'task-n'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['rep-block', kitOf(kindNow).base === 'fstop' ? 'Penetration' : 'Replacement'], ['sj-defs', 'Fail items', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Prices'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
       <div class="dup-row" id="sj-info">
         <button type="button" class="btn" id="sh-dup" title="Duplicate this pin here">${icon('plus')} Duplicate</button>
         <button type="button" class="btn" id="sh-copyto" title="Copy this pin to another drawing">${icon('plan')} Copy to…</button>
@@ -11498,7 +11499,7 @@ async function drawSheet(door) {
       </section>
 
       <section class="block" id="sj-defs" ${K.callout ? 'hidden' : ''}>
-        <div class="block-head"><h3>Defects &amp; remedial work <span class="muted" id="def-n"></span></h3>
+        <div class="block-head"><h3>Fail items &amp; materials <span class="muted" id="def-n"></span></h3>
           <button class="btn sm" id="add-defect">${icon('plus')} Add defect</button>
         </div>
         <p class="fill-note" id="cost-fails" hidden></p>
@@ -11519,8 +11520,8 @@ async function drawSheet(door) {
         <div id="signs"></div>
       </section>
 
-      <section class="block" id="sj-mats" ${K.callout ? 'hidden' : ''}>
-        <div class="block-head"><h3>Materials</h3>
+      <section class="block" id="sj-mats" ${K.callout || !priced() ? 'hidden' : ''}>
+        <div class="block-head"><h3>Priced products (owner)</h3>
           <span class="row-btns"><button class="btn ghost sm" id="fill-mats" hidden>${icon('check')} From defects</button>
           <button class="btn sm" id="add-material">${icon('plus')} Add material</button></span>
         </div>
@@ -11733,7 +11734,7 @@ async function drawSheet(door) {
     await flushSave();
     await drawSheet(await db.get('doors', door.id));
     if (state.view === 'plan') refreshPins();
-    toast(`Checklist switched to ${kitOf(k).name}`);
+    toast(`Checklist switched to ${kindName(k)}`);
   };
   $('#sh-kind').onclick = async () => {
     const k = await pickKind(`What is pin ${door.pinNo}?`, kindNow, door.planId ? { pin: true } : { noDrawing: true });
@@ -11934,27 +11935,42 @@ async function drawSheet(door) {
       };
     });
   };
+  // Fail items = one card per failed item: the question it came from, its materials (stock codes, drop-down + qty),
+  // photos; remedial / ART / prices folded away (owner, 21 Dec 2026: "one place for materials … less text").
+  const defMoreOpen = new Set();
+  let qmStock = null;
+  let qfSig = '';
+  const failQs = () => { const qs = questionsFor(current, kq() || []); const ch = current.checks || {}; return qs.map((q, i) => ({ q, n: i + 1 })).filter(({ q }) => ch[q.id]?.answer === 'fail'); };
   const drawDefects = () => {
     const list = current.defects || [];
-    $('#def-n').textContent = list.length ? `(${list.length})` : '';
-    $('#defects').innerHTML = list.length
+    const fq = failQs();
+    const qNo = new Map(fq.map(({ q, n }) => [q.id, n]));
+    const qOnly = fq.filter(({ q }) => qmHas(current, q.id) && !list.some((d) => d.fromQ === q.id));
+    qfSig = fq.map(({ q }) => q.id).join('|');
+    const tot = list.length + qOnly.length;
+    $('#def-n').textContent = tot ? `(${tot})` : '';
+    const qTxt = (q) => String(q.text || '').replace(/\s*\([^)]*\)\s*$/, '');
+    $('#defects').innerHTML = tot
       ? list.map((d, i) => {
         const key = 'd:' + d.label;
+        const mkey = d.fromQ && qmHas(current, d.fromQ) ? 'q:' + d.fromQ : key;
+        const qn = d.fromQ ? qNo.get(d.fromQ) : 0;
         const linked = (current.materials || []).filter((m) => m.forKey === key);
         const { cat, opts } = prodOptions(d);
         return `
         <div class="defect" data-i="${i}">
-          <div class="defect-top"><b>${esc(d.label)}</b><button class="icon-btn sm def-del" aria-label="Remove defect">${icon('close')}</button></div>
+          <div class="defect-top"><b>${qn ? `<span class="def-qn">Q${qn}</span> ` : ''}${esc(d.label)}</b><button class="icon-btn sm def-del" aria-label="Remove defect">${icon('close')}</button></div>
+          <div class="q-mats def-stock" data-key="${esc(mkey)}"></div>
+          <div class="def-ph" data-key="${esc(key)}"><span class="def-ph-list"></span>
+            <label class="btn sm def-ph-btn">${icon('camera')} Photo<input type="file" accept="image/*" capture="environment" class="def-ph-cam" hidden></label>
+            <label class="btn ghost sm def-ph-btn">${icon('image')} Gallery<input type="file" accept="image/*" multiple class="def-ph-gal" hidden></label></div>
+          <details class="def-more" data-l="${esc(d.label)}" ${defMoreOpen.has(d.label) ? 'open' : ''}><summary>Remedial work${kitOf(kindNow).base === 'fd' ? ', ART' : ''}${priced() ? ' &amp; prices' : ''}</summary>
           <div class="defect-fields ${linked.length ? 'no-qty' : ''}">
             ${kitOf(kindNow).base === 'fd' ? `<label class="field def-art-f"><span>BM TRADA repair (ART)</span><select class="def-art" id="def-art-${i}">${artSelectHtml(d)}</select></label>` : ''}
             <label class="field"><span>Remedial work</span><textarea rows="2" class="def-rem" id="def-rem-${i}">${esc(d.remedial)}</textarea></label>
             ${linked.length ? '' : `<label class="field qty"><span>Qty</span><input type="number" inputmode="numeric" min="1" class="def-qty" id="def-qty-${i}" value="${esc(d.qty ?? 1)}"></label>`}
           </div>
-          <div class="def-stock" data-key="${esc(key)}" data-label="${esc(d.label)}"></div>
-          <div class="def-ph" data-key="${esc(key)}"><span class="def-ph-list"></span>
-            <label class="btn sm def-ph-btn">${icon('camera')} Photo<input type="file" accept="image/*" capture="environment" class="def-ph-cam" hidden></label>
-            <label class="btn ghost sm def-ph-btn">${icon('image')} Gallery<input type="file" accept="image/*" multiple class="def-ph-gal" hidden></label></div>
-          <div class="def-prods">
+          <div class="def-prods" ${priced() ? '' : 'hidden'}>
             ${linked.length ? `<span class="def-prods-h">Products${cat ? ' · ' + esc(cat) : ''}</span>` : ''}
             ${linked.map((m) => `
               <div class="def-prod-row ${m.custom ? 'is-custom' : ''}" data-id="${esc(m.id)}">
@@ -11973,9 +11989,16 @@ async function drawSheet(door) {
               <button type="button" class="btn ghost sm dp-add">${icon('plus')} ${linked.length ? 'Add another product' : 'Add your own product'}</button>
             </div>
           </div>
+          </details>
         </div>`;
-      }).join('')
-      : '<p class="muted small">No defects recorded.</p>';
+      }).join('') + qOnly.map(({ q, n }) => `
+        <div class="defect defect-q" data-q="${esc(q.id)}">
+          <div class="defect-top"><b><span class="def-qn">Q${n}</span> ${esc(qTxt(q))}</b></div>
+          <div class="q-mats def-stock" data-key="${esc('q:' + q.id)}"></div>
+        </div>`).join('')
+      : '<p class="muted small">No fail items. A question answered Fail (or Action required) shows here with its materials.</p>';
+    $$('.def-more', el).forEach((dt) => dt.addEventListener('toggle', () => { if (dt.open) defMoreOpen.add(dt.dataset.l); else defMoreOpen.delete(dt.dataset.l); }));
+    Promise.resolve().then(() => fillQMats());
     const setMat = (id, patch) => queue({ materials: current.materials.map((m) => (m.id === id ? { ...m, ...patch } : m)) });
     // A typed-in product joins the price list (Settings › Products) so it can be
     // picked on any site from now on; later edits on this line update that entry.
@@ -11999,8 +12022,7 @@ async function drawSheet(door) {
       toast(`"${name}" saved to your products, ready to pick on any site`);
     };
     fillDefectPhotos();
-    fillDefectStock();
-    $$('.defect', el).forEach((row) => {
+    $$('.defect[data-i]', el).forEach((row) => {
       const i = Number(row.dataset.i);
       const d = current.defects[i];
       const key = 'd:' + d.label;
@@ -12048,7 +12070,7 @@ async function drawSheet(door) {
         const { cat } = prodOptions(d);
         queue({ materials: [...(current.materials || []), { id: db.uid(), custom: true, name: '', unit: 'each', cost: 0, qty: 1, cat: cat || 'Other', forKey: key, spec: '' }] });
         drawDefects();
-        $$('.dp-text', $$('.defect', el)[i]).at(-1)?.focus();
+        $$('.dp-text', $$('.defect[data-i]', el)[i]).at(-1)?.focus();
       });
       // tick several products at once, each with its quantity
       $('.dp-pick', row)?.addEventListener('click', async () => {
@@ -12186,7 +12208,6 @@ async function drawSheet(door) {
   // materials under a failed question (owner's service questions Excel, 21 Dec 2026): each line a drop-down of the stock
   // items in the same category (e.g. every drop seal size) + quantity; outcomes ("Flag for discussion with client") shown
   // as notes; Add a material from the whole stock list. Changing anything keeps this door's own list (stockNeed 'q:<id>').
-  let qmStock = null;
   const fillQMats = async () => {
     const boxes = $$('.q-mats', el);
     if (!boxes.length) return;
@@ -12198,24 +12219,26 @@ async function drawSheet(door) {
     const srt = (a, b) => String(a.code || '~').localeCompare(String(b.code || '~'), undefined, { numeric: true }) || stockName(a).localeCompare(stockName(b));
     const optsIn = (cat, sel) => qmStock.filter((x) => catOf(x) === cat).sort(srt).map((x) => `<option value="${esc(x.id)}" ${x.id === sel ? 'selected' : ''}>${esc((x.code ? x.code + ' · ' : '') + stockName(x))}</option>`).join('');
     const allOpts = cats.map((c) => `<optgroup label="${esc(c)}">${optsIn(c, '')}</optgroup>`).join('');
+    const dflt = (key) => (key.startsWith('q:') ? qmDefault(key.slice(2), byCode) : defStockDefault(kindNow, key.slice(2)).map((m) => ({ sid: m.sid, code: byId.get(m.sid)?.code || '', qty: Number(m.qty) || 0 })));
+    const listOf = (key) => { const own = current.stockNeed?.[key]; return Array.isArray(own) ? own : dflt(key); };
     boxes.forEach((box) => {
-      const qid = box.dataset.q;
-      const list = qmFor(current, qid, byCode);
-      const own = Array.isArray(current.stockNeed?.['q:' + qid]);
+      const key = box.dataset.key;
+      const list = listOf(key);
+      const own = Array.isArray(current.stockNeed?.[key]);
       const mats = list.map((m, i) => [m, i]).filter(([m]) => !m.out);
       const glaz = mats.some(([m]) => /^GLAZ/i.test(byId.get(m.sid)?.code || m.code || ''));
-      box.innerHTML = `<span class="def-prods-h">Materials (stock codes)${own ? ' · changed on this door' : ''}</span>
+      box.innerHTML = `<span class="def-prods-h">Materials${own ? ' · changed on this door' : ''}</span>
         ${list.filter((m) => m.out).map((o) => `<p class="qm-out">→ ${esc(o.out)}</p>`).join('')}
-        ${mats.map(([m, i]) => { const x = byId.get(m.sid); return `<div class="qm-row" data-i="${i}">
+        ${mats.map(([m, i]) => { const x = byId.get(m.sid); return `<div class="qm-row" data-i="${i}" ${m.w ? `title="${esc(m.w)}"` : ''}>
           ${x ? `<select class="qm-sel" aria-label="Material">${optsIn(catOf(x), x.id)}</select>` : `<span class="qm-miss"><b>${esc(m.code || '')}</b> not in your stock list yet</span>`}
           <input class="qm-qty" type="number" inputmode="decimal" min="0" step="any" value="${m.qty ? esc(m.qty) : ''}" placeholder="Qty" aria-label="Quantity">
           <button type="button" class="icon-btn sm qm-del" aria-label="Remove material">${icon('close')}</button>
-          ${m.w ? `<small class="muted qm-w">${esc(m.w)}</small>` : ''}</div>`; }).join('')}
-        ${glaz ? '<p class="small muted qm-w">Record whether the glass is 1100 mm or more above floor level, and check the guidance on whether it needs to be insulated glass (FSCF practice, source to be confirmed).</p>' : ''}
+          </div>`; }).join('')}
+        ${glaz ? '<p class="small muted qm-w">Glass 1100 mm+ above floor? Check if insulated glass is needed (FSCF practice, source to be confirmed).</p>' : ''}
         <div class="qm-add"><select class="qm-new" aria-label="Add a material"><option value="">+ Add a material…</option>${allOpts}</select>
         ${own ? '<button type="button" class="btn ghost sm qm-reset">Standard list</button>' : ''}</div>`;
-      const cur = () => qmFor(current, qid, byCode).map((m) => ({ ...m }));
-      const save = (next) => queue({ stockNeed: { ...(current.stockNeed || {}), ['q:' + qid]: next } });
+      const cur = () => listOf(key).map((m) => ({ ...m }));
+      const save = (next) => queue({ stockNeed: { ...(current.stockNeed || {}), [key]: next } });
       $$('.qm-row', box).forEach((row) => {
         const i = Number(row.dataset.i);
         const sel = $('.qm-sel', row);
@@ -12225,7 +12248,7 @@ async function drawSheet(door) {
       });
       $('.qm-new', box).onchange = (e) => { const x = byId.get(e.target.value); if (!x) return; const l = cur(); l.push({ sid: x.id, code: x.code || '', qty: 1 }); save(l); fillQMats(); };
       const rs = $('.qm-reset', box);
-      if (rs) rs.onclick = () => { const sn = { ...(current.stockNeed || {}) }; delete sn['q:' + qid]; queue({ stockNeed: sn }); fillQMats(); };
+      if (rs) rs.onclick = () => { const sn = { ...(current.stockNeed || {}) }; delete sn[key]; queue({ stockNeed: sn }); fillQMats(); };
     });
   };
   const drawQuestions = () => {
@@ -12269,12 +12292,11 @@ async function drawSheet(door) {
             ${ANSWERS.map((x) => `<button type="button" class="q-btn q-${x.id}" data-a="${x.id}" aria-pressed="${a === x.id}">${x.label}</button>`).join('')}
           </span>
           ${open ? `<textarea class="q-note" id="q-note-${esc(q.id)}" rows="2" placeholder="Note on this check, e.g. closer leaking oil">${esc(note)}</textarea>` : ''}
-          ${a === 'fail' && qmHas(current, q.id) ? `<div class="q-mats def-stock" data-q="${esc(q.id)}"></div>` : ''}
         </div>`;
       }).join('')
       : '<p class="muted small q-empty">No questions for this checklist yet. Tap <b>Set up</b> to add them.</p>';
     $('#q-edit').innerHTML = qs.length ? `${icon('gear')} Edit questions` : `${icon('plus')} Set up`;
-    fillQMats();
+    if (failQs().map(({ q }) => q.id).join('|') !== qfSig) setTimeout(() => drawDefects(), 0);
     $$('.q-sec-na', el).forEach((b) => (b.onclick = () => {
       const inSec = qs.filter((x) => secOf(x) === b.dataset.sec);
       const checks = { ...(current.checks || {}) };
@@ -12328,7 +12350,7 @@ async function drawSheet(door) {
   $('#q-kind')?.addEventListener('click', async () => {
     const k = await pickKind('Which check for this door?', kindNow, { noDrawing: true });
     if (!k || k === kindNow) return;
-    if (Object.keys(current.checks || {}).length && !(await confirmBox('Change the check?', `Answers already given stay on the door's record, but the questions shown will be the ${esc(kitOf(k).name)} list.`, 'Change', false))) return;
+    if (Object.keys(current.checks || {}).length && !(await confirmBox('Change the check?', `Answers already given stay on the door's record, but the questions shown will be the ${esc(kindName(k))} list.`, 'Change', false))) return;
     queue({ kind: k });
     await flushSave();
     drawSheet(await db.get('doors', door.id));
@@ -13362,7 +13384,7 @@ async function renderSettings() {
       <div class="set-group"><h2>Inspection checks</h2><p class="muted small">Pick a type, then edit its questions, item types, defects and prices. Tap a heading to open or close it.</p></div>
       <section class="panel kind-panel">
         <label class="field kind-select"><span>Inspection type</span>
-          <select id="s-kind">${kindIds().map((k) => `<option value="${k}" ${k === kindNow ? 'selected' : ''}>${esc(kitOf(k).name)}</option>`).join('')}</select></label>
+          <select id="s-kind">${kindIds().map((k) => `<option value="${k}" ${k === kindNow ? 'selected' : ''}>${esc(kindName(k))}</option>`).join('')}</select></label>
         <p class="muted small">The questions, ${esc(kitOf(kindNow).item.toLowerCase())} types, defects and products below are for <b>${esc(kitOf(kindNow).name.toLowerCase())}</b> only. Each drawing's type is set from its label on the Plans tab.</p>
         <div class="row-btns"><button type="button" class="btn sm" id="s-kit-new">${icon('plus')} New checklist from this one</button>
           <label class="btn sm">${icon('upload')} Import checklist<input type="file" id="s-kit-import" accept=".pdf,.xlsx,.xls,.csv,.txt,.json,application/pdf" hidden></label>
@@ -13372,22 +13394,22 @@ async function renderSettings() {
         ${kindNow !== 'fd' ? `<div class="grid2"><label class="field"><span>Name of each item</span><input id="s-kitem" value="${esc(kitOf(kindNow).item)}"></label><label class="field"><span>Report title</span><input id="s-kreport" value="${esc(kitOf(kindNow).report)}"></label></div>` : ''}
       </section>
       <section class="panel fold" data-fold="qs">
-        <div class="block-head"><h2 class="h2">Inspection questions · ${esc(kitOf(kindNow).name)}</h2><button class="btn sm" id="s-add-q">${icon('plus')} Add</button></div>
+        <div class="block-head"><h2 class="h2">Inspection questions · ${esc(kindName(kindNow))}</h2><button class="btn sm" id="s-add-q">${icon('plus')} Add</button></div>
         <p class="muted small">Asked of every ${esc(kitOf(kindNow).item.toLowerCase())} on a ${esc(kitOf(kindNow).name.toLowerCase())} drawing, answered Pass / Fail / N/A. Answers already given are kept if you edit or remove a question.</p>
         <div id="s-qs"></div>
       </section>
       <section class="panel fold" data-fold="types">
-        <h2 class="h2">${esc(kitOf(kindNow).item)} types · ${esc(kitOf(kindNow).name)}</h2>
+        <h2 class="h2">${esc(kitOf(kindNow).item)} types · ${esc(kindName(kindNow))}</h2>
         <label class="field"><span>One per line</span><textarea id="s-types" rows="8">${esc(kt().join('\n'))}</textarea></label>
       </section>
       <section class="panel fold" data-fold="defs">
-        <div class="block-head"><h2 class="h2">Defect list · ${esc(kitOf(kindNow).name)}</h2><button class="btn sm" id="s-add-def">${icon('plus')} Add</button></div>
+        <div class="block-head"><h2 class="h2">Defect list · ${esc(kindName(kindNow))}</h2><button class="btn sm" id="s-add-def">${icon('plus')} Add</button></div>
         <p class="muted small">Each defect has the remedial work it suggests. Editing here does not change doors already recorded.</p>
         <div id="s-defs"></div>
         <button class="btn ghost sm" id="s-reset">Reset to default list</button>
       </section>
       <section class="panel fold" data-fold="mats" ${priced() ? '' : 'hidden'}>
-        <div class="block-head"><h2 class="h2">Products &amp; prices · ${esc(kitOf(kindNow).name)}</h2><button class="btn sm" id="s-add-m">${icon('plus')} Add</button></div>
+        <div class="block-head"><h2 class="h2">Products &amp; prices · ${esc(kindName(kindNow))}</h2><button class="btn sm" id="s-add-m">${icon('plus')} Add</button></div>
         <p class="muted small">Your unit prices (€ ex VAT). They pre-fill doors when you add a material; changing a price here does not change doors already recorded.</p>
         <p class="muted small">${state.allMats ? 'Showing every product.' : `Showing products for ${esc(kitOf(kindNow).name.toLowerCase())}, plus labour and other.`} <button type="button" class="link-btn" id="s-allmats">${state.allMats ? 'Show only this type' : 'Show all products'}</button></p>
         <div id="s-mats"></div>
@@ -13599,7 +13621,7 @@ async function renderSettings() {
       title: 'Import checklist',
       body: `<p>Found <b>${got.questions.length}</b> question${got.questions.length === 1 ? '' : 's'} in ${esc(file.name)}. Untick any you don't want.</p>
         <label class="field"><span>Checklist name</span><input name="name" required value="${esc(got.name || '')}" placeholder="e.g. Fire doors – 29 point check"></label>
-        <label class="field"><span>Inspection type it belongs to</span><select name="base">${KIND_IDS.map((k) => `<option value="${k}" ${k === (got.base || kitOf(kindNow).base || 'fd') ? 'selected' : ''}>${esc(kitOf(k).name)}</option>`).join('')}</select>
+        <label class="field"><span>Inspection type it belongs to</span><select name="base">${KIND_IDS.map((k) => `<option value="${k}" ${k === (got.base || kitOf(kindNow).base || 'fd') ? 'selected' : ''}>${esc(kindName(k))}</option>`).join('')}</select>
           <small class="muted">It uses that type's ${'item'} types, defects and prices.</small></label>
         <div class="pick-list imp-qs">${got.questions.map((q, i) => `<label class="pick"><input type="checkbox" name="q${i}" checked><span><b>${i + 1}. ${esc(q.text)}</b></span></label>`).join('')}</div>`,
       buttons: [{ label: 'Cancel', value: false }, { label: 'Create checklist', value: true, kind: 'primary' }],
@@ -14019,7 +14041,7 @@ function drawFieldsEditor(el) {
     <p class="muted small">Extra details you record on a door: a number (with a unit), a list you write, text, or yes/no. Fields in a <b>replacement</b> section show when a door's Replacement box is set; the others always show.</p>
     ${secs.map((sc, si) => `
       <div class="fs-sec">
-        <div class="fs-head"><span><b>${esc(sc.name)}</b><small>${sc.when === 'replacement' ? 'Shows when a door is marked for replacement' : sc.when === 'switch' ? 'Shows when ticked on the door' : 'Always shows'} · ${sc.base === 'fd' ? 'fire door and final exit checklists' : sc.base ? esc(kitOf(sc.base).name) : 'every inspection type'}</small></span>
+        <div class="fs-head"><span><b>${esc(sc.name)}</b><small>${sc.when === 'replacement' ? 'Shows when a door is marked for replacement' : sc.when === 'switch' ? 'Shows when ticked on the door' : 'Always shows'} · ${sc.base === 'fd' ? 'fire door and final exit checklists' : sc.base ? esc(kindName(sc.base)) : 'every inspection type'}</small></span>
           <button class="btn sm ghost" data-sec-edit="${si}">Edit</button></div>
         ${sc.fields.map((f, fi) => `
           <div class="fs-row"><span><b>${esc(f.label)}</b><small>${esc(typeName[f.type] || f.type)}${f.unit ? ` · ${esc(f.unit)}` : ''}${f.type === 'list' ? ` · ${esc((f.options || []).join(', '))}` : ''}</small></span>
@@ -14118,7 +14140,7 @@ async function editSection(sc) {
       <label class="field"><span>Which inspections</span><select name="base">
         <option value="fd" ${cur.base === 'fd' ? 'selected' : ''}>Fire door and final exit checklists</option>
         <option value="" ${!cur.base ? 'selected' : ''}>Every inspection type</option>
-        ${kindIds().filter((k) => !kitOf(k).base || k === 'fd').filter((k) => k !== 'fd').map((k) => `<option value="${k}" ${cur.base === k ? 'selected' : ''}>${esc(kitOf(k).name)}</option>`).join('')}
+        ${kindIds().filter((k) => !kitOf(k).base || k === 'fd').filter((k) => k !== 'fd').map((k) => `<option value="${k}" ${cur.base === k ? 'selected' : ''}>${esc(kindName(k))}</option>`).join('')}
       </select></label>`,
     buttons: [...(sc ? [{ label: 'Delete section', value: 'delete', kind: 'danger-text' }] : []), { label: 'Cancel', value: false }, { label: sc ? 'Save' : 'Add', value: true, kind: 'primary' }],
   });

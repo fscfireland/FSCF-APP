@@ -2491,3 +2491,13 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .q-mats .qm-out { margin: 0; font-size: 13px; font-weight: 600; color: var(--accent); }
 .q-mats .qm-add { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
 .q-mats .qm-add select { flex: 1; }
+
+/* v0.109.1 fail items: question number, materials first, remedial / ART / prices folded */
+.def-qn { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; margin-right: 4px; border-radius: 9px; background: var(--st-fail); color: #fff; vertical-align: 1px; }
+.defect .q-mats { margin: 6px 0 4px; }
+.def-more { margin-top: 6px; }
+.def-more > summary { cursor: pointer; font-size: 13px; color: var(--muted); padding: 6px 0; }
+.def-more[open] > summary { margin-bottom: 6px; }
+.defect-q .defect-top b { font-weight: 600; }
+.q-mats .qm-add { flex-wrap: wrap; }
+.q-mats .qm-add select { flex: 1 1 100%; }

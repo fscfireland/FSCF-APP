@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '73';
+export const GUIDE_REV = '74';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -118,12 +118,12 @@ export const GUIDE = [
     ['Result, category and risk (above History)', 'Not inspected / Pass / Fail and the other results, the Category and the Risk rating.'],
     ['Work done (Call-out)', 'Only on the Call-out check (pick Call-out as the site\'s type of work, or as the check for a door with no drawing). No questions: type each job you did, e.g. Repair to panic bar system, tap Add, and tick it when it is done (date, time and your name are kept). The cross takes an item off. Items you typed before are offered as you type. Photos, notes, result and history stay; inspection questions, replacement, defects, recommendations, signs and materials are hidden. The PDF report and the door logbook list the items and whether each is done.'],
     ['Inspection', 'The check\'s questions: Pass / Fail / N/A, notes, All pass / All fail. On a door with no drawing, Change check sits here.'],
-    ['Materials on a failed question', 'When a question is answered Fail, its materials show under it with their stock codes (from your service questions Excel): each line is a drop-down of every item in that category (e.g. every drop seal size) and a quantity box; the cross takes a line off, Add a material adds any stock item, Standard list puts the Excel list back. Outcomes such as Flag for discussion with client show as notes. They add up in the site\'s Doors tab › Materials needed.'],
+    ['Materials on a failed question', 'A question answered Fail (or Action required) goes straight into Fail items & materials with its number (Q1, Q2…) and its materials from your service questions Excel: each line is a drop-down of every item in that category (e.g. every drop seal size) and a quantity box; the cross takes a line off, Add a material picks any stock item, Standard list puts the Excel list back. The question list itself stays clean.'],
     ['Final exits', 'A door typed Final exit – emergency gets the EN 179 checklist, Final exit – panic the EN 1125 checklist (Gen App Regs 2007 Regs 11–12, DHF guide). On a drawing set to another check, tap the check name under the pin number to change it. The location starts with Final exit (emergency) or Final exit (panic) by itself: type the place after it.'],
     ['Fire stopping (penetrations)', 'A check type for fire stopping: pick Fire stopping for a drawing (or one pin) and pin each penetration, linear gap or void. 9 checks citing the Building Regulations (Part B, B3), I.S. EN 1366-3 / 1366-4 and I.S. EN 13501-2, each linked to its fail item and remedial. Penetration details: wall / floor, construction, required rating, size, services, product, tested system / ETA, classification, label no. and work done. Link a data sheet / certificate from My files or the site\'s Files. Photos: tap Before, During or After before taking them; tap a photo to change its tag.'],
     ['FDIS 86 point inspection', 'A check type (pick it for a drawing, or tap the check name for one pin): your FDIS scheme checks, 25 sections and 86 checks, each citing its FDIS number. Each section has a heading with Section N/A (e.g. no panic set or floor spring): tap it to answer the whole section N/A, tap again to undo. Each fail gives an FDIS fail item whose remedial quotes the R.N. repair numbers of the FDIS inspection sheet (Rev 3).'],
     ['Photos', 'Photo, Video, Gallery. Photo opens the back camera: take as many photos as you need, then Done saves them all (Cancel keeps none). Inside the Claude app the phone\'s own camera opens instead; after each photo tap Take another for the next one.'],
-    ['Defects', 'Each fail item with its remedial and references, a photo per fail item, and its materials with their stock codes and quantities (from Settings › Defect list › Materials). Change materials changes the list for this door only. No prices.'],
+    ['Fail items & materials', 'One card per failed question or fail item: its question number, the materials drop-downs with quantities (the only place materials are picked), and Photo / Gallery for the fail item. Remedial work and the BM TRADA ART are folded under the card. No prices; with prices unlocked the folded part and the Prices section show the priced products.'],
     ['Prev / Done / Next', 'Moves between pins on the same drawing.'],
   ]],
   ['Schedule tab', 'Doors due for inspection by site and drawing: overdue, next 30 days, upcoming.', [
