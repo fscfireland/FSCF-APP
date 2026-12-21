@@ -63,6 +63,9 @@ mw.cell(r, 3).value = None
 for code, item, cat, unit, note in NEW:
     mw.cell(r, 1).value = f'{code} – {item}'; mw.cell(r, 2).value = code; mw.cell(r, 3).value = item
     mw.cell(r, 4).value = cat; mw.cell(r, 5).value = unit; mw.cell(r, 6).value = 'To choose'; mw.cell(r, 7).value = note
+    if code.startswith(('DRPFF', 'DRPR')):   # owner, 21/12/2026: Exitex supplier 1, Proline supplier 2
+        mw.cell(r, 6).value = 'Exitex Ltd (supplier 1) / Proline Architectural Hardware (supplier 2)'
+        if code.startswith('DRPRS'): mw.cell(r, 7).value = note + '; Lorient-type superior seal: Exitex supplier 1, Proline supplier 2'
     for k in range(1, 8): mw.cell(r, k).fill = BLUM
     PICK[code] = mw.cell(r, 1).value; r += 1
 mw.cell(r, 3).value = '← add new items here: type a code in FSCF CODE and the item name (the pick name fills itself)'
