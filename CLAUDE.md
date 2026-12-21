@@ -1582,3 +1582,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   lighting templates and SYMBOL_REF give the 2013 editions; doccontrol revs on FSCF-RAMS-T08–T11. TO DO when the owner gets
   I.S. 3217:2023 / I.S. 3218:2024: re-check every clause and change the editions. tests/screen-check.cjs: PINKIND=<kit> puts the demo
   pin on that check and saves an extra "-insp" picture of its question list.
+- v0.108.2 (21 Dec 2026, owner pasted an Exitex technical note: "create this technical note into a PDF for my technical folder"):
+  FSCF-TN-01 "Exitex products: certification and use limits" (Kiwa PAR/24778/01, Certifire CF 5785 / CF5607, CFR1707121; the
+  owner's own wording) made as a PDF (generator docs/tools/technote-tn01.py, reportlab, banner + control line FSCF-TN-01 · REV 0)
+  and uploaded to Drive › 07 TECHNICAL REFERENCE › FSCF TECHNICAL NOTES (folder 1QOmRW2L9RmfGd-Ug6gBnzt2j2b7pUlk4, file
+  1xvWmQ-_bI9BK4j8qXmkZsUQj2NkQlJPQ). techlib.js OTHER_SECS 'TN' FSCF technical notes (products and certification) + LIB_DOCS entry;
+  tgdGuess "FSCF TN n" / "technical note" → TN; doccontrol 'tn-01' FSCF-TN-01 REV 0. Later notes: FSCF-TN-02… same way.

@@ -7894,6 +7894,7 @@ function tgdGuess(name) {
   if (/\b(?:ggf|frgg)\b|glass\s+and\s+glazing/i.test(n)) return 'GGF';
   if (/\basdma\b|specialist\s+door\s+manufacturers/i.test(n)) return 'ASDMA';
   if (/\bgai\b|architectural\s+ironmongers/i.test(n)) return 'GAI';
+  if (/\bfscf\s+tn\s+\d|technical\s+note/i.test(n)) return 'TN';
   if (/state\s+claims/i.test(n)) return 'SCA';
   if (/\bbdm\s*\d|riscauthority|\brisc\b|insurers?'?\s|\binsurance\b|\bcfpa|\bfpa\s+design|\blpc\b/i.test(n)) return 'INS';
   if (/safety,?\s+health\s+and\s+welfare|general\s+application\s+reg|\bhsa\b/i.test(n)) return 'HSW';
@@ -8097,7 +8098,7 @@ async function fileDetails(project, rec, ctx = {}) {
       <label class="field"><span>Name</span><input name="name" value="${esc(rec.name)}" required></label>
       <button type="button" class="btn wide" id="fd-move">${icon('folder')} Move to another folder${lib ? '' : ' or site'}</button>
       <label class="field"><span>Folder</span><select name="folder" id="fd-folder">${folders.map((n) => `<option ${n === rec.folder ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-      <label class="field" id="fd-tgd-f" ${isTgdFolder(rec.folder) ? '' : 'hidden'}><span>Section (TGD A–M, DHF, GGF, ASDMA, GAI, law, SCA, insurers)</span><select name="tgd">${[...SEC_KEYS, ''].map((l) => `<option value="${l}" ${(tgdOf(rec) || '') === l ? 'selected' : ''}>${esc(tgdName(l))}</option>`).join('')}</select></label>
+      <label class="field" id="fd-tgd-f" ${isTgdFolder(rec.folder) ? '' : 'hidden'}><span>Section (TGD A–M, DHF, GGF, ASDMA, GAI, law, SCA, insurers, FSCF technical notes)</span><select name="tgd">${[...SEC_KEYS, ''].map((l) => `<option value="${l}" ${(tgdOf(rec) || '') === l ? 'selected' : ''}>${esc(tgdName(l))}</option>`).join('')}</select></label>
       ${!lib && plans.length ? `<label class="field"><span>Attached to</span><select name="attach">${attachOptions(plans, attachValue(rec))}</select>
         <small class="muted">Files on a drawing also show on that drawing's screen.</small></label>` : ''}
       <label class="field"><span>Notes</span><textarea name="notes" rows="2" placeholder="e.g. Valid until Nov 2027 · Door set 3 to 9">${esc(rec.notes || '')}</textarea></label>
@@ -11321,9 +11322,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.108.1';
+const VERSION_TAG = 'app v0.108.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Fire alarm and emergency lighting checks now give the I.S. 3218:2013 / I.S. 3217:2013 clause for every question and fail item.';
+const WHATS_NEW = 'My files › Technical guidance has a new FSCF technical notes section, starting with FSCF-TN-01 Exitex products: certification and use limits.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

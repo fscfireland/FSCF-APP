@@ -9,6 +9,8 @@
 
 // [section key, title, note, Drive file id]
 export const LIB_DOCS = [
+  // FSCF's own technical notes (Drive › 07 TECHNICAL REFERENCE › FSCF TECHNICAL NOTES 1QOmRW2L9RmfGd-Ug6gBnzt2j2b7pUlk4)
+  ['TN', 'FSCF-TN-01 Exitex products: certification and use limits (21/12/2026)', 'Kiwa PAR/24778/01, Certifire CF 5785 / CF5607, CFR1707121', '1xvWmQ-_bI9BK4j8qXmkZsUQj2NkQlJPQ'],
   ['A', 'TGD A – Structure', '', '1bMT0EOFKbG_9rIaL_NifnjG-D-hduGbK'],
   ['B', 'TGD B 2024 – Fire Safety, Volume 1: Buildings other than Dwelling Houses (2026 edition)', '', '1TH-qlwcv2WtzOsDQKav77q4_zlea0yZr'],
   ['B', 'TGD B – Fire Safety, Volume 2: Dwelling Houses', '', '1ruf261sjYhWq4J6syUIqdlf9GCGFnyoH'],
@@ -135,6 +137,7 @@ export const OTHER_SECS = [
   ['HSW', 'Health & safety law (Ireland)'],
   ['SCA', 'State Claims Agency'],
   ['INS', "Insurers' fire guidance (RISCAuthority / FPA)"],
+  ['TN', 'FSCF technical notes (products and certification)'],
 ];
 
 // Older (superseded) editions of the TGDs from gov.ie, in Drive › 07 TECHNICAL REFERENCE › TECHNICAL GUIDANCE DOCUMENTS (GOV.IE,
