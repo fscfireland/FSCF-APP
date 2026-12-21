@@ -2451,3 +2451,13 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .po-diff { color: #b45309; font-weight: 600; }
 .reo-po { margin-top: 8px; }
 @media (min-width: 700px) { .po-l2 { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+/* v0.107.4 door categories list (Settings) */
+.cat-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.cat-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, #fff); font-weight: 600; }
+/* v0.107.4 banner logo rounded corners in Settings (same as signs) */
+.logo-slot.banner .logo-prev img { border-radius: 10px; }
+
+.cat-row { padding: 2px 2px 2px 12px; border-radius: 999px; font-size: 13px; max-width: 100%; }
+.cat-row .cat-del { width: 32px; height: 32px; min-width: 32px; padding: 0; }
+.cat-row .cat-del .ico { width: 16px; height: 16px; }

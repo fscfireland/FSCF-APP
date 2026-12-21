@@ -1508,3 +1508,20 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   `stockNameOrder` (after seedRoundtower, once per device, flag nameOrder1, owner only) renames an item only while its name is
   still the old seeded one. RULE for new stock items: same order. Delivery docket photo (bookDelivery #dl-cam) now uses
   wireCamera (back camera, several pages, Done).
+- v0.107.4 (21 Dec 2026, owner): DOOR CATEGORIES in capitals: db.beforePut('doors') uppercases d.category (catUp); one-off
+  sweep (flag catCaps1) uppercases / de-duplicates lists.categories, re-saves doors and adds categories used on doors to the
+  list; Settings › Door categories = chips (.cat-list / .cat-row, cross removes) + New category box + Add category (Enter
+  adds, duplicates refused); a category made on a pin ("New category") is saved in capitals and joins the list. Settings ›
+  Company logo: banner preview has rounded corners (CSS; sign PDFs already round it, roundLogo in signs.js; report PDFs not).
+  GUIDE_REV 71 (text only). __qa.kindIds added.
+  SERVICE QUESTIONS EXCEL for the owner to fill in: docs/FSCF SERVICE QUESTIONS AND MATERIALS.xlsx (305 questions over 14
+  checklists, 380 fail items, 156 materials from the stock seeds). Sheets: HOW TO FILL IN, QUESTIONS (checklist, Q no., question
+  id (grey, for matching back), question, linked fail item, remedial, MATERIALS WHEN THE ANSWER IS drop-down FAIL / ACTION
+  REQUIRED / FAIL OR ACTION REQUIRED / PASS / NO ACTION / NEVER, Material 1–4 drop-down "CODE – item" from MATERIALS (warning
+  only, so new items can be typed) + Qty, OPERATIVE CAN CHANGE, NOTES), FAIL ITEMS (one block per different defect list),
+  GENERAL NOTES, MATERIALS (owner can add rows; pick name fills by formula). Rebuild: docs/tools/questions-dump.cjs (needs
+  ?qa=1 server) → kits.json, questions-mats.mjs → mats.json, questions-xlsx.py <dir> <out>. When the owner returns it: map rows
+  by QUESTION ID / fail item label, store materials on the kit questions (like kit defects `stock: [{sid, qty}]`, sid = stock
+  record id found by FSCF code) and the trigger answer; work through his notes (roadmap section B).
+  ROADMAP PDF regenerated: docs/FSCF-APP-FINISH-ROADMAP.pdf (generator docs/tools/roadmap.py; Google how-to page dropped, done).
+  Defect list: owner unsure how to use it; explained in chat (may later be filled from the Excel).

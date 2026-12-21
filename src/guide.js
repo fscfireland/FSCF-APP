@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '70';
+export const GUIDE_REV = '71';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -154,7 +154,7 @@ export const GUIDE = [
   ['Settings', 'Opened with the cog on Home.', [
     ['Inspection checks', 'Pick a check type, then edit its questions, item types, defects and prices.'],
     ['You and your company', 'Your name, signature, company details and logo.'],
-    ['Lists used on every project', 'Materials, risks, categories, work types and other lists.'],
+    ['Lists used on every project', 'Materials, risks, categories, work types and other lists. Door categories are in capitals: Add category (type a name, tap Add), the cross takes one off; a new category made on a pin joins this list.'],
     ['Drawing reader', 'Your Claude key for reading drawings and tidying voice notes. Cost is charged to your account.'],
     ['Fields', 'Replacement fields and extra fields on a door.'],
     ['Google', 'Only on the web address. Sign in with Google: then Gmail drafts, reading a site\'s or customer\'s emails, Drive backups and files from your Drive, and Calendar reminders work there too (inside the Claude app they use Claude\'s connectors). The sign-in lasts about an hour on this device; tap Sign in again when asked. Sign out of Google removes it from this device. The app never sends email, it makes drafts.'],

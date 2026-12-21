@@ -134,7 +134,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -259,6 +259,14 @@ async function loadLists() {
     try { for (const d of await db.all('doors')) if (OLD_LEAF[d.leaf]) await db.put('doors', { ...d, leaf: OLD_LEAF[d.leaf] }); } catch (err) { console.error(err); }
     await saveLists({ leafEp1: true });
   }
+  if (!lists.catCaps1) {
+    // door categories in capitals (owner, 21 Dec 2026): the list and every door
+    try {
+      const cats = []; for (const c of [...(lists.categories || DEFAULT_CATEGORIES)].map(catUp)) if (c && !cats.includes(c)) cats.push(c);
+      for (const d of await db.all('doors')) { if (d.category) { if (d.category !== catUp(d.category)) await db.put('doors', d); if (!cats.includes(catUp(d.category))) cats.push(catUp(d.category)); } }
+      await saveLists({ categories: cats, catCaps1: true });
+    } catch (err) { console.error(err); }
+  }
   if (!lists.naSweep1) {
     try { for (const d of await db.all('doors')) { const k = d.kind || (await db.get('plans', d.planId))?.inspType; if (NA_DEFAULT[k] && naDefaultsFor(d, k) !== d) await db.put('doors', d); } } catch (err) { console.error(err); }
     await saveLists({ naSweep1: true });
@@ -350,7 +358,9 @@ function naDefaultsFor(d, kind) {
   for (const id of missing) next[id] = { ...next[id], text: (kitOf(kind).questions || []).find((q) => q.id === id)?.text || next[id]?.text || '', answer: 'na' };
   return { ...d, checks: next };
 }
+const catUp = (s) => String(s || '').trim().toUpperCase();
 db.beforePut('doors', async (d) => {
+  if (d.category && d.category !== catUp(d.category)) d = { ...d, category: catUp(d.category) };
   const plan = d.planId ? await db.get('plans', d.planId) : null;
   const ek = kindOfDoor(d, plan);
   if (EXIT_PREFIX[ek] && (d.location || '') !== withExitPrefix(d.location, ek)) d = { ...d, location: withExitPrefix(d.location, ek) };
@@ -11120,9 +11130,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.107.3';
+const VERSION_TAG = 'app v0.107.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Stock names now read details first, then the maker, then the CF number. Docket photos use the back camera and can take several pages.';
+const WHATS_NEW = 'Door categories are in capitals, with an Add button in Settings; a category added on a pin joins the list. The banner logo in Settings has rounded corners.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -11611,16 +11621,16 @@ async function drawSheet(door) {
     if (e.target.value !== '__new') return;
     const r = await dialog({
       title: 'New category',
-      body: `<label class="field"><span>Category name</span><input name="name" id="cat-new" required placeholder="e.g. Plant room"></label>
+      body: `<label class="field"><span>Category name</span><input name="name" id="cat-new" required placeholder="e.g. PLANT ROOM" style="text-transform:uppercase"></label>
         <p class="muted small">It's added to your category list for every door and project. Change the list any time in Settings → Door categories.</p>`,
       buttons: [{ label: 'Cancel', value: false }, { label: 'Add', value: true, kind: 'primary' }],
     });
-    const name = (r.data?.name || '').trim();
+    const name = catUp(r.data?.name);
     if (r.value !== true || !name) {
       e.target.value = current.category || '';
       return;
     }
-    if (!(lists.categories || []).includes(name)) await saveLists({ categories: [...(lists.categories || DEFAULT_CATEGORIES), name] });
+    if (!(lists.categories || DEFAULT_CATEGORIES).map(catUp).includes(name)) await saveLists({ categories: [...(lists.categories || DEFAULT_CATEGORIES), name] });
     const opt = document.createElement('option');
     opt.value = name;
     opt.textContent = name;
@@ -13148,7 +13158,10 @@ async function renderSettings() {
       </section>
       <section class="panel fold" data-fold="cats">
         <h2 class="h2">Door categories</h2>
-        <label class="field"><span>One per line. Used to group and filter doors on drawings, the door list and reports.</span><textarea id="s-cats" rows="7">${esc((lists.categories || DEFAULT_CATEGORIES).join('\n'))}</textarea></label>
+        <p class="muted small">Used to group and filter doors on drawings, the door list and reports. A category added on a pin is added here too.</p>
+        <div class="cat-list" id="s-catlist"></div>
+        <label class="field"><span>New category</span><input id="s-catnew" placeholder="e.g. PLANT ROOM" autocapitalize="characters" style="text-transform:uppercase"></label>
+        <div class="row-btns"><button class="btn sm primary" id="s-catadd" type="button">Add category</button></div>
       </section>
       <section class="panel fold" data-fold="risk">
         <h2 class="h2">Risk ratings</h2>
@@ -13376,7 +13389,31 @@ async function renderSettings() {
   $('#s-rem').onchange = (e) => saveLists({ remedialText: e.target.value });
   $('#s-wtypes').onchange = (e) => saveLists({ workTypes: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) });
   $('#s-closeq').onchange = (e) => saveLists({ closeQuestions: e.target.value.split('\n').map((x) => x.trim()).filter(Boolean) });
-  $('#s-cats').onchange = (e) => saveLists({ categories: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) });
+  const drawCats = () => {
+    const box = $('#s-catlist'); if (!box) return;
+    const cats = lists.categories || DEFAULT_CATEGORIES;
+    box.innerHTML = cats.map((c, i) => `<div class="cat-row"><span>${esc(catUp(c))}</span><button class="icon-btn cat-del" type="button" data-i="${i}" title="Remove ${esc(catUp(c))}" aria-label="Remove">${icon('close')}</button></div>`).join('') || '<p class="muted small">No categories yet.</p>';
+    box.querySelectorAll('.cat-del').forEach((b) => { b.onclick = async () => {
+      const c = cats[+b.dataset.i];
+      if (!(await confirmBox('Remove category', `Remove ${catUp(c)} from the list? Doors that already have it keep it.`, 'Remove', true))) return;
+      await saveLists({ categories: cats.filter((_, j) => j !== +b.dataset.i) }); drawCats();
+    }; });
+  };
+  const addCat = async () => {
+    const inp = $('#s-catnew'); const c = catUp(inp.value); if (!c) return;
+    const cats = lists.categories || DEFAULT_CATEGORIES;
+    if (cats.map(catUp).includes(c)) { toast(`${c} is already on the list`); inp.value = ''; return; }
+    await saveLists({ categories: [...cats, c] }); inp.value = ''; drawCats(); toast(`${c} added`);
+  };
+  $('#s-catadd').onclick = addCat;
+  $('#s-catnew').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); addCat(); } };
+  drawCats();
+  // any category used on a door but missing from the list joins it
+  db.all('doors').then(async (ds) => {
+    const cats = [...(lists.categories || DEFAULT_CATEGORIES)]; let add = 0;
+    for (const d of ds) { const c = catUp(d.category); if (c && !cats.map(catUp).includes(c)) { cats.push(c); add++; } }
+    if (add) { await saveLists({ categories: cats }); drawCats(); }
+  }).catch(() => {});
   $('#s-risks').onchange = (e) => saveLists({ risks: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) });
   $('#s-actions').onchange = (e) => saveLists({ actions: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) });
 
