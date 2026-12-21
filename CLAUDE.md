@@ -1594,3 +1594,16 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   lists id + updated_at of every row per store (Range 1000 a page, no data), fetches (id=in., 40 at a time) the ones this device
   lacks or holds older, and applies them with `applyRow` (the pull's old per-row logic). Tested with a stand-in Supabase
   ($S/cu.cjs: old file + tool row below the mark arrive with the photo blob). __qa.sync added.
+- 21 Dec 2026 SERVICE QUESTIONS EXCEL REV 2 (owner uploaded rev 1 with BS 8214:2016 + 4 BS 8214:2026 rows filled: "extrapolate
+  from similar questions … just doors"): docs/FSCF SERVICE QUESTIONS AND MATERIALS rev 2.xlsx (script docs/tools/questions-fill-rev2.py
+  <rev1> <out>). His 29 rows unchanged; 233 door rows filled by topic: COPPER = copied from his row (note names it, e.g. bs16-7),
+  BLUE = Claude's suggestion with no row of his behind it (panic / EN 179 devices, electrical items, kick plates, bolts, floor springs,
+  hold-open, architrave, astragal / edge protector, rust, rating mismatch, sliding / power doors, manifestation) – owner to check.
+  Non-door checklists not filled. His rules for the app (when built): materials are CATEGORY drop-downs with quantities (seals incl.
+  batwing / twin flipper + "routing required" with qty; drop seals face fix / routed + length + fir tree; closers all types + wrap
+  sheet for concealed; hinges qty + manufacturer + routing; lock wrap graphite / sodium silicate; hinges / handles / locks / closers
+  each own drop-down; glazing beads / tape / pins / hardwood liners > 640 kg/m³ with m² + rating 30/0 30/30 60/0 60/60 and a
+  1100 mm-above-floor note to check insulation guidance; all timber hardwood > 640 kg/m³); closer row with nothing picked → report
+  says "closer adjustment, confirmed when repairs are carried out"; "flag for discussion with client" (wedged, letter plate, ATG,
+  evidence) and "straight to replacement" (matching pair, no identification) are outcomes, not materials; opening force → "door
+  adjust, check with force gauge"; signage = signage drop-down only. openpyxl drops the x14 materials drop-down: the script re-adds it.
