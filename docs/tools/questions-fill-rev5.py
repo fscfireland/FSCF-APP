@@ -7,6 +7,22 @@ ws = wb['QUESTIONS']
 PICK = {}
 for row in wb['MATERIALS'].iter_rows(min_row=2, values_only=True):
     if row[1] and isinstance(row[0], str) and not row[0].startswith('='): PICK[row[1]] = row[0]
+DS_CAT = 'DROP SEALS, BRUSH STRIPS, THRESHOLD & MEETING-STILE SEALS'
+# Drop seal numbering (owner, 21/12/2026): 001 = generic face fixed, 002 = generic routed; from 003 the number is the size
+# slot: 003 = 330mm, 004 = 430 (426 routed), 005 = 530 / 526 … 013 = 1330, 014 = 1430 (routed only). Sizes from the Exitex
+# catalogue FIA-2607-R1, pp.18–20.
+FF_LEN = [330, 430, 530, 630, 730, 830, 930, 1030, 1130, 1230, 1330]
+R_LEN = [330, 426, 526, 626, 726, 826, 926, 1026, 1130, 1230, 1330, 1430]
+R_FAM = [('DRPR12', '12x20mm, max drop 14mm', 'Exitex Concealex A8100 (1.50.0031)'),
+         ('DRPRS', '14x22mm superior (stainless bracket, TPE seal), max drop 17mm', 'Exitex Concealex A8100 Superior (1.50.0005)'),
+         ('DRPR15', '15x28mm, max drop 14mm', 'Exitex Concealex 15mm x 28mm (1.50.0060)')]
+DROPSEALS = [
+ ('DRPFF-001', 'Drop seal face fixed, generic – length to suit (pick the size code when known)', DS_CAT, 'each', 'Owner: generic face-fixed drop seal = 001'),
+ ('DRPR-002', 'Drop seal routed (mortised) into the bottom of the door, generic – profile and length to suit', DS_CAT, 'each', 'Owner: generic routed drop seal = 002'),
+] + [(f'DRPFF{L}-{k+3:03d}', f'Drop seal face fixed {L}mm, 13x40mm, SAA, 30 & 60 min – Exitex Concealex Facefix (1.50.0010)', DS_CAT, 'each',
+      'Exitex 1.50.0010 (FIA-2607-R1 p.20); supplier code to confirm') for k, L in enumerate(FF_LEN) if L not in (430, 530, 830, 930)
+] + [(f'{fam}-{L}-{k+3:03d}', f'Drop seal routed (mortised) {L}mm, {dims}, SAA, 30 & 60 min – {prod}', DS_CAT, 'each',
+      'Exitex catalogue FIA-2607-R1 pp.18–19; supplier code to confirm') for fam, dims, prod in R_FAM for k, L in enumerate(R_LEN)]
 NEW = [  # (code, item, category, unit, note)
  ('GLAZ30/0', 'Fire glass, integrity only 30 min (E30), per m²', 'GLAZING', 'm²', 'Owner note: glazing gets its own codes'),
  ('GLAZ30/30', 'Fire glass, integrity + insulation 30 min (EI30), per m²', 'GLAZING', 'm²', 'Owner note'),
@@ -21,7 +37,7 @@ NEW = [  # (code, item, category, unit, note)
  ('TIM-018', 'Hardwood dowel, density over 640 kg/m³', 'TIMBER & LIPPINGS', 'length', 'New code'),
  ('TIM-019', 'Hardwood architrave', 'TIMBER & LIPPINGS', 'length', 'New code'),
  ('FIX-018', 'Panel pins', 'SCREWS & FIXINGS', 'box', 'New code'),
- ('DRPR926-002', 'Drop seal routed (mortised) into the bottom of the door, 15x28mm, 926mm, SAA, 30 & 60 min – Exitex Concealex 15mm x 28mm (1.50.0060)', 'DROP SEALS, BRUSH STRIPS, THRESHOLD & MEETING-STILE SEALS', 'each', 'Owner example code was DRPR935-002: Exitex has no 935mm routed seal; nearest = 926mm (sizes 330, 426, 526, 626, 726, 826, 926, 1026, 1130, 1230, 1330, 1430mm; trim up to 150mm). Smaller routed option: Concealex A8100 12x20mm (1.50.0031), same lengths. Source: Exitex Fire, Smoke & Acoustic catalogue FIA-2607-R1, pp.18–20'),
+ *DROPSEALS,
  ('DRPFT-008', 'Fir tree threshold seal (length to confirm)', 'DROP SEALS, BRUSH STRIPS, THRESHOLD & MEETING-STILE SEALS', 'length', 'New code'),
  ('HDL-009', 'Flush bolt, fire rated', 'LEVERS, ESCUTCHEONS, PULL HANDLES & BOLTS', 'each', 'New code'),
  ('HDL-010', 'Astragal / angle stop', 'LEVERS, ESCUTCHEONS, PULL HANDLES & BOLTS', 'length', 'New code'),
@@ -32,8 +48,8 @@ NEW = [  # (code, item, category, unit, note)
  ('TLS-015', 'Water-based degreaser', 'TOOLS & SITE CONSUMABLES', 'each', 'Owner note: maintenance consumable'),
  ('TLS-016', 'Paper towels', 'TOOLS & SITE CONSUMABLES', 'roll', 'Owner note: maintenance consumable'),
 ]
-RECODE = {'DRP-005': 'DRPFF930-001', 'DRP-004': 'DRPFF830-003', 'DRP-003': 'DRPFF530-004', 'DRP-002': 'DRPFF430-005',
-          'DRP-007': 'DRPFF900-006', 'DRP-008': 'DRPFF800-007'}
+RECODE = {'DRP-002': 'DRPFF430-004', 'DRP-003': 'DRPFF530-005', 'DRP-004': 'DRPFF830-008', 'DRP-005': 'DRPFF930-009',
+          'DRP-007': 'DRPFFN900-009', 'DRP-008': 'DRPFFN800-008'}
 mw = wb['MATERIALS']; BLUM = PatternFill('solid', fgColor='FFDDEBF7'); AMB = PatternFill('solid', fgColor='FFFFF2CC')
 for r in range(2, mw.max_row + 1):
     c = mw.cell(r, 2).value
@@ -69,14 +85,14 @@ P = {
               ('TIM-008', 'hardwood packers, density always above '+D, None), ('FIX-003', 'fixings and pellets', None)],
              'Quantity of all. All timber must be hardwood with a density above '+D+'.', True),
  'thgap':   ([('TIM-004', 'hardwood lipping, density over '+D, None),
-              ('DRPFF830-003', 'drop seal: length required, face fixed (DRPFF) or routed into the bottom of the door (DRPR)', 1),
+              ('DRPFF-001', 'drop seal: length required, face fixed (DRPFF, sizes 330–1330mm) or routed into the bottom of the door (DRPR-002: DRPR12 / DRPRS superior / DRPR15)', 1),
               ('FIX-018', 'pins', None)], '', True),
  'seals':   ([('SEA-001', 'all seal types, with quantities, including batwings and twin flippers', 3),
               ('SEA-014', 'batwing seal, if needed', None), ('SEA-015', 'flipper seal, if needed', None),
               (None, 'Routing required: option on the drop-down, with a quantity for routing', None)],
              'Every seal type should come up on the drop-down with a quantity. All seals should have a "routing required" option, with a quantity for routing.', True),
- 'sa4':     ([('DRPFF830-003', 'drop seal, face fixed (DRPFF) or routed (DRPR) only, with a choice of length and quantity', 1),
-              ('DRPR926-002', 'routed drop seal option, 926mm (trim to suit)', None),
+ 'sa4':     ([('DRPFF-001', 'drop seal, face fixed (DRPFF) or routed (DRPR) only, with a choice of length and quantity', 1),
+              ('DRPR-002', 'routed drop seal option: DRPR12 12x20mm, DRPRS superior 14x22mm or DRPR15 15x28mm, length to suit', None),
               ('DRPFT-008', 'fir tree seal option', None)], 'Drop seals: face fixed or routed type only, quantities with a choice of length. Add fir tree as an option.', True),
  'closer':  ([('CLS-001', 'closers as a drop-down only, all types', 1),
               ('SEA-011', 'wrap sheet or compliant intumescent protection for concealed closers', None)],
@@ -264,7 +280,7 @@ REPLY = {
  4: 'FINAL EXITS (EMERGENCY, EN 179). Missing final exit hardware on emergency exits may also be a thumbturn, so a specific thumbturn size should be added.\nDONE: every EN 179 hardware row (and the final exit rows fx-5 / fx-6) now offers a thumbturn with a size choice from your stock: 70mm LCK-007, 80mm LCK-009, 45/45T LCK-012.',
  5: 'FINAL EXITS (EMERGENCY, EN 179). If hardware is mentioned, a push pad may need to be added.\nDONE: new code PAN-005 push pad, on the same rows as the thumbturn.',
  6: 'FINAL EXITS (PANIC, EN 1125). Panic exits should have the signage options "Push bar to open" and "Fire exit keep clear", each with a quantity; they would appear in the one drop-down anyway.\nDONE: EN 1125 rows with signs or panic hardware list SGN-004 Push bar to open and SGN-003 Fire exit keep clear, 1 of each.',
- 7: 'ALL. Glazing should have its own codes, e.g. GLAZ30/0, GLAZ30/30. Codes need to be made for items not in stock yet; keep the current code types. Drop seals get a new code: DRPFF930-001 = face-fixed 930mm drop seal, DRPR935-002 = routed-in drop seal 935mm long, approx 15x12 (check sizes on the Exitex website).\nDONE: GLAZ30/0, GLAZ30/30, GLAZ60/0, GLAZ60/60 (per m²). Face-fixed drop seals re-coded DRPFF430-005, 530-004, 830-003, 930-001, Norseal 800/900 DRPFF800-007 / 900-006 (AMBER rows on MATERIALS, old code noted). Checked on the Exitex catalogue (FIA-2607-R1, pp.18–20): routed (mortised) Concealex seals come in 926mm, not 935mm, so the routed code is DRPR926-002 = Concealex 15mm x 28mm (1.50.0060); a 12x20mm A8100 (1.50.0031) is the smaller option. Face-fixed Concealex Facefix (1.50.0010) comes in 330–1330mm in 100mm steps, so 430 / 530 / 830 / 930 are right. New codes for items you had none for (BLUE rows on MATERIALS).',
+ 7: 'ALL. Glazing should have its own codes, e.g. GLAZ30/0, GLAZ30/30. Codes need to be made for items not in stock yet; keep the current code types. Drop seals get a new code: DRPFF930-001 = face-fixed 930mm drop seal, DRPR935-002 = routed-in drop seal 935mm long, approx 15x12 (check sizes on the Exitex website).\nDONE: GLAZ30/0, GLAZ30/30, GLAZ60/0, GLAZ60/60 (per m²). DROP SEALS (your numbering): 001 = generic face fixed DRPFF-001, 002 = generic routed DRPR-002; from 003 the number is the size: 003 = 330mm, 004 = 430mm, 005 = 530mm … 013 = 1330mm (014 = 1430mm, routed only). Face fixed = Exitex Concealex Facefix 1.50.0010, DRPFF330-003 to DRPFF1330-013 (your stock 430 / 530 / 830 / 930 re-coded DRPFF430-004, 530-005, 830-008, 930-009). Routed sizes are 330 / 426 / 526 … 926 / 1026mm then 1130–1430mm (Exitex catalogue FIA-2607-R1, pp.18–20; there is no 935mm). Three routed families, same size numbers: DRPR12 = A8100 12x20mm (1.50.0031), DRPRS = A8100 Superior 14x22mm, stainless bracket (1.50.0005, the one like the Lorient seal), DRPR15 = Concealex 15x28mm (1.50.0060), e.g. DRPR15-926-009. Norseal retro-fit seals: DRPFFN800-008 and DRPFFN900-009 (N = Norseal). AMBER rows = re-coded, old code noted; BLUE rows = new codes.',
 }
 for r, t in REPLY.items():
     gn.cell(r, 4).value = t; gn.cell(r, 4).alignment = Alignment(wrap_text=True, vertical='top'); gn.cell(r, 4).fill = COP

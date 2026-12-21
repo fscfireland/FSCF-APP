@@ -1617,11 +1617,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   REV 5 (21 Dec 2026, from his rev 4 GENERAL NOTES; replaces rev 3; script docs/tools/questions-fill-rev5.py <rev4> <out>):
   GENERAL NOTES column D = his note tidied + what was done. New codes (BLUE on MATERIALS, supplier "To choose"): GLAZ30/0, 30/30,
   60/0, 60/60 (fire glass per m²), SEA-030/031 glazing tape, SEA-032/033 lock kit graphite / sodium silicate, TIM-016 bead, -017
-  liner, -018 dowel, -019 architrave, FIX-018 pins, DRPR926-002 routed drop seal (Exitex Concealex 15x28mm 1.50.0060; owner suggested 935mm but Exitex routed sizes are 926mm, catalogue FIA-2607-R1 pp.18–20),
-  DRPFT-008 fir tree, HDL-009 flush bolt, HDL-010 astragal, PLT-008 edge protector, PAN-005 push pad, SGN-011 fire exit sign,
-  SGN-012 manifestation, TLS-015 water-based degreaser, TLS-016 paper towels. Face-fixed drop seals re-coded (AMBER): DRP-005 →
-  DRPFF930-001, DRP-004 → DRPFF830-003, DRP-003 → DRPFF530-004, DRP-002 → DRPFF430-005, DRP-007 → DRPFF900-006, DRP-008 →
-  DRPFF800-007 (owner's example numbers -001 / -002; the rest numbered on, owner to confirm). EN 179 hardware rows: push pad +
+  liner, -018 dowel, -019 architrave, FIX-018 pins, drop seals renumbered (owner, 21 Dec 2026): DRPFF-001 generic face fixed, DRPR-002 generic routed, then the number = size slot (003 = 330, 004 = 430 / 426 routed … 013 = 1330, 014 = 1430 routed only): face fixed Concealex Facefix 1.50.0010 DRPFF330-003 … DRPFF1330-013; routed in three families with the same numbers: DRPR12 (A8100 12x20, 1.50.0031), DRPRS (A8100 Superior 14x22, 1.50.0005, like the Lorient seal), DRPR15 (Concealex 15x28, 1.50.0060), e.g. DRPR15-926-009 (Exitex catalogue FIA-2607-R1 pp.18–20; no 935mm), DRPFT-008 fir tree, HDL-009 flush bolt, HDL-010 astragal, PLT-008 edge protector, PAN-005 push pad, SGN-011 fire exit sign,
+  SGN-012 manifestation, TLS-015 water-based degreaser, TLS-016 paper towels. Stock drop seals re-coded (AMBER): DRP-002 → DRPFF430-004, DRP-003 → DRPFF530-005, DRP-004 → DRPFF830-008, DRP-005 → DRPFF930-009, Norseal DRP-007 → DRPFFN900-009, DRP-008 → DRPFFN800-008 (owner to confirm). EN 179 hardware rows: push pad +
   thumbturn with size choice (LCK-007 70 / LCK-009 80 / LCK-012 45/45T). EN 1125 rows: SGN-004 push bar to open + SGN-003 fire
   exit keep clear, qty each. Owner: fire door MAINTENANCE (clean hinges, oil keeper) = €8.50 per doorset, double doors the same,
   consumables TLS-015 + TLS-016 → to go on IRON_MAINT in the app when the materials are built (not done yet). Not in the app yet.
