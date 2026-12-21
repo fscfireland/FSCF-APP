@@ -1614,3 +1614,14 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   SEA-014 batwing, SEA-015 flipper, CLS-001 closer, SEA-011 intumescent sheet as lock wrap / closer wrap (no lock wraps in stock), HNG-004
   hinges ×3, HDL-004, LCK-003, FST-002 mastic, BLD-006 mineral wool, SGN- signs, PAN- panic); outcomes (flag / replacement / force gauge)
   in words; column R = preview of the app's fail view in capitals. fd6-1 (fire register) = NEVER.
+  REV 5 (21 Dec 2026, from his rev 4 GENERAL NOTES; replaces rev 3; script docs/tools/questions-fill-rev5.py <rev4> <out>):
+  GENERAL NOTES column D = his note tidied + what was done. New codes (BLUE on MATERIALS, supplier "To choose"): GLAZ30/0, 30/30,
+  60/0, 60/60 (fire glass per m²), SEA-030/031 glazing tape, SEA-032/033 lock kit graphite / sodium silicate, TIM-016 bead, -017
+  liner, -018 dowel, -019 architrave, FIX-018 pins, DRPR935-002 routed drop seal (approx 15x12, sizes to check on exitex.com),
+  DRPFT-008 fir tree, HDL-009 flush bolt, HDL-010 astragal, PLT-008 edge protector, PAN-005 push pad, SGN-011 fire exit sign,
+  SGN-012 manifestation, TLS-015 water-based degreaser, TLS-016 paper towels. Face-fixed drop seals re-coded (AMBER): DRP-005 →
+  DRPFF930-001, DRP-004 → DRPFF830-003, DRP-003 → DRPFF530-004, DRP-002 → DRPFF430-005, DRP-007 → DRPFF900-006, DRP-008 →
+  DRPFF800-007 (owner's example numbers -001 / -002; the rest numbered on, owner to confirm). EN 179 hardware rows: push pad +
+  thumbturn with size choice (LCK-007 70 / LCK-009 80 / LCK-012 45/45T). EN 1125 rows: SGN-004 push bar to open + SGN-003 fire
+  exit keep clear, qty each. Owner: fire door MAINTENANCE (clean hinges, oil keeper) = €8.50 per doorset, double doors the same,
+  consumables TLS-015 + TLS-016 → to go on IRON_MAINT in the app when the materials are built (not done yet). Not in the app yet.
