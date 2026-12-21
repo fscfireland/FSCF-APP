@@ -473,7 +473,7 @@ export async function exportProductionXlsx(project, opts = {}) {
   const rows = doors.map((d) => [
     d.ref || `Pin ${d.pinNo}`, d.location || '', planName[d.planId] || '', SUPPLY[d.replacement] || '', ratingOf(d), swingOf(d),
     ...cols.map((f) => (f.type === 'number' ? d.attrs?.[f.id] ?? '' : fieldText(f, d.attrs?.[f.id]))),
-    d.clearOp ? d.clearOp.clear : '', d.clearOp && typeof d.clearOp.req === 'number' ? `${d.clearOp.clear >= d.clearOp.req ? 'Pass' : 'Fail'}, minimum ${d.clearOp.req} mm (TGD M, to be confirmed)` : '',
+    d.clearOp ? d.clearOp.clear : '', d.clearOp && typeof d.clearOp.req === 'number' ? `${d.clearOp.clear >= d.clearOp.req ? 'Pass' : 'Fail'}, minimum ${d.clearOp.req} mm (TGD M 2022)` : '',
     qty ? d.attrs?.qty ?? 1 : 1,
   ]);
   const total = rows.reduce((t, r) => t + (Number(r[r.length - 1]) || 0), 0);

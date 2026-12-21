@@ -11131,9 +11131,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.107.5';
+const VERSION_TAG = 'app v0.107.6';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Technical guidance: TGD M 2022, TGD D, E and K and the TGD B and C supplements are now in Google Drive (Get all from Google Drive brings them in). Each TGD section also lists its older editions (1991 onwards) to save one at a time.';
+const WHATS_NEW = 'Part M figures checked against TGD M 2022: the clear opening minimums and the door types sheet notes now give the TGD M 2022 paragraph and table numbers.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

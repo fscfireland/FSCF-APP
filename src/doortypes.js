@@ -62,8 +62,8 @@ export const DT_NOTES = [
   'Fire rating is not part of the type: it is given per door on the schedule / order, e.g. TYPE 2 · E30Sa (FD30S) · V (OAK). European class first, FD in brackets (FSCF house rule): E = integrity, Sa = smoke control at ambient temperature (I.S. EN 13501-2; I.S. EN 1634-3); FD30S / FD60S = BS 476-22 rating with smoke seals.',
   'Handing: stand on the side the door opens away from you. Hinges on your left = LH, on your right = RH (FSCF practice, owner 8 Dec 2026).',
   'Leaf / swing: SASD / SADD = single acting single / double door, DASD / DADD = double acting, EP = equal pair, BL = big leaf (leaf and a half) (FSCF leaf / swing list).',
-  'PART M VISION PANELS (types 2, 4–14, 26–28): glass within the zone of visibility 500–1500 mm above floor level; the glass may be interrupted between 800 and 1150 mm (e.g. by a mid-rail); a vision panel to every door leaf more than 450 mm wide across an access or circulation route; may be left out where privacy or security needs it (e.g. toilets). These are the figures of UK Approved Document M, used by Irish suppliers for TGD M: TGD M 2022 paragraph / diagram numbers to be confirmed against TGD M itself. Clear opening widths: TGD M 2022 Table 3 / Table 5 (to be confirmed).',
-  'Small vision panels (types 15–25): as on the first sheet, 900–1900 mm above floor, sizes TBC per door. They do not cover the whole Part M zone (500–1500 mm): use only where Part M does not call for a vision panel (FSCF practice, source to be confirmed).',
+  'PART M VISION PANELS (types 2, 4–14, 26–28), TGD M 2022 1.2.4, 1.3.3.2 and Diagram 10: where possible, unless for security or privacy, door leaves and side panels wider than 450 mm have vision panels towards the leading edge covering the zone 500–1500 mm above the floor; opaque parts (e.g. a mid-rail) no more than 350 mm of that height (Diagram 10: 800–1150 mm). The 350 mm side panels here need no glass. Clear widths: Table 3 / Table 5, measured as Diagram 10 / 35.',
+  'Small vision panels (types 15–25): 900–1900 mm above floor, sizes TBC per door (FSCF practice). They leave 500–900 mm unglazed (400 mm, more than the 350 mm TGD M 2022 1.3.3.2 allows): not for doors where the Part M vision panel guidance applies.',
   'Type numbers = door style only (FSCF numbering, owner 14 Dec 2026). Over and side panels drawn glazed; a solid panel is noted on the schedule.',
   'Sizes are drawing sizes only, not to scale. Glazing, frame, ironmongery and seals to the manufacturer\'s tested evidence for the rating (BS 8214:2026).',
 ];
@@ -225,8 +225,9 @@ export async function doorTypesPdf({ date = new Date().toISOString(), site = '' 
     doc.setDrawColor(...INK); doc.setLineWidth(0.3); doc.line(M + 2, by, PW - M - 2, by);
     doc.setTextColor(...CHAR); doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text('NOTES', M + 5, by + 4.5);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6); doc.setTextColor(...INK);
-    let ny = by + 8;
-    DT_NOTES.forEach((n, i) => { const ls = doc.splitTextToSize(`${i + 1}. ${n}`, 194); doc.text(ls, M + 5, ny); ny += ls.length * 2.25 + 0.35; });
+    let ny = by + 7.6; const LH = 6 * 0.3528 * 1.1; // line spacing drawn = line spacing counted
+    DT_NOTES.forEach((n, i) => { const ls = doc.splitTextToSize(`${i + 1}. ${n}`, 194); doc.text(ls, M + 5, ny, { lineHeightFactor: 1.1 }); ny += ls.length * LH + 0.3; });
+    if (ny - LH > by + bh - 1) console.warn('door types notes run past the box', ny - LH - by - bh);
     // finishes key (between the notes and the title block)
     const fx = M + 5 + 196; const fw = 64;
     doc.setLineWidth(0.25); doc.rect(fx, by + 1.5, fw, bh - 3);

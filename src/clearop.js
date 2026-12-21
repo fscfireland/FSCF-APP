@@ -2,12 +2,12 @@
 // artifact (claude.ai/artifact/4wDSpeg4ZARfBURQ4pr4Ce, 28 Oct 2026): clear width = width between stops, less how
 // far the open leaf face (and the largest projection on it) sits inside the hinge-side stop line, door at 90°.
 // Minimum widths: TGD M 2022 Table 3 (buildings other than dwellings) and Table 5 (dwellings), as used in that
-// calculator. Not yet checked here against TGD M itself (the TGD M files in the owner's Drive are empty uploads):
-// marked "to be confirmed" on screen (rule 1). The starting sizes are typical values from that calculator
+// calculator. Checked against TGD M 2022 (gov.ie copy, Drive 1MAHry8sFoJrmHaufdp1exrn9VGJmALEo) on 21 Dec 2026: every
+// minimum below is as printed (Table 3, 1.2.4, 1.3.3.2, 2.2.4, 2.3.3.2, 3.2.2, 3.3.2.1, Table 5). The starting sizes are typical values from that calculator
 // (FSCF practice, source to be confirmed): measure each door.
 import { esc } from './ui.js';
 
-export const CO_REF = 'TGD M 2022, Table 3 (other buildings) / Table 5 (dwellings): to be confirmed against TGD M';
+export const CO_REF = 'TGD M 2022: Table 3 with 1.2.4 / 1.3.3.2 (other buildings), 2.2.4 / 2.3.3.2 (existing buildings), Table 5 with 3.2.2 / 3.3.2.1 (dwellings); effective clear width measured as Diagram 10 / Diagram 35';
 export const CO_DEFAULTS = {
   reqmode: 'other', dwType: 'habitable', otType: 'internal', existing: false, corrW: 1200, headOn: false, req: 800,
   mode: 'wall', between: 908, wall: 1000, frameT: 40, pack: 6, leafW: 926,
@@ -42,8 +42,8 @@ export function computeClear(p) {
 export function ruleMin(p) {
   const w = n(p.corrW); const okW = isFinite(w) && w > 0; const head = !!p.headOn;
   if (p.reqmode === 'dwelling') {
-    if (p.dwType === 'entrance') return { min: 800, why: 'dwelling entrance door' };
-    if (p.dwType === 'steps') return { min: 750, why: 'dwelling room reached only by steps or stairs' };
+    if (p.dwType === 'entrance') return { min: 800, why: 'dwelling entrance door (3.2.2)' };
+    if (p.dwType === 'steps') return { min: 750, why: 'dwelling room reached only by steps or stairs (3.3.2.1)' };
     if (!okW) return null;
     const tail = ` mm corridor${head ? ', approached head-on' : ''} (Table 5)`;
     if (w >= 1050 || (head && w >= 900)) return { min: 775, why: 'dwelling habitable room or WC door, ' + w + tail };
@@ -51,7 +51,7 @@ export function ruleMin(p) {
   }
   if (p.otType === 'cp') return { min: 1000, why: 'changing places toilet entrance (Table 3)' };
   if (p.existing) return { min: 750, existing: true, why: 'existing building, full width not practicable (2.2.4, 2.3.3.2)' };
-  if (p.otType === 'lobby') return { min: 1000, why: 'external or lobby door, public building (Table 3)' };
+  if (p.otType === 'lobby') return { min: 1000, why: 'external or entrance lobby door, building used by the general public (Table 3)' };
   if (head) return { min: 800, why: 'straight-on approach (Table 3)' };
   if (!okW) return null;
   if (w >= 1500) return { min: 800, why: `right angles to an access route ${w} mm wide (Table 3)` };

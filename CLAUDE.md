@@ -1541,3 +1541,14 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   › TGD x – OLDER EDITIONS. techlib.js LIB_OLD lists them; each TGD section has an "Older editions" fold (Save to app one at a time;
   never in Get all). NOT uploaded: Part M 2010 Building Control Officer workshop notes (8.7 MB, over the Drive connector's limit).
   Skipped as already in Drive / current: TGD M 2010, H 2016, Part L acceptable construction details and heating guides.
+- v0.107.6 (21 Dec 2026, owner: "check the Part M numbers against TGD M 2022"): read TGD M 2022 (gov.ie). CONFIRMED as printed: Table 3
+  (800 straight on / right angles to a route ≥ 1500 mm, 825 for ≥ 1200 mm, 1000 external + entrance lobby doors of buildings used by the
+  general public, 1000 changing places), 2.2.4 / 2.3.3.2 existing buildings ≥ 750, 3.2.2 dwelling entrance 800, Table 5 (775 with 1050
+  corridor or 900 head on; 800 with 900), 3.3.2.1 rooms reached only by steps 750; effective clear width per Diagram 10 / 35. clearop.js
+  CO_REF and why-texts now cite these (no "to be confirmed"); export.js production list says "(TGD M 2022)". Vision panels (1.2.4, 1.3.3.2,
+  Diagram 10): leaves AND side panels wider than 450 mm, towards the leading edge, zone 500–1500 mm, opaque parts ≤ 350 mm of height
+  (Diagram 10 example 800–1150), glass at top and bottom of the zone; "where possible, unless security or privacy". Corrected the door types
+  note (old note said "across an access route" and quoted UK ADM). Small panels 900–1900 leave 400 mm (500–900) unglazed → do not meet the
+  guidance (note says so). FSCF-DT-01 REV 6. Note: TGD M Diagram 36 (dwelling WC) refers to "Table 4" for the door width; Table 4 is the
+  auditorium table, so it seems to mean Table 5 (the app uses Table 5).
+
