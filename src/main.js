@@ -135,7 +135,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -11322,9 +11322,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.108.2';
+const VERSION_TAG = 'app v0.108.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'My files › Technical guidance has a new FSCF technical notes section, starting with FSCF-TN-01 Exitex products: certification and use limits.';
+const WHATS_NEW = 'Sync now also brings down photos and records made on another device before this one last synced (older tool and stock photos were being missed).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

@@ -230,6 +230,21 @@ async function fromRow(store, row, local) {
   if (store === 'settings' && row.id === 'lists' && local) for (const k of PRIVATE_KEYS) if (local[k] !== undefined) rec[k] = local[k];
   return rec;
 }
+async function applyRow(store, row, first) {
+  if (store === 'settings' && row.id === LOCAL_ID) return false;
+  const local = await db.getRaw(store, row.id);
+  const theirs = Date.parse(row.updated_at);
+  const mine = local ? Date.parse(local.updatedAt || 0) : 0;
+  if (store === 'settings' && local && local.dirty && !local.deleted && !row.deleted) {
+    // changed on both devices: join them key by key, then send the joined copy back up. A device syncing for
+    // the first time takes the online settings (its own are only defaults), as Restore from file does.
+    const merged = mergeSetting(local, await fromRow(store, row, local), first);
+    await db.putRaw(store, { ...merged, updatedAt: new Date().toISOString(), dirty: true });
+  } else if (!local || theirs > mine) {
+    await db.putRaw(store, await fromRow(store, row, local));
+  } // else: ours is newer and is sent on the next push
+  return true;
+}
 async function pull(onProgress) {
   const d = await device();
   const marks = { ...(d.lastPull || {}) };
@@ -243,24 +258,42 @@ async function pull(onProgress) {
       catch (err) { if (err instanceof SyncError && !/not signed in|can't reach/i.test(err.message)) err.message = `receiving ${store}: ${err.message}`; throw err; }
       if (!rows?.length) break;
       for (const row of rows) {
-        if (store === 'settings' && row.id === LOCAL_ID) continue;
-        const local = await db.getRaw(store, row.id);
-        const theirs = Date.parse(row.updated_at);
-        const mine = local ? Date.parse(local.updatedAt || 0) : 0;
-        if (store === 'settings' && local && local.dirty && !local.deleted && !row.deleted) {
-          // changed on both devices: join them key by key, then send the joined copy back up. A device syncing for
-          // the first time takes the online settings (its own are only defaults), as Restore from file does.
-          const merged = mergeSetting(local, await fromRow(store, row, local), first);
-          await db.putRaw(store, { ...merged, updatedAt: new Date().toISOString(), dirty: true });
-        } else if (!local || theirs > mine) {
-          await db.putRaw(store, await fromRow(store, row, local));
-        } // else: ours is newer and is sent on the next push
-        n++;
-        onProgress?.(`Receiving ${store} (${n})`);
+        if (await applyRow(store, row, first)) { n++; onProgress?.(`Receiving ${store} (${n})`); }
       }
       marks[store] = iso(rows[rows.length - 1].updated_at);
       await saveDevice({ lastPull: marks });
       if (rows.length < 200) break;
+    }
+  }
+  return n;
+}
+
+// Catch-up (21 Dec 2026): a record keeps the time it was last changed, so one made on a device before another device's
+// last sync (e.g. photos taken earlier, sent up later) has an older time than that device's mark and the normal pull
+// above never asks for it. So each sync also lists every id online with its time (no data) and fetches the ones this
+// device lacks or holds an older copy of.
+async function catchUp(onProgress) {
+  const d = await device();
+  const first = !d.lastSync;
+  let n = 0;
+  for (const store of STORES) {
+    const want = [];
+    for (let from = 0; ; from += 1000) {
+      const rows = await http(`/rest/v1/${store}?select=id,updated_at&order=id.asc`, { headers: { Range: `${from}-${from + 999}`, 'Range-Unit': 'items' } });
+      if (!rows?.length) break;
+      for (const r of rows) {
+        if (store === 'settings' && r.id === LOCAL_ID) continue;
+        const local = await db.getRaw(store, r.id);
+        if (!local || Date.parse(r.updated_at) > Date.parse(local.updatedAt || 0)) want.push(r.id);
+      }
+      if (rows.length < 1000) break;
+    }
+    for (let i = 0; i < want.length; i += 40) {
+      const ids = want.slice(i, i + 40).map((x) => `"${String(x).replace(/"/g, '')}"`).join(',');
+      const rows = await http(`/rest/v1/${store}?select=id,data,deleted,updated_at&id=in.(${encodeURIComponent(ids)})`);
+      for (const row of rows || []) {
+        if (await applyRow(store, row, first)) { n++; onProgress?.(`Receiving earlier ${store} (${n})`); }
+      }
     }
   }
   return n;
@@ -275,10 +308,12 @@ export function syncNow(onProgress) {
       if (!(await signedIn())) throw new SyncError('Not signed in');
       // receive first, so a record changed on both devices is merged here before this device sends its copy
       const got = await pull(onProgress);
+      let late = 0;
+      try { late = await catchUp(onProgress); } catch (e) { if (/not signed in|can't reach/i.test(e.message)) throw e; } // an older Supabase without Range still syncs as before
       const sent = await push(onProgress);
       const skipped = failures.length;
       await saveDevice({ lastSync: new Date().toISOString(), lastError: skipped ? `${skipped} item${skipped === 1 ? '' : 's'} could not be sent, e.g. ${failures[0]}` : '' });
-      return { sent, got, skipped, firstFailure: failures[0] || '' };
+      return { sent, got: got + late, skipped, firstFailure: failures[0] || '' };
     } catch (err) {
       await saveDevice({ lastError: err.message });
       throw err;

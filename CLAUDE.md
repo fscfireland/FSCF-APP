@@ -1588,3 +1588,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   and uploaded to Drive › 07 TECHNICAL REFERENCE › FSCF TECHNICAL NOTES (folder 1QOmRW2L9RmfGd-Ug6gBnzt2j2b7pUlk4, file
   1xvWmQ-_bI9BK4j8qXmkZsUQj2NkQlJPQ). techlib.js OTHER_SECS 'TN' FSCF technical notes (products and certification) + LIB_DOCS entry;
   tgdGuess "FSCF TN n" / "technical note" → TN; doccontrol 'tn-01' FSCF-TN-01 REV 0. Later notes: FSCF-TN-02… same way.
+- v0.108.3 (21 Dec 2026, owner: tool / stock photos taken on the phone earlier did not show on the web address, today's did):
+  SYNC BUG FIXED. Pull only asked for rows with updated_at > this device's mark, and a record keeps its own change time, so a
+  record pushed late (made before another device's last sync) was never pulled there. sync.js `catchUp` (every sync, after pull):
+  lists id + updated_at of every row per store (Range 1000 a page, no data), fetches (id=in., 40 at a time) the ones this device
+  lacks or holds older, and applies them with `applyRow` (the pull's old per-row logic). Tested with a stand-in Supabase
+  ($S/cu.cjs: old file + tool row below the mark arrive with the photo blob). __qa.sync added.
