@@ -25,6 +25,7 @@ import { doorMapURL } from './minimap.js';
 import { getPosition, geoError, gpsText, mapLink } from './geo.js';
 import { mountMap } from './sitemap.js';
 import { signaturePad } from './signature.js';
+import { ONB_DOC, ONB_STAGES, ONB_ITEMS, ONB_DECL, ONB_KPI, ONB_FB, ONB_SIGNS, onbDue, onbProgress, onbPdf } from './onboard.js';
 import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { TALKS, LETTERS, quizScore, tbtPdf } from './toolbox.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
@@ -134,7 +135,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -441,7 +442,7 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po'].includes(state.view)) {
+    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po', 'onboard', 'onboarder'].includes(state.view)) {
       // the business side is the owner's only (roadmap 3)
       app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
       $('#back').onclick = back;
@@ -470,6 +471,8 @@ async function render() {
     else if (state.view === 'spend') await renderSpend();
     else if (state.view === 'pos') await renderPos();
     else if (state.view === 'po') await renderPo();
+    else if (state.view === 'onboard') await renderOnboard();
+    else if (state.view === 'onboarder') await renderOnboarder();
     else if (state.view === 'notes') await renderNotes();
     else if (state.view === 'sitemap') await renderSiteMap();
     else if (state.view === 'note') await renderNote();
@@ -2010,6 +2013,7 @@ async function renderBizHub() {
         <button class="lib-card" id="bh-pos">${icon('file')}<span><b>Purchase orders</b><small>FSCF-PO numbers · supplier, job, site, quote, items · saved in Drive</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-spend">${icon('list')}<span><b>Suppliers &amp; subcontractors</b><small>What you spent with each this year · RCT</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-quotes">${icon('report')}<span><b>Quotes &amp; invoices</b><small>Make, send, add to workbook</small></span>${icon('more')}</button>
+        <button class="lib-card" id="bh-onboard">${icon('list')}<span><b>Onboarding</b><small>New starters · Week 1 day by day to the 6-month review · induction, sign-offs</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-pricing">${icon('list')}<span><b>Pricing Hub</b><small>Prices, margin, fail item costs</small></span>${icon('more')}</button>
         <div class="row-btns"><button class="btn" id="bh-lock">${icon('shield')} Lock prices</button></div>`
       : `<section class="panel bh-lock"><p><b>Owner only</b></p><p class="small muted">Enter your PIN to open the Business page, Quotes &amp; invoices and the Pricing Hub.</p><button class="btn primary" id="bh-unlock">${icon('shield')} Unlock</button></section>`}
@@ -2023,9 +2027,178 @@ async function renderBizHub() {
   $('#bh-quotes')?.addEventListener('click', () => go({ view: 'quotes' }));
   $('#bh-spend')?.addEventListener('click', () => go({ view: 'spend' }));
   $('#bh-pos')?.addEventListener('click', () => go({ view: 'pos' }));
+  $('#bh-onboard')?.addEventListener('click', () => go({ view: 'onboard' }));
   $('#bh-pricing')?.addEventListener('click', () => go({ view: 'pricing' }));
   $('#bh-fails')?.addEventListener('click', () => { openFolds.add('defs'); go({ view: 'settings', focus: 's-defs' }); });
   $('#bh-lock')?.addEventListener('click', () => { libUnlocked = false; toast('Locked: prices and time hidden'); refresh(); });
+}
+
+// ---------- Onboarding (owner, 21 Dec 2026: "onboarding programme built for FSCF into the business section behind the lock") ----------
+// One settings row per new starter (kind 'onboard', syncs per record). Content and PDF in onboard.js.
+const onbList = async () => (await db.all('settings')).filter((x) => x.kind === 'onboard' && !x.deleted);
+const onbLocked = (title) => {
+  app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>${esc(title)}</b><small>Owner only</small></div></header>
+    <main class="page"><section class="panel bh-lock"><p><b>Locked</b></p><p class="small muted">Enter your PIN to open the onboarding records.</p><button class="btn primary" id="onb-unlock">${icon('shield')} Unlock</button></section></main>`;
+  $('#back').onclick = back;
+  $('#onb-unlock').onclick = () => unlockOwner();
+};
+async function renderOnboard() {
+  if (!priced()) return onbLocked('Onboarding');
+  const all = (await onbList()).sort((a, b) => (b.start || '').localeCompare(a.start || ''));
+  const card = (x) => { const p = onbProgress(x); return `<button type="button" class="lib-card onb-card" data-id="${esc(x.id)}">${icon('list')}<span><b>${esc(x.name || 'New starter')}</b><small>${esc([x.role, x.start && 'started ' + fmtDate(x.start)].filter(Boolean).join(' · '))}</small>
+      <span class="onb-bar"><i style="width:${p.pct}%"></i></span><small class="${p.overdue.length ? 'onb-late' : 'muted'}">${p.done} of ${p.total} done${p.overdue.length ? ` · ${p.overdue.length} overdue` : ''}${x.status === 'done' ? ' · completed' : ''}</small></span>${icon('more')}</button>`; };
+  const grp = (st, label, open) => { const xs = all.filter((x) => (x.status || 'active') === st); return xs.length ? `<details class="ffold" ${open ? 'open' : ''}><summary>${icon('folder')}<b>${label}</b><span class="muted">${xs.length}</span></summary><div class="ffold-body">${xs.map(card).join('')}</div></details>` : ''; };
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>Onboarding</b><small>${ONB_DOC} · new starters · owner only</small></div></header>
+    <main class="page">
+      <div class="row-btns"><button type="button" class="btn primary" id="onb-new">${icon('plus')} New starter</button><button type="button" class="btn" id="onb-blank">${icon('report')} Blank programme (PDF)</button></div>
+      ${all.length ? grp('active', 'In progress', true) + grp('done', 'Completed', false) + grp('left', 'Left before finishing', false) : '<section class="panel"><p><b>No new starters yet.</b></p><p class="small muted">Add a new starter to follow them through Week 1 day by day, Weeks 2–13, Months 3–5 and the 6-month review, with the safety induction and sign-offs.</p></section>'}
+      <p class="small muted">Built from your own Fire Door Inspector Onboarding Programme, the 3.2 H&amp;S Induction record and 4.1 Training induction (Google Drive). Each item shows its source. The record PDF is saved in My files › Onboarding.</p>
+    </main>`;
+  $('#back').onclick = back;
+  $('#onb-new').onclick = async () => { const x = await editOnboard(null); if (x) go({ view: 'onboarder', onbId: x.id }); };
+  $('#onb-blank').onclick = () => onbMakePdf({ id: '', name: '', role: 'Fire door inspector', start: '', ticks: {}, docCtl: docSnap('hr-onb') }, false).catch((e) => toast(e.message, 'error'));
+  $$('.onb-card').forEach((b) => (b.onclick = () => go({ view: 'onboarder', onbId: b.dataset.id })));
+}
+async function editOnboard(x0) {
+  const x = x0 || { role: 'Fire door inspector', start: new Date().toISOString().slice(0, 10), trainer: lists.inspector || '' };
+  const r = await dialog({
+    title: x0 ? 'Starter details' : 'New starter',
+    body: `<label class="field"><span>Name</span><input name="name" required value="${esc(x.name || '')}" autocomplete="off"></label>
+      <label class="field"><span>Role</span><input name="role" value="${esc(x.role || '')}" autocomplete="off"></label>
+      <div class="info-grid cdoc-dates"><label class="field"><span>Start date</span><input type="date" name="start" required value="${esc(x.start || '')}"></label>
+      <label class="field"><span>Trainer / mentor</span><input name="trainer" value="${esc(x.trainer || '')}" autocomplete="off"></label></div>
+      <label class="field"><span>Phone</span><input name="phone" type="tel" value="${esc(x.phone || '')}" autocomplete="off"></label>
+      <label class="field"><span>Email</span><input name="email" type="email" value="${esc(x.email || '')}" autocomplete="off"></label>
+      ${x0 ? `<label class="field"><span>Status</span><select name="status">${[['active', 'In progress'], ['done', 'Completed'], ['left', 'Left before finishing']].map(([v, l]) => `<option value="${v}" ${(x.status || 'active') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}`,
+    buttons: [...(x0 ? [{ label: 'Delete', value: 'del', kind: 'danger' }] : []), { label: 'Cancel', value: false }, { label: x0 ? 'Save' : 'Start the programme', value: 'save', kind: 'primary' }],
+  });
+  if (!r?.value) return null;
+  if (r.value === 'del') {
+    if (!(await confirmBox('Delete this onboarding record?', `${x.name}'s ticks, notes and signatures will be removed. A PDF already made stays in My files › Onboarding.`, 'Delete', true))) return null;
+    await db.remove('settings', x.id); return { deleted: true };
+  }
+  const d = r.data;
+  const rec = { ...x, id: x.id || 'onb-' + db.uid(), kind: 'onboard', name: d.name.trim(), role: d.role.trim(), start: d.start, trainer: d.trainer.trim(), phone: d.phone.trim(), email: d.email.trim(), status: d.status || x.status || 'active', ticks: x.ticks || {}, docCtl: x.docCtl || docSnap('hr-onb'), at: x.at || new Date().toISOString() };
+  await db.put('settings', rec);
+  return rec;
+}
+async function onbMakePdf(rec, save = true) {
+  const bz = busy('Making the onboarding record…');
+  try {
+    const blob = await onbPdf(rec);
+    if (!save) { bz.done(); return openFile({ blob, name: 'FSCF-HR-01 Onboarding programme.pdf', type: 'application/pdf' }); }
+    if (rec.fileId) { const old = await db.get('files', rec.fileId); if (old) await db.remove('files', rec.fileId); }
+    const file = await addBlob(LIB, blob, `${ONB_DOC} Onboarding record ${rec.name}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' '), 'Onboarding', { onbId: rec.id });
+    await db.put('settings', { ...rec, fileId: file.id });
+    bz.done();
+    toastAction('Onboarding record saved in My files › Onboarding', 'Open', () => openFile(file).catch(() => {}));
+  } catch (e) { bz.done(); throw e; }
+}
+async function renderOnboarder() {
+  if (!priced()) return onbLocked('Onboarding');
+  const rec = await db.get('settings', state.onbId);
+  if (!rec || rec.deleted) return go({ view: 'onboard' }, { replace: true });
+  const t = rec.ticks || {};
+  const p = onbProgress(rec);
+  const today = new Date().toISOString().slice(0, 10);
+  const nextSid = p.next?.sid;
+  const row = (x) => { const k = t[x.id] || {}; const due = onbDue(rec.start, x.off); const late = !k.d && due < today;
+    return `<div class="onb-row ${k.d ? 'onb-' + k.d : ''}"><button type="button" class="onb-tick" data-id="${esc(x.id)}" aria-label="Done">${k.d === 'done' ? '✓' : k.d === 'na' ? 'N/A' : ''}</button>
+      <button type="button" class="onb-txt" data-id="${esc(x.id)}"><span>${esc(x.text)}</span><small class="muted keep-case">${esc(x.ref)}</small>
+      <small class="${late ? 'onb-late' : 'muted'}">${k.d === 'done' ? `Done ${esc(fmtDate(k.at))}${k.by ? ' · ' + esc(k.by) : ''}` : k.d === 'na' ? 'Not needed for this person' : `Due ${esc(fmtDate(due))}${late ? ' · overdue' : ''}`}${k.note ? ' · ' + esc(k.note) : ''}</small></button></div>`; };
+  const stage = ([sid, title, off, goal, , sign]) => {
+    const its = ONB_ITEMS.filter((x) => x.sid === sid);
+    const n = its.filter((x) => t[x.id]?.d).length;
+    const late = its.some((x) => !t[x.id]?.d && onbDue(rec.start, x.off) < today);
+    const sg = sign ? rec.sigs?.[sign] : null;
+    return `<details class="ffold onb-stage" data-sid="${sid}" ${sid === nextSid || late || state.onbOpen?.has(sid) ? 'open' : ''}><summary><b>${esc(title)}</b><span class="${late ? 'onb-late' : 'muted'}">${n}/${its.length}</span></summary><div class="ffold-body">
+      <p class="small muted">${esc(goal)} Due from ${esc(fmtDate(onbDue(rec.start, off)))}.</p>
+      ${its.map(row).join('')}
+      <div class="row-btns">${its.some((x) => !t[x.id]?.d) ? `<button type="button" class="btn sm onb-all" data-sid="${sid}">${icon('check')} All done</button>` : ''}
+        <button type="button" class="btn sm onb-notes" data-sid="${sid}">${icon('pencil')} Notes${rec.stageNotes?.[sid] ? ' ✓' : ''}</button>
+        ${sid === 'ind' ? `<button type="button" class="btn sm" id="onb-cards">${icon('shield')} Cards &amp; declarations</button>` : ''}
+        ${sid === 'm6' ? `<button type="button" class="btn sm" id="onb-review">${icon('report')} Review, feedback &amp; IDP</button>` : ''}
+        ${sign ? `<button type="button" class="btn sm ${sg?.trainer ? '' : 'primary'} onb-sign" data-sign="${sign}">${icon('pencil')} ${sg?.trainer ? 'Signed ' + esc(fmtDate(sg.trainer.at)) : 'Sign off: ' + esc(ONB_SIGNS[sign])}</button>` : ''}</div>
+      ${rec.stageNotes?.[sid] ? `<p class="small">${esc(rec.stageNotes[sid])}</p>` : ''}
+    </div></details>`; };
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>${esc(rec.name)}</b><small>${esc([rec.role, rec.start && 'started ' + fmtDate(rec.start)].filter(Boolean).join(' · '))}</small></div></header>
+    <main class="page">
+      <section class="panel"><span class="onb-bar"><i style="width:${p.pct}%"></i></span>
+        <p class="small"><b>${p.done} of ${p.total} done (${p.pct}%)</b>${p.overdue.length ? ` · <span class="onb-late">${p.overdue.length} overdue</span>` : ''}${rec.status === 'done' ? ' · completed' : rec.status === 'left' ? ' · left' : ''}</p>
+        ${p.next ? `<p class="small muted">Next: ${esc(p.next.text)}</p>` : '<p class="small">Every item is done.</p>'}
+        <div class="row-btns"><button type="button" class="btn" id="onb-edit">${icon('pencil')} Details</button><button type="button" class="btn primary" id="onb-pdf">${icon('report')} Record PDF</button></div></section>
+      ${ONB_STAGES.map(stage).join('')}
+      <p class="small muted">Tap the box to tick an item done (today, by ${esc(rec.trainer || lists.inspector || 'you')}). Tap the words to change the date, mark it N/A or add a note.</p>
+    </main>`;
+  $('#back').onclick = back;
+  state.onbOpen = state.onbOpen || new Set();
+  $$('.onb-stage').forEach((d) => d.addEventListener('toggle', () => { if (d.open) state.onbOpen.add(d.dataset.sid); else state.onbOpen.delete(d.dataset.sid); }));
+  const save = async (r2) => { await db.put('settings', r2); renderOnboarder(); };
+  const by = rec.trainer || lists.inspector || '';
+  $$('.onb-tick').forEach((b) => (b.onclick = async () => { const k = t[b.dataset.id]; const ticks = { ...t }; if (k?.d) delete ticks[b.dataset.id]; else ticks[b.dataset.id] = { d: 'done', at: today, by }; await save({ ...rec, ticks }); }));
+  $$('.onb-all').forEach((b) => (b.onclick = async () => { const ticks = { ...t }; ONB_ITEMS.filter((x) => x.sid === b.dataset.sid && !ticks[x.id]?.d).forEach((x) => (ticks[x.id] = { d: 'done', at: today, by })); await save({ ...rec, ticks }); }));
+  $$('.onb-txt').forEach((b) => (b.onclick = async () => {
+    const x = ONB_ITEMS.find((i) => i.id === b.dataset.id); const k = t[x.id] || {};
+    const r = await dialog({ title: 'Item', body: `<p class="small">${esc(x.text)}</p><p class="small muted keep-case">Ref: ${esc(x.ref)}</p>
+      <label class="field"><span>Status</span><select name="d"><option value="">Not done yet</option><option value="done" ${k.d === 'done' ? 'selected' : ''}>Done</option><option value="na" ${k.d === 'na' ? 'selected' : ''}>N/A (not needed for this person)</option></select></label>
+      <div class="info-grid cdoc-dates"><label class="field"><span>Date</span><input type="date" name="at" value="${esc(k.at || today)}"></label><label class="field"><span>By</span><input name="by" value="${esc(k.by || by)}" autocomplete="off"></label></div>
+      <label class="field"><span>Note</span><textarea name="note" rows="2">${esc(k.note || '')}</textarea></label>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }] });
+    if (r.value !== true) return;
+    const ticks = { ...t }; if (r.data.d) ticks[x.id] = { d: r.data.d, at: r.data.at, by: r.data.by.trim(), note: r.data.note.trim() }; else if (r.data.note.trim()) ticks[x.id] = { note: r.data.note.trim() }; else delete ticks[x.id];
+    await save({ ...rec, ticks });
+  }));
+  $$('.onb-notes').forEach((b) => (b.onclick = async () => {
+    const r = await dialog({ title: 'Notes', body: `<label class="field"><span>${esc(ONB_STAGES.find((s) => s[0] === b.dataset.sid)[1])}</span><textarea name="n" rows="5">${esc(rec.stageNotes?.[b.dataset.sid] || '')}</textarea></label>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }] });
+    if (r.value === true) await save({ ...rec, stageNotes: { ...(rec.stageNotes || {}), [b.dataset.sid]: r.data.n.trim() } });
+  }));
+  $('#onb-cards')?.addEventListener('click', async () => {
+    const i = rec.ind || {}; const yn = (n, v) => `<select name="${n}"><option value=""></option><option ${v === 'Yes' ? 'selected' : ''}>Yes</option><option ${v === 'No' ? 'selected' : ''}>No</option></select>`;
+    const r = await dialog({ title: 'Cards and declarations', body: `
+      <div class="info-grid cdoc-dates"><label class="field"><span>Safe Pass card no.</span><input name="safePass" value="${esc(i.safePass || '')}" autocomplete="off"></label><label class="field"><span>Safe Pass expiry</span><input type="date" name="safePassExp" value="${esc(i.safePassExp || '')}"></label></div>
+      <label class="field"><span>CSCS cards</span><input name="cscs" value="${esc(i.cscs || '')}" autocomplete="off"></label>
+      <div class="info-grid cdoc-dates"><label class="field"><span>Manual handling</span>${yn('mh', i.mh)}</label><label class="field"><span>Abrasive wheels</span>${yn('aw', i.aw)}</label></div>
+      <div class="info-grid cdoc-dates"><label class="field"><span>Next of kin</span><input name="nok" value="${esc(i.nok || '')}" autocomplete="off"></label><label class="field"><span>Their phone</span><input name="nokPhone" type="tel" value="${esc(i.nokPhone || '')}" autocomplete="off"></label></div>
+      <label class="field"><span>Any medical condition told to the site supervisor in confidence (details are not kept here)</span>${yn('medTold', i.medTold)}</label>
+      ${ONB_DECL.map(([k, q]) => `<label class="field"><span class="keep-case">${esc(q)}</span><select name="decl-${k}"><option value=""></option><option value="yes" ${i.decl?.[k] === 'yes' ? 'selected' : ''}>Yes</option><option value="no" ${i.decl?.[k] === 'no' ? 'selected' : ''}>No</option></select></label>`).join('')}
+      <p class="small muted keep-case">FSCF 3.2 H&amp;S Induction record; 4.1 Training induction (Safe Pass / CSCS, manual handling). Add the cards themselves in Company documents if they should go in the contractor pack.</p>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }] });
+    if (r.value !== true) return;
+    const d = r.data; const decl = {}; ONB_DECL.forEach(([k]) => (decl[k] = d['decl-' + k] || ''));
+    await save({ ...rec, ind: { safePass: d.safePass.trim(), safePassExp: d.safePassExp, cscs: d.cscs.trim(), mh: d.mh, aw: d.aw, nok: d.nok.trim(), nokPhone: d.nokPhone.trim(), medTold: d.medTold, decl } });
+  });
+  $('#onb-review')?.addEventListener('click', async () => {
+    const r = await dialog({ title: '6-month review', body: `<p class="small"><b>Key performance indicators</b></p>
+      ${ONB_KPI.map(([k, q]) => `<label class="field"><span>${esc(q)}</span><textarea name="k-${k}" rows="2">${esc(rec.kpi?.[k] || '')}</textarea></label>`).join('')}
+      <p class="small"><b>Inspector feedback</b></p>
+      ${ONB_FB.map(([k, q]) => `<label class="field"><span>${esc(q)}</span><textarea name="f-${k}" rows="2">${esc(rec.fb?.[k] || '')}</textarea></label>`).join('')}
+      <label class="field"><span>Individual Development Plan: next 6–12 month goals and training</span><textarea name="idp" rows="4">${esc(rec.idp || '')}</textarea></label>
+      <p class="small muted">FSCF onboarding programme, 6-month progress review.</p>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }] });
+    if (r.value !== true) return;
+    const kpi = {}; const fb = {}; ONB_KPI.forEach(([k]) => (kpi[k] = r.data['k-' + k].trim())); ONB_FB.forEach(([k]) => (fb[k] = r.data['f-' + k].trim()));
+    await save({ ...rec, kpi, fb, idp: r.data.idp.trim() });
+  });
+  $$('.onb-sign').forEach((b) => (b.onclick = async () => {
+    const key = b.dataset.sign;
+    const s1 = await signaturePad({ title: `${rec.name}: ${ONB_SIGNS[key]}`, name: rec.name, askName: false });
+    if (!s1) return;
+    const s2 = await signaturePad({ title: `Trainer: ${ONB_SIGNS[key]}`, name: rec.trainer || lists.inspector || '', saved: lists.signature });
+    if (!s2) return;
+    const at = new Date().toISOString();
+    const sigs = { ...(rec.sigs || {}), [key]: { starter: { name: rec.name, at, sig: { data: s1.data, w: s1.w, h: s1.h } }, trainer: { name: s2.name || rec.trainer || '', at, sig: { data: s2.data, w: s2.w, h: s2.h } } } };
+    const r2 = { ...rec, sigs, status: key === 'm6' ? 'done' : rec.status };
+    await db.put('settings', r2);
+    if (key === 'm6') toast(`${rec.name} signed off as a fully qualified and independent inspector`);
+    await onbMakePdf(r2).catch((e) => toast(e.message, 'error'));
+    renderOnboarder();
+  }));
+  $('#onb-edit').onclick = async () => { const x = await editOnboard(rec); if (x?.deleted) go({ view: 'onboard' }, { replace: true }); else if (x) renderOnboarder(); };
+  $('#onb-pdf').onclick = () => onbMakePdf(rec).catch((e) => toast(e.message, 'error'));
 }
 
 // ---------- Health & safety: RAMS templates and every signed RAMS ----------
@@ -11131,9 +11304,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.107.6';
+const VERSION_TAG = 'app v0.108.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Part M figures checked against TGD M 2022: the clear opening minimums and the door types sheet notes now give the TGD M 2022 paragraph and table numbers.';
+const WHATS_NEW = 'Onboarding on the Business tab (behind your PIN): follow a new starter from day 1 to the 6-month review, with the safety induction, sign-offs and a record PDF.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

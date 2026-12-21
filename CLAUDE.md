@@ -1552,3 +1552,22 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   guidance (note says so). FSCF-DT-01 REV 6. Note: TGD M Diagram 36 (dwelling WC) refers to "Table 4" for the door width; Table 4 is the
   auditorium table, so it seems to mean Table 5 (the app uses Table 5).
 
+- v0.108.0 (21 Dec 2026, owner: "onboarding programme built for FSCF into the business section behind the lock"): ONBOARDING.
+  `src/onboard.js` = ONB_STAGES (Week 1 Day 1–5, Safety induction (3.2 items (a)–(v)), Weeks 2–13, Month 3, Months 4–5,
+  Month 6) built from the owner's own Fire Door Inspector Onboarding Programme (Drive 1gx2DR1-3Umx9axP0GIAzlDAp3CvMUbzB,
+  written by him for his former employer: company and its systems replaced with FSCF Ireland Ltd and this app; the other
+  firm is never named), 3.2 H&S INDUCTION.DOCX (1skam_N8ZkIbDyho8KsdV_StXDvaYpKMJ) and 4.1 INFORMATION AND TRAINING
+  INDUCTION ON SITE.DOC (11xdQU4GF-KZSxNTRAW6ji2_lgiopebGs). Every item has its ref ("FSCF onboarding programme, Week 1,
+  Day 2" etc.); law refs checked on the Irish Statute Book 21 Dec 2026: SHWW Act 2005 s.9 / s.10 / s.20, Gen App Regs 2007
+  Part 2 Ch 3 Regs 62–67 (PPE). BS 8214:2016 in his programme updated to the 2026 edition (noted on the item). Due dates from
+  the start date (Week 1 = working days, weekend skipped; weeks 2–13 = +7 days each; Month 3 = +90, Months 4–5 = +120,
+  Month 6 = +182). Settings rows kind 'onboard' (id onb-<uid>: name, role, start, trainer, phone, email, status active /
+  done / left, ticks {itemId: {d done|na, at, by, note}}, ind {safePass, safePassExp, cscs, mh, aw, nok, nokPhone, medTold
+  (yes/no only: no medical details kept), decl}, stageNotes, kpi, fb, idp, sigs {ind, w1, m3, m6: {starter, trainer}},
+  fileId, docCtl). Views `onboard` (list, New starter, Blank programme PDF) and `onboarder` (one person: progress bar,
+  folds per stage, tick box = done today by the trainer, tap words = date / N/A / note, All done, Notes, Cards &
+  declarations, Review feedback & IDP, Sign off = starter + trainer signatures → record PDF; signing Month 6 = completed).
+  Business tab card #bh-onboard inside the priced() block (behind the PIN); both views show a Locked panel without the PIN
+  and "For the owner only" to operatives. onbPdf → My files › Onboarding (replaced on each new PDF). doccontrol FSCF-HR-01
+  REV 0. Only one programme (fire door inspector); the owner's programme mentions a "Fire Door Maintenance Carpenter
+  Onboarding" that was not found in Drive (ask him for it to add a carpenter / installer programme). GUIDE_REV 72.

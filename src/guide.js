@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '71';
+export const GUIDE_REV = '72';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -141,6 +141,11 @@ export const GUIDE = [
       ['Book in a delivery', 'What arrived against the PO, with the delivery docket / despatch note number; stock items go into stock and the PO shows part delivered or delivered.'],
       ['Supplier invoice', 'The supplier\'s invoice number, date and amount ex VAT, with a copy attached; the PO shows invoiced once the invoices reach its value, and any difference is shown.'],
       ['Register PDF', 'A list of every PO (or the ones found by a search) with supplier, job, site, value and status; also saved in Google Drive.'],
+    ]],
+    ['Onboarding', 'A new starter followed from day 1 to the 6-month review, built from your own Fire Door Inspector Onboarding Programme, the 3.2 H&S Induction record and 4.1 Training induction. Week 1 day by day (company and compliance, standards, the app, documentation, PPE and shadowing), the safety induction items (a)–(v) with cards (Safe Pass, CSCS, manual handling, abrasive wheels), next of kin and the declarations, Weeks 2–13 (site training and FDIS Diploma module reviews), Month 3, Months 4–5 and the Month 6 review (KPIs, feedback, development plan). Each item has its due date from the start date (red when overdue) and its source. Behind your PIN.', [
+      ['New starter', 'Name, role, start date, trainer, phone and email; then tap the box beside each item to tick it done (today, by the trainer), or tap the words to change the date, mark it N/A or add a note. All done ticks a whole stage.'],
+      ['Sign off', 'At the safety induction, the end of Week 1, Month 3 and Month 6 the new starter and the trainer sign on the phone; the record PDF is made and saved in My files › Onboarding. Signing Month 6 marks the person completed.'],
+      ['Record PDF', 'The whole record (details, cards and declarations, every stage with due / done dates, the review, the signatures and the sources), saved in My files › Onboarding. Blank programme (PDF) prints the programme with no name.'],
     ]],
     ['Suppliers & subcontractors', 'What you spent with each supplier and subcontractor, by year, from the FSCF tab of your workbook (import the workbook to update it). Shows invoice value, paid from the bank and RCT kept back. Tap a name to see each payment; tap a payment to say who it was paid to, add the invoice number and invoice amount (before RCT) and tick Checked against the invoice. Edit sets a subcontractor\'s RCT rate and the words in the FSCF tab that mean them. Payments nobody is known for are under Not known yet. An opened name also lists its purchase orders (that year), with the value ordered against what was invoiced on them; tap one to open it. Owner only (PIN).'],
     ['Company documents', 'Your insurance, tax clearance, Safe Pass, manual handling, FDIS diploma, CPD certificates, safety statement and flyer, each with its expiry date: green = in date, orange = expires within 30 days, red = expired. A notice shows on Home once a day while one needs attention. Get / Get all from Google Drive brings the files into the app (My files › Company documents). Tap a document to change its dates, attach a new copy when renewed (old details kept under Previous) or archive it. Add document for anything else (e.g. Q-Mark certificate).', [

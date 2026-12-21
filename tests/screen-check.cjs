@@ -89,6 +89,8 @@ const overflow = (p) => p.evaluate(() => {
       ['pricing', { view: 'pricing' }],
       ['pos', { view: 'pos' }, async () => { await p.evaluate(async () => { const db = window.__qa.db; if (!(await db.get('settings', 'po-sc-a'))) await db.put('settings', { id: 'po-sc-a', kind: 'po', type: 'materials', status: 'approved', no: 1, ref: 'FSCF-PO-0001', date: '2026-12-18', approvedAt: '2026-12-18T10:00:00Z', approvedBy: 'OWNER', driveFor: 'issued', supName: 'SAMPLE SUPPLIER WITH A LONG NAME LTD', job: 'A-101', items: [{ name: 'Intumescent seal 15 x 4 graphite brush pile', code: 'SEA-002', qty: 10, unit: 'each', price: 1.2 }], files: [], deliveries: [], invoices: [], log: [] }); }); await p.evaluate(() => window.__qa.go({ view: 'pos' })); await p.waitForTimeout(800); }],
       ['po', { view: 'po', poId: 'po-sc-a' }],
+      ['onboard', { view: 'onboard' }, async () => { await p.evaluate(async () => { const db = window.__qa.db; if (!(await db.get('settings', 'onb-sc-a'))) await db.put('settings', { id: 'onb-sc-a', kind: 'onboard', name: 'SAMPLE STARTER WITH A LONG NAME', role: 'Fire door inspector', start: '2026-12-01', trainer: 'MARK CROSBY', status: 'active', ticks: { 'd1-1': { d: 'done', at: '2026-12-01', by: 'MARK CROSBY' }, 'd1-2': { d: 'na', at: '2026-12-01' } } }); }); await p.evaluate(() => window.__qa.go({ view: 'onboard' })); await p.waitForTimeout(800); }],
+      ['onboarder', { view: 'onboarder', onbId: 'onb-sc-a' }],
       ['settings', { view: 'settings' }, async () => { await p.evaluate(() => document.querySelectorAll('.panel.fold.is-closed').forEach((x) => x.classList.remove('is-closed'))); }],
       ['defect-list', { view: 'settings', focus: 's-defs', openDefs: true }],
       ['library', { view: 'library' }],
