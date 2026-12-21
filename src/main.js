@@ -44,7 +44,7 @@ import { PAYEE_SEED, ROW_SEED, SEED_FILE, RCT_RATES, RCT_REF, rowKey, buildSpend
 import { PO_DRIVE_FOLDER, PO_DRIVE_NAME, PO_FOLDER, PO_STATUS, PO_TYPES, poRef, poNoOf, nextPoNo, lineTotal, itemsTotal, poTotal, invoicedTotal, poClashes, poWords, poPdf, poRegisterPdf } from './po.js';
 import { CDOC_SEED, CDOC_CATS, CDOC_FOLDER, PACK_FOLDER, CDOC_WARN_DAYS, cdocStatus, contractorPackPdf } from './compdocs.js';
 import { MODULES, TRAINING_REV, TRAINING_DRIVE_FOLDER, moduleTitle, fileUrl, fileDownload } from './training.js';
-import { LIB_DOCS, LIB_LINKS, OTHER_SECS } from './techlib.js';
+import { LIB_DOCS, LIB_LINKS, LIB_OLD, OTHER_SECS } from './techlib.js';
 import { splitModules } from './trainsplit.js';
 import { makeCode, allCustomers, customerLabel, emailList, gmailCompose, phoneList, telHref } from './customers.js';
 import { IRON_MAINT, DEFAULT_REMEDIAL_TEXT, remedialItems, remedialProgress, projectProgress } from './remedial.js';
@@ -7719,18 +7719,19 @@ const tgdOf = (x) => x.tgd || tgdGuess(x.name);
 function tgdSections(list, rowHtml, folder, prefix, saved) {
   const drive = !!saved;
   const todo = drive ? LIB_DOCS.filter((d) => !saved.has(d[3])) : [];
-  const groups = [...SEC_KEYS, ''].map((l) => [l, list.filter((x) => (tgdOf(x) || '') === l), todo.filter((d) => d[0] === l), LIB_LINKS.filter((d) => d[0] === l)]);
+  const oldTodo = drive ? LIB_OLD.filter((d) => !saved.has(d[3])) : [];
+  const groups = [...SEC_KEYS, ''].map((l) => [l, list.filter((x) => (tgdOf(x) || '') === l), todo.filter((d) => d[0] === l), LIB_LINKS.filter((d) => d[0] === l), oldTodo.filter((d) => d[0] === l)]);
   // web-only documents (owner saved just the link to Drive): open the website, download, then Add files here
   const wRow = ([, t, note, url]) => `<div class="doc-row trn-row lib-doc"><span class="q-main"><b>${esc(t)}</b><small class="muted">${note ? esc(note) + ' · ' : ''}on the website only: open it, download the PDF, then Add files</small></span><a class="btn ghost sm" href="${esc(url)}" target="_blank" rel="noopener">${icon('link')} Website</a></div>`;
   const dRow = ([, t, note, id]) => `<div class="doc-row trn-row lib-doc"><span class="q-main"><b>${esc(t)}</b><small class="muted">${note ? esc(note) + ' · ' : ''}in your Google Drive</small></span><button type="button" class="btn sm lib-get" data-lib="${esc(id)}">${icon('download')} Save to app</button><a class="btn ghost sm" href="${esc(fileUrl(id))}" target="_blank" rel="noopener">Open</a></div>`;
-  return `<div class="tgd-list">${drive && todo.length ? `<div class="lib-getall"><button type="button" class="btn primary sm" id="lib-getall">${icon('download')} Get all ${todo.length} from Google Drive</button><p class="muted small">Your TGDs, the DHF, GGF, ASDMA and GAI guides, the State Claims Agency and insurers' fire guides are in your Google Drive. Save them into the app (each one files itself in its section) so they open on this device with no signal. Works in the app inside Claude.</p></div>` : ''}${groups.map(([l, xs, ds, ws]) => `<details class="ffold tgd-sec" data-f="${esc(folder + '§' + l)}" ${openFileFolders.has(prefix + folder + '§' + l) ? 'open' : ''}>
+  return `<div class="tgd-list">${drive && todo.length ? `<div class="lib-getall"><button type="button" class="btn primary sm" id="lib-getall">${icon('download')} Get all ${todo.length} from Google Drive</button><p class="muted small">Your TGDs, the DHF, GGF, ASDMA and GAI guides, the State Claims Agency and insurers' fire guides are in your Google Drive. Save them into the app (each one files itself in its section) so they open on this device with no signal. Works in the app inside Claude.</p></div>` : ''}${groups.map(([l, xs, ds, ws, os]) => `<details class="ffold tgd-sec" data-f="${esc(folder + '§' + l)}" ${openFileFolders.has(prefix + folder + '§' + l) ? 'open' : ''}>
     <summary>${icon('folder')}<b>${esc(tgdName(l))}</b><span class="muted">${xs.length}${ds.length ? ` + ${ds.length} in Drive` : ''}${ws.length ? ` + ${ws.length} web` : ''}</span></summary>
-    <div class="ffold-body"><div class="file-list">${xs.map(rowHtml).join('')}</div>${ds.length || ws.length ? `<div class="doc-list trn-box">${ds.map(dRow).join('')}${ws.map(wRow).join('')}</div>` : ''}${xs.length || ds.length || ws.length ? '' : '<p class="muted small pad">Nothing filed here yet.</p>'}</div></details>`).join('')}</div>`;
+    <div class="ffold-body"><div class="file-list">${xs.map(rowHtml).join('')}</div>${ds.length || ws.length ? `<div class="doc-list trn-box">${ds.map(dRow).join('')}${ws.map(wRow).join('')}</div>` : ''}${os.length ? `<details class="ffold lib-old"><summary>${icon('folder')}<b>Older editions</b><span class="muted">${os.length} in Drive · superseded</span></summary><div class="ffold-body"><div class="doc-list trn-box">${os.map(dRow).join('')}</div></div></details>` : ''}${xs.length || ds.length || ws.length || os.length ? '' : '<p class="muted small pad">Nothing filed here yet.</p>'}</div></details>`).join('')}</div>`;
 }
 // Save Drive documents (techlib.js) into My files › Technical guidance, each in its section. One at a time; the ones Drive
 // can't send are listed with an Open in Drive link.
 async function saveLibDocs(ids, rerender) {
-  const docs = LIB_DOCS.filter((d) => ids.includes(d[3]));
+  const docs = [...LIB_DOCS, ...LIB_OLD].filter((d) => ids.includes(d[3]));
   const have = new Set((await db.all('files')).filter((x) => x.libDocId).map((x) => x.libDocId));
   const bz = busy('Getting documents from Google Drive…');
   const failed = []; let done = 0;
@@ -11130,9 +11131,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.107.4';
+const VERSION_TAG = 'app v0.107.5';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Door categories are in capitals, with an Add button in Settings; a category added on a pin joins the list. The banner logo in Settings has rounded corners.';
+const WHATS_NEW = 'Technical guidance: TGD M 2022, TGD D, E and K and the TGD B and C supplements are now in Google Drive (Get all from Google Drive brings them in). Each TGD section also lists its older editions (1991 onwards) to save one at a time.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

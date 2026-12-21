@@ -92,9 +92,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (a device with no sites of its own takes the backup's settings). Backup works even with no sites (customers only).
 
 ## Working style
-- **Before every publish run the full screen check** `tests/screen-check.cjs` (every page + main pop-ups, Galaxy S9+ and
-  Tab S4, light and dark, with the demo site and a copy of the owner's workbook). Fix everything it prints. Then look at
-  its screenshots by eye. Never tell the owner "checked" for screens it didn't cover (owner, 26 Nov 2026).
+- **Screen check (owner, 21 Dec 2026: "why not just screen check the area you have altered … save time and tokens")**: before a
+  publish run `tests/screen-check.cjs` ONLY on the screens / dialogs the change touches (`VIEWS=a,b`, `SCHEMES=light` where colours
+  are untouched; Galaxy S9+ and Tab S4), fix what it prints and look at those screenshots. Run the FULL check only when a change
+  touches every screen (shared CSS, ui.js, caps.js, the top bar / tab bar, the theme) or the owner asks. Never tell the owner
+  "checked" for screens it didn't cover (owner, 26 Nov 2026).
 - Show a clickable mock-up first when a change is large or visual and the owner asks to see it.
 - Test every change (Playwright, plus openpyxl or pdftotext for exports) before publishing.
 - Keep existing behaviour unless the owner asks to change it. Add, don't rework.
@@ -1525,3 +1527,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   record id found by FSCF code) and the trigger answer; work through his notes (roadmap section B).
   ROADMAP PDF regenerated: docs/FSCF-APP-FINISH-ROADMAP.pdf (generator docs/tools/roadmap.py; Google how-to page dropped, done).
   Defect list: owner unsure how to use it; explained in chat (may later be filled from the Excel).
+- v0.107.5 (21 Dec 2026, owner: "download all technical docs, add to app and Drive folders where needed"): gov.ie (assets.gov.ie /
+  www.gov.ie) now allowed in this environment; it needs a browser User-Agent with curl (CloudFront 403 otherwise). Downloaded the
+  current TGDs missing from Drive and uploaded them to Drive › 07 TECHNICAL REFERENCE › TECHNICAL GUIDANCE DOCUMENTS (GOV.IE,
+  CURRENT EDITIONS) (folder 1RAZS7Lheq5zCxH8lnr8zKZIoyef8KNBP): TGD M 2022 + flowchart, D 2013, E 2014, K 2014 + stairs
+  supplement, C 2023 amendments, B Vol 2 supplementary guidance 2017. LIB_DOCS (techlib.js) lists them (sections B, C, D, E, K, M);
+  TGD M 2010 (real file 1hjj_…, in PART M folder) marked previous edition; the 92-byte TGD M placeholders are not used. The owner
+  pulls them in with My files › Technical guidance › Get all from Google Drive. TGD M 2022 can now be used to confirm the Part M
+  numbers (door types sheet note 4, clear opening CO_REF): not done yet.
+  OLDER EDITIONS (owner: "upload past documents too … older versions … relevant folders"): 42 superseded TGDs (A 1991/1997, B 1991/
+  1997/2006/2006 reprint, C 1991/1997 ×2, D 1991/1997/2000, E 1991/1997, F 1991/1997/2002/2009, G 1991/1997/2008 ×2, H 1991/1997/2010,
+  J 1991/1997, K 1991/1997, L 1991–2021 (11), M 1991/1997) in Drive › … › TGD OLDER EDITIONS (SUPERSEDED) (19NO1bhMKRJu1TZv8Gl2OrJRoAsnF59WT)
+  › TGD x – OLDER EDITIONS. techlib.js LIB_OLD lists them; each TGD section has an "Older editions" fold (Save to app one at a time;
+  never in Get all). NOT uploaded: Part M 2010 Building Control Officer workshop notes (8.7 MB, over the Drive connector's limit).
+  Skipped as already in Drive / current: TGD M 2010, H 2016, Part L acceptable construction details and heating guides.
