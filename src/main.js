@@ -6780,8 +6780,9 @@ function bindSvc(root, project, plans, after = refresh) {
       if (!f) return toast('The report file was deleted from Files', 'error');
       openFile(f).catch((err) => toast(err.message, 'error'));
     } else if (b.dataset.act === 'reopen') {
-      if (!(await confirmBox('Reopen this service?', 'Your end-of-service answers are kept so you can end it again. The report already saved in Files stays there.', 'Reopen', false))) return;
-      await reopenService(project.id, key);
+      const grp = fresh.closeouts?.[key]?.group || [key];
+      if (!(await confirmBox('Reopen this service?', `${grp.length > 1 ? `This drawing was ended together with ${grp.length - 1} other drawing${grp.length > 2 ? 's' : ''} in one report, so ${grp.length > 2 ? 'they all reopen' : 'both reopen'}. ` : ''}Your end-of-service answers are kept so you can end it again. The report already saved in Files stays there.`, 'Reopen', false))) return;
+      for (const k of grp) if (fresh.closeouts?.[k]) await reopenService(project.id, k);
       toast('Service reopened');
       after();
     }
@@ -7686,15 +7687,29 @@ async function checkOldVisits() {
   }
 }
 
-async function closeService(project, plan, doors) {
+// One visit = the live services on this site for the same service (collection, e.g. January), the same trade and the
+// same RAMS: several floors done together get ONE end of service report and ONE declaration (owner, 21 Dec 2026).
+// Another month (February, April…) or another trade / visit is a separate service with its own report.
+function visitSiblings(p, plan, allPlans) {
+  const sv = p.services?.[planKey(plan.id)] || {};
+  return allPlans.filter((x) => x.id !== plan.id && isLive(p, planKey(x.id)) && (x.collection || '') === (plan.collection || '') && tradeOf(x) === tradeOf(plan)
+    && (!sv.ramsId || !p.services[planKey(x.id)]?.ramsId || p.services[planKey(x.id)].ramsId === sv.ramsId))
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true }));
+}
+async function closeService(project, plan, doors0) {
   const key = planKey(plan.id);
-  const plans = [plan];
-  const name = planSvcName(plan);
-  const questions = closeQuestions(lists);
   const p0 = await db.get('projects', project.id);
-  const draft = { answers: {}, declIds: [], reason: '', weather: null, closedBy: lists.inspector || '', ...(p0.closeDrafts?.[key] || {}) };
+  const sibs = visitSiblings(p0, plan, await db.projectPlans(project.id));
+  const allDoors = { [plan.id]: doors0 };
+  for (const x of sibs) allDoors[x.id] = (await db.byIndex('doors', 'planId', x.id)).filter((d) => !d.deleted).sort((a, c) => (a.pinNo || 0) - (c.pinNo || 0));
+  let picked = [plan, ...sibs];
+  const groupName = (pl) => (pl.length === 1 ? planSvcName(pl[0]) : [plan.collection ? collLabel(plan.collection) : '', pl.map((x) => x.name).join(', ')].filter(Boolean).join(' › '));
+  const questions = closeQuestions(lists);
+  const draftKey = [key, ...sibs.map((x) => planKey(x.id))].find((k) => p0.closeDrafts?.[k]) || key;
+  const draft = { answers: {}, declIds: [], reason: '', weather: null, closedBy: lists.inspector || '', ...(p0.closeDrafts?.[draftKey] || {}) };
   const svc = serviceOf(p0, key);
-  const dates = [...new Set([...sessionsOf(svc).map((x) => x.start.slice(0, 10)), ...doors.map((d) => d.inspectedOn).filter(Boolean)])].sort();
+  const allIn = [plan, ...sibs];
+  const dates = [...new Set([...allIn.flatMap((x) => sessionsOf(serviceOf(p0, planKey(x.id))).map((s) => s.start.slice(0, 10))), ...allIn.flatMap((x) => allDoors[x.id]).map((d) => d.inspectedOn).filter(Boolean)])].sort();
   if (!dates.length) dates.push(todayDublin());
   const declFiles = (await Promise.all((draft.declIds || []).map((id) => db.get('files', id)))).filter(Boolean);
   let weather = draft.weather;
@@ -7733,10 +7748,13 @@ async function closeService(project, plan, doors) {
     };
   };
 
+  const nDoors = allIn.reduce((t, x) => t + allDoors[x.id].length, 0);
   const r = await dialog({
     title: 'End of service',
     body: `
-      <p><b>${esc(name)}</b> · ${doors.length} door${doors.length === 1 ? '' : 's'} · inspected ${esc(dates.map((d) => fmtDate(d)).join(', '))}. Every question starts as a fail: tap All pass, then change any that did not pass.</p>
+      ${sibs.length ? `<div class="co-group"><b>${allIn.length} drawings in this service</b><small class="muted">One end of service report and one signed declaration for all of them. Untick a drawing to end it on its own later.</small>
+        ${allIn.map((x) => `<label class="co-gp"><input type="checkbox" name="g_${x.id}" ${x.id === plan.id ? 'checked disabled' : 'checked'}><span>${esc(planSvcName(x))} <small class="muted">${allDoors[x.id].length} door${allDoors[x.id].length === 1 ? '' : 's'}</small></span></label>`).join('')}</div>` : ''}
+      <p><b>${esc(groupName(allIn))}</b> · ${nDoors} door${nDoors === 1 ? '' : 's'} · inspected ${esc(dates.map((d) => fmtDate(d)).join(', '))}. Every question starts as a fail: tap All pass, then change any that did not pass.</p>
       <div class="row-btns co-all"><button type="button" class="btn sm" id="co-all-pass">${icon('check')} All pass</button><button type="button" class="btn ghost sm" id="co-all-fail">${icon('close')} All fail</button></div>
       <div class="co-qs">
         ${questions.map((q, i) => {
@@ -7796,7 +7814,7 @@ async function closeService(project, plan, doors) {
           try {
             const img = await compressImage(file, 2400, 0.85);
             const n = declFiles.length + 1;
-            const rec = await addBlob(project.id, img.blob, `Client declaration – ${project.site || 'site'} – ${name} – ${today()}${n > 1 ? ' (' + n + ')' : ''}.jpg`, 'Certificates', { notes: 'Signed end-of-service declaration' });
+            const rec = await addBlob(project.id, img.blob, `Client declaration – ${project.site || 'site'} – ${groupName(allIn)} – ${today()}${n > 1 ? ' (' + n + ')' : ''}.jpg`, 'Certificates', { notes: 'Signed end-of-service declaration' });
             declFiles.push(rec);
           } catch (err) {
             toast('Could not use that photo: ' + err.message, 'error');
@@ -7814,7 +7832,7 @@ async function closeService(project, plan, doors) {
         if (dates.includes(today) || force) {
           st.textContent = "Recording today's weather from Met Éireann…";
           try {
-            await recordWeather(project.id, doors, phoneFix, { force: !!force });
+            await recordWeather(project.id, Object.values(allDoors).flat(), phoneFix, { force: !!force });
           } catch (err) {
             st.textContent = (/fetch|network|load failed/i.test(err.message) ? 'No internet, so today\'s weather could not be recorded.' : err.message) + ' ';
           }
@@ -7834,6 +7852,11 @@ async function closeService(project, plan, doors) {
     },
   });
   thumbUrls.forEach((u) => URL.revokeObjectURL(u));
+  if (sibs.length) picked = allIn.filter((x) => x.id === plan.id || r.data?.['g_' + x.id]);
+  const keys = picked.map((x) => planKey(x.id));
+  const plans = picked;
+  const doors = picked.flatMap((x) => allDoors[x.id]);
+  const name = groupName(picked);
   const d = await saveDraft(r.data);
   if (r.value !== true) {
     if (r.value === false) toast('Close-out saved for later');
@@ -7843,7 +7866,8 @@ async function closeService(project, plan, doors) {
   try {
     const p = await db.get('projects', project.id);
     const closedAt = new Date().toISOString();
-    const rec = { startedAt: svc?.startedAt || '', closedAt, closedBy: d.closedBy, coll: name, planId: plan.id, questions, answers: d.answers, declIds: d.declIds, declaration: { reason: declFiles.length ? '' : d.reason }, weather: d.weather };
+    const starts = keys.map((k) => serviceOf(p, k)?.startedAt).filter(Boolean).sort();
+    const rec = { startedAt: starts[0] || svc?.startedAt || '', closedAt, closedBy: d.closedBy, coll: name, planId: plan.id, ...(keys.length > 1 ? { group: keys } : {}), questions, answers: d.answers, declIds: d.declIds, declaration: { reason: declFiles.length ? '' : d.reason }, weather: d.weather };
     b.update('Building the final PDF report…');
     const pdf = await exportProjectPdf(p, await pdfLists({ questions: allQuestions() }), { title: kitOf(kindOfPlan(plan)).report, photos: true, passDetail: true, costs: false, doors, plans, filterText: '', returnBlob: true, closeout: { ...rec, declarationBlobs: declFiles.map((f) => f.blob) } }, b.update);
     const stamp = closedAt.slice(0, 10);
@@ -7860,11 +7884,15 @@ async function closeService(project, plan, doors) {
     }
     const p2 = await db.get('projects', project.id);
     const drafts = { ...(p2.closeDrafts || {}) };
-    delete drafts[key];
-    if (p2.services?.[key]) p2.services = { ...p2.services, [key]: { ...p2.services[key], sessions: sessionsOf(p2.services[key]).map((x) => (x.end ? x : { ...x, end: closedAt })) } };
-    await db.put('projects', { ...p2, closeDrafts: drafts, closeouts: { ...(p2.closeouts || {}), [key]: { ...rec, reportFileId: pdfRec.id, excelFileId: xlsRec?.id || null } } });
+    const closeouts = { ...(p2.closeouts || {}) };
+    for (const k of keys) {
+      delete drafts[k];
+      if (p2.services?.[k]) p2.services = { ...p2.services, [k]: { ...p2.services[k], sessions: sessionsOf(p2.services[k]).map((x) => (x.end ? x : { ...x, end: closedAt })) } };
+      closeouts[k] = { ...rec, planId: k.slice(5), reportFileId: pdfRec.id, excelFileId: xlsRec?.id || null };
+    }
+    await db.put('projects', { ...p2, closeDrafts: drafts, closeouts });
     b.done();
-    toast('Service closed. Report saved in Files › Reports');
+    toast(keys.length > 1 ? `${keys.length} drawings closed together. One report saved in Files › Reports` : 'Service closed. Report saved in Files › Reports');
     await offerForms('end', p2, key.replace(/^plan:/, ''), p2.services?.[key]?.work || '').catch(() => {});
   } catch (e) {
     b.done();
@@ -11378,9 +11406,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.109.1';
+const VERSION_TAG = 'app v0.109.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Check names shortened to FD – … everywhere. Materials now in one place: a failed (or action required) question shows under Fail items with its number and material drop-downs + quantities; remedial and ART folded away';
+const WHATS_NEW = 'End service: all live drawings of the same service and visit (e.g. 5 floors in January) now end together with one report and one declaration photo; untick any to end it separately';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

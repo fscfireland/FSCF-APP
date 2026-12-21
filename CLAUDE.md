@@ -1649,3 +1649,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (qfSig). fillQMats works on any data-key; the per-line Excel wording is now only the row's title (tooltip). The old Materials
   section (#sj-mats, price-list items) is "Priced products (owner)", hidden unless priced(). Materials needed no longer counts
   a defect's 'd:' list when its question's 'q:' list is used. GUIDE_REV 74 ('Defects' entry → 'Fail items & materials').
+- v0.109.2 (21 Dec 2026, owner: "multiple drawings from a service … 5 floors … only need 1 end of service report and 1 pic of
+  the declaration … but several services in a building or January 5 floors then again February and April, each needing its own
+  report and declaration"): End service (`closeService`) lists the site's other LIVE drawings of the same visit
+  (`visitSiblings`: same collection = service month, same trade (tradeOf), same RAMS when both have one), all ticked
+  (`.co-group`, untick to end one separately later). One set of questions, one declaration photo, one PDF + Excel for the ticked
+  drawings (doors of all of them, dates from all their sessions); every key gets a closeout with the same reportFileId and
+  `group: [keys]`; drafts removed and sessions ended for all. Reopen on any drawing of a group reopens the whole group. Another
+  collection (February…) or trade is never pulled in. Tested ($S/qmt/co.cjs). FSCF-REP-01 revs line. GUIDE_REV 75.

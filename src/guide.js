@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '74';
+export const GUIDE_REV = '75';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -90,7 +90,7 @@ export const GUIDE = [
       ['Markup › Walls', 'Measure around walls once the scale is set (Measure first). Tap each corner along the walls: each length shows beside its wall and the total under the last corner, with the running total in the panel. Tap the last corner again or Finish. Move any corner by its ring (Walls tool on, or the line selected); Undo takes off the last corner while drawing. Areas and boxes now show their perimeter beside the m², and their corners can be moved the same way. Names: when you finish an area or a wall run the app asks for a name (e.g. Corridor ceiling; Skip to leave it); Select one and tap Name / Rename to change it. On screen and in the PDF report, which lists each drawing\'s areas and measurements (name, type, m², length or perimeter, total area) under the drawing.'],
       ['Markup › Symbols', 'Fire safety symbols: 30 min and 60 min fire-resistance, fire extinguisher, smoke detector, heat detector, fire damper, emergency light (bulkhead / strip and round downlight). Pick one and tap the drawing to place it; size S / M / L; drag to move in Select. Counts show on each button and in a Symbols table on the PDF report. Symbol shapes: FSCF practice, source to be confirmed (BS 1635 / I.S. 3218 / I.S. 3217).'],
       ['Start service', 'Starts a visit: choose Inspection / Remedial / Replacement, read and sign the RAMS (with the Aspergillus sheet if wanted). Work can be recorded once the RAMS is signed.'],
-      ['End service', 'End-of-service questions, then the report and the Excel file are made.'],
+      ['End service', 'End-of-service questions, the signed declaration photo, then the report and the Excel file are made. Drawings of the same service and visit that are still live (e.g. five floors done in January) are listed and ticked: they are ended together with ONE report and ONE declaration. Another month (February, April…) or another trade is its own service with its own report and declaration. Untick a drawing to end it on its own later.'],
     ]],
     ['Doors tab', 'Every door on the site as a list, with search. Add door (no drawing), which asks which check the door gets, and the tool buttons in a grid under it: Labels, Logbook, Door types, Forms, Import Excel and Template (an Excel template for importing a door list). Doors with a label fitted show a Label tag.', [
       ['Door types', 'Two A3 drawing sheets with your logo: every door style in elevation (with or without vision panel) and plan (swing), single acting, double acting and leaf and a half. The type number is the door style only: types 1–7 plain doors (single, double, leaf and a half, double acting), types 8–14 with over panels and side panels, and on sheet 2 types 15–25 the same doors with small vision panels and types 26–28 double acting doors with over panels and the double acting unequal pair. The fire rating (e.g. E30Sa (FD30S)) is given per door on the schedule, as the notes say. Vision panels drawn in the Part M zone (500–1500 mm above floor) with a note of the Part M vision panel requirements. Finishes key: P primed, V veneered (veneer type noted, e.g. 2-V (OAK)), F/EL Formica with exposed lippings, F/UL Formica with unexposed lippings. Drawing no. FSCF-DT-01. Saved in the site\'s Files › Door types; Save PDF or Share.'],

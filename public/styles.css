@@ -2501,3 +2501,9 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .defect-q .defect-top b { font-weight: 600; }
 .q-mats .qm-add { flex-wrap: wrap; }
 .q-mats .qm-add select { flex: 1 1 100%; }
+
+/* v0.109.2 end of service: several drawings of one visit in one report */
+.co-group { display: grid; gap: 6px; padding: 10px 12px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.co-group small { display: block; }
+.co-gp { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.co-gp input { margin-top: 3px; }
