@@ -30,6 +30,7 @@ import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { TALKS, LETTERS, quizScore, tbtPdf } from './toolbox.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
 import { SEED_TOOLS, TOOL_SEED_SRC } from './tool-seed.js';
+import { QM_Q, QM_STOCK, QM_RECODE, QM_SRC } from './qmats.js';
 import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SUP_DETAILS, RT_STOCK, RT_SUPPLIER, RT_ITEMS, RT_PRICES, RT_SRC, STOCK_CATS, guessStockCat, NAME_ORDER } from './stock-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
@@ -509,7 +510,7 @@ async function renderProjects() {
   if (!handTimer) { // once per app open (renderProjects runs every time Home is drawn)
     handTimer = setInterval(() => handCheck().catch(() => {}), 60e3);
     seedLadders().catch((err) => console.error(err));
-    setTimeout(() => seedTools().then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).catch((err) => console.error(err)), 7000);
+    setTimeout(() => seedTools().then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).then(() => seedQMats()).catch((err) => console.error(err)), 7000);
   }
   const projects = (await db.all('projects')).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt.localeCompare(a.updatedAt));
   const allDoors = await db.all('doors');
@@ -2543,6 +2544,45 @@ async function stockNameOrder() {
   if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
 }
 
+// Materials per question (owner, 21 Dec 2026: "create it in the app"): the new stock codes from his Excel (qmats.js, at 0)
+// and the drop seals he re-coded (same record, new code). Exitex drop seals: Exitex supplier 1, Proline supplier 2 (owner).
+async function seedQMats() {
+  if (lists.qmats1 || isOperative() || !lists.stockSeed1) return;
+  const st = await sync.status().catch(() => ({}));
+  if (st.user && !st.lastSync) return;
+  const all = await db.all('settings');
+  const sups = all.filter((x) => x.kind === 'supplier');
+  const supBy = async (re, name) => {
+    const f = sups.find((x) => re.test(x.name || ''));
+    if (f) return f.id;
+    const id = 'supplier-seed-' + name.split(' ')[0].toLowerCase();
+    if (!(await db.getRaw('settings', id))) await db.put('settings', { id, kind: 'supplier', name, contact: '', phone: '', address: '', email: '', notes: '' });
+    return id;
+  };
+  const exi = await supBy(/exitex/i, 'Exitex Ltd'), pro = await supBy(/proline/i, 'Proline Architectural Hardware');
+  const items = all.filter((x) => x.kind === 'stock');
+  const up = (v) => String(v || '').trim().toUpperCase();
+  let rc = 0, added = 0;
+  for (const x of items) {
+    const nw = QM_RECODE[up(x.code)];
+    if (!nw) continue;
+    const upd = { ...x, code: nw, notes: [x.notes, `Code changed from ${x.code} to ${nw} (owner, 21/12/2026).`].filter(Boolean).join('\n') };
+    if (upd.supplierId === exi && !upd.supplier2Id) upd.supplier2Id = pro;
+    await db.put('settings', upd); x.code = nw; rc++;
+  }
+  const have = new Set(items.map((x) => up(x.code)));
+  for (const [code, name, cat, unit, s1, s2, note] of QM_STOCK) {
+    if (have.has(up(code))) continue;
+    const id = 'stock-seed-' + code.toLowerCase().replace(/\//g, 's').replace(/[^a-z0-9]/g, '');
+    if (await db.getRaw('settings', id)) continue;
+    await db.put('settings', { id, kind: 'stock', name, cat, unit, code, supCode: '', qty: 0, min: 0, kept: '', photos: [],
+      supplierId: s1 ? exi : '', supplier2Id: s2 ? pro : '', supplier3Id: '', supPrices: {}, notes: [note, `(From ${QM_SRC}.)`].filter(Boolean).join(' ') });
+    added++;
+  }
+  await saveLists({ qmats1: true });
+  if (added || rc) toast(`Stock list: ${added} new codes added at 0${rc ? `, ${rc} drop seals given their new codes` : ''}`);
+  if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
+}
 async function seedRoundtower() {
   if ((lists.roundtower1 && lists.roundtower2 && lists.mmGraphite1) || isOperative() || !lists.stockSeed1) return;
   const st = await sync.status().catch(() => ({}));
@@ -3524,6 +3564,13 @@ const stockUnit = (x) => (x?.unit || stockMat(x)?.unit || 'each');
 const stockLine = (x, qty) => (x ? `${x.code ? x.code + ' · ' : ''}${stockName(x)} × ${qty}${stockUnit(x) !== 'each' ? ' ' + stockUnit(x) : ''}` : `Item no longer in the stock list × ${qty}`);
 const defStockDefault = (kindId, label) => ((kitOf(kindId).defects || []).find((d) => d.label === label)?.stock || []).filter((m) => m && m.sid && Number(m.qty) > 0);
 const doorStockFor = (door, kindId, label) => { const own = door?.stockNeed?.['d:' + label]; return Array.isArray(own) ? own : defStockDefault(kindId, label); };
+// Materials per question (owner's Excel, qmats.js): a failed question lists its materials as [{ sid, code, qty, w }]
+// (sid '' = the code is not in this device's stock list yet; qty 0 = to be set) and outcomes { out }. A door's own list
+// once changed: door.stockNeed['q:<question id>'].
+const qmCodeMap = (items) => new Map(items.filter((x) => x.code).map((x) => [String(x.code).trim().toUpperCase(), x]));
+const qmDefault = (qid, byCode) => (QM_Q[qid] || []).map(([code, w, qty]) => (code ? { sid: byCode.get(code.toUpperCase())?.id || '', code, qty: Number(qty) || 0, w } : { out: w }));
+const qmFor = (door, qid, byCode) => { const own = door?.stockNeed?.['q:' + qid]; return Array.isArray(own) ? own : qmDefault(qid, byCode); };
+const qmHas = (door, qid) => Array.isArray(door?.stockNeed?.['q:' + qid]) || !!QM_Q[qid];
 async function pickStockList(cur, title, intro) {
   const items = (await stockRowsAll()).sort((a, b) => stockCat(a).localeCompare(stockCat(b)) || String(a.code || '').localeCompare(String(b.code || '')) || stockName(a).localeCompare(stockName(b)));
   if (!items.length) { toast('Your stock list is empty: add items in Tools & stock › Stock list first'); return null; }
@@ -9521,7 +9568,7 @@ async function doorLogbook(project, doors, one = false) {
 // ---- Door types sheet (owner, 14 Dec 2026): A3 CAD-style sheet, types 1–7 at 30 min, 8–14 at 60 min (src/doortypes.js) ----
 // Materials needed on a site (owner, 17 Dec 2026): every door's current fail items -> their coded stock materials, totalled
 // per stock item. Only the newest copy of a door served on several services counts (door family, sourceDoorId).
-function siteMaterialRows(doors, plans) {
+function siteMaterialRows(doors, plans, byCode = new Map()) {
   const ids = new Set(doors.map((d) => d.id));
   const newest = new Map();
   for (const d of doors) {
@@ -9535,23 +9582,31 @@ function siteMaterialRows(doors, plans) {
     const plan = plans.find((p) => p.id === d.planId);
     const kind = kindOfDoor(d, plan);
     for (const f of d.defects || []) for (const m of doorStockFor(d, kind, f.label)) out.push({ door: d, plan, label: f.label, sid: m.sid, qty: Number(m.qty) || 0 });
+    for (const [qid, c] of Object.entries(d.checks || {})) {
+      if (c?.answer !== 'fail' || !qmHas(d, qid)) continue;
+      const label = String(c.text || qid).replace(/\s*\([^)]*\)\s*$/, '');
+      for (const m of qmFor(d, qid, byCode)) if (!m.out) out.push({ door: d, plan, label, sid: m.sid || 'code:' + m.code, code: m.code, qty: Number(m.qty) || 0 });
+    }
   }
   return out;
 }
 async function failMaterials(project, doors, plans) {
-  const rows = siteMaterialRows(doors.filter((d) => !d.deleted), plans);
-  const byId = new Map((await stockRowsAll()).map((x) => [x.id, x]));
+  const stockAll = await stockRowsAll();
+  const rows = siteMaterialRows(doors.filter((d) => !d.deleted), plans, qmCodeMap(stockAll));
+  const byId = new Map(stockAll.map((x) => [x.id, x]));
+  for (const r of rows) if (String(r.sid).startsWith('code:')) byId.set(r.sid, { id: r.sid, code: r.code, name: `${r.code} (not in the stock list yet)` });
   const tot = new Map();
-  for (const r of rows) { const t = tot.get(r.sid) || { sid: r.sid, qty: 0, doors: new Set() }; t.qty += r.qty; t.doors.add(r.door.id); tot.set(r.sid, t); }
+  for (const r of rows) { const t = tot.get(r.sid) || { sid: r.sid, qty: 0, doors: new Set(), tbc: false }; t.qty += r.qty; if (!r.qty) t.tbc = true; t.doors.add(r.door.id); tot.set(r.sid, t); }
   const totals = [...tot.values()].map((t) => ({ ...t, x: byId.get(t.sid) })).sort((a, b) => String(a.x?.code || '~').localeCompare(String(b.x?.code || '~')) || stockName(a.x || {}).localeCompare(stockName(b.x || {})));
   const doorName = (d) => `${String(d.pinNo ?? '').padStart(3, '0')}${d.location ? ' · ' + d.location : ''}`;
   const q = (n) => Math.round(n * 100) / 100;
-  const pdfRows = { totals: totals.map((t) => ({ code: t.x?.code || '', supCode: t.x?.supCode || '', name: t.x ? stockName(t.x) : 'Item no longer in the stock list', unit: stockUnit(t.x), qty: q(t.qty), doors: t.doors.size })),
-    lines: rows.map((r) => { const x = byId.get(r.sid); return { door: doorName(r.door), drawing: r.plan?.name || '', fail: r.label, code: x?.code || '', name: x ? stockName(x) : 'Item no longer in the stock list', qty: q(r.qty), unit: stockUnit(x) }; }) };
+  const tq = (t) => (t.tbc ? (t.qty ? `${q(t.qty)} + qty to confirm` : 'Qty to confirm') : q(t.qty));
+  const pdfRows = { totals: totals.map((t) => ({ code: t.x?.code || '', supCode: t.x?.supCode || '', name: t.x ? stockName(t.x) : 'Item no longer in the stock list', unit: t.tbc && !t.qty ? 'each' : stockUnit(t.x), qty: tq(t), doors: t.doors.size })),
+    lines: rows.map((r) => { const x = byId.get(r.sid); return { door: doorName(r.door), drawing: r.plan?.name || '', fail: r.label, code: x?.code || '', name: x ? stockName(x) : 'Item no longer in the stock list', qty: r.qty ? q(r.qty) : 'To confirm', unit: r.qty ? stockUnit(x) : 'each' }; }) };
   const r = await dialog({
     title: 'Materials needed',
-    body: rows.length ? `<p class="small muted">From each door's current fail items and the stock materials linked to them (Settings › Defect list › Materials, or changed on the door). Codes and quantities only.</p>
-      <div class="mn-tot">${totals.map((t) => `<div class="mn-row"><b>${esc(t.x?.code || '–')}</b><span>${esc(t.x ? stockName(t.x) : 'Item no longer in the stock list')}</span><b class="mn-q">${q(t.qty)}${stockUnit(t.x) !== 'each' ? ' ' + esc(stockUnit(t.x)) : ''}</b><small>${t.doors.size} door${t.doors.size === 1 ? '' : 's'}</small></div>`).join('')}</div>
+    body: rows.length ? `<p class="small muted">From each door's failed questions (materials from your service questions Excel, or changed on the door) and its fail items (Settings › Defect list › Materials). Codes and quantities only.</p>
+      <div class="mn-tot">${totals.map((t) => `<div class="mn-row"><b>${esc(t.x?.code || '–')}</b><span>${esc(t.x ? stockName(t.x) : 'Item no longer in the stock list')}</span><b class="mn-q">${esc(String(tq(t)))}${stockUnit(t.x) !== 'each' && t.qty ? ' ' + esc(stockUnit(t.x)) : ''}</b><small>${t.doors.size} door${t.doors.size === 1 ? '' : 's'}</small></div>`).join('')}</div>
       <details class="mn-doors"><summary>By door (${new Set(rows.map((x) => x.door.id)).size})</summary>${pdfRows.lines.map((l) => `<p class="small"><b>${esc(l.door)}</b> · ${esc(l.fail)}: ${esc(l.code ? l.code + ' · ' : '')}${esc(l.name)} × ${l.qty}</p>`).join('')}</details>`
       : '<p>No materials yet. Link stock items to fail items in Settings › Defect list › Materials (or on a door\'s fail item), then failed doors on this site list them here.</p>',
     buttons: rows.length ? [{ label: 'Close', value: false }, { label: 'PDF', value: 'pdf', kind: 'primary' }] : [{ label: 'OK', value: false, kind: 'primary' }],
@@ -11322,9 +11377,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.108.3';
+const VERSION_TAG = 'app v0.109.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Sync now also brings down photos and records made on another device before this one last synced (older tool and stock photos were being missed).';
+const WHATS_NEW = 'Materials per question: a failed question now lists its materials with stock codes (from your Excel), each a drop-down with a quantity; new stock codes added at 0 and drop seals re-coded.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -12128,6 +12183,51 @@ async function drawSheet(door) {
   // inspection questions
   let arranging = false;
   const openNotes = new Set(); // questions with their note box open
+  // materials under a failed question (owner's service questions Excel, 21 Dec 2026): each line a drop-down of the stock
+  // items in the same category (e.g. every drop seal size) + quantity; outcomes ("Flag for discussion with client") shown
+  // as notes; Add a material from the whole stock list. Changing anything keeps this door's own list (stockNeed 'q:<id>').
+  let qmStock = null;
+  const fillQMats = async () => {
+    const boxes = $$('.q-mats', el);
+    if (!boxes.length) return;
+    if (!qmStock) qmStock = await stockRowsAll();
+    const byId = new Map(qmStock.map((x) => [x.id, x]));
+    const byCode = qmCodeMap(qmStock);
+    const catOf = (x) => stockCat(x) || 'Other';
+    const cats = [...new Set(qmStock.map(catOf))].sort();
+    const srt = (a, b) => String(a.code || '~').localeCompare(String(b.code || '~'), undefined, { numeric: true }) || stockName(a).localeCompare(stockName(b));
+    const optsIn = (cat, sel) => qmStock.filter((x) => catOf(x) === cat).sort(srt).map((x) => `<option value="${esc(x.id)}" ${x.id === sel ? 'selected' : ''}>${esc((x.code ? x.code + ' · ' : '') + stockName(x))}</option>`).join('');
+    const allOpts = cats.map((c) => `<optgroup label="${esc(c)}">${optsIn(c, '')}</optgroup>`).join('');
+    boxes.forEach((box) => {
+      const qid = box.dataset.q;
+      const list = qmFor(current, qid, byCode);
+      const own = Array.isArray(current.stockNeed?.['q:' + qid]);
+      const mats = list.map((m, i) => [m, i]).filter(([m]) => !m.out);
+      const glaz = mats.some(([m]) => /^GLAZ/i.test(byId.get(m.sid)?.code || m.code || ''));
+      box.innerHTML = `<span class="def-prods-h">Materials (stock codes)${own ? ' · changed on this door' : ''}</span>
+        ${list.filter((m) => m.out).map((o) => `<p class="qm-out">→ ${esc(o.out)}</p>`).join('')}
+        ${mats.map(([m, i]) => { const x = byId.get(m.sid); return `<div class="qm-row" data-i="${i}">
+          ${x ? `<select class="qm-sel" aria-label="Material">${optsIn(catOf(x), x.id)}</select>` : `<span class="qm-miss"><b>${esc(m.code || '')}</b> not in your stock list yet</span>`}
+          <input class="qm-qty" type="number" inputmode="decimal" min="0" step="any" value="${m.qty ? esc(m.qty) : ''}" placeholder="Qty" aria-label="Quantity">
+          <button type="button" class="icon-btn sm qm-del" aria-label="Remove material">${icon('close')}</button>
+          ${m.w ? `<small class="muted qm-w">${esc(m.w)}</small>` : ''}</div>`; }).join('')}
+        ${glaz ? '<p class="small muted qm-w">Record whether the glass is 1100 mm or more above floor level, and check the guidance on whether it needs to be insulated glass (FSCF practice, source to be confirmed).</p>' : ''}
+        <div class="qm-add"><select class="qm-new" aria-label="Add a material"><option value="">+ Add a material…</option>${allOpts}</select>
+        ${own ? '<button type="button" class="btn ghost sm qm-reset">Standard list</button>' : ''}</div>`;
+      const cur = () => qmFor(current, qid, byCode).map((m) => ({ ...m }));
+      const save = (next) => queue({ stockNeed: { ...(current.stockNeed || {}), ['q:' + qid]: next } });
+      $$('.qm-row', box).forEach((row) => {
+        const i = Number(row.dataset.i);
+        const sel = $('.qm-sel', row);
+        if (sel) sel.onchange = () => { const l = cur(); l[i] = { ...l[i], sid: sel.value, code: byId.get(sel.value)?.code || '' }; save(l); fillQMats(); };
+        $('.qm-qty', row).onchange = (e) => { const l = cur(); l[i] = { ...l[i], qty: Number(e.target.value) || 0 }; save(l); };
+        $('.qm-del', row).onclick = () => { const l = cur(); l.splice(i, 1); save(l); fillQMats(); };
+      });
+      $('.qm-new', box).onchange = (e) => { const x = byId.get(e.target.value); if (!x) return; const l = cur(); l.push({ sid: x.id, code: x.code || '', qty: 1 }); save(l); fillQMats(); };
+      const rs = $('.qm-reset', box);
+      if (rs) rs.onclick = () => { const sn = { ...(current.stockNeed || {}) }; delete sn['q:' + qid]; queue({ stockNeed: sn }); fillQMats(); };
+    });
+  };
   const drawQuestions = () => {
     if (!$('#questions')) return;
     const qs = questionsFor(current, kq() || []);
@@ -12169,10 +12269,12 @@ async function drawSheet(door) {
             ${ANSWERS.map((x) => `<button type="button" class="q-btn q-${x.id}" data-a="${x.id}" aria-pressed="${a === x.id}">${x.label}</button>`).join('')}
           </span>
           ${open ? `<textarea class="q-note" id="q-note-${esc(q.id)}" rows="2" placeholder="Note on this check, e.g. closer leaking oil">${esc(note)}</textarea>` : ''}
+          ${a === 'fail' && qmHas(current, q.id) ? `<div class="q-mats def-stock" data-q="${esc(q.id)}"></div>` : ''}
         </div>`;
       }).join('')
       : '<p class="muted small q-empty">No questions for this checklist yet. Tap <b>Set up</b> to add them.</p>';
     $('#q-edit').innerHTML = qs.length ? `${icon('gear')} Edit questions` : `${icon('plus')} Set up`;
+    fillQMats();
     $$('.q-sec-na', el).forEach((b) => (b.onclick = () => {
       const inSec = qs.filter((x) => secOf(x) === b.dataset.sec);
       const checks = { ...(current.checks || {}) };

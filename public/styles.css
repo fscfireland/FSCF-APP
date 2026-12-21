@@ -2476,3 +2476,18 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .onb-txt span { font-size: 14px; }
 .onb-txt small { font-size: 11.5px; }
 .onb-done .onb-txt span { opacity: .75; }
+
+/* v0.109.0 materials under a failed question */
+.q-mats { grid-column: 1 / -1; width: 100%; margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--card-2, rgba(0,0,0,.03)); border: 1px solid var(--line); align-items: stretch; }
+.q-mats .qm-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 36px; gap: 4px 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.q-mats .qm-row > select, .q-mats .qm-row > .qm-miss { grid-column: 1 / -1; grid-row: 1; }
+.q-mats .qm-row > .qm-qty { grid-column: 1; grid-row: 2; }
+.q-mats .qm-row > .qm-w { grid-column: 2; grid-row: 2; }
+.q-mats .qm-row > .qm-del { grid-column: 3; grid-row: 2; justify-self: end; }
+.q-mats .qm-row select, .q-mats .qm-add select { min-width: 0; width: 100%; font-size: 13px; min-height: 36px; }
+.q-mats .qm-qty { width: 64px; min-height: 36px; font-size: 14px; text-align: center; }
+.q-mats .qm-w { font-size: 12px; overflow-wrap: anywhere; }
+.q-mats .qm-miss { font-size: 13px; overflow-wrap: anywhere; }
+.q-mats .qm-out { margin: 0; font-size: 13px; font-weight: 600; color: var(--accent); }
+.q-mats .qm-add { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+.q-mats .qm-add select { flex: 1; }

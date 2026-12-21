@@ -1623,3 +1623,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   exit keep clear, qty each. Owner: fire door MAINTENANCE (clean hinges, oil keeper) = €8.50 per doorset, double doors the same,
   consumables TLS-015 + TLS-016 → to go on IRON_MAINT in the app when the materials are built (not done yet). Not in the app yet.
   DROP SEALS IN THE APP (owner, 21 Dec 2026, codes approved): when the materials are added to the app stock, every Exitex drop seal (DRPFF-001, DRPR-002, DRPFF330-003…1330-013, DRPR12 / DRPRS / DRPR15 -<len>-003…014) gets supplierId = Exitex Ltd (supplier 1) and supplier2Id = Proline Architectural Hardware (supplier 2: Norseal is the other option, owner); DRPRS rows carry the note 'Lorient-type superior seal: Exitex supplier 1; the other option is Norseal from Proline (supplier 2)'. Stock DRP-002…005 / 007 / 008 re-coded as on the Excel (keep the record ids so links hold). All codes in the materials drop-down (Excel list MATERIALS!A2:A600; app: the drop seal category lists every code).
+- v0.109.0 (21 Dec 2026, owner: "create it in the app and I'll have a play around"): MATERIALS PER QUESTION from the service
+  questions Excel rev 5. `src/qmats.js` is BUILT by docs/tools/qmats-build.py <xlsx> src/qmats.js (do not hand-edit): QM_Q
+  {question id: [[code | null, wording, qty (0 = to set)]]} (only rows with "FAIL"; null code = outcome, e.g. Flag for
+  discussion with client / Straight to replacement / Routing required), QM_STOCK = the BLUE new codes [code, item, cat, unit,
+  sup1, sup2, note], QM_RECODE = AMBER drop seals old → new. `seedQMats` (after stockNameOrder, flag qmats1, owner only, waits for
+  a signed-in device's first sync): re-codes stock records in place (note "Code changed from …"), adds new codes at qty 0
+  (ids stock-seed-<code>, "/" → "s"), Exitex drop seals supplier 1 Exitex Ltd, supplier 2 Proline (Lorient note on DRPRS).
+  Pin: a question answered Fail with materials shows `.q-mats` under it (fillQMats in drawSheet): each line = drop-down of every
+  stock item in the same category (all 55 drop seals etc.) + qty box + ×, the Excel wording under it, outcomes as "→ …", glazing
+  lines add the 1100 mm note (FSCF practice, source to be confirmed), "+ Add a material…" (whole stock list by category),
+  Standard list (puts the Excel list back). Saved per door in door.stockNeed['q:<question id>'] = [{sid, code, qty, w}].
+  siteMaterialRows / Materials needed (Doors tab) add failed questions' materials; qty 0 shows "Qty to confirm"; a code not in the
+  stock list yet shows "<code> (not in the stock list yet)". Not yet: owner editing a question's standard list in Settings (change
+  the Excel and rebuild qmats.js), taking materials off stock, €8.50 maintenance on IRON_MAINT. GUIDE_REV 73.
