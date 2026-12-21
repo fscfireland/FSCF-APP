@@ -1617,7 +1617,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   REV 5 (21 Dec 2026, from his rev 4 GENERAL NOTES; replaces rev 3; script docs/tools/questions-fill-rev5.py <rev4> <out>):
   GENERAL NOTES column D = his note tidied + what was done. New codes (BLUE on MATERIALS, supplier "To choose"): GLAZ30/0, 30/30,
   60/0, 60/60 (fire glass per m²), SEA-030/031 glazing tape, SEA-032/033 lock kit graphite / sodium silicate, TIM-016 bead, -017
-  liner, -018 dowel, -019 architrave, FIX-018 pins, DRPR935-002 routed drop seal (approx 15x12, sizes to check on exitex.com),
+  liner, -018 dowel, -019 architrave, FIX-018 pins, DRPR926-002 routed drop seal (Exitex Concealex 15x28mm 1.50.0060; owner suggested 935mm but Exitex routed sizes are 926mm, catalogue FIA-2607-R1 pp.18–20),
   DRPFT-008 fir tree, HDL-009 flush bolt, HDL-010 astragal, PLT-008 edge protector, PAN-005 push pad, SGN-011 fire exit sign,
   SGN-012 manifestation, TLS-015 water-based degreaser, TLS-016 paper towels. Face-fixed drop seals re-coded (AMBER): DRP-005 →
   DRPFF930-001, DRP-004 → DRPFF830-003, DRP-003 → DRPFF530-004, DRP-002 → DRPFF430-005, DRP-007 → DRPFF900-006, DRP-008 →
