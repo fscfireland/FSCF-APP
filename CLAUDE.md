@@ -1757,3 +1757,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   combined Iss 5, ART for fire doors (2 PDFs), TRCO 058, PAP 058 Iss 6, pre-audit plan + bulletins combined, CB 058-001, CB 058-005;
   LIB_OLD PAP 058 Iss 3; LIB_LINKS ARTs 2024 (planning portal link from his Drive note). tgdGuess → QM for Q-Mark / 058 / ART names.
   The 2026 issues (SUIN Iss 1 2026, DCS 058 Iss 2, ART index Iss 10) were not found in Drive. GUIDE_REV 85.
+- v0.112.1 (22 Dec 2026, owner: condense the materials on the inspection section): on door checks (inline `.q-mats-in`) each
+  material line shows only the item drop-down and quantity: the Excel wording (m.w, e.g. hardwood > 640 kg/m³) and the orange
+  standard text (matStdText) are gone from the screen (kept as the drop-down's title) and print on the Materials needed PDF
+  (totals: item + standard; by door: item + "(wording)"; siteMaterialRows carries `w`). Other trades' fail-item boxes unchanged.
+  "Lines with no quantity are not counted" note removed. "Item with no stock code" is the last option of the Add a material
+  group drop-down (value __free), no separate button. GUIDE_REV 86 (text only).

@@ -9821,7 +9821,7 @@ function siteMaterialRows(doors, plans, byCode = new Map()) {
         if (!(Number(m.qty) > 0) || (m.out && !m.route)) continue;
         if (m.route) out.push({ door: d, plan, label, sid: 'labour:route', code: '', name: 'Routing required (labour)', qty: Number(m.qty) });
         else if (m.free != null) out.push({ door: d, plan, label, sid: 'free:' + String(m.free).trim().toLowerCase(), code: '', name: String(m.free).trim() || 'Item with no stock code', qty: Number(m.qty) });
-        else out.push({ door: d, plan, label, sid: m.sid || 'code:' + m.code, code: m.code, qty: Number(m.qty) });
+        else out.push({ door: d, plan, label, sid: m.sid || 'code:' + m.code, code: m.code, qty: Number(m.qty), w: m.w || '' });
       }
     }
     if (kitOf(kind).base === 'fd' && !kitOf(kind).callout && d.ironMaint !== false && Object.values(d.checks || {}).some((c) => c?.answer)) out.push({ door: d, plan, label: 'Ironmongery maintenance', sid: 'maint:iron', code: 'MAINT', name: 'Ironmongery maintenance (incl. TLS-015 degreaser, TLS-016 paper towels)', qty: 1 });
@@ -9840,8 +9840,9 @@ async function failMaterials(project, doors, plans) {
   const doorName = (d) => `${String(d.pinNo ?? '').padStart(3, '0')}${d.location ? ' · ' + d.location : ''}`;
   const q = (n) => Math.round(n * 100) / 100;
   const tq = (t) => (t.tbc ? (t.qty ? `${q(t.qty)} + qty to confirm` : 'Qty to confirm') : q(t.qty));
-  const pdfRows = { totals: totals.map((t) => ({ code: t.x?.code || '', supCode: t.x?.supCode || '', name: t.x ? stockName(t.x) : 'Item no longer in the stock list', unit: t.tbc && !t.qty ? 'each' : stockUnit(t.x), qty: tq(t), doors: t.doors.size })),
-    lines: rows.map((r) => { const x = byId.get(r.sid); return { door: doorName(r.door), drawing: r.plan?.name || '', fail: r.label, code: x?.code || '', name: x ? stockName(x) : 'Item no longer in the stock list', qty: r.qty ? q(r.qty) : 'To confirm', unit: r.qty ? stockUnit(x) : 'each' }; }) };
+  const stdOf = (x) => (x && x.code && !/^(LABOUR|MAINT|NO CODE)$/.test(x.code) ? matStdText(x.code, stockName(x)) : '');
+  const pdfRows = { totals: totals.map((t) => ({ code: t.x?.code || '', supCode: t.x?.supCode || '', name: t.x ? stockName(t.x) : 'Item no longer in the stock list', std: stdOf(t.x), unit: t.tbc && !t.qty ? 'each' : stockUnit(t.x), qty: tq(t), doors: t.doors.size })),
+    lines: rows.map((r) => { const x = byId.get(r.sid); return { door: doorName(r.door), drawing: r.plan?.name || '', fail: r.label, code: x?.code || '', name: x ? stockName(x) : 'Item no longer in the stock list', w: r.w || '', qty: r.qty ? q(r.qty) : 'To confirm', unit: r.qty ? stockUnit(x) : 'each' }; }) };
   const r = await dialog({
     title: 'Materials needed',
     body: rows.length ? `<p class="small muted">From each door's failed questions (materials from your service questions Excel, or changed on the door) and its fail items (Settings › Defect list › Materials). Codes and quantities only.</p>
@@ -11706,9 +11707,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.112.0';
+const VERSION_TAG = 'app v0.112.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Numbered QR labels (Tools & stock), gap readings in mm and a no-access reason on each door, and a Q-Mark section in My files › Technical guidance';
+const WHATS_NEW = 'Shorter materials lists under failed questions: standards and wording now print on the Materials needed report, and Item with no stock code is in the Add a material list';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -12633,15 +12634,17 @@ async function drawSheet(door) {
           const x = byId.get(m.sid);
           const st = x ? matStdText(x.code, stockName(x)) : '';
           const sObj = x ? matStandard(x.code, stockName(x)) : null;
+          // door checks (inspection section): wording and standard only as the tooltip; they print on the Materials needed report
+          const tip = [m.w, st].filter(Boolean).join(' · ');
+          const nm = inl ? '' : `<span class="qm-name">${m.w ? `<small>${esc(m.w)}</small>` : ''}${st ? `<small class="qm-std keep-case" ${sObj && !sObj.ok ? 'data-tbc="1"' : ''}>${esc(st)}</small>` : ''}</span>`;
           return `<div class="qm-row" data-i="${i}">
-            ${x ? `<select class="qm-sel" aria-label="Material">${optsIn(catOf(x), x.id)}</select>` : `<span class="qm-miss"><b>${esc(m.code || '')}</b> not in your stock list yet</span>`}
-            <span class="qm-name">${m.w ? `<small>${esc(m.w)}</small>` : ''}${st ? `<small class="qm-std keep-case" ${sObj && !sObj.ok ? 'data-tbc="1"' : ''}>${esc(st)}</small>` : ''}</span>${qtyBox(m)}</div>`;
+            ${x ? `<select class="qm-sel" aria-label="Material" ${tip ? `title="${esc(tip)}"` : ''}>${optsIn(catOf(x), x.id)}</select>` : `<span class="qm-miss"><b>${esc(m.code || '')}</b> not in your stock list yet</span>`}
+            ${nm}${qtyBox(m)}</div>`;
         }).join('')}
         ${glaz ? '<p class="small muted qm-w" title="FSCF practice, source to be confirmed">Glass 1100 mm+ above floor? Check if insulated glass is needed.</p>' : ''}
-        ${zero ? '<p class="small qm-hint">Lines with no quantity are not counted.</p>' : ''}
-        <div class="qm-add"><select class="qm-grp" aria-label="Add a material: pick the group"><option value="">+ Add a material: pick the group…</option>${stdGroups.map(gOpt).join('')}${others.length ? `<optgroup label="Other groups">${others.map(gOpt).join('')}</optgroup>` : ''}</select>
+        <div class="qm-add"><select class="qm-grp" aria-label="Add a material: pick the group"><option value="">+ Add a material: pick the group…</option>${stdGroups.map(gOpt).join('')}${others.length ? `<optgroup label="Other groups">${others.map(gOpt).join('')}</optgroup>` : ''}<option value="__free">Item with no stock code (type it)</option></select>
           ${grp ? `<select class="qm-new" aria-label="Pick the item"><option value="">Pick the item in ${esc(grp)}…</option>${optsIn(grp, '')}</select>` : ''}
-          <span class="qm-links"><button type="button" class="btn ghost sm qm-freeadd">${icon('plus')} Item with no stock code</button>${own ? '<button type="button" class="btn ghost sm qm-reset">Standard list</button>' : ''}</span></div>
+          ${own ? '<span class="qm-links"><button type="button" class="btn ghost sm qm-reset">Standard list</button></span>' : ''}</div>
         </div>`;
       const cur = () => listOf(key).map((m) => ({ ...m }));
       const save = (next) => { queue({ stockNeed: { ...(current.stockNeed || {}), [key]: next } }); drawDoorMats(); };
@@ -12660,10 +12663,10 @@ async function drawSheet(door) {
         const pl = $('.qm-plus', row); if (pl) pl.onclick = () => setQ((Number(cur()[i].qty) || 0) + 1);
         $('.qm-del', row).onclick = () => { const l = cur(); l.splice(i, 1); save(l); fillQMats(); };
       });
-      $('.qm-grp', box).onchange = (e) => { qmGrp.set(key, e.target.value); fillQMats().then(() => $(`.q-mats[data-key="${CSS.escape(key)}"] .qm-new`, el)?.focus()); };
+      const addFree = () => { const l = cur(); l.push({ free: '', qty: 1 }); qmGrp.delete(key); save(l); fillQMats().then(() => { const f = $$(`.q-mats[data-key="${CSS.escape(key)}"] .qm-free`, el); f[f.length - 1]?.focus(); }); };
+      $('.qm-grp', box).onchange = (e) => { if (e.target.value === '__free') return addFree(); qmGrp.set(key, e.target.value); fillQMats().then(() => $(`.q-mats[data-key="${CSS.escape(key)}"] .qm-new`, el)?.focus()); };
       const nw = $('.qm-new', box);
       if (nw) nw.onchange = (e) => { const x = byId.get(e.target.value); if (!x) return; const l = cur(); l.push({ sid: x.id, code: x.code || '', qty: 1 }); qmGrp.delete(key); save(l); fillQMats(); };
-      $('.qm-freeadd', box).onclick = () => { const l = cur(); l.push({ free: '', qty: 1 }); save(l); fillQMats().then(() => { const f = $$(`.q-mats[data-key="${CSS.escape(key)}"] .qm-free`, el); f[f.length - 1]?.focus(); }); };
       const rs = $('.qm-reset', box);
       if (rs) rs.onclick = () => { const sn = { ...(current.stockNeed || {}) }; delete sn[key]; qmGrp.delete(key); queue({ stockNeed: sn }); drawDoorMats(); fillQMats(); };
     });
