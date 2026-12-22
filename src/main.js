@@ -77,11 +77,12 @@ const tidyNote = async (...a) => (await reader()).tidyNote(...a);
 import { notePdf } from './notes.js';
 import { guidePdf, GUIDE, GUIDE_REV, GUIDE_DATE, AUDIENCES } from './guide.js';
 import { BRAND_BANNER, BRAND_ROUND, OLD_BANNER_TAIL } from './brandlogo.js';
-import { LABEL_KINDS, labelsPdf, monoLogo, doorIdFrom, startCamera, decodePhoto, doorLink, nfcSupported, nfcWrite, nfcRead, NFC_HELP } from './labels.js';
+import { LABEL_KINDS, labelsPdf, monoLogo, tagNo, tagLink, tagFrom, doorIdFrom, startCamera, decodePhoto, doorLink, nfcSupported, nfcWrite, nfcRead, NFC_HELP } from './labels.js';
 import { LIB, DEFAULT_LIB_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
 import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
 import { fmtSize as fmtBytes } from './media.js';
 import { newSketch, renderSketch, openSketchEditor } from './sketch.js';
+import { GAP_FIELDS, GAP_NOTE, gapCheck, isPair, isSmokeDoor, NA_REASONS } from './gaps.js';
 import { THEME_BG } from './themebg.js';
 import { doorTypesPdf, DOOR_TYPES, typeByNo, typeCaption, typeGlazed, typeLeaf, typeSvg } from './doortypes.js';
 document.documentElement.style.setProperty('--theme-bg', `url("${THEME_BG}")`);
@@ -137,7 +138,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), openTag: (n) => openTag(n), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -3334,7 +3335,7 @@ async function renderTools() {
       <div class="bar-title"><b>Tools &amp; stock</b><small>${(() => { const n = tools.filter((t) => !t.retired).length; return `${n} tool${n === 1 ? '' : 's'}`; })()} · photos, ID and checks</small></div>
     </header>
     <main class="page">
-      <div class="row-btns"><button type="button" class="btn primary" id="tool-add">${icon('plus')} Add tool</button><button type="button" class="btn" id="go-clearop">${icon('ruler')} Clear opening</button><button type="button" class="btn" id="go-stock">${icon('list')} Stock list${lowStock ? ` <span class="lad-pill lp-overdue">${lowStock} low</span>` : ''}</button><button type="button" class="btn" id="tool-pdf">${icon('file')} Tools PDF</button></div>
+      <div class="row-btns"><button type="button" class="btn primary" id="tool-add">${icon('plus')} Add tool</button><button type="button" class="btn" id="go-clearop">${icon('ruler')} Clear opening</button><button type="button" class="btn" id="go-stock">${icon('list')} Stock list${lowStock ? ` <span class="lad-pill lp-overdue">${lowStock} low</span>` : ''}</button><button type="button" class="btn" id="tool-pdf">${icon('file')} Tools PDF</button><button type="button" class="btn" id="go-tags">${SCAN_ICON} Numbered QR labels</button></div>
       ${priced() && tools.some((t) => t.newValue || t.usedValue) ? (() => { const live = tools.filter((t) => !t.retired); return `<p class="small tool-tot">Tools in use: <b>${euro(live.reduce((a, t) => a + (Number(t.newValue) || 0), 0))}</b> to replace new · <b>${euro(live.reduce((a, t) => a + (Number(t.usedValue) || 0), 0))}</b> second-hand <span class="muted">(ex VAT, your estimates)</span></p>`; })() : ''}
       ${tools.length > 6 ? `<label class="field"><span>Search</span><input id="tool-q" value="${esc(state.q || '')}" placeholder="e.g. drill, gauge, van" autocomplete="off"></label>` : ''}
       <div class="tool-list">${shown.map((t) => { const st = toolStatus(t); const f = firstPhoto[t.id]; return `<button type="button" class="tool-row" data-id="${esc(t.id)}">
@@ -3347,6 +3348,7 @@ async function renderTools() {
   $('#tool-add').onclick = async () => { await editTool(); renderTools(); };
   $('#go-stock').onclick = () => go({ view: 'stock' });
   $('#go-clearop').onclick = () => clearOpeningDialog(lists.coLast || {}, false);
+  $('#go-tags').onclick = () => numberedLabels();
   $('#tool-pdf').onclick = async () => {
     const bz = busy('Making the tools list…');
     try {
@@ -8166,6 +8168,7 @@ function tgdGuess(name) {
   if (/\basdma\b|specialist\s+door\s+manufacturers/i.test(n)) return 'ASDMA';
   if (/\bgai\b|architectural\s+ironmongers/i.test(n)) return 'GAI';
   if (/\bfscf\s+tn\s+\d|technical\s+note/i.test(n)) return 'TN';
+  if (/q\s*mark|\b(?:suin|trco|pap|dcs|spa|rma|mfss)\s*058|\bcb\s*058|accepted\s+repair\s+tech|\bart\s+(?:for|index|combined)/i.test(n)) return 'QM';
   if (/state\s+claims/i.test(n)) return 'SCA';
   if (/\bbdm\s*\d|riscauthority|\brisc\b|insurers?'?\s|\binsurance\b|\bcfpa|\bfpa\s+design|\blpc\b/i.test(n)) return 'INS';
   if (/safety,?\s+health\s+and\s+welfare|general\s+application\s+reg|\bhsa\b/i.test(n)) return 'HSW';
@@ -8369,7 +8372,7 @@ async function fileDetails(project, rec, ctx = {}) {
       <label class="field"><span>Name</span><input name="name" value="${esc(rec.name)}" required></label>
       <button type="button" class="btn wide" id="fd-move">${icon('folder')} Move to another folder${lib ? '' : ' or site'}</button>
       <label class="field"><span>Folder</span><select name="folder" id="fd-folder">${folders.map((n) => `<option ${n === rec.folder ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-      <label class="field" id="fd-tgd-f" ${isTgdFolder(rec.folder) ? '' : 'hidden'}><span>Section (TGD A–M, DHF, GGF, ASDMA, GAI, law, SCA, insurers, FSCF technical notes)</span><select name="tgd">${[...SEC_KEYS, ''].map((l) => `<option value="${l}" ${(tgdOf(rec) || '') === l ? 'selected' : ''}>${esc(tgdName(l))}</option>`).join('')}</select></label>
+      <label class="field" id="fd-tgd-f" ${isTgdFolder(rec.folder) ? '' : 'hidden'}><span>Section (TGD A–M, DHF, GGF, ASDMA, GAI, law, SCA, insurers, FSCF technical notes, Q-Mark)</span><select name="tgd">${[...SEC_KEYS, ''].map((l) => `<option value="${l}" ${(tgdOf(rec) || '') === l ? 'selected' : ''}>${esc(tgdName(l))}</option>`).join('')}</select></label>
       ${!lib && plans.length ? `<label class="field"><span>Attached to</span><select name="attach">${attachOptions(plans, attachValue(rec))}</select>
         <small class="muted">Files on a drawing also show on that drawing's screen.</small></label>` : ''}
       <label class="field"><span>Notes</span><textarea name="notes" rows="2" placeholder="e.g. Valid until Nov 2027 · Door set 3 to 9">${esc(rec.notes || '')}</textarea></label>
@@ -9667,9 +9670,10 @@ async function printLabels(project, doors, planName = '') {
       <fieldset class="lab-set"><legend>Label</legend>
         ${LABEL_KINDS.map(([k, n]) => `<label class="lab-opt"><input type="radio" name="kind" value="${k}" ${k === kind0 ? 'checked' : ''}> ${esc(n)}</label>`).join('')}
       </fieldset>
+      <p class="small"><button type="button" class="btn sm" id="lab-tags">Numbered labels (blank, for any door)…</button></p>
       <p class="small muted">Each label: logo, QR code, door number, place, site, rating. With a label printer, share the PDF to the printer's app (e.g. Brother iPrint). Tick "Door label fitted" on each door as you stick it on. Keep labels clear of the door's certification label (FSCF practice, source to be confirmed).</p>`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Make labels', value: true, kind: 'primary' }],
-    onOpen: (f) => $$('input[name=which]', f).forEach((x) => (x.onchange = () => ($('#lab-pick', f).hidden = !(x.value === 'pick' && x.checked)))),
+    onOpen: (f) => { $$('input[name=which]', f).forEach((x) => (x.onchange = () => ($('#lab-pick', f).hidden = !(x.value === 'pick' && x.checked)))); $('#lab-tags', f).onclick = () => { $('.modal-actions button[data-i="0"]', f.parentNode).click(); setTimeout(() => numberedLabels(), 100); }; },
   });
   if (r.value !== true) return;
   const kind = r.data.kind || 't36';
@@ -9905,6 +9909,94 @@ const famLabel = ({ door, plan }) => [plan ? [collLabel(plan.collection || ''), 
 function openFamDoor({ door, plan }) {
   go(plan ? { view: 'plan', projectId: door.projectId, planId: plan.id, doorId: door.id } : { view: 'project', projectId: door.projectId, tab: 'doors', doorId: door.id });
 }
+// ---- Numbered QR labels (owner, 22 Dec 2026: "QR codes sequentially in perpetuity … print them with my logo"): runs of blank
+// labels 000001, 000002… printed ahead and fitted to any door; each run is a settings row kind 'labelRun' {from, to, kind, at, by}
+// (merges per record across devices), the next number = one after the highest ever printed or fitted, so numbers are not reused.
+// door.tagNo = the number fitted to that door (copies for other services keep it). Scanning a label not fitted yet asks which door.
+async function tagNext() {
+  const runs = (await db.all('settings')).filter((x) => x.kind === 'labelRun');
+  let top = 0;
+  for (const r of runs) top = Math.max(top, Number(r.to) || 0);
+  for (const d of await db.all('doors')) top = Math.max(top, Number(d.tagNo) || 0);
+  return { next: top + 1, runs: runs.sort((a, b) => (b.from || 0) - (a.from || 0)) };
+}
+async function numberedLabels() {
+  const { next, runs } = await tagNext();
+  const kind0 = lists.labelKind || 't36';
+  const fitted = (await db.all('doors')).filter((d) => d.tagNo).length;
+  const r = await dialog({
+    title: 'Numbered QR labels',
+    body: `<p class="small">Blank labels with your logo, a QR code and a running number. Stick one on any door, then scan it and pick the door: from then on that label opens that door. Numbers are never used twice.</p>
+      <p><b>Next number: ${tagNo(next)}</b></p>
+      <label class="field"><span>How many labels</span><select name="n">${[10, 21, 25, 42, 50, 63, 100, 200].map((n) => `<option value="${n}" ${n === 21 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <fieldset class="lab-set"><legend>Label</legend>
+        ${LABEL_KINDS.map(([k, n]) => `<label class="lab-opt"><input type="radio" name="kind" value="${k}" ${k === kind0 ? 'checked' : ''}> ${esc(n)}</label>`).join('')}
+      </fieldset>
+      ${runs.length ? `<details class="tag-runs"><summary>Printed so far (${runs.length} run${runs.length === 1 ? '' : 's'} · ${fitted} fitted to doors)</summary>${runs.slice(0, 30).map((x) => `<p class="small">${tagNo(x.from)} – ${tagNo(x.to)} · ${esc(fmtDate(String(x.at || '').slice(0, 10)))}${x.by ? ' · ' + esc(x.by) : ''}</p>`).join('')}</details>` : ''}
+      <p class="small muted">Print a few at a time on one phone where you can: two phones printing at the same moment before they sync could print the same numbers. Keep labels clear of the door's certification label (FSCF practice, source to be confirmed).</p>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Make labels', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true) return;
+  const n = Number(r.data.n) || 21, kind = r.data.kind || 't36';
+  if (kind !== lists.labelKind) await saveLists({ labelKind: kind });
+  const bz = busy(`Making ${n} labels…`);
+  try {
+    const { next: from } = await tagNext(); // read again: another device may have synced a run meanwhile
+    const to = from + n - 1;
+    const logo = (lists.logoRound || BRAND_ROUND)?.data || BRAND_ROUND?.data || '';
+    const base = appWebAddress();
+    const items = [];
+    for (let i = from; i <= to; i++) items.push({ id: '', link: tagLink(base, i), title: 'NO. ' + tagNo(i), no: tagNo(i), place: 'DOOR ______________', where: '', rating: '' });
+    const blob = await labelsPdf(items, { kind, base, logo, mono: kind === 'a4' ? '' : await monoLogo(logo) });
+    await db.put('settings', { id: 'labelrun-' + db.uid(), kind: 'labelRun', from, to, label: kind, at: new Date().toISOString(), by: await whoAmINow() });
+    const name = safeName(`Numbered QR labels ${tagNo(from)}-${tagNo(to)}`) + '.pdf';
+    await addBlob('library', blob, name, 'Labels');
+    bz.done();
+    const file = new File([blob], name, { type: 'application/pdf' });
+    const share = canShareFile(file);
+    const r2 = await dialog({
+      title: 'Labels ready',
+      body: `<p>Labels <b>${tagNo(from)} – ${tagNo(to)}</b> · saved in My files › Labels.</p><p class="small">${kind === 'a4' ? 'Print on A4 sheets of 21 labels (63.5 × 38.1 mm) at actual size (100 %).' : share ? 'Tap <b>Print</b>, then pick your label printer\'s app (e.g. Brother iPrint).' : 'Save the PDF, then open it in your label printer\'s app (e.g. Brother iPrint).'}</p><p class="small muted">On site: stick a label on the door, tap Scan, scan it and pick the door.</p>`,
+      buttons: [{ label: 'Save PDF', value: 'save' }, ...(share ? [{ label: 'Print', value: 'share', kind: 'primary' }] : [{ label: 'Done', value: false, kind: 'primary' }])],
+    });
+    if (r2.value === 'share') await navigator.share({ files: [file], title: name }).catch(() => {});
+    else if (r2.value === 'save') await saveFile(name, blob);
+  } catch (err) { bz.done(); toast(err.message || 'Could not make the labels', 'error'); }
+}
+// a scanned numbered label: open its door, or (not fitted yet) ask which door it is on
+async function openTag(no) {
+  const all = (await db.all('doors')).filter((d) => !d.deleted);
+  const on = all.filter((d) => d.tagNo === no).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  if (on.length) return openDoorById(on[0].id);
+  if (isOperative() && myRole === 'customer') return toast('That label is not fitted to a door yet', 'error');
+  const projects = (await db.all('projects')).filter((p) => !p.deleted).sort((a, b) => String(a.site || '').localeCompare(String(b.site || '')));
+  const cur = state.doorId ? all.find((d) => d.id === state.doorId) : null;
+  const p0 = cur?.projectId || state.projectId || lists.lastSite?.projectId || projects[0]?.id || '';
+  const plans = Object.fromEntries((await db.all('plans')).map((p) => [p.id, p.name]));
+  const doorOpts = (pid) => all.filter((d) => d.projectId === pid).sort((a, b) => (plans[a.planId] || '').localeCompare(plans[b.planId] || '') || (a.pinNo || 0) - (b.pinNo || 0))
+    .map((d) => `<option value="${esc(d.id)}" ${cur && d.id === cur.id ? 'selected' : ''}>${esc(d.ref || padNo(d.pinNo))}${d.location ? ' · ' + esc(d.location) : ''}${plans[d.planId] ? ' · ' + esc(plans[d.planId]) : ''}${d.tagNo ? ' (has label ' + esc(d.tagNo) + ')' : ''}</option>`).join('');
+  if (!projects.length) return toast(`Label ${no} is not fitted to a door yet, and there are no sites on this device`, 'error');
+  const r = await dialog({
+    title: `Label ${no}`,
+    body: `<p class="small">This label is not fitted to a door yet. Which door is it on?</p>
+      <label class="field"><span>Site</span><select name="p" id="tg-p">${projects.map((p) => `<option value="${esc(p.id)}" ${p.id === p0 ? 'selected' : ''}>${esc(p.site || 'Site')}</option>`).join('')}</select></label>
+      <label class="field"><span>Door</span><select name="d" id="tg-d">${doorOpts(p0)}</select></label>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Fit to this door', value: true, kind: 'primary' }],
+    onOpen: (f) => { $('#tg-p', f).onchange = (e) => { $('#tg-d', f).innerHTML = doorOpts(e.target.value) || '<option value="">No doors on this site</option>'; }; },
+  });
+  if (r.value !== true || !r.data.d) return;
+  const d = await db.get('doors', r.data.d);
+  if (!d) return;
+  const at = new Date().toISOString();
+  // the label belongs to the door, so every service's copy of it carries the number
+  const fam = await doorFamily(d);
+  for (const { door: x } of fam.length ? fam : [{ door: d }]) {
+    const cur2 = await db.get('doors', x.id);
+    await db.put('doors', { ...cur2, tagNo: no, labelAt: cur2.labelAt || today(), log: [...(cur2.log || []), { at, by: lists.inspector || '', text: `Numbered label ${no} fitted${cur2.tagNo && cur2.tagNo !== no ? ` (was ${cur2.tagNo})` : ''}` }] });
+  }
+  toast(`Label ${no} fitted to ${d.ref || padNo(d.pinNo)}`);
+  await openDoorById(d.id);
+}
 // open a door by its id (from a scanned label or a #door= link): the newest service's copy of that door
 async function openDoorById(id) {
   const d = id && ((await db.get('doors', id)) || (await db.getRaw('doors', id)));
@@ -10044,6 +10136,8 @@ async function scanDoor() {
   stop?.();
   nfcStop?.();
   if (!r || r.value === null || !r.data?.code) return;
+  const tg = tagFrom(r.data.code);
+  if (tg) return openTag(tg);
   const id = doorIdFrom(r.data.code);
   if (!id) return toast('That QR code is not an FSCF door label', 'error');
   await openDoorById(id);
@@ -11612,9 +11706,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.111.3';
+const VERSION_TAG = 'app v0.112.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Timesheet › Saturday reminder for your phone calendar; sketch plans now have symbols (detectors, emergency lights, extinguishers…) and stairs';
+const WHATS_NEW = 'Numbered QR labels (Tools & stock), gap readings in mm and a no-access reason on each door, and a Q-Mark section in My files › Technical guidance';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -11696,7 +11790,7 @@ async function drawSheet(door) {
           <div class="acc-chips" role="radiogroup" aria-label="Access">${[['', 'None'], ['code', 'Code'], ['swipe', 'Swipe']].map(([v, n]) => `<label class="acc-chip"><input type="radio" name="f-access" data-k="access" value="${v}" ${v === (door.access || '') ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
           <input id="f-acode" data-k="accessCode" value="${esc(door.accessCode || '')}" placeholder="Door code" autocomplete="off" inputmode="text" ${door.access === 'code' ? '' : 'hidden'}>
         </div>
-      <label class="lab-fit"><input type="checkbox" id="f-label" ${door.labelAt ? 'checked' : ''}> <span>Door label fitted</span> <small class="muted" id="f-label-at">${door.labelAt ? esc(new Date(door.labelAt).toLocaleDateString('en-IE')) : ''}</small></label>
+      <label class="lab-fit"><input type="checkbox" id="f-label" ${door.labelAt ? 'checked' : ''}> <span>Door label fitted</span> <small class="muted" id="f-label-at">${door.labelAt ? esc(new Date(door.labelAt).toLocaleDateString('en-IE')) : ''}</small>${door.tagNo ? ` <span class="acc-tag lab-tag">No. ${esc(door.tagNo)}</span>` : ''}</label>
       <div class="nfc-row"><button type="button" class="btn sm" id="f-nfc">Write NFC tag</button><small class="muted" id="f-nfc-at">${door.nfcAt ? 'NFC tag written ' + esc(new Date(door.nfcAt).toLocaleDateString('en-IE')) : ''}</small></div>
       <datalist id="zone-nos">${zones.map(([n, nm]) => `<option value="${esc(n)}">${esc(nm)}</option>`).join('')}</datalist>
       <datalist id="zone-names">${[...new Set(zones.map(([, nm]) => nm).filter(Boolean))].map((nm) => `<option value="${esc(nm)}"></option>`).join('')}</datalist>
@@ -11723,7 +11817,7 @@ async function drawSheet(door) {
         </div>
         ${door.planId ? '' : `<div class="q-kind"><span>Check: <b>${esc(K.name)}</b></span><button type="button" class="btn sm" id="q-kind">${icon('list')} Change check</button></div>`}
         <div class="q-list" id="questions"></div>
-        ${kitOf(kindNow).base === 'fd' && !K.callout ? '<div class="door-arts" id="door-arts"></div><div class="door-mats" id="door-mats"></div>' : ''}
+        ${kitOf(kindNow).base === 'fd' && !K.callout ? '<div class="door-arts" id="door-arts"></div><div class="door-mats" id="door-mats"></div><details class="gap-box" id="door-gaps"></details>' : ''}
       </section>
 
       <section class="block" id="sj-photos">
@@ -11792,6 +11886,12 @@ async function drawSheet(door) {
         ${STATUSES.filter((st) => !autoRes || !['pass', 'fail'].includes(st.id)).map((st) => `<label class="status-opt" style="--c:${st.color}"><input type="radio" name="status" value="${st.id}" ${st.id === (door.status || 'not_inspected') ? 'checked' : ''}><span>${st.label}</span></label>`).join('')}
       </fieldset>
       ${autoRes ? '<p class="auto-res" id="auto-res"></p>' : ''}
+      <div class="na-box" id="na-box" ${door.status === 'no_access' ? '' : 'hidden'}>
+        <label class="field"><span>Why no access?</span><select id="f-nareason"><option value="">Pick a reason…</option>${[...new Set([...NA_REASONS, door.naReason].filter(Boolean))].map((x) => `<option ${x === door.naReason ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+        <label class="field"><span>Note (who you asked, when to come back)</span><input id="f-nanote" value="${esc(door.naNote || '')}" autocomplete="off"></label>
+        <button type="button" class="btn sm" id="na-photo">${icon('camera')} Photo of the door / why</button>
+        <p class="small muted">Reasons: FSCF practice. The photo goes in Photos &amp; videos.</p>
+      </div>
       <label class="field"><span class="field-head">Category <button type="button" class="link-btn" id="cat-edit">Edit list</button></span>
         <select id="f-cat" data-k="category">${['', ...new Set([...(lists.categories || DEFAULT_CATEGORIES), door.category].filter(Boolean))].map((c) => `<option value="${esc(c)}" ${c === (door.category || '') ? 'selected' : ''}>${esc(c || 'No category')}</option>`).join('')}<option value="__new">+ Add new category…</option></select>
       </label>
@@ -11931,7 +12031,26 @@ async function drawSheet(door) {
       $('#f-on').value = patch.inspectedOn;
     }
     queue(patch);
+    const nb = $('#na-box'); if (nb) nb.hidden = id !== 'no_access';
   };
+  $('#f-nareason')?.addEventListener('change', (e) => queue({ naReason: e.target.value }));
+  $('#f-nanote')?.addEventListener('input', (e) => queue({ naNote: e.target.value }));
+  $('#na-photo')?.addEventListener('click', () => $('#ph-cam')?.click());
+  // gap readings in mm (src/gaps.js: limits and their references)
+  function drawGaps() {
+    const box = $('#door-gaps');
+    if (!box) return;
+    const g = current.gaps || {}, rows = gapCheck(current), bad = rows.filter((r) => r.warn).length, pair = isPair(current);
+    const keep = box.open;
+    box.innerHTML = `<summary class="gap-head"><b>Gap readings (mm)</b> <span class="muted small">${rows.length ? `${rows.length} taken${bad ? ` · <b class="gap-bad">${bad} outside</b>` : ''}` : 'optional'}</span></summary>
+      <div class="gap-grid">${GAP_FIELDS.filter(([k]) => k !== 'meet' || pair || g.meet).map(([k, l]) => { const r = rows.find((x) => x.k === k); return `<label class="gap-f${r?.warn ? ' is-bad' : ''}"><span>${esc(l)}</span><input type="number" inputmode="decimal" step="0.5" min="0" max="99" data-gap="${k}" value="${esc(g[k] ?? '')}" placeholder="mm"><small>${r?.warn ? esc(r.warn.toUpperCase()) : ''}</small></label>`; }).join('')}</div>
+      ${isSmokeDoor(current) ? `<label class="check-line"><input type="checkbox" id="gap-seal" ${g.seal ? 'checked' : ''}> Threshold / drop seal fitted</label>` : ''}
+      <p class="small muted keep-case gap-ref">${esc(GAP_NOTE)}</p>`;
+    box.open = keep || bad > 0;
+    $$('input[data-gap]', box).forEach((i) => (i.onchange = () => { const v = i.value === '' ? '' : Math.max(0, Number(i.value)); const ng = Object.fromEntries(Object.entries(current.gaps || {}).filter(([k]) => k !== i.dataset.gap)); if (v !== '') ng[i.dataset.gap] = v; queue({ gaps: ng }); drawGaps(); }));
+    $('#gap-seal', box)?.addEventListener('change', (e) => { queue({ gaps: { ...(current.gaps || {}), seal: e.target.checked } }); drawGaps(); });
+  }
+  drawGaps();
 
   // The door's result, worked out from its checklist and defects:
   //   any failed check or any defect → fail; everything answered → pass.
@@ -14655,6 +14774,7 @@ async function start() {
   if (authLink?.error) setTimeout(() => toast('The email link did not work (' + authLink.error + '). Ask for a new one: Forgot password.', 'error'), 600);
   else if (authLink?.type === 'recovery') setTimeout(() => newPassword().catch((err) => console.error(err)), 700);
   // a door label scanned with the phone's own camera opens the app at <web address>#door=<id>
+  { const tg = tagFrom(location.hash); if (tg) { history.replaceState(history.state, '', location.pathname + location.search); setTimeout(() => { if (myRole !== 'customer') openTag(tg); }, 1200); } }
   { const id = doorIdFrom(location.hash); if (id) { history.replaceState(history.state, '', location.pathname + location.search); pendingPortalDoor = id; setTimeout(() => { if (myRole !== 'customer') { pendingPortalDoor = ''; openDoorById(id); } }, 1200); } }
   window.addEventListener('fscf-toast', (e) => toast(e.detail));
   startVoice(); // voice notes, where Claude offers dictation

@@ -1740,3 +1740,20 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   [{x, y, sym}] and .stairs [{x0, y0, x1, y1, dir}]; moved with walls (shiftAll); drawn in renderSketch (symCanvas, treads every
   STAIR_TREAD 0.25 m = drawing only, arrow + UP) and the editor (symSvg). markup.js symbolRows also counts plan.sketch.syms (report
   Symbols table). __qa.sketchEdit / sketchPng for tests ($S/qmt/sk.cjs).
+- v0.112.0 (22 Dec 2026, owner: "QR label button yes and continue with 5 as that's just mm and 7 pull Q-Mark from Drive and have its own
+  folder"): (1) NUMBERED QR LABELS: Tools & stock › Numbered QR labels (`numberedLabels`, #go-tags; also Doors tab › Labels ›
+  Numbered labels): runs of blank labels NO. 000001… (labels.js tagNo / tagLink <web address>#tag=nnnnnn / tagFrom; labelsPdf items
+  take `title` + `link`), settings rows kind 'labelRun' {from, to, label, at, by} (next = highest run end or door.tagNo + 1, read
+  again just before printing; two offline devices printing at once could clash: told on screen), PDF in My files › Labels. Scan /
+  #tag= link → `openTag`: a fitted label opens its door (newest copy); not fitted → pick site + door → door.tagNo + labelAt on every
+  copy of the door (doorFamily) + log. Pin Info shows "No. nnnnnn" by Door label fitted. Customers scanning a numbered label: not
+  handled on the portal yet. (2) GAP READINGS + NO ACCESS (`src/gaps.js`): door checks (base fd, not call-out) have a fold
+  #door-gaps under the questions: hinge / head / closing side / meeting edges (pairs: isPair) / under door in mm, door.gaps
+  {..., seal}; flags: edges outside 2–4 mm (BS 8214:2016 9.5.2 NOTE, checked in his Drive copy), under door > 10 mm (FSBO 29 point,
+  as in fd29), smoke door (isSmokeDoor: S / Sa) with no seal > 3 mm (BS 8214:2016 12.3, checked); BS 8214:2026 13.5.2 / 13.5.3 has
+  no figures (supporting evidence first: said in GAP_NOTE). Never answers questions. Result No access → #na-box: door.naReason
+  (NA_REASONS, FSCF practice), door.naNote, Photo (opens #ph-cam). Report + logbook rows "Gap readings" (gapLine) and "No access"
+  (naLine). (3) Q-MARK SECTION 'QM' in My files › Technical guidance (OTHER_SECS): LIB_DOCS from his Drive: SUIN 058, ART index
+  combined Iss 5, ART for fire doors (2 PDFs), TRCO 058, PAP 058 Iss 6, pre-audit plan + bulletins combined, CB 058-001, CB 058-005;
+  LIB_OLD PAP 058 Iss 3; LIB_LINKS ARTs 2024 (planning portal link from his Drive note). tgdGuess → QM for Q-Mark / 058 / ART names.
+  The 2026 issues (SUIN Iss 1 2026, DCS 058 Iss 2, ART index Iss 10) were not found in Drive. GUIDE_REV 85.

@@ -10,6 +10,17 @@
 // [section key, title, note, Drive file id]
 export const LIB_DOCS = [
   // FSCF's own technical notes (Drive › 07 TECHNICAL REFERENCE › FSCF TECHNICAL NOTES 1QOmRW2L9RmfGd-Ug6gBnzt2j2b7pUlk4)
+  // Q-Mark Fire Door Maintenance scheme (owner, 22 Dec 2026: "pull Q-Mark from Drive and have its own folder"): the scheme documents
+  // found in his Drive (titles as on the files; the certification body's name is left off on screen, owner 22 Dec 2026)
+  ['QM', 'Survey and maintenance process (SUIN 058)', 'Q-Mark Fire Door Maintenance', '1Lzl5JJNaKhFlpzfLqb_muukItNHe3nz6'],
+  ['QM', 'Accepted Repair Techniques index (ART combined, Iss 5)', 'Q-Mark Fire Door Maintenance', '1RODmKlYIOsiajUKr74vuuCTYaBYPF85A'],
+  ['QM', 'ART for fire doors (sheets)', 'Q-Mark Fire Door Maintenance', '1RoAzoQbxxzM4937qp3e-usQRmsErmLLW'],
+  ['QM', 'ART for fire doors 2 (sheets)', 'Q-Mark Fire Door Maintenance', '1Y9g6-lkK-eb1nHVK0F2cQC3x9MkS_9HW'],
+  ['QM', 'Training and competency process (TRCO 058)', 'Q-Mark Fire Door Maintenance', '1Ien-26d4tTf-oOREezTKHT4I0CR1mB2H'],
+  ['QM', 'PAP 058 Pre-audit plan – Fire door maintenance, Iss 6 (26/02/19)', 'Q-Mark Fire Door Maintenance', '1AY7FPt9_M9oClhjaQfXnR-njESkMJZ3G'],
+  ['QM', 'Pre-audit plan and scheme bulletins (combined)', 'Q-Mark Fire Door Maintenance', '15RkRtquP49BqqjAjFU46ZfBna-33n_0F'],
+  ['QM', 'CB 058-001 Certification bulletin – Q-Mark fire door marking (13/06/18)', 'Q-Mark Fire Door Maintenance', '187QW8qdh_l1X1jdqeF71OLWg89JrUxML'],
+  ['QM', 'CB 058-005 Certification bulletin – ART updates (07/01/21)', 'Q-Mark Fire Door Maintenance', '1IcfOJaa3Uvf85V_OH6spmTbpC6kYpbZe'],
   ['TN', 'FSCF-TN-01 Exitex products: certification and use limits (21/12/2026)', 'Kiwa PAR/24778/01, Certifire CF 5785 / CF5607, CFR1707121', '1xvWmQ-_bI9BK4j8qXmkZsUQj2NkQlJPQ'],
   ['A', 'TGD A – Structure', '', '1bMT0EOFKbG_9rIaL_NifnjG-D-hduGbK'],
   ['B', 'TGD B 2024 – Fire Safety, Volume 1: Buildings other than Dwelling Houses (2026 edition)', '', '1TH-qlwcv2WtzOsDQKav77q4_zlea0yZr'],
@@ -121,6 +132,7 @@ export const LIB_DOCS = [
 // Documents saved to Drive only as a web link (a tiny text file holding the address, 10 Dec 2026): listed with the website so
 // the owner can download the real PDF and add it. [section key, title, note, web address]
 export const LIB_LINKS = [
+  ['QM', 'Accepted Repair Techniques (ARTs) 2024', 'Copy found on a planning portal (not downloaded to Drive)', 'https://docs.planning.org.uk/20241107/113/SMJGOPMMKTH00/6ic15ouugwt891e0.pdf'],
   ['SCA', 'State Claims Agency – Fire Risk Assessment Guidance', '', 'https://assets.stateclaims.ie/banner/Fire-risk-assessment-guidance.pdf'],
   ['SCA', 'State Claims Agency – Emergency Plan Guidance Document', '', 'https://assets.stateclaims.ie/banner/Emergency-plan-guidance-document.pdf'],
   ['INS', 'AXA – Fire Risk Management Guide', '', 'https://www.axaconnect.co.uk/siteassets/broker-documents/commercial-lines/product-support-documents/fire-risk-management-guide.pdf'],
@@ -138,12 +150,14 @@ export const OTHER_SECS = [
   ['SCA', 'State Claims Agency'],
   ['INS', "Insurers' fire guidance (RISCAuthority / FPA)"],
   ['TN', 'FSCF technical notes (products and certification)'],
+  ['QM', 'Q-Mark maintenance'],
 ];
 
 // Older (superseded) editions of the TGDs from gov.ie, in Drive › 07 TECHNICAL REFERENCE › TECHNICAL GUIDANCE DOCUMENTS (GOV.IE,
 // CURRENT EDITIONS) › TGD OLDER EDITIONS (SUPERSEDED) › TGD x – OLDER EDITIONS (owner, 21 Dec 2026). Shown in each section's
 // "Older editions" fold, saved one at a time; never part of "Get all".
 export const LIB_OLD = [
+  ['QM', 'PAP 058 Pre-audit plan – Fire door maintenance, Iss 3 (13/01/17)', 'Superseded by Iss 6', '1UgFmBPxBr-DOgyvQkBTYxIXphWWc1rAz'],
   ['A', 'TGD A 1991 – Structure', 'Superseded, gov.ie', '1sQh6BHJTKYhEROGS1OSy5WvPUpcJEAOR'],
   ['A', 'TGD A 1997 – Structure', 'Superseded, gov.ie', '1eJk8_ZmD5WFagMUL0QDPdbPOUiYaEU0G'],
   ['B', 'TGD B 1991 – Fire Safety', 'Superseded, gov.ie', '18U64z6QjdDHf83vo1Y8hHRNyuDXO0zi0'],

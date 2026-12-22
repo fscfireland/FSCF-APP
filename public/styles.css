@@ -2581,3 +2581,15 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .dt-opt input { position: absolute; opacity: 0; pointer-events: none; }
 .dt-opt span { display: flex; flex-direction: column; }
 .dt-opt:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* v0.112.0 gap readings + no access reason */
+.gap-box { margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--card); }
+.gap-box summary { cursor: pointer; padding: 4px 0; }
+.gap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin: 10px 0; }
+.gap-f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; }
+.gap-f input { width: 100%; min-height: 40px; }
+.gap-f small { color: var(--st-fail, #c0392b); font-size: 10.5px; min-height: 1em; }
+.gap-f.is-bad input { border-color: var(--st-fail, #c0392b); }
+.gap-bad { color: var(--st-fail, #c0392b); }
+.gap-ref { margin-top: 6px; }
+.na-box { margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--st-noaccess, #e67e22); }

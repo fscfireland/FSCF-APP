@@ -3,6 +3,7 @@
 // Built entirely on the phone (works offline once the library is cached).
 
 import { typeByNo, typeCaption } from './doortypes.js';
+import { gapLine, naLine } from './gaps.js';
 const dtLine = (d) => { const t = typeByNo(d.dtype); return t ? `Type ${t.no} · ${typeCaption(t)}${d.panelsSolid && (t.side || t.over) ? ' (panels solid)' : ''}` : d.dtype === 'x' ? 'Not on the door types sheet' : ''; };
 import { THEME_BG } from './themebg.js';
 import { replacementLine, mfssLine } from './fields.js';
@@ -699,7 +700,7 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
 
     // details + plan close-up side by side
     const detailRows = [
-      ['Door type', d.doorType], ['Door style (FSCF-DT-01)', dtLine(d)], ['Leaf configuration', d.leaf], ['Fire door status', d.fdStatus], ['Replacement', replacementLine(d)], ['Clear opening at 90°', d.clearOp && d.replacement ? `${coLine(d.clearOp)} (${CO_REF})` : ''], ['Architrave survey', mfssLine(d)], ['Penetration', fstopLine(d)], ['Fire alarm zone', zoneText(d)], ['Risk rating', riskText(d)], ['Category', d.category], ['Location (GPS)', d.gps ? gpsText(d.gps) : ''],
+      ['Door type', d.doorType], ['Door style (FSCF-DT-01)', dtLine(d)], ['Gap readings', gapLine(d)], ['No access', naLine(d)], ['Leaf configuration', d.leaf], ['Fire door status', d.fdStatus], ['Replacement', replacementLine(d)], ['Clear opening at 90°', d.clearOp && d.replacement ? `${coLine(d.clearOp)} (${CO_REF})` : ''], ['Architrave survey', mfssLine(d)], ['Penetration', fstopLine(d)], ['Fire alarm zone', zoneText(d)], ['Risk rating', riskText(d)], ['Category', d.category], ['Location (GPS)', d.gps ? gpsText(d.gps) : ''],
       ['Inspected on', fmtDate(d.inspectedOn)], ['Inspected by', d.inspectedBy], ['Next inspection due', fmtDate(d.nextDue)],
     ].filter((r) => r[1]);
     const cropW = 70;

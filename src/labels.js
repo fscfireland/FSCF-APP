@@ -19,6 +19,14 @@ const COPPER = [194, 103, 44];
 
 export const doorLink = (base, id) => `${String(base || '').replace(/#.*$/, '').replace(/\/?$/, '/')}#door=${encodeURIComponent(id)}`;
 // the door id from a scanned text (a door link, or anything carrying door=<id>)
+// numbered labels (owner, 22 Dec 2026): a run of labels numbered in sequence (000001, 000002…, never reused), printed blank
+// and fitted to any door on site; the QR holds <web address>#tag=<number>, and the app links the number to the door it was fitted to.
+export const tagNo = (n) => String(n).padStart(6, '0');
+export const tagLink = (base, no) => `${String(base || '').replace(/#.*$/, '').replace(/\/?$/, '/')}#tag=${tagNo(no)}`;
+export function tagFrom(text) {
+  const m = /[#?&]tag=(\d{1,9})\b/.exec(String(text || ''));
+  return m ? tagNo(Number(m[1])) : '';
+}
 export function doorIdFrom(text) {
   const m = /[#?&]door=([^&#\s]+)/.exec(String(text || ''));
   return m ? decodeURIComponent(m[1]) : '';
@@ -86,7 +94,7 @@ export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) 
   // label length: long enough for the longest line (up to 90 mm of text, longer lines wrap)
   const w = (t, size, bold) => { probe.setFont('helvetica', bold ? 'bold' : 'normal'); probe.setFontSize(size); return probe.getTextWidth(String(t || '').toUpperCase()); };
   let textW = 30;
-  for (const it of items) textW = Math.max(textW, w('DOOR ' + it.no, L.no, true), w(it.place, L.place, true), L.where ? w(it.where, L.where) : 0, w(it.rating, L.rate, true) + 3, L.foot ? w(FOOT, L.foot) : 0);
+  for (const it of items) textW = Math.max(textW, w(it.title || 'DOOR ' + it.no, L.no, true), w(it.place, L.place, true), L.where ? w(it.where, L.where) : 0, w(it.rating, L.rate, true) + 3, L.foot ? w(FOOT, L.foot) : 0);
   textW = Math.min(textW, 90);
   const len = Math.ceil(L.tx + textW + 4);
   const doc = new JsPDF({ unit: 'mm', format: [H, len], orientation: 'landscape' });
@@ -95,12 +103,12 @@ export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) 
     if (i) doc.addPage([H, len], 'landscape');
     const pad = (H - L.logo) / 2;
     if (mono) doc.addImage(mono, 'PNG', 3, pad, L.logo, L.logo);
-    drawQr(doc, doorLink(base, it.id), L.logo + 5, (H - L.qr) / 2, L.qr);
+    drawQr(doc, it.link || doorLink(base, it.id), L.logo + 5, (H - L.qr) / 2, L.qr);
     doc.setTextColor(0, 0, 0);
     // stack the lines, then centre the block on the tape
     const lines = [];
     const add = (t, size, bold) => { if (!t) return; doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); for (const s of doc.splitTextToSize(String(t).toUpperCase(), textW)) lines.push({ s, size, bold }); };
-    add('DOOR ' + it.no, L.no, true);
+    add(it.title || 'DOOR ' + it.no, L.no, true);
     add(it.place, L.place, true);
     if (L.where) add(it.where, L.where, false);
     const lh = (size) => size * 0.3528 * 1.18;
@@ -133,11 +141,11 @@ function a4Sheet(JsPDF, items, { base, logo }) {
     if (i && !k) doc.addPage();
     const x = X0 + (k % 3) * (W + GAP), y = Y0 + Math.floor(k / 3) * H;
     if (logo) doc.addImage(logo, 'PNG', x + 2, y + 2.4, 11, 11);
-    drawQr(doc, doorLink(base, it.id), x + 2, y + 15, 20);
+    drawQr(doc, it.link || doorLink(base, it.id), x + 2, y + 15, 20);
     const tx = x + 24, tw = W - 26;
     let ty = y + 7;
     doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
-    doc.text('DOOR ' + it.no, tx, ty); ty += 4.6;
+    doc.text(it.title || 'DOOR ' + it.no, tx, ty); ty += 4.6;
     doc.setFontSize(7.4);
     for (const s of doc.splitTextToSize(String(it.place || '').toUpperCase(), tw).slice(0, 3)) { doc.text(s, tx, ty); ty += 3.1; }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.2);
