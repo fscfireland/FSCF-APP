@@ -2550,3 +2550,10 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .q-art { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; margin: 8px 0 0; font: 700 13px system-ui, sans-serif; text-transform: uppercase; color: var(--ink); }
 .q-art small { font-weight: 400; color: var(--muted); text-transform: none; }
 .q-art select { width: 100%; max-width: 100%; min-height: 40px; font-weight: 400; text-transform: none; }
+
+/* v0.110.2 Repair techniques: one list per door (owner, 22 Dec 2026) */
+.door-arts { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card, #fff); }
+.door-arts .da-head { display: flex; align-items: center; gap: 8px; font: 700 13px system-ui, sans-serif; text-transform: uppercase; margin-bottom: 6px; }
+.door-arts .da-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.door-arts .da-row span { flex: 1; min-width: 0; }
+.door-arts .da-add { width: 100%; max-width: 100%; min-height: 40px; margin-top: 6px; }

@@ -14,7 +14,7 @@ import { importDrawing, compressImage, thumbFromCanvas, loadPdfJs, pdfThumb } fr
 import { TOOLS as AI_TOOLS, systemPrompt, makeRunner, activityText } from './assistant.js';
 import { exportProjectXlsx, exportRemedialXlsx, exportPricingXlsx, exportProductionXlsx } from './export.js';
 import { startCaps, setHeadTexts, capsPdf, capsWorkbook, ltd } from './caps.js';
-import { ARTS, suggestArt, artRemedial } from './arts.js';
+import { ARTS, suggestArt, artRemedial, artName } from './arts.js';
 import { registerPdf, registerXlsx, PHOTO_STAGES, stageLabel } from './fstop.js';
 import { BUILTIN_FORMS, FORMS_FOLDER, ITEM_TYPES, OFFER_AT, OFFER_WORK, ANS, newItem, newTemplate, isAnswered, countItems, formPdf } from './forms.js';
 import { REPLACEMENTS, SUPPLY, FIELD_TYPES, DEFAULT_FIELD_SECTIONS, QMARK_SECTION, MFSS_SECTION, FSTOP_SECTION, switchSectionsFor, sectionsFor, ratingOf, swingOf, missingFor, readFwAttrs } from './fields.js';
@@ -11436,9 +11436,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.110.1';
+const VERSION_TAG = 'app v0.110.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Door checks: ART sits under the failed question with its materials; the separate Fail items section is gone (Other defects only holds faults no question covers)';
+const WHATS_NEW = 'Door checks: one Repair techniques list under the questions (pick as many as you need); the BM TRADA name is no longer shown';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -11531,7 +11531,7 @@ async function drawSheet(door) {
         </div>
         ${door.planId ? '' : `<div class="q-kind"><span>Check: <b>${esc(K.name)}</b></span><button type="button" class="btn sm" id="q-kind">${icon('list')} Change check</button></div>`}
         <div class="q-list" id="questions"></div>
-        ${kitOf(kindNow).base === 'fd' && !K.callout ? '<div class="door-mats" id="door-mats"></div>' : ''}
+        ${kitOf(kindNow).base === 'fd' && !K.callout ? '<div class="door-arts" id="door-arts"></div><div class="door-mats" id="door-mats"></div>' : ''}
       </section>
 
       <section class="block" id="sj-photos">
@@ -12031,7 +12031,7 @@ async function drawSheet(door) {
             <label class="btn ghost sm def-ph-btn">${icon('image')} Gallery<input type="file" accept="image/*" multiple class="def-ph-gal" hidden></label></div>
           <details class="def-more" data-l="${esc(d.label)}" ${defMoreOpen.has(d.label) ? 'open' : ''}><summary>Remedial work${kitOf(kindNow).base === 'fd' ? ', ART' : ''}${priced() ? ' &amp; prices' : ''}</summary>
           <div class="defect-fields ${linked.length ? 'no-qty' : ''}">
-            ${kitOf(kindNow).base === 'fd' ? `<label class="field def-art-f"><span>BM TRADA repair (ART)</span><select class="def-art" id="def-art-${i}">${artSelectHtml(d)}</select></label>` : ''}
+            ${kitOf(kindNow).base === 'fd' ? `<label class="field def-art-f"><span>Repair technique (ART)</span><select class="def-art" id="def-art-${i}">${artSelectHtml(d)}</select></label>` : ''}
             <label class="field"><span>Remedial work</span><textarea rows="2" class="def-rem" id="def-rem-${i}">${esc(d.remedial)}</textarea></label>
             ${linked.length ? '' : `<label class="field qty"><span>Qty</span><input type="number" inputmode="numeric" min="1" class="def-qty" id="def-qty-${i}" value="${esc(d.qty ?? 1)}"></label>`}
           </div>
@@ -12348,6 +12348,21 @@ async function drawSheet(door) {
   };
   // Materials for this door (door checks): every counted material of its failed questions (quantity set) + items with no
   // stock code + routing (labour, rate set later) + ironmongery maintenance (1 per doorset, €8.50 ex VAT: owner, 21 Dec 2026)
+  // Repair techniques: one list for the door, pick as many as needed (owner, 22 Dec 2026)
+  function drawDoorArts() {
+    const box = $('#door-arts');
+    if (!box) return;
+    const picked = (current.arts || []).filter((k) => artName(k));
+    const sug = [...new Set(failQs().map(({ q }) => suggestArt({ label: q.defect || QUESTION_DEFECT[q.id] || '', remedial: q.text || '' })).filter(Boolean))];
+    const opt = (a, [id, text]) => { const v = `${a.no}|${id}`; return picked.includes(v) ? '' : `<option value="${esc(v)}">ART ${a.no}${id ? ` option ${id}` : ''}: ${esc(text)}</option>`; };
+    const grp = (a, lab) => { const o = a.options.map((x) => opt(a, x)).join(''); return o ? `<optgroup label="${esc(lab + 'ART ' + a.no + ' ' + a.title)}">${o}</optgroup>` : ''; };
+    box.innerHTML = `<div class="da-head"><b>Repair techniques</b> ${picked.length ? `<span class="qm-ct">${picked.length}</span>` : ''}</div>
+      ${picked.map((k) => `<div class="da-row"><span>${esc(artName(k))}</span><button type="button" class="icon-btn sm da-del" data-k="${esc(k)}" aria-label="Take off">${icon('close')}</button></div>`).join('')}
+      <select class="da-add" aria-label="Add a repair technique"><option value="">+ Add a repair technique…</option>
+        ${ARTS.filter((a) => sug.includes(a.no)).map((a) => grp(a, 'Suggested: ')).join('')}${ARTS.filter((a) => !sug.includes(a.no)).map((a) => grp(a, '')).join('')}</select>`;
+    $('.da-add', box).onchange = (e) => { const v = e.target.value; if (!v) return; queue({ arts: [...(current.arts || []), v] }); drawDoorArts(); };
+    $$('.da-del', box).forEach((b) => (b.onclick = () => { queue({ arts: (current.arts || []).filter((k) => k !== b.dataset.k) }); drawDoorArts(); }));
+  }
   function drawDoorMats() {
     const box = $('#door-mats', el);
     if (!box || !qmStock) return;
@@ -12404,24 +12419,12 @@ async function drawSheet(door) {
             ${ANSWERS.map((x) => `<button type="button" class="q-btn q-${x.id}" data-a="${x.id}" aria-pressed="${a === x.id}">${x.label}</button>`).join('')}
           </span>
           ${open ? `<textarea class="q-note" id="q-note-${esc(q.id)}" rows="2" placeholder="Note on this check, e.g. closer leaking oil">${esc(note)}</textarea>` : ''}
-          ${a === 'fail' && qmInline() ? (() => {
-            const dl = q.defect || QUESTION_DEFECT[q.id];
-            const df = (current.defects || []).find((x) => x.fromQ === q.id) || (dl && (current.defects || []).find((x) => x.label === dl));
-            return df ? `<label class="q-art"><span>ART <small>BM TRADA repair</small></span><select class="q-art-sel" data-l="${esc(df.label)}" aria-label="BM TRADA repair (ART)">${artSelectHtml(df)}</select></label>` : '';
-          })() : ''}
           ${a === 'fail' && qmInline() ? `<div class="q-mats q-mats-in" data-key="${esc('q:' + q.id)}"></div>` : ''}
         </div>`;
       }).join('')
       : '<p class="muted small q-empty">No questions for this checklist yet. Tap <b>Set up</b> to add them.</p>';
     $('#q-edit').hidden = !!qs.length;
-    $$('.q-art-sel', el).forEach((sel) => sel.addEventListener('change', () => {
-      const v = sel.value;
-      queue({ defects: (current.defects || []).map((x) => {
-        if (x.label !== sel.dataset.l) return x;
-        if (!v) return { ...x, art: '', remedial: x.remedialOrig ?? x.remedial };
-        return { ...x, art: v, remedialOrig: x.remedialOrig ?? x.remedial, remedial: artRemedial(v) };
-      }) });
-    }));
+    drawDoorArts();
     if (failQs().map(({ q }) => q.id).join('|') !== qfSig) setTimeout(() => drawDefects(), 0);
     Promise.resolve().then(() => fillQMats());
     $$('.q-sec-na', el).forEach((b) => (b.onclick = () => {

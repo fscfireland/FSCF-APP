@@ -2,6 +2,7 @@
 // details, every inspection (current + earlier ones kept in `history`), repairs done and checked,
 // signs, products, photos, the same door on other services and the change log.
 // Never prices (rule 4) and never access codes (security, v0.55.1).
+import { artName, artRemedial } from './arts.js';
 import { loadJsPdf, reportBanner } from './report.js';
 import { capsPdf } from './caps.js';
 import * as db from './db.js';
@@ -101,6 +102,7 @@ export async function logbookPdf(project, doors, lists, opts = {}) {
         didParseCell: (h) => { if (h.section === 'body' && h.column.index === 1) { const a = v.checks[qs[h.row.index].id].answer; h.cell.styles.textColor = a === 'fail' ? ST.fail : a === 'pass' ? ST.pass : C.muted; } },
       });
       table(['Fail item', 'Remedial work required'], (v.defects || []).map((x) => [t(x.label) + (Number(x.qty) > 1 ? ` (×${x.qty})` : ''), t(x.remedial || '') + (x.art ? t('\n' + x.art) : '')]), { headStyles: { fillColor: ST.fail, textColor: [255, 255, 255], fontStyle: 'bold' }, columnStyles: { 0: { cellWidth: 70, fontStyle: 'bold' } } });
+      if ((v.arts || []).some((k) => artName(k))) table(['Repair technique', 'Work'], v.arts.filter((k) => artName(k)).map((k) => [t(artName(k)), t(artRemedial(k))]), { columnStyles: { 0: { cellWidth: 70, fontStyle: 'bold' } } });
       const acts = v._cur ? doorActions(d) : (v.actions || []);
       if (acts.length) table(['Recommended action'], acts.map((a) => [t(a)]));
       if ((v.tasks || []).length) table(['Work done (call-out)', 'Done'], v.tasks.map((x) => [t(x.text), x.done ? t('Yes' + (x.doneAt ? ' ' + new Date(x.doneAt).toLocaleDateString('en-IE') : '')) : 'No']), { columnStyles: { 1: { cellWidth: 30, halign: 'center', fontStyle: 'bold' } } });

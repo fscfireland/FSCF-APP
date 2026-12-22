@@ -9,6 +9,7 @@ import { capsPdf } from './caps.js';
 import * as db from './db.js';
 import { STATUSES, statusById, doorActions, materialsTotal, euro, questionsFor, useScheme, isInspected, statusesInUse, matLabel, zoneText, riskText, signText, DOOR_TYPE_NOTES, LEAF_KEY, fdStatusNote } from './defaults.js';
 import { coLine, CO_REF } from './clearop.js';
+import { artName, artRemedial } from './arts.js';
 import { loadScript, saveFile, safeName, compressImage } from './files.js';
 import { isVideo, fmtDuration } from './media.js';
 import { photoInView } from './history.js';
@@ -796,6 +797,20 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
         styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 1.6, textColor: C.ink, lineColor: C.line, lineWidth: 0.15 },
         headStyles: { fillColor: STATUS_RGB.fail, textColor: [255, 255, 255], fontStyle: 'bold' },
         columnStyles: { 0: { cellWidth: 70, fontStyle: 'bold' }, ...(anyDefPhoto ? { 2: { cellWidth: 16, halign: 'center' } } : {}) },
+      });
+      y = doc.lastAutoTable.finalY + 5;
+    }
+    // Repair techniques picked for the door (owner, 22 Dec 2026)
+    const artRows = (d.arts || []).filter((k) => artName(k));
+    if (artRows.length) {
+      doc.autoTable({
+        startY: y,
+        margin: { left: M, right: M, top: M + 10 },
+        head: [['Repair technique', 'Work']],
+        body: artRows.map((k) => [t(artName(k)), t(artRemedial(k))]),
+        styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 1.6, textColor: C.ink, lineColor: C.line, lineWidth: 0.15 },
+        headStyles: { fillColor: C.accent, textColor: [255, 255, 255], fontStyle: 'bold' },
+        columnStyles: { 0: { cellWidth: 70, fontStyle: 'bold' } },
       });
       y = doc.lastAutoTable.finalY + 5;
     }

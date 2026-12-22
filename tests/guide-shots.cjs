@@ -111,6 +111,7 @@ const SPEC = [
   ['A pin (door) › Work done (Call-out)', { go: 'pin', sel: '#sh-kind', prep: 'svc' }],
   ['A pin (door) › Inspection', { go: 'pin', sel: '#sj-insp', prep: 'svc' }],
   ['A pin (door) › Materials on a failed question', { go: 'pin', sel: '#sj-insp', prep: 'svc' }],
+  ['A pin (door) › Repair techniques', { go: 'pin', sel: '#door-arts', prep: 'svc' }],
   ['A pin (door) › Materials for this door', { go: 'pin', sel: '#door-mats', prep: 'svc' }],
   ['A pin (door) › Final exits', { go: 'pin', sel: '#f-type', prep: 'svc' }],
   ['A pin (door) › Fire stopping (penetrations)', { go: 'pin', sel: '#sh-kind', prep: 'svc' }],

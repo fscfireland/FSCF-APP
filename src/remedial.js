@@ -5,6 +5,7 @@
 // log and carry forward with a new inspection.
 
 import { doorActions, signsNeeded, matLabel } from './defaults.js';
+import { artRemedial } from './arts.js';
 
 export const DEFAULT_REMEDIAL_TEXT = `All remedial works are to be carried out by a competent person with demonstrable training and experience in the installation and maintenance of fire door sets (for example, an operative of a third-party certified installer).
 
@@ -41,6 +42,7 @@ export function remedialItems(d) {
       items.push({ key: 'd:' + x.label, text: x.remedial || x.label, sub: x.remedial ? x.label : '', qty: Number(x.qty) > 1 ? Number(x.qty) : 0 });
     }
   }
+  for (const k of d.arts || []) { const txt = artRemedial(k); if (txt) items.push({ key: 'r:' + k, text: txt, sub: 'Repair technique', qty: 0 }); }
   if (ironMaintOn(d)) items.push({ key: 'm:iron', text: IRON_MAINT.remedial, sub: IRON_MAINT.label, qty: 1 });
   for (const a of doorActions(d)) {
     if (NOT_WORK.test(a)) continue;

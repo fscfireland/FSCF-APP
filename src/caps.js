@@ -17,7 +17,8 @@ const clauseCase = (s) => s.replace(CLAUSE, (m, d, g) => d + g.replace(/\(([A-Z]
 //    everywhere across the app and documents"). Applied to every screen text, PDF and Excel cell, so names saved in older
 //    records come out right too. Google Drive folder / file names and document titles stay as they are in Drive.
 const LTD_KEEP = /^(?:\s+(?:LTD|LIMITED)\b|\s+APP BACKUPS|\s+DOCUMENT HUB|\s+BUSINESS PLAN|\s+RAMS ST JOSEPH|\s+DOOR TYPE|_)/i;
-export const ltd = (s) => (typeof s === 'string' && /fscf ireland/i.test(s) ? s.replace(/FSCF Ireland/gi, (m, off, str) => (LTD_KEEP.test(str.slice(off + m.length)) ? m : m + (m === m.toUpperCase() ? ' LTD' : ' Ltd'))) : s);
+const noBm = (s) => (typeof s === 'string' && /bm\s*trada/i.test(s) ? s.replace(/\bBM\s*TRADA\s*\(([^)]*)\)/gi, '$1').replace(/\(\s*BM\s*TRADA\s*\)\s*/gi, '').replace(/,\s*BM\s*TRADA\s*\)/gi, ')').replace(/\bBM\s*TRADA(?:['’]s)?\s*/gi, '') : s);
+export const ltd = (s0) => { const s = noBm(s0); return (typeof s === 'string' && /fscf ireland/i.test(s) ? s.replace(/FSCF Ireland/gi, (m, off, str) => (LTD_KEEP.test(str.slice(off + m.length)) ? m : m + (m === m.toUpperCase() ? ' LTD' : ' Ltd'))) : s); };
 export const caps = (s) => clauseCase(ltd(s).toUpperCase().replace(RATING, '$1a$2'));
 export function headCaps(s) {
   const m = /^(\s*)([^:\n]{2,40}):(\s*)/.exec(s);

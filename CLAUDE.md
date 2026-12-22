@@ -1684,3 +1684,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   question (typed with Add defect), no per-defect Photo / Gallery there (photos go in Photos & videos). Defect records are still
   made from failed questions (syncChecks) so reports, repairs, quotes, logbook and portal are unchanged. Other trades unchanged.
   GUIDE_REV 77 (text only).
+- v0.110.2 (22 Dec 2026, owner: "a drop-down … pick a few … keep the 2026 codes … remove the BM TRADA name for now, until I can
+  see what the story is" — he is not on the scheme): (1) REPAIR TECHNIQUES = one list per door (`#door-arts`, `drawDoorArts`) under
+  the questions on door checks: picked ART options in door.arts ['no|option'], cross takes one off, "+ Add a repair technique…"
+  select (ARTs suggested by the failed questions first, suggestArt). The per-question ART drop-down of v0.110.1 is gone. door.arts
+  feeds remedialItems (key 'r:<no|opt>', repair sheet / pricing), the PDF report ("Repair technique / Work" table under the
+  defects) and the door logbook. arts.js artName(k). Other defects keep their own folded ART select ("Repair technique (ART)").
+  (2) NO "BM TRADA" ON SCREEN / IN PDFs / EXCEL: caps.js noBm() inside ltd() strips the name everywhere text passes (incl. saved
+  data); "BM TRADA (Q-Mark)" → "Q-Mark". ART / DCS 058 numbers and "Q-Mark" wording stay (owner: keep the 2026 codes). Source
+  comments and Drive file names unchanged. To undo: remove noBm from ltd. GUIDE_REV 78 (new entry Repair techniques).
