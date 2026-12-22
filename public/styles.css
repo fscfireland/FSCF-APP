@@ -2557,3 +2557,10 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .door-arts .da-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .door-arts .da-row span { flex: 1; min-width: 0; }
 .door-arts .da-add { width: 100%; max-width: 100%; min-height: 40px; margin-top: 6px; }
+
+/* v0.110.4 space used online */
+.sp-box { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.sp-box.sp-warn { border-color: var(--warn, #c2672c); }
+.sp-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 6px 0; }
+.sp-bar span { display: block; height: 100%; background: var(--accent); }
+.sp-warn .sp-bar span { background: #c0392b; }

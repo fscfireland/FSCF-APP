@@ -137,7 +137,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -3436,6 +3436,36 @@ function drawGooglePanel() {
 
 // ---------- Online sync (Supabase, see sync.js): Settings panel and automatic sync ----------
 const ROLE_NAME = { owner: 'Owner', operative: 'Operative', customer: 'Customer' };
+// Space used online (owner, 18 Dec 2026: "photos and videos will be huge with me"): every Blob in a synced record goes to
+// Supabase Storage, so the files on this device (after a sync) give a close estimate. Limit = Supabase free plan file
+// storage, 1 GB (Supabase pricing page; check it if the plan changes).
+const ONLINE_LIMIT = 1024 ** 3;
+const spSize = (b) => (!b ? '0 MB' : b >= 1024 ** 3 ? (b / 1024 ** 3).toFixed(2) + ' GB' : fmtSize(b));
+async function onlineSpace() {
+  const t = { photos: 0, videos: 0, files: 0, drawings: 0, other: 0 };
+  for (const store of ['projects', 'plans', 'doors', 'photos', 'files', 'quotes', 'settings']) {
+    for (const r of await db.allRaw(store)) {
+      if (r.deleted || (store === 'settings' && (r.id === 'sync-device' || r.kind === 'local'))) continue;
+      for (const v of Object.values(r)) {
+        if (!(v instanceof Blob)) continue;
+        const k = store === 'photos' ? (String(v.type || r.type || '').startsWith('video') || isVideo(r) ? 'videos' : 'photos') : store === 'files' ? 'files' : store === 'plans' ? 'drawings' : 'other';
+        t[k] += v.size;
+      }
+    }
+  }
+  t.total = t.photos + t.videos + t.files + t.drawings + t.other;
+  return t;
+}
+async function drawSpace() {
+  const el = $('#sy-space');
+  if (!el) return;
+  const t = await onlineSpace();
+  const pc = Math.min(100, Math.round((t.total / ONLINE_LIMIT) * 100));
+  el.innerHTML = `<div class="sp-box ${pc >= 80 ? 'sp-warn' : ''}"><p class="small"><b>Space used online: about ${esc(spSize(t.total))}</b> of 1 GB (${pc}%)</p>
+    <div class="sp-bar"><span style="width:${pc}%"></span></div>
+    <p class="muted small">Photos ${esc(spSize(t.photos))} · Videos ${esc(spSize(t.videos))} · Files ${esc(spSize(t.files))} · Drawings ${esc(spSize(t.drawings))}${t.other ? ' · Other ' + esc(spSize(t.other)) : ''}</p>
+    <p class="muted small">Worked out from what is on this device after syncing. 1 GB is the file space on Supabase's free plan (their pricing page; check it if the plan changes).${pc >= 80 ? ' <b>Nearly full:</b> keep long videos on the phone or in Google Drive, or move up to a paid Supabase plan.' : ''}</p></div>`;
+}
 async function drawSyncPanel() {
   const el = $('#s-sync');
   if (!el) return;
@@ -3447,6 +3477,7 @@ async function drawSyncPanel() {
       ${st.role ? '' : '<p class="small warn-text">This account has no access yet. The owner adds operatives; the very first sign-in becomes the owner.</p>'}
       <p class="muted small">${st.lastSync ? `Last synced ${esc(new Date(st.lastSync).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}` : 'Not synced yet'}${st.lastError ? ` · <span class="warn-text">Last try: ${esc(st.lastError)}</span>` : ''}</p>
       <div class="row-btns"><button class="btn primary" id="sy-now">${icon('cloud')} Sync now</button><button class="btn ghost" id="sy-out">Sign out</button></div>
+      ${st.role === 'owner' ? '<div id="sy-space"></div>' : ''}
       ${st.role === 'owner' ? '<div id="sy-people"><p class="muted small">Loading people…</p></div>' : ''}
       ${st.role === 'operative' ? '<p class="small">Signed in as an <b>operative</b>: prices, costs, quotes and the business pages are hidden on this device.</p>' : ''}
       <p class="muted small">Syncs by itself when the app opens and every few minutes while it is open. Each device keeps working with no signal and catches up later. Changes merge: the newer copy of each record wins, nothing is overwritten.</p>`
@@ -3457,6 +3488,7 @@ async function drawSyncPanel() {
       <label class="field"><span>Password</span><input id="sy-pass" type="password" autocomplete="current-password"></label>
       <div class="row-btns"><button class="btn primary" id="sy-in">Sign in</button><button class="btn" id="sy-new">Create account</button></div>
       <p class="muted small">First time: Create account, click the link in the email Supabase sends you, then Sign in here. The first person to sign in becomes the owner.</p>`;
+  drawSpace();
   $('#sy-in', el)?.addEventListener('click', async () => {
     const email = $('#sy-email').value.trim(); const pass = $('#sy-pass').value;
     if (!email || !pass) return toast('Enter your email and password', 'error');
@@ -11501,9 +11533,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.110.3';
+const VERSION_TAG = 'app v0.110.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Repairs: ticking a repair done asks which materials to take off stock (change, untick, add or skip; never automatic)';
+const WHATS_NEW = 'Settings › Online sync shows the space your photos, videos and files take online (free plan 1 GB)';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

@@ -1700,3 +1700,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   is unset; Skip stores stockOff {skipped}; taking stores stockOff {at, by, uses: [stockUse ids]}. Repair sheet button
   #rs-stock "Materials off stock" (✓ once done) re-opens it any time. Rows = settings kind 'stockUse' with doorId, door (pin
   number 001), note 'Repair done', fromStock (Undo in Used on jobs puts the quantity back); quantity floors at 0. GUIDE_REV 79 (text).
+- v0.110.4 (22 Dec 2026, roadmap 18 Dec 2026): SPACE USED ONLINE. Settings › Online sync (signed-in owner) `#sy-space` /
+  `drawSpace` / `onlineSpace` in main.js: adds up every Blob in this device's synced records (photos split photos / videos by
+  isVideo, files, plans = drawings, other) against ONLINE_LIMIT 1 GB (Supabase free plan file storage, their pricing page),
+  bar + split + "nearly full" advice at 80 %. An estimate from the device after syncing (blobs of deleted records are not
+  counted). __qa.space() for tests. GUIDE_REV 80 (text).
