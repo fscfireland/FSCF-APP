@@ -1657,3 +1657,23 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   drawings (doors of all of them, dates from all their sessions); every key gets a closeout with the same reportFileId and
   `group: [keys]`; drafts removed and sessions ended for all. Reopen on any drawing of a group reopens the whole group. Another
   collection (February…) or trade is never pulled in. Tested ($S/qmt/co.cjs). FSCF-REP-01 revs line. GUIDE_REV 75.
+- v0.110.0 (22 Dec 2026, owner after trials 1–4 of mock-up "Fail to materials", artifacts GyVzHbyTha4agqWMCSjP9D / PCDz73vzHbS8nGRsxf3y7X /
+  XXroCLwRLYecB8pg9uaGnN / Pcm7My6yKkbiTatXG6ybav (separate, not the app): "run with this across all check types, doors only for now;
+  all other inspections will follow the same style"): door checks (kit base 'fd', not call-out; `qmInline`) show the materials box
+  (`.q-mats.q-mats-in`, key 'q:<qid>') right UNDER a question answered Fail / Action required (same 'fail' value); the Fail items
+  section keeps label / photo / remedial / ART but no materials on door checks (other trades unchanged, still there). fillQMats:
+  fold head (MATERIALS n; folded set window.__qmShut per door+key); stock line = drop-down of the same group + wording + standard
+  (`src/matstd.js` matStandard / matStdText: EN 1935 (BS 8214:2026 10.3), EN 1154 (10.5), EN 12209 (10.4), EN 179 / 1125 (DHF guide),
+  seals tested to I.S. EN 1634-1/-3 + CF no., glass I.S. EN 13501-2; ok:false = FSCF practice, source to be confirmed for EN 1303
+  cylinders, EN 1906 levers, EN 12051 bolts, I.S. EN ISO 7010 signs, drop seals EN 1634-3, 640 kg/m³ hardwood — owner: NO "source to
+  be confirmed" and no "BM TRADA" text in the materials list, so the flag is kept in code only) + − / + quantity (empty QTY box = not
+  counted, no "?" anywhere); Add a material = group drop-down (question's own groups first, "Other groups"; a signs-only question
+  offers Signage only) then item drop-down; "+ Item with no stock code" ({free, qty}); Routing required = {out, route:true, qty}
+  labour ("rate to set" until pricing is done); qmDefault never adds FIX- (screws) codes. `#door-mats` "Materials for this door"
+  under the questions (`drawDoorMats`, a hoisted function; `doorMatRows`): counted items added up, no-code items, routing, and
+  IRONMONGERY maintenance on every door (tick #f-iron moved here from Fail items; IRON_PRICE €8.50 ex VAT per doorset, double
+  doors the same, owner 21 Dec 2026; incl. TLS-015 / TLS-016), prices + total only with priced(). Site Materials needed counts only
+  lines with a quantity and adds no-code items, routing (labour) and MAINT per door with answers. The pin's "Edit questions" button
+  is gone (Settings has it); it shows only as "Set up" when a check has no questions. Copies (duplicate / copy to drawing / copy
+  pins) already clone checks + stockNeed + ironMaint. NOT yet in quotes / door totals (pricing session to come: routing rate,
+  maintenance line on quotes). GUIDE_REV 76 (new entry Materials for this door).
