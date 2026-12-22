@@ -131,6 +131,7 @@ const SPEC = [
   ['Business tab', { go: { view: 'bizhub' } }],
   ['Business tab › Business page', { go: { view: 'bizhub' }, sel: '#bh-business' }],
   ['Business tab › Pricing Hub', { go: { view: 'bizhub' }, sel: '#bh-pricing' }],
+  ['Business tab › Costing', { go: { view: 'bizhub' }, sel: '#bh-costing' }],
   ['Business tab › Quotes & invoices', { go: { view: 'bizhub' }, sel: '#bh-quotes' }],
   ['Business tab › Customers', { go: { view: 'bizhub' }, sel: '#bh-customers' }],
   ['Business tab › Suppliers & subcontractors', { go: { view: 'bizhub' }, sel: '#bh-spend' }],

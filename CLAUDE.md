@@ -1841,3 +1841,14 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Pricing Hub folder; connector in Claude, Google sign-in on the web address) + Import into the app. Tested on FSCF PRICING HUB 2027
   REV 2 ($S/qmt/wb.cjs + LibreOffice recalc: 0 formula differences). Drive upload itself not testable here. __qa.wbWrite.
   GUIDE_REV 92 (text only).
+- v0.116.0 (22 Dec 2026, owner: "I need to cost all the items and codes created, that's the next big move"): COSTING page (view
+  `costing`, renderCosting in main.js; Business tab card #bh-costing and Pricing Hub › Prices #ph-costing; owner only, priced()).
+  Per FSCF code (every stock row): Material € = stock `cost` (placeholder = supplier price / price list fallback, stockCost) and
+  Labour € = new stock field `labour` (€ ex VAT per unit); costed = labour set and stockCost > 0 (progress bar, To cost / All,
+  search, folds by category, rows show the matching SERV PD MASTER tag via pdLink + "= € to the customer" with pricingRule()).
+  Settings row id 'costing' {route {cost, labour}, maint {...}, fail {questionId: {...}}} for Routing, Ironmongery maintenance and
+  optional fail item prices (folds per door checklist). "Fill n blank labour from PD master" (labour from the linked tag, material too
+  where the code has no price; costFrom). Costing sheet (Excel: CODE, ITEM, CATEGORY, UNIT, MATERIAL, LABOUR, CUSTOMER PRICE formula,
+  COSTED + HOW TO FILL IN) and Load filled sheet (matched by CODE; only real changes saved; ROUTING / MAINT rows). pdExtra rows carry
+  `own`; quotes.js priceDoors: own labour / cost first → status "Confirmed", else stock cost + PD master tag as before; priced fail
+  items "Confirmed" too. numOrNull keeps 4 decimals (supplier prices like 0.1547). Tested $S/qmt/cst.cjs (S9+). GUIDE_REV 93.

@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '92';
+export const GUIDE_REV = '93';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -140,6 +140,7 @@ export const GUIDE = [
   ['Business tab', 'Owner PIN. The business side.', [
     ['Business page', 'Invoices overdue / unpaid / paid, totals by month, customers, sites, work types, costs, quote win rate, reminders. Not sent yet (WIP): Mark sent on an invoice once you have sent it; it then counts as invoiced and owed (Not sent undoes it). Your Excel file is not changed.'],
     ['Pricing Hub', 'Your workbook and price lists; Fail item costs.'],
+    ['Costing', 'Material and labour (ex VAT, per unit) for every FSCF code, once: To cost / All, search, folds by category; each code shows where its price comes from now and the customer price with your margin. Labour items: Routing and Ironmongery maintenance. Fill blank labour from PD master copies your SERV PD MASTER rates as a start. Costing sheet (Excel) to fill on the laptop, then Load filled sheet. Fail items (optional): a price for a fail item you always charge for. Pricing docs and quotes from reports use these first, marked Confirmed. Also in the Pricing Hub.'],
     ['Quotes & invoices', 'Make quotes and invoices; add them to your workbook (FSCF PRICING HUB 2027 or INVOICES AND QUOTES). A quote made from a report also brings its pricing doc: a SERV PD tab in your PD layout, placed after your last PD, and the quote\'s door lines read their prices from it. The new revision is saved on this device and, if ticked, in Google Drive.'],
     ['Customers', 'Your customer list with codes, contacts and emails.'],
     ['Customers: Recent emails', 'In a customer\'s details, Recent emails lists your Gmail emails to and from that customer (inside the Claude app), to read, save to a site or reply to as a draft.'],

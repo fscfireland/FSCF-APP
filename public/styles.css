@@ -2615,3 +2615,18 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .info-form .type-note { display: none; }
 .is-top { align-items: flex-start; }
 .is-top .is-tags { flex: 1; }
+/* v0.116.0 costing page */
+.cst-count { font-size: 14px; }
+.cst-bar { height: 8px; border-radius: 99px; background: var(--line); margin: 6px 0 8px; overflow: hidden; }
+.cst-bar i { display: block; height: 100%; background: var(--accent); }
+.cst-list { display: grid; gap: 8px; margin-top: 8px; }
+.cst-row { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface); border-left: 4px solid var(--line); min-width: 0; }
+.cst-row.is-done { border-left-color: #2e8b57; }
+.cst-name { font-size: 14px; overflow-wrap: anywhere; }
+.cst-name small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.cst-in { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; align-items: end; }
+.cst-in label span { display: block; font-size: 12px; color: var(--muted); }
+.cst-in input { width: 100%; min-height: 40px; box-sizing: border-box; }
+.cst-sell { grid-column: 1 / -1; font-size: 12px; color: var(--accent); font-weight: 600; }
+.cst-sell:empty { display: none; }
+.cst-cat summary, .cst-fk summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 6px; }

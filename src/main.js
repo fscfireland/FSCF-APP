@@ -19,7 +19,7 @@ import { registerPdf, registerXlsx, PHOTO_STAGES, stageLabel } from './fstop.js'
 import { BUILTIN_FORMS, FORMS_FOLDER, ITEM_TYPES, OFFER_AT, OFFER_WORK, ANS, newItem, newTemplate, isAnswered, countItems, formPdf } from './forms.js';
 import { REPLACEMENTS, SUPPLY, FIELD_TYPES, DEFAULT_FIELD_SECTIONS, QMARK_SECTION, MFSS_SECTION, FSTOP_SECTION, switchSectionsFor, sectionsFor, ratingOf, swingOf, missingFor, readFwAttrs } from './fields.js';
 import { exportProjectPdf, exportRemedialPdf, loadJsPdf as loadJsPdfLib } from './report.js';
-import { readWorkbook, nextNumbers, totals, tabName, quotePdf, quoteXlsx, sellPrice, money, priceDoors, pdLink, pdSheet, nextPd, pdName, pad3, WORK_TYPES, STATUSES as Q_STATUSES, VAT_RATES, isInspection, suggestCustomerId, readableTag } from './quotes.js';
+import { readWorkbook, nextNumbers, totals, tabName, quotePdf, quoteXlsx, sellPrice, money, priceDoors, multiplier, pdLink, pdSheet, nextPd, pdName, pad3, WORK_TYPES, STATUSES as Q_STATUSES, VAT_RATES, isInspection, suggestCustomerId, readableTag } from './quotes.js';
 import { parseDoorFile, downloadTemplate, matchListValue } from './importer.js';
 import { doorMapURL } from './minimap.js';
 import { getPosition, geoError, gpsText, mapLink } from './geo.js';
@@ -519,6 +519,7 @@ async function render() {
     else if (state.view === 'cdocs') await renderCompanyDocs();
     else if (state.view === 'spend') await renderSpend();
     else if (state.view === 'pos') await renderPos();
+    else if (state.view === 'costing') await renderCosting();
     else if (state.view === 'po') await renderPo();
     else if (state.view === 'onboard') await renderOnboard();
     else if (state.view === 'onboarder') await renderOnboarder();
@@ -1760,6 +1761,7 @@ async function renderPricing() {
     <h2 class="h2">By site</h2>
     ${bySite.length ? `<div class="doc-list">${bySite.map(({ p, m }) => `<button class="doc-row ph-sitem" data-id="${p.id}"><span class="q-main"><b>${esc(p.site || 'Untitled site')}</b><small>${esc([m.qs.length ? `${m.qs.length} quote${m.qs.length === 1 ? '' : 's'} ${money(m.quoted)}` : '', m.invs.length ? `${m.invs.length} invoice${m.invs.length === 1 ? '' : 's'} ${money(m.invoiced)}` : '', m.paid ? `paid ${money(m.paid)}` : ''].filter(Boolean).join(' · ') || 'Nothing quoted yet')}</small>${m.unquoted ? `<small class="ps-warn">${m.unquoted} failed door${m.unquoted === 1 ? '' : 's'} not quoted yet</small>` : ''}</span><span class="q-amt">${m.owed ? `<b>${money(m.owed)}</b><small class="muted">owed</small>` : ''}</span></button>`).join('')}</div>` : '<p class="muted small">No site has quotes, invoices or failed doors yet.</p>'}
     <h2 class="h2">Prices</h2>
+    <button class="lib-card" id="ph-costing">${icon('list')}<span><b>Costing</b><small>Material and labour for every FSCF code: used by the pricing doc and quotes</small></span>${icon('more')}</button>
     <button class="lib-card" id="ph-list">${icon('list')}<span><b>Normal price list</b><small>${mats.length} products · used on every site · Settings › Products</small></span>${icon('more')}</button>
     <button class="lib-card" id="ph-fails">${icon('list')}<span><b>Fail item costs</b><small>Products, prices and labour for each fail item</small></span>${icon('more')}</button>
     <button class="lib-card" id="ph-site">${icon('door')}<span><b>Site and collection prices</b><small>Give a site, or a collection on a site, its own prices</small></span>${icon('more')}</button>
@@ -1780,6 +1782,7 @@ async function renderPricing() {
     </div>`;
   $('#ph-list').onclick = () => { state.allMats = true; openFolds.add('mats'); go({ view: 'settings' }); };
   $('#ph-site').onclick = () => pricesHome();
+  $('#ph-costing').onclick = () => go({ view: 'costing' });
   $('#ph-fails').onclick = () => { openFolds.add('defs'); go({ view: 'settings', focus: 's-defs' }); };
   $$('.ph-sitem').forEach((b) => (b.onclick = () => go({ view: 'project', projectId: b.dataset.id, tab: 'export' })));
   $$('.ph-own').forEach((b) => (b.onclick = async () => { const p = projects.find((x) => x.id === b.dataset.id); if (p) await editSitePrices(p, null); }));
@@ -2063,6 +2066,7 @@ async function renderBizHub() {
         <button class="lib-card" id="bh-spend">${icon('list')}<span><b>Suppliers &amp; subcontractors</b><small>What you spent with each this year · RCT</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-quotes">${icon('report')}<span><b>Quotes &amp; invoices</b><small>Make, send, add to workbook</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-onboard">${icon('list')}<span><b>Onboarding</b><small>New starters · Week 1 day by day to the 6-month review · induction, sign-offs</small></span>${icon('more')}</button>
+        <button class="lib-card" id="bh-costing">${icon('list')}<span><b>Costing</b><small>Material and labour for every FSCF code, routing, maintenance, fail items</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-pricing">${icon('list')}<span><b>Pricing Hub</b><small>Prices, margin, fail item costs</small></span>${icon('more')}</button>
         <div class="row-btns"><button class="btn" id="bh-lock">${icon('shield')} Lock prices</button></div>`
       : `<section class="panel bh-lock"><p><b>Owner only</b></p><p class="small muted">Enter your PIN to open the Business page, Quotes &amp; invoices and the Pricing Hub.</p><button class="btn primary" id="bh-unlock">${icon('shield')} Unlock</button></section>`}
@@ -2076,6 +2080,7 @@ async function renderBizHub() {
   $('#bh-quotes')?.addEventListener('click', () => go({ view: 'quotes' }));
   $('#bh-spend')?.addEventListener('click', () => go({ view: 'spend' }));
   $('#bh-pos')?.addEventListener('click', () => go({ view: 'pos' }));
+  $('#bh-costing')?.addEventListener('click', () => go({ view: 'costing' }));
   $('#bh-onboard')?.addEventListener('click', () => go({ view: 'onboard' }));
   $('#bh-pricing')?.addEventListener('click', () => go({ view: 'pricing' }));
   $('#bh-fails')?.addEventListener('click', () => { openFolds.add('defs'); go({ view: 'settings', focus: 's-defs' }); });
@@ -3693,6 +3698,7 @@ async function pdExtra(doors) {
   const byId = new Map(stockAll.map((x) => [x.id, x]));
   const byCode = qmCodeMap(stockAll);
   const plans = await db.all('plans');
+  const cr = await costingRec();
   const tagOf = (qty, k) => `${+qty === 1 ? '1no' : `${+qty}no`}_${k}`;
   const out = {};
   for (const d of doors || []) {
@@ -3705,7 +3711,7 @@ async function pdExtra(doors) {
       if (c?.answer !== 'fail') return;
       const def = (d.defects || []).find((f) => f.fromQ === q.id);
       const text = String(def?.label || c.text || q.text || q.id).replace(/\s*\([^)]*\)\s*$/, '').trim();
-      rows.push({ tag: `Q${i + 1} fail item`, key: `FAIL Q${i + 1}: ${text}`, qty: 1, from: 'fail' });
+      rows.push({ tag: `Q${i + 1} fail item`, key: `FAIL Q${i + 1}: ${text}`, qty: 1, from: 'fail', own: cr.fail?.[q.id] });
       for (const m of qmFor(d, q.id, byCode)) {
         const qty = Number(m.qty) || 0;
         if (!(qty > 0)) continue;
@@ -3716,16 +3722,203 @@ async function pdExtra(doors) {
         const code = x?.code || m.code || '';
         if (!code) continue;
         const name = x ? stockName(x) : `${code} (not in the stock list yet)`;
-        rows.push({ tag: tagOf(qty, code), key: code, qty, from: 'code', name, link: pdLink(code, name), appCost: x ? stockCost(x) : 0 });
+        rows.push({ tag: tagOf(qty, code), key: code, qty, from: 'code', name, link: pdLink(code, name), appCost: x ? stockCost(x) : 0, own: x && numOrNull(x.labour) != null ? { labour: numOrNull(x.labour) } : null });
       }
     });
-    if (route) rows.push({ tag: tagOf(route, 'ROUTING'), key: 'ROUTING', qty: route, from: 'route', name: 'Routing required (labour)' });
-    if (kit.base === 'fd' && !kit.callout && d.ironMaint !== false && rows.length) rows.push({ tag: 'MAINT', key: 'MAINT', qty: 1, from: 'maint', name: 'Ironmongery maintenance', link: 'ironmongery_maintenance', appCost: 0 });
+    if (route) rows.push({ tag: tagOf(route, 'ROUTING'), key: 'ROUTING', qty: route, from: 'route', name: 'Routing required (labour)', own: cr.route });
+    if (kit.base === 'fd' && !kit.callout && d.ironMaint !== false && rows.length) rows.push({ tag: 'MAINT', key: 'MAINT', qty: 1, from: 'maint', name: 'Ironmongery maintenance', link: 'ironmongery_maintenance', appCost: 0, own: cr.maint });
     if (rows.length) out[d.id] = rows;
   }
   return out;
 }
 const pricedDoors = async (doors, book, rule) => priceDoors(doors, book, rule, await pdExtra(doors));
+
+// ---------- COSTING: price and labour for every FSCF code, routing, maintenance and the fail items ----------
+// Owner, 22 Dec 2026: "I need to cost all the items and codes created". Material = the stock item's own unit cost (else its
+// supplier price / price list, as stockCost); labour = stock row `labour` (€ ex VAT per unit). Routing, ironmongery maintenance
+// and each fail item (optional, per question id) are kept in settings row 'costing'. The pricing doc / quote use these first
+// (status "Confirmed"), then the SERV PD MASTER tag, as before. Owner only (priced()); all ex VAT.
+const COSTING_ID = 'costing';
+async function costingRec() { return (await db.get('settings', COSTING_ID)) || { id: COSTING_ID, kind: 'costing', route: {}, maint: {}, fail: {} }; }
+const numOrNull = (v) => (v === '' || v == null || !Number.isFinite(+v) ? null : Math.round(+v * 10000) / 10000);
+const isCosted = (x) => numOrNull(x.labour) != null && stockCost(x) > 0;
+// door checks whose questions can be priced as fail items
+function costFailKits() {
+  return kindIds().map((k) => [k, kitOf(k)]).filter(([, kit]) => kit.base === 'fd' && !kit.callout && (kit.questions || []).length);
+}
+async function renderCosting() {
+  const head = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Costing</b><small>Owner only · every price ex VAT</small></div></header>`;
+  if (!priced()) {
+    app.innerHTML = `${head}<main class="page"><section class="panel"><p><b>Owner only</b></p><p class="small muted">Costs are hidden: unlock with your owner PIN.</p><button class="btn primary" id="cst-unlock">${icon('shield')} Unlock</button></section></main>`;
+    $('#back').onclick = back; $('#cst-unlock').onclick = async () => { if (await unlockOwner({ redraw: false })) renderCosting(); };
+    return;
+  }
+  const book = await quoteBook();
+  const rateBy = new Map((book?.rates || []).map((r) => [String(r.item || r.tag || '').toLowerCase(), r]));
+  const tagRate = (tag) => (tag ? rateBy.get(String(tag).toLowerCase()) : null);
+  const mult = multiplier(pricingRule());
+  const items = (await stockRowsAll()).filter((x) => x.code || stockName(x)).sort((a, b) => stockCat(a).localeCompare(stockCat(b)) || String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true }) || stockName(a).localeCompare(stockName(b)));
+  const rec = await costingRec();
+  const f = state.cstF || 'todo';
+  const q = String(state.cstQ || '').trim().toLowerCase();
+  const done = items.filter(isCosted).length;
+  const shown = items.filter((x) => (f === 'all' || !isCosted(x)) && (!q || `${x.code || ''} ${x.supCode || ''} ${stockName(x)} ${stockCat(x)}`.toLowerCase().includes(q)));
+  const cats = [...new Set(shown.map((x) => stockCat(x) || 'Other'))];
+  const sell = (m, l) => (m != null || l != null ? `= ${money(((+m || 0) + (+l || 0)) * mult)} to the customer` : '');
+  const ph = (v) => (v > 0 ? String(Math.round(v * 100) / 100) : '');
+  const rowHtml = (x) => {
+    const link = pdLink(x.code || '', stockName(x));
+    const r = tagRate(link);
+    const own = numOrNull(x.cost);
+    const fall = stockCost({ ...x, cost: 0 });
+    const lab = numOrNull(x.labour);
+    const from = [fall > 0 && own == null ? `material from your ${supPriceList(x).length ? 'supplier price' : 'price list'}` : '', r ? `PD master ${link}: ${money(r.cost)} + ${money(r.labour)} labour` : ''].filter(Boolean).join(' · ');
+    return `<div class="cst-row ${isCosted(x) ? 'is-done' : ''}" data-id="${esc(x.id)}">
+      <div class="cst-name"><b>${esc(x.code || '–')}</b> ${esc(stockName(x))}<small>${esc(stockUnit(x))}${from ? ' · ' + esc(from) : ''}</small></div>
+      <div class="cst-in">
+        <label><span>Material €</span><input type="number" step="0.01" min="0" inputmode="decimal" class="cst-m" value="${own != null ? own : ''}" placeholder="${ph(fall)}"></label>
+        <label><span>Labour €</span><input type="number" step="0.01" min="0" inputmode="decimal" class="cst-l" value="${lab != null ? lab : ''}" placeholder="${r ? ph(r.labour) || '0' : ''}"></label>
+        <span class="cst-sell">${sell(own ?? (fall || null), lab)}</span>
+      </div></div>`;
+  };
+  const lineHtml = (key, label, note, o, link) => {
+    const r = tagRate(link);
+    return `<div class="cst-row cst-fixed ${numOrNull(o?.labour) != null || numOrNull(o?.cost) != null ? 'is-done' : ''}" data-fixed="${esc(key)}">
+      <div class="cst-name"><b>${esc(label)}</b><small>${esc([note, r ? `PD master ${link}: ${money(r.cost)} + ${money(r.labour)} labour` : ''].filter(Boolean).join(' · '))}</small></div>
+      <div class="cst-in">
+        <label><span>Material €</span><input type="number" step="0.01" min="0" inputmode="decimal" class="cst-m" value="${numOrNull(o?.cost) ?? ''}" placeholder="${r ? ph(r.cost) || '0' : ''}"></label>
+        <label><span>Labour €</span><input type="number" step="0.01" min="0" inputmode="decimal" class="cst-l" value="${numOrNull(o?.labour) ?? ''}" placeholder="${r ? ph(r.labour) || '0' : ''}"></label>
+        <span class="cst-sell">${sell(numOrNull(o?.cost), numOrNull(o?.labour))}</span>
+      </div></div>`;
+  };
+  const failKits = costFailKits();
+  const nFail = Object.values(rec.fail || {}).filter((o) => numOrNull(o?.cost) != null || numOrNull(o?.labour) != null).length;
+  const canFill = items.filter((x) => numOrNull(x.labour) == null && tagRate(pdLink(x.code || '', stockName(x)))).length;
+  app.innerHTML = `${head}<main class="page cst-page">
+    <section class="panel">
+      <div class="cst-count"><b>${done} of ${items.length}</b> FSCF codes costed<div class="cst-bar"><i style="width:${items.length ? Math.round((done / items.length) * 100) : 0}%"></i></div></div>
+      <p class="small muted">Type the material cost and labour for each code once (per unit, ex VAT). Pricing docs and quotes from your reports then use them, marked Confirmed. A grey number in a box is what the app uses now (your supplier price, or your SERV PD MASTER) until you type your own. Customer price uses your margin (${pricingRule() === 'margin40' ? '40% margin, ÷ 0.6' : '× 1.4'}, Pricing Hub › Margin).</p>
+      <div class="row-btns cst-btns">
+        ${canFill ? `<button class="btn" id="cst-fill">${icon('list')} Fill ${canFill} blank labour from PD master</button>` : ''}
+        <button class="btn" id="cst-xout">${icon('sheet')} Costing sheet (Excel)</button>
+        <label class="btn">${icon('upload')} Load filled sheet<input type="file" id="cst-xin" accept=".xlsx,.xls" hidden></label>
+      </div>
+    </section>
+    <h2 class="h2">Labour items</h2>
+    <div class="cst-list">
+      ${lineHtml('route', 'ROUTING', 'Routing required, per routing (seals, hinges, drop seals)', rec.route, '')}
+      ${lineHtml('maint', 'MAINT', 'Ironmongery maintenance per doorset (incl. TLS-015 degreaser, TLS-016 paper towels)', rec.maint, 'ironmongery_maintenance')}
+    </div>
+    <h2 class="h2">FSCF codes</h2>
+    <div class="po-seg cst-seg"><button type="button" data-f="todo" class="${f === 'todo' ? 'on' : ''}">To cost ${items.length - done}</button><button type="button" data-f="all" class="${f === 'all' ? 'on' : ''}">All ${items.length}</button></div>
+    <label class="field"><span>Search</span><input type="search" id="cst-q" value="${esc(state.cstQ || '')}" placeholder="Code, item or category"></label>
+    ${cats.map((c) => { const xs = shown.filter((x) => (stockCat(x) || 'Other') === c); const open = q || (state.cstOpen || new Set()).has(c); return `<details class="panel cst-cat" data-c="${esc(c)}" ${open ? 'open' : ''}><summary><b>${esc(c)}</b> <span class="muted">${xs.length}</span></summary><div class="cst-list">${open ? xs.map(rowHtml).join('') : ''}</div></details>`; }).join('') || `<p class="muted small">${f === 'todo' && !q ? 'Every code is costed.' : 'Nothing matches.'}</p>`}
+    <h2 class="h2">Fail items (optional) <span class="muted">${nFail} priced</span></h2>
+    <p class="small muted">A fail item goes on the pricing doc as its own row at €0 ("Not costed"). Put a price here only for a fail item you always charge for on top of its materials.</p>
+    ${failKits.map(([k, kit]) => `<details class="panel cst-fk" data-k="${esc(k)}"><summary><b>${esc(kindName(k))}</b> <span class="muted">${(kit.questions || []).length}</span></summary><div class="cst-list"></div></details>`).join('')}
+  </main>`;
+  $('#back').onclick = back;
+  $$('.cst-seg button').forEach((b) => (b.onclick = () => { state.cstF = b.dataset.f; renderCosting(); }));
+  let tq; const qi = $('#cst-q');
+  qi.addEventListener('input', () => { clearTimeout(tq); tq = setTimeout(() => { state.cstQ = qi.value; renderCosting().then(() => { const el = $('#cst-q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }); }, 350); });
+  $$('.cst-cat').forEach((d) => d.addEventListener('toggle', () => {
+    state.cstOpen ||= new Set();
+    if (d.open) { state.cstOpen.add(d.dataset.c); const box = d.querySelector('.cst-list'); if (!box.children.length) { box.innerHTML = shown.filter((x) => (stockCat(x) || 'Other') === d.dataset.c).map(rowHtml).join(''); wireRows(box); } } else state.cstOpen.delete(d.dataset.c);
+  }));
+  $$('.cst-fk').forEach((d) => d.addEventListener('toggle', async () => {
+    const box = d.querySelector('.cst-list');
+    if (!d.open || box.children.length) return;
+    const kit = kitOf(d.dataset.k); const r0 = await costingRec();
+    box.innerHTML = (kit.questions || []).map((qq, i) => lineHtml('f:' + qq.id, `Q${i + 1}`, String(qq.text || '').replace(/\s*\([^)]*\)\s*$/, ''), r0.fail?.[qq.id], '')).join('');
+    wireRows(box);
+  }));
+  const wireRows = (root) => root.querySelectorAll('.cst-row').forEach((row) => row.querySelectorAll('input').forEach((inp) => inp.addEventListener('change', () => saveRow(row))));
+  const saveRow = async (row) => {
+    const m = numOrNull(row.querySelector('.cst-m').value); const l = numOrNull(row.querySelector('.cst-l').value);
+    if (row.dataset.fixed) {
+      const r0 = await costingRec(); const key = row.dataset.fixed; const v = { cost: m, labour: l };
+      if (key.startsWith('f:')) { r0.fail = { ...(r0.fail || {}) }; if (m == null && l == null) delete r0.fail[key.slice(2)]; else r0.fail[key.slice(2)] = v; } else r0[key] = v;
+      await db.put('settings', r0);
+      row.classList.toggle('is-done', m != null || l != null);
+      row.querySelector('.cst-sell').textContent = sell(m, l);
+      return;
+    }
+    const x = await db.get('settings', row.dataset.id); if (!x) return;
+    const nx = { ...x, cost: m ?? 0, labour: l, costedAt: new Date().toISOString() };
+    if (l == null) delete nx.labour;
+    await db.put('settings', nx);
+    const all = await stockRowsAll(); const n = all.filter(isCosted).length;
+    row.classList.toggle('is-done', isCosted(nx));
+    const ph0 = stockCost({ ...nx, cost: 0 });
+    row.querySelector('.cst-sell').textContent = sell(m ?? (ph0 || null), l);
+    const c = $('.cst-count b'); if (c) c.textContent = `${n} of ${all.length}`;
+    const bar = $('.cst-bar i'); if (bar) bar.style.width = `${all.length ? Math.round((n / all.length) * 100) : 0}%`;
+  };
+  wireRows(app);
+  $('#cst-fill')?.addEventListener('click', async () => {
+    const todo = (await stockRowsAll()).filter((x) => numOrNull(x.labour) == null).map((x) => [x, tagRate(pdLink(x.code || '', stockName(x)))]).filter(([, r]) => r);
+    if (!(await confirmBox('Fill from your PD master?', `${todo.length} codes with no labour yet get the labour from the matching SERV PD MASTER item (and its material cost where the code has no price at all). Check them afterwards: the match is by item type, e.g. every hinge takes fr_hinges.`, 'Fill them'))) return;
+    for (const [x, r] of todo) await db.put('settings', { ...x, labour: Math.round(r.labour * 100) / 100, ...(stockCost(x) > 0 ? {} : { cost: Math.round(r.cost * 100) / 100 }), costedAt: new Date().toISOString(), costFrom: `SERV PD MASTER ${r.item || r.tag}` });
+    toast(`${todo.length} codes filled: check them under All`);
+    state.cstF = 'all'; renderCosting();
+  });
+  $('#cst-xout').onclick = () => costingXlsx().catch((e) => toast(e.message, 'error'));
+  $('#cst-xin').onchange = (e) => { const fl = e.target.files[0]; e.target.value = ''; if (fl) costingImport(fl).catch((er) => toast(er.message, 'error')); };
+}
+async function costingXlsx() {
+  const XLSX = await loadSheetJS();
+  const mult = multiplier(pricingRule());
+  const items = (await stockRowsAll()).sort((a, b) => stockCat(a).localeCompare(stockCat(b)) || String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true }));
+  const rec = await costingRec();
+  const aoa = [['CODE', 'ITEM', 'CATEGORY', 'UNIT', 'MATERIAL € EX VAT', 'LABOUR € EX VAT', 'CUSTOMER PRICE € EX VAT', 'COSTED']];
+  const ws0 = [];
+  items.forEach((x, i) => {
+    const r = i + 2;
+    aoa.push([x.code || '', stockName(x), stockCat(x) || 'Other', stockUnit(x), stockCost(x) || '', numOrNull(x.labour) ?? '', null, isCosted(x) ? 'YES' : '']);
+    ws0.push(r);
+  });
+  aoa.push([]); aoa.push(['ROUTING', 'Routing required, per routing', 'Labour items', 'each', numOrNull(rec.route?.cost) ?? '', numOrNull(rec.route?.labour) ?? '']);
+  aoa.push(['MAINT', 'Ironmongery maintenance per doorset', 'Labour items', 'each', numOrNull(rec.maint?.cost) ?? '', numOrNull(rec.maint?.labour) ?? '']);
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  const lastRow = aoa.length;
+  for (let r = 2; r <= lastRow; r++) if (aoa[r - 1]?.length) ws['G' + r] = { t: 'n', f: `(N(E${r})+N(F${r}))*${Math.round(mult * 10000) / 10000}`, v: ((+aoa[r - 1][4] || 0) + (+aoa[r - 1][5] || 0)) * mult };
+  ws['!cols'] = [{ wch: 16 }, { wch: 60 }, { wch: 34 }, { wch: 8 }, { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 9 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'COSTING');
+  const how = XLSX.utils.aoa_to_sheet([['FSCF IRELAND LTD COSTING SHEET'], [`Made ${fmtDate(dayIso(new Date()))}. Every price ex VAT, per unit.`], ['Fill in MATERIAL and LABOUR for each code (blank labour = not costed yet). Do not change the CODE column.'], ['Then in the app: Business › Pricing Hub › Costing › Load filled sheet. Only codes found in the app are changed.'], [`Customer price = (material + labour) × ${Math.round(mult * 10000) / 10000} (your margin setting).`]]);
+  how['!cols'] = [{ wch: 110 }];
+  XLSX.utils.book_append_sheet(wb, how, 'HOW TO FILL IN');
+  const blob = new Blob([XLSX.write(capsWorkbook(wb), { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  await saveFile(`FSCF COSTING SHEET ${dayIso(new Date())}.xlsx`, blob);
+}
+async function costingImport(file) {
+  const XLSX = await loadSheetJS();
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  const ws = wb.Sheets.COSTING || wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+  const hd = (rows[0] || []).map((h) => String(h).toUpperCase());
+  const ci = hd.findIndex((h) => /^CODE/.test(h)); const mi = hd.findIndex((h) => /MATERIAL/.test(h)); const li = hd.findIndex((h) => /LABOUR/.test(h));
+  if (ci < 0 || mi < 0 || li < 0) throw new Error('This is not the costing sheet: it needs CODE, MATERIAL and LABOUR columns.');
+  const items = await stockRowsAll();
+  const byCode = new Map(items.filter((x) => x.code).map((x) => [String(x.code).trim().toUpperCase(), x]));
+  const rec = await costingRec();
+  let n = 0; let recCh = false; const unknown = [];
+  for (const r of rows.slice(1)) {
+    const code = String(r[ci] || '').trim().toUpperCase(); if (!code) continue;
+    const m = numOrNull(r[mi]); const l = numOrNull(r[li]);
+    if (code === 'ROUTING' || code === 'MAINT') { const k = code === 'ROUTING' ? 'route' : 'maint'; if (m != null || l != null) { rec[k] = { cost: m, labour: l }; recCh = true; } continue; }
+    const x = byCode.get(code); if (!x) { unknown.push(code); continue; }
+    const nx = { ...x };
+    let ch = false;
+    if (m != null && Math.abs(m - stockCost(x)) > 0.004) { nx.cost = m; ch = true; }
+    if (l != null && numOrNull(x.labour) !== l) { nx.labour = l; ch = true; }
+    if (ch) { nx.costedAt = new Date().toISOString(); nx.costFrom = file.name; await db.put('settings', nx); n++; }
+  }
+  if (recCh) await db.put('settings', rec);
+  await dialog({ title: 'Costing sheet loaded', body: `<p>${n} code${n === 1 ? '' : 's'} changed${recCh ? ', plus routing / maintenance' : ''}.</p>${unknown.length ? `<p class="small muted">Not in the app's stock list (left out): ${esc(unknown.slice(0, 20).join(', '))}${unknown.length > 20 ? ` and ${unknown.length - 20} more` : ''}.</p>` : ''}` });
+  renderCosting();
+}
+
 // materials per door for the inspection report: codes, items, quantities, wording + standard; never prices (owner, 22 Dec 2026)
 async function reportMats(doors) {
   const stockAll = await stockRowsAll();
@@ -11808,9 +12001,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.115.0';
+const VERSION_TAG = 'app v0.116.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Quotes & invoices › Add to the workbook now puts the pricing doc (SERV PD tab) into your Pricing Hub 2027 too, with the quote lines linked to it, and can save the new revision in Google Drive';
+const WHATS_NEW = 'Business › Costing: set material and labour for every FSCF code, routing, maintenance and fail items once; pricing docs and quotes use them (Confirmed). Excel sheet to fill on the laptop';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

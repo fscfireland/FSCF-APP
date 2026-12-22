@@ -610,15 +610,20 @@ export function priceDoors(doors, book, rule = 'x1.4', extra = {}) {
       let it = items.get(k);
       if (!it && t.from === 'fail') {
         // the fail item itself (owner: same margin working as the coded materials, may never be costed, can be deleted)
-        it = { key: t.key, cost: 0, labour: 0, status: 'Not costed', source: 'Fail item from the inspection: put a price here if wanted, or delete the row' };
+        const o = t.own || {};
+        it = o.cost != null || o.labour != null ? { key: t.key, cost: +o.cost || 0, labour: +o.labour || 0, status: 'Confirmed', source: 'Fail item priced on your costing page' }
+          : { key: t.key, cost: 0, labour: 0, status: 'Not costed', source: 'Fail item from the inspection: put a price here if wanted, or delete the row' };
         items.set(k, it);
       }
       if (!it && (t.from === 'code' || t.from === 'maint' || t.from === 'route')) {
         const r = t.link ? rateOf(t.link) : null;
-        const cost = r && !(t.appCost > 0) ? r.cost : (t.appCost || 0);
-        const labour = r ? r.labour : 0;
-        it = { key: t.key, cost, labour, status: r ? 'Check' : cost ? 'Labour to set' : 'MISSING',
-          source: [t.name, t.appCost > 0 ? 'material = stock list cost ex VAT' : r ? `material from SERV PD MASTER ${t.link}` : '', r ? `labour from SERV PD MASTER ${t.link}` : 'labour not set'].filter(Boolean).join(' · ') };
+        // your costing page first (owner, 22 Dec 2026), then the stock list cost, then the SERV PD MASTER tag
+        const o = t.own || {};
+        const cost = o.cost != null ? +o.cost : r && !(t.appCost > 0) ? r.cost : (t.appCost || 0);
+        const labour = o.labour != null ? +o.labour : r ? r.labour : 0;
+        const mine = o.labour != null;
+        it = { key: t.key, cost, labour, status: mine ? 'Confirmed' : r ? 'Check' : cost ? 'Labour to set' : 'MISSING',
+          source: [t.name, o.cost != null ? 'material from your costing page' : t.appCost > 0 ? 'material = stock list cost ex VAT' : r ? `material from SERV PD MASTER ${t.link}` : '', mine ? 'labour from your costing page' : r ? `labour from SERV PD MASTER ${t.link}` : 'labour not set'].filter(Boolean).join(' · ') };
         items.set(k, it);
       }
       if (!it) {
