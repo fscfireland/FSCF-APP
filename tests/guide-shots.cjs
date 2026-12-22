@@ -210,6 +210,8 @@ const SPEC = [
     await p.evaluate(() => { document.querySelectorAll('.pgroup.is-closed .pgroup-head').forEach((h, i) => { if (i === 0) h.click(); }); document.querySelectorAll('.panel.fold.is-closed').forEach((x) => x.classList.remove('is-closed')); });
     await p.waitForTimeout(200);
     if (prep === 'markup') { await p.click('#mk-toggle').catch(() => {}); await p.waitForTimeout(700); }
+    // pin details: open the boxes behind the summary card (Edit) so a box inside can be shown
+    await p.evaluate(() => { const f = document.querySelector('#info-form'); if (f && f.hidden) document.querySelector('.is-edit')?.click(); });
     if (sel) await p.locator(sel).first().evaluate((e) => { let d = e.closest('details'); while (d) { d.open = true; d = d.parentElement?.closest('details'); } }).catch(() => {});
     const vp = p.viewportSize();
     let clip = { x: 0, y: 0, width: vp.width, height: vp.height };

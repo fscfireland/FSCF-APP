@@ -2593,3 +2593,23 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .gap-bad { color: var(--st-fail, #c0392b); }
 .gap-ref { margin-top: 6px; }
 .na-box { margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--st-noaccess, #e67e22); }
+
+/* v0.113.0 pin details summary card (owner, 22 Dec 2026) */
+.info-grid .field.half { grid-column: span 2; }
+.info-sum { border: 1px solid var(--line); border-radius: 14px; background: var(--surface, var(--card)); padding: 10px 12px; display: grid; gap: 8px; margin: 4px 0 10px; }
+.is-top { display: flex; align-items: center; gap: 10px; }
+.is-ref { background: var(--brand); color: #fff; border-radius: 8px; padding: 3px 9px; font-weight: 800; font-size: 15px; flex: none; }
+.is-loc { flex: 1; font-weight: 800; font-size: 16px; text-transform: uppercase; overflow-wrap: anywhere; }
+.is-edit { flex: none; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--accent); color: var(--accent); background: none; border-radius: 16px; padding: 6px 12px; min-height: 34px; font: 800 12px system-ui, sans-serif; text-transform: uppercase; cursor: pointer; }
+.is-edit svg { width: 14px; height: 14px; }
+.is-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.is-tag { border-radius: 7px; background: var(--bg); padding: 4px 8px; font-size: 12.5px; font-weight: 700; overflow-wrap: anywhere; }
+.is-tag.is-rate { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.is-tag em { font-style: normal; color: var(--muted); font-weight: 600; margin-right: 4px; }
+.is-empty { margin: 0; }
+.info-form { margin-bottom: 10px; }
+.info-form .dt-pick { min-height: 42px; padding: 4px 8px; gap: 6px; }
+.info-form .dt-pick small { display: none; }
+.info-form .dt-pick svg.dt-svg { height: 30px; width: auto; }
+.info-form .dt-solid { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.info-form .type-note { display: none; }

@@ -60,7 +60,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 
 ### 3. Doors and pins
 - Pin refs / IDs are always numeric: 001, 002, 003… Never letters.
-- Door types use the European classification first with FD in brackets: `E30Sa (FD30S)`.
+- Door types (owner, 22 Dec 2026): the European classification on its own, `E30Sa`, `E60Sa4` (no FD in brackets). The British
+  FD ratings (FD30, FD30S, FD60, FD60S, FD90, FD120) are SEPARATE door types (FD60S is not the same as E60Sa / E60Sa4).
   Final exits are not fire doors and have their own checklists (EN 1125 panic / EN 179 emergency).
 - Leaf / swing options (owner, 3 Dec 2026): SASD RH, SASD LH, DASD, DADD, DADD EP, DADD UP, SADD BLRH, SADD BLLH, SADD EP
   (EP = equal pair, UP = unequal pair). Single / double leaf, leaf and a half and the fanlight options were removed.
@@ -1768,3 +1769,15 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   doorMatRows of failed questions with a quantity + items with no stock code + routing (LABOUR) + MAINT ironmongery maintenance
   on door checks; note = Excel wording + matStdText). Never prices. Passed on the site report and the end-of-service report.
   doorMatRows rows carry `ws` (wording). FSCF-REP-01 REV 2, FSCF-LST-03 REV 2.
+- v0.113.0 (22 Dec 2026, owner after mock-up XjzP4FrQTyEKVYL9XwVLRg, mockups/pin-info-compact.html): (1) PIN DETAILS CARD:
+  `#info-sum` (drawInfoSum in drawSheet) = ref pill + location + Edit, tags: fire rating (copper, E / FD only), door style
+  "Type n · <leaf or family> · vision…" (SASD shown once), FA zone, access, label no., NFC. The boxes are in `#info-form`
+  (hidden when infoHas(door): location / door type / style / zone set; a new pin opens on them); info-grid order: ref | zone |
+  location (half) ; door type (half) | FA zone name (half) ; door style (half) | Hand / Leaf (half); access, label, NFC under.
+  `leafChoices`: style picked → SASD / SADD BL ask only the hand (RH / LH, stored as SASD RH etc.), other styles hide it; no
+  style = full LEAF_CONFIGS. Type note under door type hidden on screen (still on the report). (2) Arrange button hidden on the
+  pin (Settings › Inspection checks has drag / arrows / hide). (3) Drawing preview on the pin has no caption (owner: the name is
+  above). (4) DOOR TYPES: DEFAULT_DOOR_TYPES = E30, E30Sa, E30Sa4, E60, E60Sa, E60Sa4, E90, E120, then FD30, FD30S, FD60, FD60S,
+  FD90, FD120 (separate), …; DOOR_TYPES_VERSION 6 renames "E30Sa (FD30S)" → "E30Sa" etc. on lists, kits and doors (OLD_DOOR_TYPES);
+  groups "Fire rated (European, I.S. EN 13501-2)" / "Fire rated (British, BS 476-22)"; fieldwire ratingToType keeps FD ratings
+  as FD; door types sheet note + FSCF-DT-01 REV 7. guide-shots clicks .is-edit before shooting a box. GUIDE_REV 87.

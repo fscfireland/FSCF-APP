@@ -341,16 +341,23 @@ export function questionsFor(d, questions) {
 // FD terms are what most clients still use; EI ratings are the
 // I.S. EN 13501-2 classifications (tested to I.S. EN 1634-1).
 // "S" / Sa = smoke control (I.S. EN 1634-3).
-// European classification first, the British FD rating in brackets
+// Owner, 22 Dec 2026: the European classification on its own (E60Sa, not "E60Sa (FD60S)"); the British FD ratings are
+// separate types (FD60S is not the same as E60Sa or E60Sa4)
 export const DEFAULT_DOOR_TYPES = [
-  'E30 (FD30)',
-  'E30Sa (FD30S)',
-  'E30Sa4 (FD30S)',
-  'E60 (FD60)',
-  'E60Sa (FD60S)',
-  'E60Sa4 (FD60S)',
-  'E90 (FD90)',
-  'E120 (FD120)',
+  'E30',
+  'E30Sa',
+  'E30Sa4',
+  'E60',
+  'E60Sa',
+  'E60Sa4',
+  'E90',
+  'E120',
+  'FD30',
+  'FD30S',
+  'FD60',
+  'FD60S',
+  'FD90',
+  'FD120',
   'Notional fire door',
   'Nominal fire door',
   'Non-rated',
@@ -382,7 +389,8 @@ export const exitKindOf = (t) => (/final exit.*panic/i.test(t || '') ? 'fdpanic'
 export const LEAF_KEY = 'SA = single action, DA = double action, SD = single door, DD = double door, RH / LH = right / left hand, BL = big leaf (unequal pair), EP = equal pair, UP = unequal pair.';
 // Group the door types for the picker
 export function doorTypeGroup(t) {
-  if (/^E\s?I?\s?\d|^FD\s?\d/i.test(t)) return 'Fire rated (European, FD in brackets)';
+  if (/^E\s?I?\s?\d/i.test(t)) return 'Fire rated (European, I.S. EN 13501-2)';
+  if (/^FD\s?\d/i.test(t)) return 'Fire rated (British, BS 476-22)';
   if (/notional|nominal/i.test(t)) return 'No test evidence';
   if (/unknown/i.test(t)) return 'Unknown';
   if (/non.?rated|final exit/i.test(t)) return 'Not a fire door';
@@ -391,11 +399,13 @@ export function doorTypeGroup(t) {
 
 // Door types as written before (FD first) → the European-first names
 export const OLD_DOOR_TYPES = {
-  'FD30 (EI 30)': 'E30 (FD30)', 'FD30S (EI 30-Sa)': 'E30Sa (FD30S)', 'FD60 (EI 60)': 'E60 (FD60)',
-  'FD60S (EI 60-Sa)': 'E60Sa (FD60S)', 'FD90 (EI 90)': 'E90 (FD90)', 'FD120 (EI 120)': 'E120 (FD120)',
+  'FD30 (EI 30)': 'E30', 'FD30S (EI 30-Sa)': 'E30Sa', 'FD60 (EI 60)': 'E60',
+  'FD60S (EI 60-Sa)': 'E60Sa', 'FD90 (EI 90)': 'E90', 'FD120 (EI 120)': 'E120',
   'E30Sa Final exit – emergency (FD30S)': 'Final exit – emergency', 'E30Sa Final exit – panic (FD30S)': 'Final exit – panic',
+  'E30 (FD30)': 'E30', 'E30Sa (FD30S)': 'E30Sa', 'E30Sa4 (FD30S)': 'E30Sa4', 'E60 (FD60)': 'E60', 'E60Sa (FD60S)': 'E60Sa',
+  'E60Sa4 (FD60S)': 'E60Sa4', 'E90 (FD90)': 'E90', 'E120 (FD120)': 'E120',
 };
-export const DOOR_TYPES_VERSION = 5;
+export const DOOR_TYPES_VERSION = 6;
 
 // Leaf / swing (owner, 3 Dec 2026): EP = equal pair, UP = unequal pair; DASD, DADD EP and DADD UP added; Single leaf, Double leaf,
 // Leaf and a half, Single / Double with fanlight removed (doors that already have one keep it, shown as an extra option)

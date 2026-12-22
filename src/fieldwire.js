@@ -14,7 +14,8 @@ export function ratingToType(r) {
   if (!m) return '';
   const mins = m[1];
   const s = (m[2] || '').replace(/\s+/g, '').toLowerCase();
-  return s === 'sa4' ? `E${mins}Sa4 (FD${mins}S)` : s ? `E${mins}Sa (FD${mins}S)` : `E${mins} (FD${mins})`;
+  if (/^\s*FD/i.test(r || '')) return `FD${mins}${s ? 'S' : ''}`;
+  return s === 'sa4' ? `E${mins}Sa4` : s ? `E${mins}Sa` : `E${mins}`;
 }
 
 export async function readFieldwire(file) {

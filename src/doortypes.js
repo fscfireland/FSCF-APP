@@ -45,8 +45,8 @@ DOOR_STYLES.push(
 );
 // Ratings are NOT part of the type (owner, 14 Dec 2026): any type can be made to either rating, noted per door.
 export const DOOR_RATINGS = [
-  { key: 'e30', label: 'E30Sa (FD30S)', mins: 30 },
-  { key: 'e60', label: 'E60Sa (FD60S)', mins: 60 },
+  { key: 'e30', label: 'E30Sa', mins: 30 },
+  { key: 'e60', label: 'E60Sa', mins: 60 },
 ];
 export const DOOR_TYPES = DOOR_STYLES.map((s, i) => ({ no: i + 1, ...s }));
 // ---- door type per pin (owner, 18 Dec 2026, confirmed the sheet 22 Dec 2026: "Door types are ok") ----
@@ -91,7 +91,7 @@ export const DOOR_FINISHES = [
   ['F/UL', 'Formica, unexposed lippings'],
 ];
 export const DT_NOTES = [
-  'Fire rating is not part of the type: it is given per door on the schedule / order, e.g. TYPE 2 · E30Sa (FD30S) · V (OAK). European class first, FD in brackets (FSCF house rule): E = integrity, Sa = smoke control at ambient temperature (I.S. EN 13501-2; I.S. EN 1634-3); FD30S / FD60S = BS 476-22 rating with smoke seals.',
+  'Fire rating is not part of the type: it is given per door on the schedule / order, e.g. TYPE 2 · E30Sa · V (OAK). E = integrity, Sa = smoke control at ambient temperature, Sa4 = with threshold sealing (I.S. EN 13501-2; I.S. EN 1634-3). FD30S / FD60S = BS 476-22 rating with smoke seals: a separate rating, not the same as E30Sa / E60Sa.',
   'Handing: stand on the side the door opens away from you. Hinges on your left = LH, on your right = RH (FSCF practice, owner 8 Dec 2026).',
   'Leaf / swing: SASD / SADD = single acting single / double door, DASD / DADD = double acting, EP = equal pair, BL = big leaf (leaf and a half) (FSCF leaf / swing list).',
   'PART M VISION PANELS (types 2, 4–14, 26–28), TGD M 2022 1.2.4, 1.3.3.2 and Diagram 10: where possible, unless for security or privacy, door leaves and side panels wider than 450 mm have vision panels towards the leading edge covering the zone 500–1500 mm above the floor; opaque parts (e.g. a mid-rail) no more than 350 mm of that height (Diagram 10: 800–1150 mm). The 350 mm side panels here need no glass. Clear widths: Table 3 / Table 5, measured as Diagram 10 / 35.',

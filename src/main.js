@@ -6766,14 +6766,14 @@ async function loadDemo() {
     const thumb = await thumbFromCanvas(canvas);
     const plan = await db.put('plans', { id: db.uid(), projectId: project.id, name: 'Ground floor', blob, thumb, width: canvas.width, height: canvas.height, order: 0 });
     const demoDoors = [
-      { x: 0.15, y: 0.44, ref: 'GF-01', location: 'Bedroom 1', status: 'pass', doorType: 'E30Sa (FD30S)' },
-      { x: 0.36, y: 0.44, ref: 'GF-02', location: 'Bedroom 2', status: 'fail', doorType: 'E30Sa (FD30S)', defects: [0, 4] },
-      { x: 0.57, y: 0.44, ref: 'GF-03', location: 'Day room', status: 'fail', doorType: 'E30Sa (FD30S)', defects: [3, 7, 18] },
-      { x: 0.73, y: 0.44, ref: 'GF-04', location: 'Store', status: 'no_access', doorType: 'E30 (FD30)' },
-      { x: 0.19, y: 0.56, ref: 'GF-05', location: 'Kitchen', status: 'repaired', doorType: 'E60Sa (FD60S)' },
+      { x: 0.15, y: 0.44, ref: 'GF-01', location: 'Bedroom 1', status: 'pass', doorType: 'E30Sa' },
+      { x: 0.36, y: 0.44, ref: 'GF-02', location: 'Bedroom 2', status: 'fail', doorType: 'E30Sa', defects: [0, 4] },
+      { x: 0.57, y: 0.44, ref: 'GF-03', location: 'Day room', status: 'fail', doorType: 'E30Sa', defects: [3, 7, 18] },
+      { x: 0.73, y: 0.44, ref: 'GF-04', location: 'Store', status: 'no_access', doorType: 'E30' },
+      { x: 0.19, y: 0.56, ref: 'GF-05', location: 'Kitchen', status: 'repaired', doorType: 'E60Sa' },
       { x: 0.42, y: 0.56, ref: 'GF-06', location: 'Dining', status: 'not_inspected', doorType: '' },
       { x: 0.835, y: 0.44, ref: 'GF-08', location: 'Office', status: 'na', doorType: 'Non-rated' },
-      { x: 0.875, y: 0.56, ref: 'GF-07', location: 'Stair core', status: 'fail', doorType: 'E60Sa (FD60S)', defects: [1, 9] },
+      { x: 0.875, y: 0.56, ref: 'GF-07', location: 'Stair core', status: 'fail', doorType: 'E60Sa', defects: [1, 9] },
     ];
     let n = 1;
     for (const d of demoDoors) {
@@ -11725,14 +11725,25 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.112.2';
+const VERSION_TAG = 'app v0.113.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = "The inspection report now lists each door's materials needed (code, item, quantity, note / standard), never prices";
+const WHATS_NEW = 'Pin details on one small card (tap Edit to change them); door types are E30Sa, E60Sa… on their own and FD ratings are separate; Arrange is in Settings only';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
 const openedAt = new Set(); // pins already jumped to Inspection while open (re-draws keep their scroll)
+// pin details (owner, 22 Dec 2026): a summary card; the boxes open with Edit. A pin with nothing filled in opens on the boxes.
+const infoHas = (d) => !!(d.location || d.doorType || d.dtype || d.zoneNo || d.zoneName);
+// leaf / swing: once a door style is picked only the hand is asked (SASD / SADD BL), or nothing (the style says it all)
+const leafChoices = (d) => {
+  const t = typeByNo(d.dtype);
+  if (t && /^SASD/.test(t.leaf)) return [['', 'Pick…'], ['SASD RH', 'RH'], ['SASD LH', 'LH']];
+  if (t && /^SADD BL/.test(t.leaf)) return [['', 'Pick…'], ['SADD BLRH', 'RH'], ['SADD BLLH', 'LH']];
+  if (t) return null;
+  return [...LEAF_CONFIGS, ...(d.leaf && !LEAF_CONFIGS.includes(d.leaf) ? [d.leaf] : [])].map((v) => [v, v || 'Select…']);
+};
+const leafOptHtml = (d) => (leafChoices(d) || []).map(([v, n]) => `<option value="${esc(v)}" ${v === (d.leaf || '') ? 'selected' : ''}>${esc(n)}</option>`).join('');
 const dtButton = (d) => { const t = typeByNo(d.dtype); return t ? `${typeSvg(t, 44)}<span><b>Type ${t.no}</b><small>${esc(typeCaption(t))}</small></span>${icon('down')}` : `<span><b>${d.dtype === 'x' ? 'Not on the sheet' : 'Not set'}</b><small>Tap to pick from the door types sheet</small></span>${icon('down')}`; };
 async function pickDoorType(cur) {
   const tile = (v, pic, title, sub) => `<label class="dt-opt"><input type="radio" name="dt" value="${v}" ${String(cur ?? '') === String(v) ? 'checked' : ''}>${pic}<span><b>${esc(title)}</b><small>${esc(sub)}</small></span></label>`;
@@ -11778,7 +11789,7 @@ async function drawSheet(door) {
       <button class="icon-btn" id="sh-close" aria-label="Close">${icon('close')}</button>
     </header>
     <div class="sheet-body">
-      ${door.planId ? `<button type="button" class="door-map" id="door-map" aria-label="Show on the drawing"><img alt="Where this door is on ${esc(plan?.name || 'the drawing')}" id="door-map-img"><span>${icon('plan')} ${esc(plan?.name || 'Drawing')} · tap to view</span></button>` : ''}
+      ${door.planId ? `<button type="button" class="door-map" id="door-map" aria-label="Show on the drawing"><img alt="Where this door is on ${esc(plan?.name || 'the drawing')}" id="door-map-img"></button>` : ''}
       <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to"><button type="button" class="chip sj-kind" id="sh-kind" aria-label="Check type: ${esc(K.name)}. Tap to change" title="${esc(K.name)}">Check type ${icon('down')}</button>${[['sj-info', 'Info'], ['sj-tasks', 'Work done', 'task-n'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['rep-block', kitOf(kindNow).base === 'fstop' ? 'Penetration' : 'Replacement'], ['sj-defs', kitOf(kindNow).base === 'fd' && !K.callout ? 'Other defects' : 'Fail items', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Prices'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
       <div class="dup-row" id="sj-info">
         <button type="button" class="btn" id="sh-dup" title="Duplicate this pin here">${icon('plus')} Duplicate</button>
@@ -11786,14 +11797,13 @@ async function drawSheet(door) {
         <button type="button" class="btn" id="sh-copyfrom" title="Copy details from another pin">${icon('sheet')} Copy from…</button>
       </div>
 
+      <div class="info-sum" id="info-sum"></div>
+      <div class="info-form" id="info-form" ${infoHas(door) ? 'hidden' : ''}>
       <div class="info-grid">
         <label class="field"><span>Pin ref</span><input id="f-ref" data-k="ref" value="${esc(door.ref)}" placeholder="001" autocomplete="off" inputmode="numeric"></label>
         <label class="field"><span>Zone no.</span><select id="f-zone" aria-label="Fire alarm zone number">${zoneOpts(zones, door.zoneNo)}</select></label>
-        <label class="field leaf-f" ${kitOf(kindNow).base === 'fd' ? '' : 'hidden'}><span>Leaf / swing</span>
-          <select id="f-leaf" data-k="leaf">${[...LEAF_CONFIGS, ...(door.leaf && !LEAF_CONFIGS.includes(door.leaf) ? [door.leaf] : [])].map((t) => `<option value="${esc(t)}" ${t === (door.leaf || '') ? 'selected' : ''}>${esc(t || 'Select…')}</option>`).join('')}</select>
-        </label>
-        <label class="field wide"><span>Location / room</span><input id="f-location" data-k="location" value="${esc(withExitPrefix(door.location, kindNow))}" placeholder="e.g. Bedroom 4" autocomplete="off"></label>
-        <label class="field wide"><span>${esc(K.item)} type</span>
+        <label class="field half"><span>Location / room</span><input id="f-location" data-k="location" value="${esc(withExitPrefix(door.location, kindNow))}" placeholder="e.g. Bedroom 4" autocomplete="off"></label>
+        <label class="field half"><span>${esc(K.item)} type</span>
           <select id="f-type" data-k="doorType"><option value="">Select…</option>${(() => {
             const groups = [...new Set(types.map(doorTypeGroup))];
             const opt = (t) => `<option ${t === door.doorType ? 'selected' : ''}>${esc(t)}</option>`;
@@ -11801,9 +11811,12 @@ async function drawSheet(door) {
           })()}</select>
           <small class="muted type-note" id="f-type-note">${esc(screenTypeNote(door.doorType))}</small>
         </label>
-        ${typeKit(kindNow) ? `<div class="field wide dt-field"><span>Door style (type no., FSCF-DT-01)</span><button type="button" class="dt-pick" id="f-dtype">${dtButton(door)}</button>
-          <label class="dt-solid" id="f-dsolid-w" ${typeByNo(door.dtype)?.side || typeByNo(door.dtype)?.over ? '' : 'hidden'}><input type="checkbox" id="f-dsolid" ${door.panelsSolid ? 'checked' : ''}> <span>Side / over panels are solid (not glazed)</span></label></div>` : ''}
-        <label class="field wide"><span>Fire alarm zone name</span><input id="f-zname" data-k="zoneName" value="${esc(door.zoneName)}" placeholder="e.g. East wing ground floor" autocomplete="off" list="zone-names"></label>
+        <label class="field half"><span>FA zone name</span><input id="f-zname" data-k="zoneName" value="${esc(door.zoneName)}" placeholder="e.g. East wing" autocomplete="off" list="zone-names"></label>
+        ${typeKit(kindNow) ? `<div class="field half dt-field"><span>Door style</span><button type="button" class="dt-pick" id="f-dtype">${dtButton(door)}</button></div>` : ''}
+        <label class="field half leaf-f" ${kitOf(kindNow).base === 'fd' && leafChoices(door) ? '' : 'hidden'}><span id="leaf-lab">${typeByNo(door.dtype) ? 'Hand' : 'Leaf / swing'}</span>
+          <select id="f-leaf" data-k="leaf">${leafOptHtml(door)}</select>
+        </label>
+        ${typeKit(kindNow) ? `<label class="dt-solid field wide" id="f-dsolid-w" ${typeByNo(door.dtype)?.side || typeByNo(door.dtype)?.over ? '' : 'hidden'}><input type="checkbox" id="f-dsolid" ${door.panelsSolid ? 'checked' : ''}> <span>Side / over panels are solid (not glazed)</span></label>` : ''}
       </div>
       <div class="field acc-field"><span>Access (door code / swipe)</span>
           <div class="acc-chips" role="radiogroup" aria-label="Access">${[['', 'None'], ['code', 'Code'], ['swipe', 'Swipe']].map(([v, n]) => `<label class="acc-chip"><input type="radio" name="f-access" data-k="access" value="${v}" ${v === (door.access || '') ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
@@ -11811,6 +11824,7 @@ async function drawSheet(door) {
         </div>
       <label class="lab-fit"><input type="checkbox" id="f-label" ${door.labelAt ? 'checked' : ''}> <span>Door label fitted</span> <small class="muted" id="f-label-at">${door.labelAt ? esc(new Date(door.labelAt).toLocaleDateString('en-IE')) : ''}</small>${door.tagNo ? ` <span class="acc-tag lab-tag">No. ${esc(door.tagNo)}</span>` : ''}</label>
       <div class="nfc-row"><button type="button" class="btn sm" id="f-nfc">Write NFC tag</button><small class="muted" id="f-nfc-at">${door.nfcAt ? 'NFC tag written ' + esc(new Date(door.nfcAt).toLocaleDateString('en-IE')) : ''}</small></div>
+      </div>
       <datalist id="zone-nos">${zones.map(([n, nm]) => `<option value="${esc(n)}">${esc(nm)}</option>`).join('')}</datalist>
       <datalist id="zone-names">${[...new Set(zones.map(([, nm]) => nm).filter(Boolean))].map((nm) => `<option value="${esc(nm)}"></option>`).join('')}</datalist>
 
@@ -12232,14 +12246,46 @@ async function drawSheet(door) {
       if (!cancelled) toast(err?.name === 'AbortError' ? 'No tag found in time. Try again.' : err?.name === 'NotAllowedError' ? 'NFC was not allowed for the app.' : `The tag could not be written: ${err?.message || 'unknown error'}`, 'error');
     }
   });
+  function drawLeafField() {
+    const ls = $('#f-leaf'); if (!ls) return;
+    const ch = leafChoices(current);
+    ls.closest('.leaf-f').hidden = !(kitOf(kindNow).base === 'fd' && ch);
+    $('#leaf-lab').textContent = typeByNo(current.dtype) ? 'Hand' : 'Leaf / swing';
+    ls.innerHTML = leafOptHtml(current);
+  }
+  function drawInfoSum() {
+    const box = $('#info-sum'), form = $('#info-form'); if (!box || !form) return;
+    const d = current, t = typeByNo(d.dtype);
+    const loc = withExitPrefix(d.location, kindNow);
+    const tag = (txt, cls = '', lab = '') => `<span class="is-tag ${cls}">${lab ? `<em>${esc(lab)}</em>` : ''}${esc(txt)}</span>`;
+    const l1 = [];
+    if (d.doorType) l1.push(tag(d.doorType, /^(E|FD)\s?\d/i.test(d.doorType) ? 'is-rate' : ''));
+    if (t) l1.push(tag(`Type ${t.no} · ${[d.leaf || t.leaf.replace(/\s?(RH|LH)$/, ''), ...typeCaption(t).split(' · ').slice(1)].join(' · ')}${d.panelsSolid && (t.side || t.over) ? ' (panels solid)' : ''}`));
+    else if (d.dtype === 'x') l1.push(tag(`Not on the sheet${d.leaf ? ' · ' + d.leaf : ''}`));
+    else if (d.leaf) l1.push(tag(d.leaf));
+    const l2 = [];
+    if (d.zoneNo || d.zoneName) l2.push(tag([d.zoneNo, d.zoneName].filter(Boolean).join(' · '), '', 'FA zone'));
+    l2.push(tag(d.access === 'code' ? 'Code' : d.access === 'swipe' ? 'Swipe' : 'None', '', 'Access'));
+    if (d.tagNo || d.labelAt) l2.push(tag(d.tagNo ? 'No. ' + d.tagNo : 'Fitted', '', 'Label'));
+    if (d.nfcAt) l2.push(tag('Written', '', 'NFC'));
+    const open = !form.hidden;
+    box.innerHTML = `<div class="is-top"><span class="is-ref">${esc(d.ref || String(d.pinNo ?? '').padStart(3, '0'))}</span><span class="is-loc">${esc(loc || 'No location yet')}</span><button type="button" class="is-edit" aria-expanded="${open}">${open ? `${icon('check')} Done` : `${icon('pencil')} Edit`}</button></div>
+      ${l1.length ? `<div class="is-tags">${l1.join('')}</div>` : open ? '' : '<p class="small muted is-empty">Tap Edit to add the door type and style.</p>'}
+      <div class="is-tags">${l2.join('')}</div>`;
+    $('.is-edit', box).onclick = () => { form.hidden = !form.hidden; drawInfoSum(); if (!form.hidden) $('#f-location')?.focus({ preventScroll: true }); };
+  }
+  $('#info-form')?.addEventListener('input', () => setTimeout(drawInfoSum, 0));
+  $('#info-form')?.addEventListener('change', () => setTimeout(drawInfoSum, 0));
+  drawInfoSum();
   $('#f-dtype')?.addEventListener('click', async () => {
     const v = await pickDoorType(current.dtype);
     if (v === undefined) return;
     const t = typeByNo(v);
     const patch = { dtype: v };
-    if (t) { const lf = typeLeaf(t, current.leaf || ''); if (lf !== (current.leaf || '')) { patch.leaf = lf; if (!lf) toast('Pick the hand (LH / RH) in Leaf / swing'); const ls = $('#f-leaf'); if (ls) { if (lf && ![...ls.options].some((o) => o.value === lf)) ls.add(new Option(lf, lf)); ls.value = lf; } } }
+    if (t) { const lf = typeLeaf(t, current.leaf || ''); if (lf !== (current.leaf || '')) { patch.leaf = lf; if (!lf) toast('Pick the hand (LH / RH)'); } }
     queue(patch);
     $('#f-dtype').innerHTML = dtButton(current);
+    drawLeafField(); drawInfoSum();
     $('#f-dsolid-w').hidden = !(t?.side || t?.over);
     drawQuestions();
   });
@@ -12738,7 +12784,7 @@ async function drawSheet(door) {
       $(id).hidden = !qs.length || arranging;
       $(id).setAttribute('aria-pressed', String(on));
     }
-    $('#q-arrange').hidden = qs.length < 2;
+    $('#q-arrange').hidden = !arranging; // Arrange lives in Settings › Inspection checks (owner, 22 Dec 2026)
     $('#q-arrange').setAttribute('aria-pressed', String(arranging));
     $('#q-arrange').innerHTML = arranging ? `${icon('check')} Done arranging` : `${icon('grip')} Arrange`;
     if (arranging) return drawArrange();
