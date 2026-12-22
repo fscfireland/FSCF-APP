@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '80';
+export const GUIDE_REV = '81';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -133,7 +133,7 @@ export const GUIDE = [
   ]],
   ['Repairs tab', 'All open repair items across your sites; tap one to go to that site\'s Repairs.'],
   ['Business tab', 'Owner PIN. The business side.', [
-    ['Business page', 'Invoices overdue / unpaid / paid, totals by month, customers, sites, work types, costs, quote win rate, reminders.'],
+    ['Business page', 'Invoices overdue / unpaid / paid, totals by month, customers, sites, work types, costs, quote win rate, reminders. Not sent yet (WIP): Mark sent on an invoice once you have sent it; it then counts as invoiced and owed (Not sent undoes it). Your Excel file is not changed.'],
     ['Pricing Hub', 'Your workbook and price lists; Fail item costs.'],
     ['Quotes & invoices', 'Make quotes and invoices; add them to your workbook.'],
     ['Customers', 'Your customer list with codes, contacts and emails.'],

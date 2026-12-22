@@ -5736,6 +5736,22 @@ async function setPaid(e, paid) {
   toast(`${e.ref}${e.part ? ' ' + e.part : ''}: ${paid ? 'paid' : 'unpaid'}`);
   refresh();
 }
+// Mark an invoice sent (owner's yes-list: "mark invoice sent in the app"): a WIP / PROC invoice becomes UP (sent, unpaid), the
+// same status his SUMMARY register uses, so it now counts as invoiced and owed. Workbook invoices: settings bizMarks (the
+// Excel file is not changed, like Mark paid); app invoices: the quote record. Undo puts the status back.
+async function setSent(e, sent) {
+  if (e.src === 'app') {
+    const d = await db.get('quotes', e.id);
+    if (d) await db.put('quotes', { ...d, status: sent ? 'UP' : (d.wasStatus || 'WIP'), sentOn: sent ? today() : '', ...(sent ? { wasStatus: d.status || 'WIP' } : {}) });
+  } else {
+    const marks = await bizMarks();
+    if (sent) marks[e.id] = { ...(marks[e.id] || {}), status: 'UP', sentOn: today(), wasStatus: e.status || 'WIP' };
+    else delete marks[e.id];
+    await db.put('settings', { id: 'bizMarks', marks });
+  }
+  toast(`${e.ref}${e.part ? ' ' + e.part : ''}: ${sent ? 'marked sent, now counted as owed' : 'back to not sent'}`);
+  refresh();
+}
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '–');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function bizChart(bars) {
@@ -5751,10 +5767,11 @@ function invRow(e, { late = false, paid = false } = {}) {
   return `<div class="doc-row biz-row">
     <button class="biz-open" data-id="${esc(e.id)}" data-src="${e.src}"><span class="q-kind is-inv">INV</span>
       <span class="q-main"><b>${esc(e.ref)}${e.part ? ' ' + esc(e.part) : ''} · ${esc(e.custName || e.cust)}</b>
-      <small>${esc(e.site || '')}${e.site ? ' · ' : ''}${fmtDate(e.date)}${paid ? (e.paidOn ? ` · paid ${fmtDate(e.paidOn)}` : ' · paid') : ` · due ${fmtDate(e.due)}`}</small>
+      <small>${esc(e.site || '')}${e.site ? ' · ' : ''}${fmtDate(e.date)}${paid ? (e.paidOn ? ` · paid ${fmtDate(e.paidOn)}` : ' · paid') : ` · due ${fmtDate(e.due)}`}${e.sentOn ? ` · sent ${fmtDate(e.sentOn)}` : ''}</small>
       ${late ? `<small class="ps-warn">${e.late} day${e.late === 1 ? '' : 's'} overdue</small>` : ''}</span>
       <span class="q-amt"><b>${money(e.total)}</b></span></button>
     ${late && !invRow.readOnly ? `<button class="btn sm biz-chase" data-id="${esc(e.id)}">${icon('upload')} Draft email</button>` : ''}
+    ${e.sentOn && !paid && !invRow.readOnly ? `<button class="btn sm ghost biz-unsent" data-id="${esc(e.id)}" title="Undo Mark sent">Not sent</button>` : ''}
     <button class="btn sm ${paid ? '' : 'primary'} biz-pay" ${invRow.readOnly ? 'hidden' : ''} data-id="${esc(e.id)}" data-paid="${paid ? '0' : '1'}">${paid ? 'Mark unpaid' : 'Mark paid'}</button>
   </div>`;
 }
@@ -5924,7 +5941,7 @@ async function renderBusiness() {
       <div class="doc-list">${s.notDue.map((e) => invRow(e)).join('') || '<p class="muted small">None.</p>'}</div></details>
     <details class="biz-fold" id="biz-wip-fold"><summary><b>Not sent yet (WIP)</b> <span class="muted">${s.drafts.length} · ${money(s.draftTotal)} ex VAT</span></summary>
       <p class="small muted">All years. Invoice tabs with status WIP or PROC in your SUMMARY register. Not counted as invoiced or owed until set to UP (unpaid) or P (paid).</p>
-      <div class="doc-list">${s.drafts.map((e) => `<button class="doc-row biz-open" data-id="${esc(e.id)}" data-src="${e.src}"><span class="q-kind is-inv">INV</span><span class="q-main"><b>${esc(e.ref)}${e.part ? ' ' + esc(e.part) : ''} · ${esc(e.custName || e.cust)}</b><small>${esc(e.site || '')}${e.site ? ' · ' : ''}${fmtDate(e.date)} · ${esc(e.workType || '')}</small></span><span class="q-amt"><b>${money(e.subtotal)}</b></span></button>`).join('') || '<p class="muted small">None.</p>'}</div></details>
+      <div class="doc-list">${s.drafts.map((e) => `<div class="doc-row biz-row"><button class="biz-open" data-id="${esc(e.id)}" data-src="${e.src}"><span class="q-kind is-inv">INV</span><span class="q-main"><b>${esc(e.ref)}${e.part ? ' ' + esc(e.part) : ''} · ${esc(e.custName || e.cust)}</b><small>${esc(e.site || '')}${e.site ? ' · ' : ''}${fmtDate(e.date)} · ${esc(e.workType || '')}</small></span><span class="q-amt"><b>${money(e.subtotal)}</b></span></button><button class="btn sm primary biz-sent" data-id="${esc(e.id)}">${icon('check')} Mark sent</button></div>`).join('') || '<p class="muted small">None.</p>'}</div></details>
     <details class="biz-fold"><summary><b>Paid ${esc(label)}</b> <span class="muted">${s.paid.length} · ${money(s.received)}</span></summary>
       <div class="doc-list">${s.paid.slice(0, 200).map((e) => invRow(e, { paid: true })).join('') || '<p class="muted small">None.</p>'}</div></details>
 
@@ -6133,6 +6150,8 @@ async function renderBusiness() {
     refresh();
   }));
   $$('.biz-pay').forEach((b) => (b.onclick = () => { const e = ledger.find((x) => x.id === b.dataset.id); if (e) setPaid(e, b.dataset.paid === '1'); }));
+  $$('.biz-sent').forEach((b) => (b.onclick = () => { const e = ledger.find((x) => x.id === b.dataset.id); if (e) setSent(e, true); }));
+  $$('.biz-unsent').forEach((b) => (b.onclick = () => { const e = ledger.find((x) => x.id === b.dataset.id); if (e) setSent(e, false); }));
   $$('.biz-open').forEach((b) => (b.onclick = () => {
     if (b.dataset.src === 'app') return go({ view: 'quote', quoteId: b.dataset.id });
     const e = ledger.find((x) => x.id === b.dataset.id);
@@ -11533,9 +11552,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.110.4';
+const VERSION_TAG = 'app v0.110.5';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Settings › Online sync shows the space your photos, videos and files take online (free plan 1 GB)';
+const WHATS_NEW = 'Business: Mark sent on invoices not sent yet (WIP), so they count as owed';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

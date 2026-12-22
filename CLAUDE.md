@@ -1705,3 +1705,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   isVideo, files, plans = drawings, other) against ONLINE_LIMIT 1 GB (Supabase free plan file storage, their pricing page),
   bar + split + "nearly full" advice at 80 %. An estimate from the device after syncing (blobs of deleted records are not
   counted). __qa.space() for tests. GUIDE_REV 80 (text).
+- v0.110.5 (22 Dec 2026, owner's yes-list "mark invoice sent in the app"): Business › Not sent yet (WIP) rows have Mark sent
+  (`setSent` in main.js): workbook invoices → settings bizMarks[sheet] {status 'UP', sentOn, wasStatus} (Excel not changed);
+  app invoices → quote status 'UP', sentOn, wasStatus. Then counted as invoiced / owed; the unpaid row shows "sent <date>" and
+  a Not sent button (undo: workbook mark removed, app doc back to wasStatus). business.js ledger carries sentOn. GUIDE_REV 81.
