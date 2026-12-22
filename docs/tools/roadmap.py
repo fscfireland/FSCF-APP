@@ -46,9 +46,7 @@ story.append(Paragraph('A. JOBS FOR YOU (MARK)', H1))
 story.append(items([
  ('A1. Fill in the Excel "FSCF SERVICE QUESTIONS AND MATERIALS"', 'For each question: when materials are needed (Fail / Action required…), up to 4 stock items from the drop-down with quantities, and your notes in the yellow column. Send it back and Claude updates the app (section B).'),
  ('Confirm the door types sheet (FSCF-DT-01)', 'Needed before "door type on each pin" (section D) and it affects pricing.'),
- ('Your accountant\'s email address', 'So the timesheet emails go to you and your accountant (drafts only: you press Send).'),
  ('Download TGD M from gov.ie and add it to the app', 'The Drive copies are empty files. Then Claude can check the Part M numbers on the door types sheet and clear opening calculator. In the app: My files › Technical guidance › Add files.'),
- ('Upload your BM TRADA Q-Mark membership certificate to Drive', 'It was not found in Drive. Then add it to Business › Company documents.'),
  ('Optional: run supabase/timesheets.sql in Supabase', 'Only if operatives should edit their own timesheet times online.'),
  ('Name the unknown payments in Suppliers & subcontractors', 'CORTUB, MAI, AON (fencing), CRE, INPVC, MOBI, INV3036 / INV3076, MARCELLO MMC, ARIEL, PS SUPPLIES, Kingscourt. Business › Spend.'),
  ('Price for the ash lippings (Enable Ireland)', 'Stock list › TIM items. Also say if you want the Frazers timber items (TIM-011 to 015) loaded.'),
@@ -91,7 +89,7 @@ story.append(items([
  ('Phone notification for the Saturday timesheet reminder', 'Web push on the installed web-address app.'),
  ('Technical library from Drive + "Share to FSCF" from the phone', 'Pull your Drive references into My files by trade; share a PDF from the browser straight into the app.'),
  ('FSCF Ireland Ltd website', 'Public pages in the app\'s look, request a quote into the app, customer login = the portal. Needs your own domain; mock-up first.'),
- ('FSCF inspector onboarding programme', 'Built from your Masterfire programme, the H&S induction and the site induction. Say what you want from it.'),
+ ('Carpenter / installer onboarding programme', 'The inspector programme is built (Business › Onboarding). A carpenter / installer one needs your document for it.'),
  ('Customer portal charts; wider layout on the laptop', 'Your earlier ideas.'),
 ]))
 

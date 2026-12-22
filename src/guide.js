@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '89';
+export const GUIDE_REV = '90';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -17,7 +17,7 @@ export const GUIDE = [
     ['Time bar: Sign in / Switch / Sign out / Timesheet', 'Sign in and say what you are doing (a job or admin, office, travel, meetings and so on). Switch when you change activity; Sign out at the end of the day. Timesheet opens your week.', [
       ['Timesheet', 'Your week, day by day: under each day, every stretch of time with what it was and how long, on-site work, breaks (15 min off a day over 4½ hours, 30 min more over 6 hours), then the day total (signed, breaks, paid, leave, on-site work). Edit on each time line (owner): change the start, end or what it was for, or delete it; + Add sign in and out adds a missed one; changes are marked Edited / Added by hand with what was recorded first. Week before / Week after, Add time or leave, PDF, Save to Drive. A PDF of each finished week is saved in My files › Timesheets and in Google Drive automatically.'],
       ['Saturday reminder', 'When the app is opened on a Saturday and a weekday of this week has nothing recorded (no sign-in, added time, leave or service), it lists those days once that day, with Open timesheet.'],
-      ['Email timesheets', 'Owner. Type the email addresses the timesheets go to (yours, your accountant\'s; comma between them) and how often: every week, every 2 weeks or every month. When a period ends, the app makes the PDFs and offers them as a Gmail draft with the PDFs attached (you check and press Send; the app never sends by itself), or Share / Save PDFs on the web address. Save and send the last period now does it straight away.'],
+      ['Copies in Google Drive', 'Owner. Every week\'s timesheet PDF is made by itself and kept in My files › Timesheets and in Google Drive › 01 COMPANY & ADMIN › TIMESHEETS (FROM THE APP). The line under the buttons says how many are not in Drive yet; Send now sends them (on the web address, sign in to Google first). They also go each time a Drive backup works.'],
       ['Saturday reminder', 'Makes a calendar file with a reminder every Saturday at the time you pick ("Timesheet: fill in this week"). Open it and add it to your phone\'s calendar once; the calendar reminds you even when the app is closed. The app also asks on Saturdays when it is opened.'],
     ]],
     ['Locked / Unlocked button (top row)', 'Round padlock button, shown once an owner PIN is set. Charcoal and closed = Locked: prices, costs and time are hidden; tap it and enter your PIN to unlock (it turns green and open), tap again to lock.'],
@@ -191,7 +191,7 @@ export const OWNER_ONLY = [
   'Home › Tiles: Ask Claude, Health & safety, Tools, My files › My files',
   'Home › Tiles: Ask Claude, Health & safety, Tools, My files › Forms › Form templates',
   'Schedule tab › Remind your clients',
-  'Home › Time bar: Sign in / Switch / Sign out / Timesheet › Email timesheets',
+  'Home › Time bar: Sign in / Switch / Sign out / Timesheet › Copies in Google Drive',
   'A site › Emails for this site (Plans tab)',
   'Business tab',
   'Settings › Inspection checks',

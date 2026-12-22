@@ -4930,8 +4930,8 @@ async function renderTimesheet() {
     </header>
     <main class="page">
       ${people.length > 1 ? `<label class="field"><span>Person</span><select id="ts-who">${people.map((p) => `<option ${p === who ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>` : ''}
-      <div class="row-btns"><button type="button" class="btn sm" id="ts-prev">${icon('back')} Week before</button><button type="button" class="btn sm" id="ts-next">Week after</button><button type="button" class="btn sm" id="ts-add">${icon('plus')} Add time or leave</button><button type="button" class="btn sm primary" id="ts-pdf">${icon('report')} PDF</button><button type="button" class="btn sm" id="ts-satrem">${icon('clock')} Saturday reminder</button>${isOperative() ? '' : `<button type="button" class="btn sm" id="ts-drive">${icon('cloud')} Save to Drive</button><button type="button" class="btn sm" id="ts-mail">${icon('mail')} Email timesheets</button>`}</div>
-      ${!isOperative() && lists.tsMail?.to ? `<p class="small muted ts-mailline">Emailed ${esc((TS_FREQ[lists.tsMail.freq] || '').toLowerCase())} to <span class="keep-case">${esc(lists.tsMail.to)}</span>${lists.tsMail.lastAt ? ` · last made ready ${esc(fmtDate(lists.tsMail.lastAt.slice(0, 10)))}` : ''}</p>` : ''}
+      <div class="row-btns"><button type="button" class="btn sm" id="ts-prev">${icon('back')} Week before</button><button type="button" class="btn sm" id="ts-next">Week after</button><button type="button" class="btn sm" id="ts-add">${icon('plus')} Add time or leave</button><button type="button" class="btn sm primary" id="ts-pdf">${icon('report')} PDF</button><button type="button" class="btn sm" id="ts-satrem">${icon('clock')} Saturday reminder</button>${isOperative() ? '' : `<button type="button" class="btn sm" id="ts-drive">${icon('cloud')} Save to Drive</button>`}</div>
+      ${isOperative() ? '' : `<p class="small muted ts-driveline" id="ts-driveline">${await tsDriveLine()}</p>`}
       <div class="ts-tot"><span><b>${hm(sh.signed)}</b><small>Signed in</small></span><span><b>${hm(sh.brk)}</b><small>Breaks</small></span><span><b>${hm(sh.paid)}</b><small>Paid</small></span><span><b>${hm(sh.leave)}</b><small>Leave</small></span><span><b>${hm(sh.svc)}</b><small>On site work</small></span></div>
       <div class="doc-list">${sh.days.map((d, di) => { const t = (x) => new Date(x).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }); const dur = (a, b) => hm(Math.max(0, Date.parse(b) - Date.parse(a))); return `<div class="doc-row ts-day"><span class="q-main"><b>${esc(d.date.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'short' }))}</b>
         ${[...d.spans.map((s, si) => [s.start, `<small class="ts-span">${t(s.start)}–${s.outEv || s.switched ? t(s.end) : 'not signed out'} · ${esc(catLabel(s.inEv))} · ${dur(s.start, s.end)}${canEdit ? ` <button type="button" class="link-btn ts-edit" data-d="${di}" data-s="${si}">Edit</button>` : ''}</small>${s.orig ? `<small class="ts-orig">${esc(origNote(s.orig))}</small>` : ''}`]), ...d.work.map((w) => [w.start, `<small>${t(w.start)}–${t(w.end)} · On site work: ${esc(w.site)}${w.drawing ? ' › ' + esc(w.drawing) : ''} · ${dur(w.start, w.end)}</small>`])].sort((a, b) => a[0].localeCompare(b[0])).map((r) => r[1]).join('') || (d.entries.length ? '' : '<small>Not signed in</small>')}
@@ -4971,7 +4971,14 @@ async function renderTimesheet() {
     await db.remove('settings', b.dataset.id);
     renderTimesheet();
   }));
-  $('#ts-mail')?.addEventListener('click', async () => { await tsMailSettings(); renderTimesheet(); });
+  $('#ts-drivenow')?.addEventListener('click', async () => {
+    if (googleHere() && !googleState().signedIn) { try { await googleSignIn(); } catch (e) { return toast(e.message, 'error'); } }
+    const bz = busy('Sending timesheets to Google Drive…');
+    const n = await timesheetsToDrive().catch(() => 0);
+    bz.done();
+    toast(n ? `${n} timesheet${n === 1 ? '' : 's'} sent to Google Drive` : 'Google Drive could not be reached: try again later', n ? undefined : 'error');
+    renderTimesheet();
+  });
   $('#ts-satrem').onclick = async () => {
     const r = await dialog({
       title: 'Saturday timesheet reminder',
@@ -5189,6 +5196,10 @@ async function autoTimesheets() {
 }
 // owner, 30 Nov 2026: timesheets saved in the app AND in Drive › 01 COMPANY & ADMIN › TIMESHEETS (FROM THE APP)
 const TS_DRIVE_FOLDER = '18a7qUmf4Bf99KHGBEqI9gjI9NdCSDtIM';
+async function tsDriveLine() {
+  const waiting = (await db.all('files')).filter((f) => f.projectId === LIB && f.timesheet && !f.driveId && f.blob).length;
+  return `Every week's timesheet PDF is kept in My files › Timesheets and in Google Drive › 01 COMPANY & ADMIN › TIMESHEETS (FROM THE APP).${waiting ? ` ${waiting} not in Drive yet. <button type="button" class="btn sm" id="ts-drivenow">${icon('cloud')} Send now</button>` : ' All in Drive.'}`;
+}
 async function timesheetsToDrive() {
   const todo = (await db.all('files')).filter((f) => f.projectId === LIB && f.timesheet && !f.driveId && f.blob);
   let n = 0;
@@ -11736,9 +11747,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.113.3';
+const VERSION_TAG = 'app v0.113.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Sync fix: an open pin now shows changes from your other device straight away, and the door type rename can no longer undo a newer edit';
+const WHATS_NEW = 'Timesheets: no more emails; every week is kept in My files and Google Drive, with a Send now button if any are waiting';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -14806,6 +14817,7 @@ async function backupEverythingToDrive(projects, { quiet = false } = {}) {
     }
     const first = !lists.driveBackupFolder;
     await saveLists({ lastBackupAt: new Date().toISOString(), lastDriveAt: new Date().toISOString(), driveBackupFolder: r.folderId, autoBackupIssue: '' });
+    timesheetsToDrive().catch(() => {}); // Drive works now: send any weekly timesheets still waiting
     toast(`Backed up to Google Drive › 16 FSCF IRELAND APP BACKUPS${googleHere() && googleState().email ? ` (${googleState().email})` : ''}${r.parts > 1 ? ` (${r.parts} parts)` : ''}${r.videosLeftOut ? ` · ${r.videosLeftOut} large video(s) left on the device` : ''}`);
     if (!quiet && first && lists.autoBackup === undefined) {
       const ok = await confirmBox('Back up automatically?', `Try to back up to the same Google Drive folder once a day while the app is open on this device.${googleHere() ? ' On the web address it only works while you are signed in to Google (about an hour each time), so most days you will still need to tap Backup on Home and sign in.' : ''} You can turn this off in Settings › Backup.`, 'Yes, every day', false);
@@ -14860,7 +14872,7 @@ async function start() {
   startVoice(); // voice notes, where Claude offers dictation
   startAutoSync();
   sync.status().then((st) => { if (st.role !== myRole) { myRole = st.role; render(); } greet(st).catch(() => {}); }).catch(() => greet(null).catch(() => {}));
-  setTimeout(() => autoTimesheets().catch((err) => console.error(err)).then(() => setTimeout(() => tsMailDue().catch((err) => console.error(err)), 4000)), 6000);
+  setTimeout(() => autoTimesheets().catch((err) => console.error(err)), 6000);
   setTimeout(() => { if (!document.querySelector('.modal-wrap')) tsSaturday().catch((err) => console.error(err)); }, 9000);
   setTimeout(() => autoGuides().catch((err) => console.error(err)), 12000);
   setTimeout(() => posToDrive().catch((err) => console.error(err)), 15000);

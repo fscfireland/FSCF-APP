@@ -1794,3 +1794,25 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (2) runSync: if the open pin's door changed in the sync and nothing is being typed (no focused input, no dialog), the page
   redraws so the pin shows the new details (before: only a toast "they show when you close this"). Tested with a stand-in
   Supabase ($S/cu2.cjs).
+- v0.113.4 (22 Dec 2026, owner: "accountant no longer needs my timesheets but a copy should be kept in Drive"): Timesheet page
+  has no Email timesheets button and the automatic email prompt (tsMailDue) is no longer called (code kept). Line #ts-driveline
+  (tsDriveLine): weekly PDFs kept in My files › Timesheets and Drive › 01 COMPANY & ADMIN › TIMESHEETS (FROM THE APP), "n not
+  in Drive yet" + Send now (#ts-drivenow; signs in to Google first on the web address). timesheetsToDrive also runs after any
+  successful Drive backup. Owner no longer has a Q-Mark certificate (dropped from his jobs list). Onboarding built = fire door
+  INSPECTOR only; a carpenter / installer programme needs his document. Roadmap PDF rebuilt. GUIDE_REV 90.
+- PRICING RESEARCH (22 Dec 2026, owner: "look at how I price report findings from the PD-0?? docs"): read INVOICES AND QUOTES
+  REV 73 (Drive 13_1-O0nh3ewKJFXWM5Hq0lBrNHU5zgs1, 484 tabs, 54 PD tabs). His method (every SERV / INSP PD since PD-005):
+  a block per door "ID: <pin> - <location>" with rows Tag (e.g. 3no_fr_hinges_square) | QUANTITY | INFO (tag without qty) |
+  PRICE (material €) | LABOUR (€) | EX MARGIN = qty × (price + labour) | WITH MARGIN = ex margin × multiplier (B2: 1.4 on
+  nearly all; 1.5 PEG PD-008; 1.3 FPI PD-036/037); then Door spec (FA zone), Recommendation 1…n (report wording, €0), Note n,
+  TOTALS EX VAT. Separate blocks for site-wide items (e.g. signage replacement). DOOR PRICING SUMMARY (door → customer price
+  ex VAT) + GRAND TOTAL; ITEM QUANTITIES & RATES table per PD (item, price, labour, total qty, status Confirmed / Check,
+  source SERV PD MASTER). The QUOTE tab (e.g. (385) BCH-001 B-013 Q) has ONE LINE PER DOOR "<LOCATION> - FIRE DOOR REMEDIAL
+  REPAIRS …", qty 1, unit = ROUND(PD summary cell, 2), plus his own extra lines (e.g. screwing glazing beads €320), Pre Lims,
+  Fuel, VAT. SERV PD MASTER: 864 items (29 doorset models priced, 181 tags of which 161 priced, 547 recommendations of which 60
+  priced, 95 replacement components and 12 subcontract labour unpriced); its header says 40 % margin (÷ 0.6) but the PDs use
+  ×1.4 (40 % markup). Typical rates (material + labour €): fr_hinges 5+15, hpad 0.7+5, 10mm combined seal 7+7, 20mm 8+7,
+  fs702 5+18, wedges 2+10, ironmongery maintenance 1+5 (×1.4 = 8.40), oak lipping 45mm 15+110, frame repair 25+25, door closer
+  power 3 45+25, drop seal 45+15, signage 5+5. SUBCON PDs = pricing requests to subcontractors (TRC) per door / works line with
+  a yellow unit rate column. The app's quotes.js priceDoors already reads this layout (Fieldwire tags + price-list products);
+  NOT yet mapped: the new per-question stock materials (door.stockNeed q:), door.arts, routing, MAINT → PD tags / rates.
