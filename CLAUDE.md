@@ -1873,7 +1873,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   copy if dirty, else its ownerMoney row, else its copy's money); applyMoney replaces the money of a clean record (a price
   cleared elsewhere stays cleared) or fills gaps on a dirty one. Operative devices ignore ownerMoney rows and owner-only kinds
   (po, payee, spendRow, costing, bookArchive, quoteBook…). One-off moneyResend on the owner's device (device flag moneySplit1)
-  re-sends every money record stripped. OWNER MUST RUN supabase/prices.sql (settings policy: ownerMoney / $m: rows, po, payee,
+  re-sends every money record stripped. OWNER RAN supabase/prices.sql 22 Dec 2026: "Prices are now owner only" (settings policy: ownerMoney / $m: rows, po, payee,
   spendRow, costing owner only). Tested with a stand-in Supabase ($S/qmt/money-sync.cjs: owner, operative, second owner device).
   (2) PHOTO OF A PLAN → SKETCH: Sketch a plan dialog has "From a photo of a plan" → sketchFromPhoto (no key: explains Settings ›
   Drawing reader) → drawingai.js readPlanPhoto (one call, PLANROOMS_SCHEMA rooms {ref, name, zone, corners 0–1000}, zones,
