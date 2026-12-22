@@ -1917,3 +1917,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (vehiclePdf, FSCF-HS-02 REV 0) in My files › Vehicle checks; "DO NOT DRIVE THIS VAN" on a safety critical defect. Home H&S tile says
   van check due / not safe / dates due. The owner's van seeded once (seedVehicles, id vehicle-261cn877, flag vehSeed1; dates blank for
   him to fill in). GUIDE_REV 95.
+- v0.119.1 (22 Dec 2026, owner: van dates "should be in my Drive or calendar"): `vanDates` in main.js (flag vehDates1, owner only,
+  blank boxes only) fills van 261-CN-877: CVRT 12/03/2027 (CRW due date on Drive "MOTOR TAX RENEWAL FORM - NISSAN PRIMASTAR
+  261CN877…pdf") and motor tax 31/08/2027 (Motor Tax Online confirmation email 15/08/2026, period 01-09-2026 – 31-08-2027); notes
+  say where each came from. NOT found: insurance renewal (QuoteDevil commercial vehicle policy 3/57/183137496 paid 18/03/2026; the
+  policy PDFs are password-locked) and next service (nothing in Drive, Gmail or Calendar): owner to type them in.

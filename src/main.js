@@ -2987,14 +2987,28 @@ async function vehicleData(withRetired = false) {
   return { vehicles, checks: all.filter((x) => x.kind === 'vehicleCheck') };
 }
 // the owner's van (22 Dec 2026), added once per device with a fixed id so devices never add it twice
+// dates found 22 Dec 2026: CVRT (CRW) due 12-Mar-2027 on the motor tax renewal form in Drive; motor tax period
+// 01-09-2026 to 31-08-2027 (Motor Tax Online confirmation, 15-08-2026). Fills blank boxes only, once per device.
+const VAN_DATES = { cvrt: ['2027-03-12', 'CVRT due 12/03/2027 (motor tax renewal form, Drive)'], tax: ['2027-08-31', 'Motor tax paid to 31/08/2027 (Motor Tax Online confirmation 15/08/2026)'] };
+async function vanDates() {
+  if (lists.vehDates1 || isOperative()) return;
+  const norm = (r) => String(r || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
+  const v = (await db.all('settings')).find((x) => x.kind === 'vehicle' && norm(x.reg) === '261CN877');
+  if (!v) return;
+  const add = [];
+  for (const [k, [d, why]] of Object.entries(VAN_DATES)) if (!v[k]) { v[k] = d; add.push(why); }
+  if (add.length) { v.notes = [v.notes, ...add].filter(Boolean).join('\n'); await db.put('settings', v); }
+  await saveLists({ vehDates1: true });
+}
 async function seedVehicles() {
-  if (lists.vehSeed1 || isOperative()) return;
+  if (lists.vehSeed1 || isOperative()) { if (lists.vehSeed1) await vanDates(); return; }
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
   const all = (await db.all('settings')).filter((x) => x.kind === 'vehicle');
   const norm = (r) => String(r || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
   if (!all.some((v) => norm(v.reg) === '261CN877')) await db.put('settings', { id: 'vehicle-261cn877', kind: 'vehicle', reg: '261-CN-877', make: 'Nissan Primastar', driver: lists.inspector || 'Mark Crosby', cvrt: '', tax: '', insurance: '', service: '', notes: '' });
   await saveLists({ vehSeed1: true });
+  await vanDates();
   if (state.view === 'hs' && !document.querySelector('.modal-wrap')) renderHealthSafety();
   hsTile().catch(() => {});
 }
@@ -12263,9 +12277,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.119.0';
+const VERSION_TAG = 'app v0.119.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Vehicle checks: daily van walk-around check in Health and safety (HSA / RSA / Garda check sheet), signed, with a PDF.';
+const WHATS_NEW = 'Van 261-CN-877: CVRT due 12/03/2027 and motor tax to 31/08/2027 filled in from your Drive and email.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
