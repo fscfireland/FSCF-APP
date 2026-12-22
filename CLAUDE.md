@@ -1897,3 +1897,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.118.1 (22 Dec 2026, owner: bottom row not the same size as the area above; sites only in a section on the left): laptop
   .project-list = repeat(auto-fit, minmax(340px, 1fr)) (one site fills the width, 2–3 share it); bottom tab bar as wide as the
   page card (1180 / 1280 px); the card reaches the bottom of the screen (min-height 100vh − 140 px).
+- WEBSITE MOCK-UP (owner, 22 Dec 2026: "yes make the website mock up"): `mockups/website.src.html` → `node mockups/build-website.mjs`
+  → mockups/website.html (round logo + theme picture built in), published separately (NOT the app). One page: header (logo,
+  Services, How we work, About, Contact, Customer login), hero with a drawn fire door + phone, 4 services (inspections: HSE 6 point,
+  BS 8214:2026, FDIS 86, EN 1125 / 179; remedials; replacement doorsets; fire stopping), 4 steps + example report rows, About
+  (credentials only from Company documents: DipFD 2015, PL + PI insurance, tax clearance, Safe Pass / manual handling, RAMS),
+  customer portal band, quote request form (mock: sends nothing), #login = portal sign-in mock. Copper-marked text = owner to
+  check / fill in (experience lines, email address, insurance wording, company no., privacy notice). No testimonials invented.

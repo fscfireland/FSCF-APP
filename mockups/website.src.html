@@ -1,0 +1,379 @@
+<title>FSCF Ireland website</title>
+<meta name="claude:search" content="A mock-up of a company website for a fire door inspection, repair and replacement business, in charcoal and copper. Visitors read about the services, the way each door is recorded, the company's qualifications, and send a quote request; existing customers sign in to a customer portal. Looks like a small trade firm's marketing site with a hero illustration of a fire door.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--ch:#23282d;--ch2:#1b2329;--cu:#c2672c;--cu2:#e2ac84;--bg:light-dark(#ffffff,#161c21);--bg2:light-dark(#f3f1ee,#1e262d);--ink:light-dark(#1d2226,#eef0f1);--ink2:light-dark(#545b61,#aab2b8);--line:light-dark(#e2ded8,#2d3740);--card:light-dark(#ffffff,#222b32)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:76px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3,.btn,nav a,.eyebrow{font-family:Archivo,system-ui,sans-serif;text-transform:uppercase}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;margin:0 0 18px;letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.4vw,38px);line-height:1.1;font-weight:800;margin:0 0 14px}
+h3{font-size:18px;line-height:1.2;font-weight:700;margin:0 0 8px}
+p{margin:0 0 14px;max-width:68ch}
+a{color:inherit}
+.in{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(40px,6vw,88px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;border:2px solid var(--cu);background:var(--cu);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:inherit;border-color:currentColor}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,nav a:focus-visible{outline:3px solid var(--cu2);outline-offset:2px}
+.note{font-size:13px;color:var(--ink2)}
+.fill{background:#fff3e8;color:#8a3d0f;border-radius:6px;padding:0 5px;font-size:.92em}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .fill{background:#3a2516;color:#f0b88d}}
+:root[data-theme=dark] .fill{background:#3a2516;color:#f0b88d}
+
+/* header */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--ch);z-index:31}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--ch);color:#fff;border-bottom:3px solid var(--cu);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header .in{display:flex;align-items:center;gap:16px;min-height:68px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
+.logo img{width:40px;height:40px;border-radius:50%}
+.logo b{font:800 17px/1.1 Archivo,sans-serif;display:block}
+.logo small{display:block;color:var(--cu2);font-size:11.5px;letter-spacing:.02em}
+nav{display:flex;gap:4px;margin-left:auto;align-items:center}
+nav a{text-decoration:none;font-weight:700;font-size:14px;padding:10px 12px;border-radius:10px;min-height:44px;display:inline-flex;align-items:center}
+nav a:hover{background:#ffffff14}
+nav a.login{border:2px solid var(--cu);color:#fff;margin-left:6px}
+#menu{display:none;margin-left:auto;background:none;border:2px solid #ffffff55;color:#fff;border-radius:10px;min-height:44px;padding:0 14px;font:700 14px Archivo,sans-serif}
+@media(max-width:880px){#menu{display:inline-flex;align-items:center}nav{display:none;position:absolute;left:0;right:0;top:100%;background:var(--ch);flex-direction:column;align-items:stretch;padding:8px max(5vw,16px) 16px;border-bottom:3px solid var(--cu)}nav.open{display:flex}nav a.login{margin:6px 0 0;justify-content:center}}
+
+/* hero */
+.hero{background:var(--ch2) var(--themebg) right bottom/auto 100% no-repeat;color:#fff;position:relative}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--ch2) 0%,rgba(27,35,41,.92) 45%,rgba(27,35,41,.55) 100%)}
+.hero .in{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center}
+.hero p{color:#d9dde0;font-size:18px}
+.eyebrow{color:var(--cu2);font-weight:700;font-size:14px;margin-bottom:14px;display:block}
+.hero .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.trust{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:28px;font-size:14px;color:#c9cfd3}
+.trust span{display:inline-flex;align-items:center;gap:7px}
+.trust i{width:8px;height:8px;border-radius:50%;background:var(--cu)}
+.hero svg{width:100%;height:auto;max-height:520px}
+@media(max-width:820px){.hero .in{grid-template-columns:1fr}.hero svg{max-height:340px}}
+
+/* services */
+.sec-head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+.sec-head p{color:var(--ink2);margin:0}
+.svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.svc article{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column}
+.svc .ic{width:52px;height:52px;border-radius:14px;background:var(--ch);display:grid;place-items:center;margin-bottom:16px}
+.svc .ic svg{width:28px;height:28px;stroke:var(--cu);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.svc p{color:var(--ink2);font-size:15.5px}
+.svc ul{margin:auto 0 0;padding:12px 0 0;list-style:none;border-top:1px solid var(--line);font-size:14px;display:grid;gap:6px}
+.svc li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--cu);margin-right:9px;vertical-align:middle}
+
+/* how */
+.how{background:var(--bg2)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0;counter-reset:s;margin-top:8px}
+.steps div{padding:22px 22px 22px 0;border-top:4px solid var(--line);position:relative}
+.steps div:first-child{border-top-color:var(--cu)}
+.steps b{display:block;font:800 40px/1 Archivo,sans-serif;color:var(--cu);margin-bottom:10px}
+.steps p{color:var(--ink2);font-size:15.5px}
+.report{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center;margin-top:44px}
+@media(max-width:820px){.report{grid-template-columns:1fr}}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.12)}
+.sheet .top{background:var(--ch);color:#fff;padding:14px 18px;border-bottom:3px solid var(--cu);display:flex;justify-content:space-between;gap:10px;font:700 14px Archivo,sans-serif;text-transform:uppercase}
+.sheet .top span{color:var(--cu2);font-weight:500}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);font-size:14px}
+.row:last-child{border-bottom:0}
+.row .no{font:800 15px Archivo,sans-serif;color:var(--ink2)}
+.row small{display:block;color:var(--ink2);font-size:13px}
+.tag{font:700 12px Archivo,sans-serif;text-transform:uppercase;border-radius:8px;padding:4px 9px;color:#fff}
+.t-p{background:#2e8b57}.t-f{background:#c43b2e}.t-a{background:#d58a12}
+.bar{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:4px 18px 16px}
+.bar i{display:block}
+
+/* about */
+.about .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px}
+@media(max-width:820px){.about .in{grid-template-columns:1fr}}
+.creds{display:grid;gap:12px}
+.creds div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.creds svg{width:44px;height:44px}
+.creds b{display:block;font:700 15.5px Archivo,sans-serif;text-transform:uppercase}
+.creds span{color:var(--ink2);font-size:14.5px}
+.sectors{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.sectors span{border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-size:14px;background:var(--card)}
+
+/* portal band */
+.portal{background:var(--ch);color:#fff}
+.portal .in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center}
+.portal p{color:#d0d5d8}
+.portal ul{padding:0;margin:0 0 22px;list-style:none;display:grid;gap:10px}
+.portal li{display:flex;gap:10px;align-items:flex-start}
+.portal li::before{content:"";flex:none;width:20px;height:20px;margin-top:3px;border-radius:50%;background:var(--cu) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3 3 7-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+@media(max-width:820px){.portal .in{grid-template-columns:1fr}}
+.phone{justify-self:center;width:min(300px,100%);background:#0f1418;border-radius:34px;padding:12px;box-shadow:0 24px 50px rgba(0,0,0,.45)}
+.phone .scr{background:#f3f1ee;color:#1d2226;border-radius:24px;overflow:hidden}
+.phone .ph{background:var(--ch);color:#fff;padding:14px 16px 12px;border-bottom:3px solid var(--cu);font:800 13px Archivo,sans-serif;text-transform:uppercase}
+.phone .ph small{display:block;color:var(--cu2);font-weight:500;font-size:11px}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:12px}
+.tiles div{background:#fff;border-radius:10px;padding:10px 6px;text-align:center;font:800 20px Archivo,sans-serif}
+.tiles small{display:block;font:600 10px Inter,sans-serif;color:#545b61;text-transform:uppercase}
+.plist{padding:0 12px 14px;display:grid;gap:6px}
+.plist div{background:#fff;border-radius:10px;padding:9px 11px;font-size:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.plist b{font-family:Archivo,sans-serif;text-transform:uppercase;font-size:12px}
+
+/* contact */
+.contact .in{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px}
+@media(max-width:820px){.contact .in{grid-template-columns:1fr}}
+.cbox{display:grid;gap:14px;margin-top:20px}
+.cbox div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center}
+.cbox .ci{width:44px;height:44px;border-radius:50%;background:var(--ch);display:grid;place-items:center}
+.cbox .ci svg{width:22px;height:22px;stroke:var(--cu);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cbox b{display:block;font:700 13px Archivo,sans-serif;text-transform:uppercase;color:var(--ink2)}
+.cbox span{font-size:16px;overflow-wrap:anywhere}
+form{background:var(--bg2);border-radius:20px;padding:clamp(18px,3vw,32px);display:grid;grid-template-columns:1fr 1fr;gap:14px}
+form .full{grid-column:1/-1}
+@media(max-width:560px){form{grid-template-columns:1fr}}
+label{display:grid;gap:6px;font:700 13px Archivo,sans-serif;text-transform:uppercase;color:var(--ink2)}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;min-height:48px;width:100%}
+textarea{min-height:110px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:inline-flex;flex-direction:row;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;min-height:44px;cursor:pointer;color:var(--ink);font:500 14px Inter,sans-serif;text-transform:none}
+.chips input{width:18px;height:18px;min-height:0;accent-color:var(--cu)}
+#sent{grid-column:1/-1;background:#e8f4ec;color:#1f5e3a;border-radius:12px;padding:14px 16px;font-size:15px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #sent{background:#16301f;color:#a8dcb9}}
+:root[data-theme=dark] #sent{background:#16301f;color:#a8dcb9}
+
+/* login view */
+#login{min-height:calc(100vh - 71px);background:var(--ch2) var(--themebg) right bottom/auto 100% no-repeat;display:grid;place-items:center;position:relative}
+#login::before{content:"";position:absolute;inset:0;background:rgba(27,35,41,.7)}
+.lcard{position:relative;background:var(--card);color:var(--ink);border-radius:20px;padding:28px;width:min(420px,100%);border-top:4px solid var(--cu);display:grid;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.lcard img{width:64px;height:64px;border-radius:50%;justify-self:center}
+.lcard h2{text-align:center;font-size:24px;margin:0}
+.lcard p{text-align:center;color:var(--ink2);font-size:14.5px;margin:0}
+
+footer{background:var(--ch2);color:#c9cfd3;font-size:14px}
+footer .in{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));gap:32px}
+footer b{font:700 14px Archivo,sans-serif;text-transform:uppercase;color:#fff;display:block;margin-bottom:10px}
+footer a{display:block;text-decoration:none;padding:3px 0}
+footer .base{border-top:1px solid #ffffff1f;margin-top:32px;padding-top:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px}
+@media(max-width:720px){footer .in{grid-template-columns:1fr}}
+.mock{background:#fff3e8;color:#8a3d0f;font-size:13px;text-align:center;padding:8px max(5vw,16px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .mock{background:#3a2516;color:#f0b88d}}
+:root[data-theme=dark] .mock{background:#3a2516;color:#f0b88d}
+</style>
+
+<div class="mock">Mock-up for Mark to review · not live · text marked <span class="fill">like this</span> needs checking or filling in</div>
+<header>
+  <div class="in">
+    <a class="logo" href="#top"><img src="__ROUND__" alt="FSCF Ireland Ltd logo"><span><b>FSCF IRELAND LTD</b><small>FIRE SAFETY COMPLIANCE &amp; FACILITIES</small></span></a>
+    <button id="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav id="nav">
+      <a href="#services">Services</a><a href="#how">How we work</a><a href="#about">About</a><a href="#contact">Contact</a><a class="login" href="#login">Customer login</a>
+    </nav>
+  </div>
+</header>
+
+<main id="site">
+<section class="hero band" id="top">
+  <div class="in">
+    <div>
+      <span class="eyebrow">Fire doors · Fire stopping · Cavan, Monaghan and nationwide</span>
+      <h1>Fire doors inspected, repaired and replaced, with a record for every door</h1>
+      <p>Independent fire door inspections, remedial repairs, replacement doorsets and fire stopping for healthcare, education, housing and commercial buildings. Every door is pinned on your drawings, photographed and reported against the published standards.</p>
+      <div class="btns"><a class="btn" href="#contact">Request a quote</a><a class="btn ghost" href="#login">Customer login</a></div>
+      <div class="trust"><span><i></i>FDIS Diploma in Fire Door Inspection (DipFD)</span><span><i></i>Reports to BS 8214:2026</span><span><i></i>Fully insured</span></div>
+    </div>
+    <svg viewBox="0 0 420 460" role="img" aria-label="Drawing of a fire door with a vision panel, closer and inspection label, beside a phone showing the inspection">
+      <defs>
+        <linearGradient id="leaf" x1="0" x2="1"><stop offset="0" stop-color="#b9824f"/><stop offset="1" stop-color="#9a6638"/></linearGradient>
+        <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe6f2"/><stop offset="1" stop-color="#8fb7cc"/></linearGradient>
+      </defs>
+      <ellipse cx="170" cy="446" rx="150" ry="10" fill="#000" opacity=".35"/>
+      <rect x="40" y="20" width="260" height="426" rx="4" fill="#3a434a"/>
+      <rect x="52" y="32" width="236" height="414" fill="#2b3237"/>
+      <rect x="58" y="38" width="224" height="408" fill="url(#leaf)"/>
+      <rect x="58" y="38" width="10" height="408" fill="#c79566"/>
+      <rect x="272" y="38" width="10" height="408" fill="#7f5129"/>
+      <rect x="54" y="34" width="232" height="4" fill="#c2672c"/>
+      <rect x="52" y="38" width="4" height="408" fill="#c2672c"/>
+      <rect x="284" y="38" width="4" height="408" fill="#c2672c"/>
+      <rect x="176" y="100" width="66" height="170" rx="3" fill="#6e4521"/>
+      <rect x="181" y="105" width="56" height="160" fill="url(#glass)"/>
+      <path d="M190 115l30 -6v40l-30 6z" fill="#fff" opacity=".35"/>
+      <rect x="70" y="52" width="110" height="18" rx="4" fill="#8e969c"/>
+      <rect x="150" y="56" width="60" height="7" rx="3" fill="#6f777c"/>
+      <rect x="64" y="96" width="8" height="34" rx="2" fill="#a9b0b4"/><rect x="64" y="236" width="8" height="34" rx="2" fill="#a9b0b4"/><rect x="64" y="376" width="8" height="34" rx="2" fill="#a9b0b4"/>
+      <rect x="236" y="250" width="18" height="40" rx="5" fill="#a9b0b4"/>
+      <rect x="226" y="254" width="40" height="10" rx="5" fill="#d6dadc"/>
+      <rect x="244" y="300" width="10" height="12" rx="2" fill="#7a8186"/>
+      <rect x="58" y="404" width="224" height="42" fill="#c9ced1"/>
+      <circle cx="235" cy="196" r="0" fill="none"/>
+      <g transform="translate(92 300)">
+        <rect width="62" height="82" rx="6" fill="#fff"/>
+        <rect width="62" height="16" rx="6" fill="#23282d"/><rect y="10" width="62" height="6" fill="#23282d"/>
+        <text x="31" y="11.5" fill="#fff" font-family="Archivo,sans-serif" font-size="8" font-weight="800" text-anchor="middle">DOOR 014</text>
+        <g fill="#23282d"><rect x="11" y="22" width="40" height="40" fill="#fff" stroke="#23282d" stroke-width="2"/><rect x="15" y="26" width="10" height="10"/><rect x="37" y="26" width="10" height="10"/><rect x="15" y="48" width="10" height="10"/><rect x="29" y="30" width="4" height="4"/><rect x="29" y="40" width="8" height="4"/><rect x="39" y="44" width="4" height="10"/><rect x="29" y="50" width="6" height="4"/></g>
+        <text x="31" y="74" fill="#c2672c" font-family="Archivo,sans-serif" font-size="6.5" font-weight="800" text-anchor="middle">SCAN TO OPEN</text>
+      </g>
+      <g transform="translate(286 196) rotate(6)">
+        <rect width="126" height="236" rx="18" fill="#0f1418"/>
+        <rect x="7" y="8" width="112" height="220" rx="12" fill="#f3f1ee"/>
+        <rect x="7" y="8" width="112" height="36" rx="12" fill="#23282d"/><rect x="7" y="30" width="112" height="14" fill="#23282d"/>
+        <rect x="7" y="42" width="112" height="2.5" fill="#c2672c"/>
+        <text x="16" y="28" fill="#fff" font-family="Archivo,sans-serif" font-size="9" font-weight="800">DOOR 014</text>
+        <text x="16" y="38" fill="#e2ac84" font-family="Inter,sans-serif" font-size="6.5">E30Sa · SASD RH · ZONE 3</text>
+        <g font-family="Inter,sans-serif" font-size="6.6" fill="#1d2226">
+          <rect x="14" y="54" width="98" height="22" rx="5" fill="#fff"/><text x="19" y="68">1: Door leaf</text><rect x="84" y="59" width="24" height="12" rx="3" fill="#2e8b57"/><text x="96" y="68" fill="#fff" text-anchor="middle" font-weight="700">PASS</text>
+          <rect x="14" y="80" width="98" height="22" rx="5" fill="#fff"/><text x="19" y="94">2: Gaps</text><rect x="84" y="85" width="24" height="12" rx="3" fill="#c43b2e"/><text x="96" y="94" fill="#fff" text-anchor="middle" font-weight="700">FAIL</text>
+          <rect x="14" y="106" width="98" height="22" rx="5" fill="#fff"/><text x="19" y="120">3: Seals</text><rect x="84" y="111" width="24" height="12" rx="3" fill="#2e8b57"/><text x="96" y="120" fill="#fff" text-anchor="middle" font-weight="700">PASS</text>
+          <rect x="14" y="132" width="98" height="22" rx="5" fill="#fff"/><text x="19" y="146">4: Closer</text><rect x="84" y="137" width="24" height="12" rx="3" fill="#2e8b57"/><text x="96" y="146" fill="#fff" text-anchor="middle" font-weight="700">PASS</text>
+          <rect x="14" y="158" width="98" height="40" rx="5" fill="#fff"/><rect x="19" y="163" width="26" height="30" rx="3" fill="#b9824f"/><rect x="49" y="163" width="26" height="30" rx="3" fill="#9a6638"/><rect x="79" y="163" width="26" height="30" rx="3" fill="#c9ced1"/>
+        </g>
+        <rect x="14" y="206" width="98" height="14" rx="5" fill="#c2672c"/><text x="63" y="216" fill="#fff" font-family="Archivo,sans-serif" font-size="7" font-weight="800" text-anchor="middle">DONE · NEXT DOOR</text>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section class="band" id="services">
+  <div class="in">
+    <div class="sec-head"><div><span class="eyebrow" style="color:var(--cu)">What we do</span><h2>Services</h2></div><p>One company from the first inspection to the signed-off repair, so the findings, the work and the paperwork all match.</p></div>
+    <div class="svc" id="svc"></div>
+  </div>
+</section>
+
+<section class="band how" id="how">
+  <div class="in">
+    <div class="sec-head"><div><span class="eyebrow" style="color:var(--cu)">How we work</span><h2>Every door has a record</h2></div><p>The same process on every job, recorded on site in our own app.</p></div>
+    <div class="steps" id="steps"></div>
+    <div class="report">
+      <div>
+        <h3>What you get after an inspection</h3>
+        <p>A PDF report with each door pinned on your drawing, its photos, its result and the reason for any failure, with the standard or regulation it is checked against. Repairs are listed door by door with a price, and once the work is done you get the repair record and photos for the same doors.</p>
+        <p class="note">Doors can be labelled with a numbered QR label so the next inspection, or your own staff, can open that door's record by scanning it.</p>
+      </div>
+      <div class="sheet" aria-label="Example of the door list in an inspection report">
+        <div class="top">Inspection report <span>Example</span></div>
+        <div class="bar" style="margin-top:14px"><i style="width:58%;background:#2e8b57"></i><i style="width:27%;background:#c43b2e"></i><i style="width:15%;background:#d58a12"></i></div>
+        <div id="rows"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band about" id="about">
+  <div class="in">
+    <div>
+      <span class="eyebrow" style="color:var(--cu)">About us</span>
+      <h2>FSCF Ireland Ltd</h2>
+      <p>FSCF Ireland Ltd is run by Mark Crosby DipFD, a qualified fire door inspector based in Bailieborough, Co. Cavan. <span class="fill">Add a few lines about your experience: years in the trade, the kind of buildings you work in, what customers value.</span></p>
+      <p>We inspect, repair and replace fire doors and seal the gaps around services through fire-rated walls and floors, and we keep the records that building owners need to show the work has been done.</p>
+      <div class="sectors" id="sectors"></div>
+    </div>
+    <div class="creds" id="creds"></div>
+  </div>
+</section>
+
+<section class="band portal">
+  <div class="in">
+    <div>
+      <span class="eyebrow">For our customers</span>
+      <h2>Your doors, online</h2>
+      <p>Customers get their own login to see their sites, with no prices and nothing from other customers.</p>
+      <ul>
+        <li>Pass and fail figures for every site and door</li>
+        <li>Inspection reports, certificates, RAMS and door logbooks to download</li>
+        <li>When the next inspection is due</li>
+        <li>Report a fault on a door, with a photo</li>
+        <li>Accept or decline a quote with your signature</li>
+      </ul>
+      <a class="btn" href="#login">Customer login</a>
+    </div>
+    <div class="phone" aria-label="Example of the customer portal on a phone">
+      <div class="scr">
+        <div class="ph">Example nursing home<small>Next inspection due 14 Mar 2027</small></div>
+        <div class="tiles"><div>42<small>Doors</small></div><div style="color:#2e8b57">31<small>Pass</small></div><div style="color:#c43b2e">8<small>Fail</small></div></div>
+        <div class="plist"><div><b>Inspection report</b><span>PDF</span></div><div><b>Repairs completed</b><span>PDF</span></div><div><b>Door 014 · corridor</b><span style="color:#c43b2e">Fail</span></div><div><b>Report a fault</b><span>+</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band contact" id="contact">
+  <div class="in">
+    <div>
+      <span class="eyebrow" style="color:var(--cu)">Contact</span>
+      <h2>Request a quote</h2>
+      <p>Tell us about the building and the work, and we'll come back to you. Drawings or a fire safety certificate help us price an inspection.</p>
+      <div class="cbox">
+        <div><span class="ci"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><span><b>Office</b>083 100 7192</span></div>
+        <div><span class="ci"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><span><b>Email</b>f.s.c.f.ireland@gmail.com <span class="fill">or a new company address</span></span></div>
+        <div><span class="ci"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span><b>Address</b>Copponagh, Bailieborough, Co. Cavan, A82 YK46</span></div>
+      </div>
+    </div>
+    <form id="q" novalidate>
+      <label>Your name<input id="q-name" autocomplete="name" required></label>
+      <label>Company<input id="q-co" autocomplete="organization"></label>
+      <label>Phone<input id="q-ph" type="tel" autocomplete="tel"></label>
+      <label>Email<input id="q-em" type="email" autocomplete="email" required></label>
+      <label class="full">Building / site address<input id="q-site"></label>
+      <div class="full"><label style="margin-bottom:8px">What do you need?</label><div class="chips" id="q-need"></div></div>
+      <label>Roughly how many doors?<select id="q-n"><option>Not sure</option><option>1 – 10</option><option>11 – 50</option><option>51 – 200</option><option>Over 200</option></select></label>
+      <label>Type of building<select id="q-b"><option>Healthcare</option><option>Nursing / care home</option><option>School / college</option><option>Apartments / housing</option><option>Office / commercial</option><option>Other</option></select></label>
+      <label class="full">Anything else<textarea id="q-msg"></textarea></label>
+      <div class="full"><button class="btn" type="submit">Send request</button></div>
+      <div id="sent" hidden></div>
+    </form>
+  </div>
+</section>
+</main>
+
+<section id="login" hidden>
+  <div class="lcard">
+    <img src="__ROUND__" alt="">
+    <h2>Customer login</h2>
+    <p>Sign in to see your sites, reports and doors.</p>
+    <label>Email<input id="l-em" type="email" autocomplete="email"></label>
+    <label>Password<input id="l-pw" type="password" autocomplete="current-password"></label>
+    <button class="btn" type="button" id="l-go">Sign in</button>
+    <p class="note" id="l-note">In the live site this is the customer portal you already have in the app.</p>
+    <a class="btn ghost" href="#top">Back to the website</a>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="in">
+    <div><b>FSCF Ireland Ltd</b>Fire door inspection, remedial repairs, replacements and fire stopping.<br>Copponagh, Bailieborough, Co. Cavan, A82 YK46<br>083 100 7192</div>
+    <div><b>Services</b><a href="#services">Fire door inspections</a><a href="#services">Remedial repairs</a><a href="#services">Replacement doorsets</a><a href="#services">Fire stopping</a></div>
+    <div><b>Company</b><a href="#about">About</a><a href="#how">How we work</a><a href="#contact">Request a quote</a><a href="#login">Customer login</a></div>
+  </div>
+  <div class="in base"><span>© 2027 FSCF Ireland Ltd · <span class="fill">company no. to add</span></span><span><span class="fill">Privacy notice to add</span></span></div>
+</footer>
+
+<script>
+{
+const svc=[
+ ['Fire door inspections','Each door checked against a published checklist and pinned on your drawings, with photos and a clear pass or fail.',['HSE 6 point check','BS 8214:2026 inspection','FDIS 86 point inspection','Final exits: I.S. EN 1125 / I.S. EN 179'],'<path d="M6 3h12v18H6z"/><path d="M14 12h1"/><path d="M9 7l2 2 4-4"/>'],
+ ['Remedial repairs','The faults found are put right: gaps, seals, hinges, closers, locks, glazing beads and signage, with photos before and after.',['Priced door by door','Repairs recorded per door','Ironmongery maintenance'],'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>'],
+ ['Replacement doorsets','Where a door can\'t be repaired, a certificated replacement doorset is measured, ordered and installed.',['Measured on site','Door types and finishes','Installed with handover pack'],'<path d="M4 21V3h11v18"/><path d="M15 6h5v15h-5"/><path d="M12 12h.5"/>'],
+ ['Fire stopping','Gaps around pipes, cables and ducts through fire-rated walls and floors are sealed with tested systems and recorded.',['Penetration register','Labels and photos','Product data sheets'],'<path d="M3 12h18"/><path d="M12 3v18"/><circle cx="12" cy="12" r="4"/>']
+];
+document.getElementById('svc').innerHTML=svc.map(([t,p,l,ic])=>`<article><span class="ic"><svg viewBox="0 0 24 24">${ic}</svg></span><h3>${t}</h3><p>${p}</p><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></article>`).join('');
+const steps=[['Survey','We look at your drawings and the building, and agree which doors and areas are covered.'],['Inspect','Every door is pinned, photographed and checked question by question on site.'],['Report','You get the report with the results, the reasons and the standard each check comes from.'],['Repair','Approved repairs are done and recorded on the same doors, then signed off.']];
+document.getElementById('steps').innerHTML=steps.map(([t,p],i)=>`<div><b>${i+1}</b><h3>${t}</h3><p>${p}</p></div>`).join('');
+const rows=[['001','Bedroom 1','E30Sa · SASD RH','p'],['002','Bedroom 2','E30Sa · SASD LH','f','Gap at head over 4 mm'],['003','Day room','E60Sa · DADD EP','p'],['004','Store','E30Sa · SASD RH','a','Closer to adjust'],['005','Kitchen','E30Sa · SASD LH','f','Smoke seal missing']];
+const tl={p:['Pass','t-p'],f:['Fail','t-f'],a:['Action','t-a']};
+document.getElementById('rows').innerHTML=rows.map(([n,l,t,s,w])=>`<div class="row"><span class="no">${n}</span><span><b>${l}</b><small>${t}${w?' · '+w:''}</small></span><span class="tag ${tl[s][1]}">${tl[s][0]}</span></div>`).join('');
+document.getElementById('sectors').innerHTML=['Hospitals and health centres','Nursing and care homes','Schools','Apartments','Offices and commercial'].map(s=>`<span>${s}</span>`).join('');
+const seal='<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="21" fill="#23282d"/><path d="M14 22l5.5 5.5L30 17" fill="none" stroke="#c2672c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const creds=[['FDIS Diploma in Fire Door Inspection','Mark Crosby DipFD, awarded 2015, with continuing CPD.'],['Insured','Public liability and professional indemnity insurance. <span class="fill">Check the wording with your insurer before going live.</span>'],['Tax clearance','Revenue tax clearance in place.'],['Safe Pass and manual handling','Current safety training for site work.'],['RAMS for every job','A signed risk assessment and method statement before work starts on site.']];
+document.getElementById('creds').innerHTML=creds.map(([t,s])=>`<div>${seal}<span><b>${t}</b><span>${s}</span></span></div>`).join('');
+document.getElementById('q-need').innerHTML=['Inspection','Repairs','Replacement doors','Fire stopping','Not sure'].map((x,i)=>`<label><input type="checkbox" id="q-need-${i}" value="${x}">${x}</label>`).join('');
+const menu=document.getElementById('menu'),nav=document.getElementById('nav');
+menu.addEventListener('click',()=>{const o=nav.classList.toggle('open');menu.setAttribute('aria-expanded',o)});
+nav.addEventListener('click',e=>{if(e.target.closest('a')){nav.classList.remove('open');menu.setAttribute('aria-expanded','false')}});
+document.getElementById('q').addEventListener('submit',e=>{e.preventDefault();const n=document.getElementById('q-name').value.trim(),em=document.getElementById('q-em').value.trim(),out=document.getElementById('sent');
+ out.hidden=false;
+ if(!n||!em){out.style.background='#fde8e6';out.style.color='#8f241a';out.textContent='Please add your name and email so we can reply.';return}
+ out.style.background='';out.style.color='';out.textContent='Thanks '+n+'. This is a mock-up, so nothing was sent. On the live site this request arrives in the FSCF app as a new enquiry.'});
+document.getElementById('l-go').addEventListener('click',()=>{document.getElementById('l-note').textContent='Mock-up only: on the live site this signs you in to the customer portal.'});
+const route=()=>{const l=location.hash==='#login';document.getElementById('login').hidden=!l;document.getElementById('site').hidden=l;document.querySelector('footer').hidden=l;if(l)scrollTo(0,0)};
+addEventListener('hashchange',route);route();
+}
+</script>
