@@ -1725,3 +1725,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   pair-only questions N/A on single-leaf types (t.leaves.length 1): isPairQ = astragal | selector | flush bolt | "BOLT:" (FDIS 18)
   | double doors | pairs | matching pair (bs16-6, bs26-7, fd29-11, fdis-62–64, fdis-71–73); note "N/A – Type n is a single leaf
   (FSCF-DT-01)". Floor springs NOT included (single double-acting doors use them). GUIDE_REV 83 (text).
+- v0.111.2 (22 Dec 2026, owner: "Anthony's ash lipping price at €15 per lipping"): TIM-001 / TIM-002 ash lippings = €15 each ex VAT
+  (Inniskeen Joinery) in SEED_STOCK2; `ashPrice` (after seedQMats, flag ashPrice1, owner only) sets supPrices[preferred supplier]
+  = 15 where blank on devices already seeded and swaps the "Price not given yet" note. Owner (22 Dec 2026): pricing session NOT
+  yet (busy); keep the API key item on the roadmap (photo of a plan → sketch) for later. POs already built (v0.107).

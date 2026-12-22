@@ -542,7 +542,7 @@ async function renderProjects() {
   if (!handTimer) { // once per app open (renderProjects runs every time Home is drawn)
     handTimer = setInterval(() => handCheck().catch(() => {}), 60e3);
     seedLadders().catch((err) => console.error(err));
-    setTimeout(() => seedTools().then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).then(() => seedQMats()).catch((err) => console.error(err)), 7000);
+    setTimeout(() => seedTools().then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).then(() => seedQMats()).then(() => ashPrice()).catch((err) => console.error(err)), 7000);
   }
   const projects = (await db.all('projects')).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt.localeCompare(a.updatedAt));
   const allDoors = await db.all('doors');
@@ -2561,6 +2561,21 @@ async function seedTools() {
 // empty and Roundtower is not already one of the item's suppliers; quoted prices added where none is set.
 // Stock names: details first, maker second, CF number last (owner, 20 Dec 2026). Once per device; only renames an item
 // whose name is still the old seeded name (names the owner changed himself are kept).
+// Ash lippings TIM-001 / TIM-002 (owner, 22 Dec 2026: "Anthony's ash lipping price at €15 per lipping"; ex VAT, rule): the
+// Inniskeen price on devices that loaded the stock before the price was known (only where no price is set yet).
+async function ashPrice() {
+  if (lists.ashPrice1 || isOperative() || !lists.stockSeed2) return;
+  const st = await sync.status().catch(() => ({}));
+  if (st.user && !st.lastSync) return;
+  for (const x of (await db.all('settings')).filter((r) => r.kind === 'stock' && /^TIM-00[12]$/i.test(String(r.code || '')))) {
+    const sid = x.supplierId || '';
+    const sp = { ...(x.supPrices || {}) };
+    if (sid && !(Number(sp[sid]) > 0)) sp[sid] = 15;
+    const n = String(x.notes || ''); const add = '€15 per lipping ex VAT (Anthony Ashfield, Inniskeen Joinery; owner, 22/12/2026)';
+    await db.put('settings', { ...x, supPrices: sp, notes: n.includes('€15 per lipping') ? n : [n.replace(/Price not given yet: ?/, ''), add].filter(Boolean).join('\n') });
+  }
+  await saveLists({ ashPrice1: true });
+}
 async function stockNameOrder() {
   if (lists.nameOrder1 || isOperative() || !lists.stockSeed1) return;
   const st = await sync.status().catch(() => ({}));
@@ -11582,9 +11597,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.111.1';
+const VERSION_TAG = 'app v0.111.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Door style: single-leaf types now also answer the pair-only questions (astragal, flush bolts, selector) N/A';
+const WHATS_NEW = 'Stock: ash lippings (TIM-001, TIM-002) priced at €15 each ex VAT from Inniskeen Joinery';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

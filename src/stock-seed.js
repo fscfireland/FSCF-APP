@@ -1713,8 +1713,8 @@ export const STOCK_SEED_SRC = 'FSCF Ireland Stock List.xlsx (Google Drive)';
 export const STOCK2_SRC = 'Anthony Ashfield email 14/12/2026';
 const INN = 'Inniskeen Joinery (Anthony Ashfield)';
 export const SEED_STOCK2 = [
-  ['TIM-001', 'Timber & lippings', 'Ash lipping 1000 x 46 x 10 mm, unfinished', 'each', false, INN, 'ASH-1000x46x10', 0, '2026-12-14', '', 'Price not given yet: 6 ordered for Enable Ireland'],
-  ['TIM-002', 'Timber & lippings', 'Ash lipping 2100 x 46 x 10 mm, unfinished', 'each', false, INN, 'ASH-2100x46x10', 0, '2026-12-14', '', 'Price not given yet: 2 ordered for Enable Ireland'],
+  ['TIM-001', 'Timber & lippings', 'Ash lipping 1000 x 46 x 10 mm, unfinished', 'each', false, INN, 'ASH-1000x46x10', 15, '2026-12-14', '', '€15 per lipping ex VAT (owner, 22/12/2026): 6 ordered for Enable Ireland'],
+  ['TIM-002', 'Timber & lippings', 'Ash lipping 2100 x 46 x 10 mm, unfinished', 'each', false, INN, 'ASH-2100x46x10', 15, '2026-12-14', '', '€15 per lipping ex VAT (owner, 22/12/2026): 2 ordered for Enable Ireland'],
   ['TIM-003', 'Timber & lippings', 'Hardwood wedges (over 640 kg/m³)', 'box', false, INN, 'WEDGE-BOX', 45, '2026-12-14', '', 'Box of about 200 to 250 (number not confirmed). 1 box on order for A-210'],
   ['TIM-004', 'Timber & lippings', 'Mahogany lipping 2200 x 47 x 10 mm', 'each', false, INN, 'MAH-2200x47x10', 10, '2026-12-14', '', ''],
   ['TIM-005', 'Timber & lippings', 'Mahogany lipping 2200 x 47 x 16 mm', 'each', false, INN, 'MAH-2200x47x16', 10, '2026-12-14', '', '10 on order for A-210 (€100)'],
