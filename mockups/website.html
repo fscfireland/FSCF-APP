@@ -59,6 +59,7 @@ nav a.login{border:2px solid var(--cu);color:#fff;margin-left:6px}
 .sec-head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:28px}
 .sec-head p{color:var(--ink2);margin:0}
 .svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+@media(min-width:1100px){.svc{grid-template-columns:repeat(5,1fr);gap:14px}.svc article{padding:20px}}
 .svc article{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column}
 .svc .ic{width:52px;height:52px;border-radius:14px;background:var(--ch);display:grid;place-items:center;margin-bottom:16px}
 .svc .ic svg{width:28px;height:28px;stroke:var(--cu);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -173,9 +174,9 @@ footer .base{border-top:1px solid #ffffff1f;margin-top:32px;padding-top:18px;dis
 <section class="hero band" id="top">
   <div class="in">
     <div>
-      <span class="eyebrow">Fire doors · Fire stopping · Cavan, Monaghan and nationwide</span>
-      <h1>Fire doors inspected, repaired and replaced, with a record for every door</h1>
-      <p>Independent fire door inspections, remedial repairs, replacement doorsets and fire stopping for healthcare, education, housing and commercial buildings. Every door is pinned on your drawings, photographed and reported against the published standards.</p>
+      <span class="eyebrow">Fire doors · Fire stopping · Dampers · Alarms · Emergency lighting · Cavan, Monaghan and nationwide</span>
+      <h1>Fire safety inspected, repaired and recorded, door by door and system by system</h1>
+      <p>Independent fire door inspections, remedial repairs and replacement doorsets, plus fire stopping, fire dampers, fire alarm, emergency lighting, extinguishers and signage for healthcare, education, housing and commercial buildings. Every door and device is pinned on your drawings, photographed and reported against the published standards.</p>
       <div class="btns"><a class="btn" href="#contact">Request a quote</a><a class="btn ghost" href="#login">Customer login</a></div>
       <div class="trust"><span><i></i>FDIS Diploma in Fire Door Inspection (DipFD)</span><span><i></i>Reports to BS 8214:2026</span><span><i></i>Fully insured</span></div>
     </div>
@@ -339,8 +340,8 @@ footer .base{border-top:1px solid #ffffff1f;margin-top:32px;padding-top:18px;dis
 
 <footer class="band">
   <div class="in">
-    <div><b>FSCF Ireland Ltd</b>Fire door inspection, remedial repairs, replacements and fire stopping.<br>Copponagh, Bailieborough, Co. Cavan, A82 YK46<br>083 100 7192</div>
-    <div><b>Services</b><a href="#services">Fire door inspections</a><a href="#services">Remedial repairs</a><a href="#services">Replacement doorsets</a><a href="#services">Fire stopping</a></div>
+    <div><b>FSCF Ireland Ltd</b>Fire Safety Compliance &amp; Facilities: fire doors, fire stopping, dampers, fire alarm, emergency lighting and extinguishers.<br>Copponagh, Bailieborough, Co. Cavan, A82 YK46<br>083 100 7192</div>
+    <div><b>Services</b><a href="#services">Fire door inspections</a><a href="#services">Remedial repairs</a><a href="#services">Replacement doorsets</a><a href="#services">Fire stopping</a><a href="#services">Fire dampers</a><a href="#services">Fire alarm</a><a href="#services">Emergency lighting</a><a href="#services">Fire extinguishers</a><a href="#services">Signage</a><a href="#services">Call-outs</a></div>
     <div><b>Company</b><a href="#about">About</a><a href="#how">How we work</a><a href="#contact">Request a quote</a><a href="#login">Customer login</a></div>
   </div>
   <div class="in base"><span>© 2027 FSCF Ireland Ltd · <span class="fill">company no. to add</span></span><span><span class="fill">Privacy notice to add</span></span></div>
@@ -352,7 +353,13 @@ const svc=[
  ['Fire door inspections','Each door checked against a published checklist and pinned on your drawings, with photos and a clear pass or fail.',['HSE 6 point check','BS 8214:2026 inspection','FDIS 86 point inspection','Final exits: I.S. EN 1125 / I.S. EN 179'],'<path d="M6 3h12v18H6z"/><path d="M14 12h1"/><path d="M9 7l2 2 4-4"/>'],
  ['Remedial repairs','The faults found are put right: gaps, seals, hinges, closers, locks, glazing beads and signage, with photos before and after.',['Priced door by door','Repairs recorded per door','Ironmongery maintenance'],'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>'],
  ['Replacement doorsets','Where a door can\'t be repaired, a certificated replacement doorset is measured, ordered and installed.',['Measured on site','Door types and finishes','Installed with handover pack'],'<path d="M4 21V3h11v18"/><path d="M15 6h5v15h-5"/><path d="M12 12h.5"/>'],
- ['Fire stopping','Gaps around pipes, cables and ducts through fire-rated walls and floors are sealed with tested systems and recorded.',['Penetration register','Labels and photos','Product data sheets'],'<path d="M3 12h18"/><path d="M12 3v18"/><circle cx="12" cy="12" r="4"/>']
+ ['Fire stopping','Gaps around pipes, cables and ducts through fire-rated walls and floors are sealed with tested systems and recorded.',['Penetration register','Labels and photos','Product data sheets'],'<path d="M3 12h18"/><path d="M12 3v18"/><circle cx="12" cy="12" r="4"/>'],
+ ['Call-outs and maintenance','A door that won\'t close, a damaged lock or a fault from your inspection: we come out, fix it and record what was done.',['Same record as the inspection','Planned maintenance visits','Service-due reminders'],'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+ ['Fire dampers','Fire and smoke dampers in ductwork inspected, drop tested and reset, each one pinned on your drawings with photos.',['Drop test and reset','Access and condition recorded','Damper register'],'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 15l10-6"/><path d="M7 9l10 6"/>'],
+ ['Fire alarm','Fire detection and alarm systems serviced and tested to I.S. 3218, with the logbook kept up to date.',['Detector and call point testing','Zone chart and logbook','Faults reported and fixed'],'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2"/>'],
+ ['Emergency lighting','Emergency lights and exit signs tested to I.S. 3217, including full duration tests, and recorded light by light.',['Monthly and annual tests','Exit sign checks','Logbook and certificate'],'<path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5V16h8v-2.5A6 6 0 0 0 12 3z"/>'],
+ ['Fire extinguishers','Portable fire extinguishers checked, serviced and tagged, with the right type in the right place and signed.',['Annual service','Signs and locations','Service record'],'<path d="M10 7h4v14h-4z"/><path d="M12 7V4h4"/><path d="M9 4h3"/>'],
+ ['Fire safety signage','Fire exit, fire door, push bar and keep clear signs supplied and fitted to I.S. EN ISO 7010.',['Fire door keep shut signs','Final exit operating signs','Survey of missing signs'],'<path d="M4 5h16v14H4z"/><path d="M9 15l3-6 3 6"/>']
 ];
 document.getElementById('svc').innerHTML=svc.map(([t,p,l,ic])=>`<article><span class="ic"><svg viewBox="0 0 24 24">${ic}</svg></span><h3>${t}</h3><p>${p}</p><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></article>`).join('');
 const steps=[['Survey','We look at your drawings and the building, and agree which doors and areas are covered.'],['Inspect','Every door is pinned, photographed and checked question by question on site.'],['Report','You get the report with the results, the reasons and the standard each check comes from.'],['Repair','Approved repairs are done and recorded on the same doors, then signed off.']];
@@ -364,7 +371,7 @@ document.getElementById('sectors').innerHTML=['Hospitals and health centres','Nu
 const seal='<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="21" fill="#23282d"/><path d="M14 22l5.5 5.5L30 17" fill="none" stroke="#c2672c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const creds=[['FDIS Diploma in Fire Door Inspection','Mark Crosby DipFD, awarded 2015, with continuing CPD.'],['Insured','Public liability and professional indemnity insurance. <span class="fill">Check the wording with your insurer before going live.</span>'],['Tax clearance','Revenue tax clearance in place.'],['Safe Pass and manual handling','Current safety training for site work.'],['RAMS for every job','A signed risk assessment and method statement before work starts on site.']];
 document.getElementById('creds').innerHTML=creds.map(([t,s])=>`<div>${seal}<span><b>${t}</b><span>${s}</span></span></div>`).join('');
-document.getElementById('q-need').innerHTML=['Inspection','Repairs','Replacement doors','Fire stopping','Not sure'].map((x,i)=>`<label><input type="checkbox" id="q-need-${i}" value="${x}">${x}</label>`).join('');
+document.getElementById('q-need').innerHTML=['Fire door inspection','Door repairs','Replacement doors','Fire stopping','Fire dampers','Fire alarm','Emergency lighting','Extinguishers','Signage','Call-out','Not sure'].map((x,i)=>`<label><input type="checkbox" id="q-need-${i}" value="${x}">${x}</label>`).join('');
 const menu=document.getElementById('menu'),nav=document.getElementById('nav');
 menu.addEventListener('click',()=>{const o=nav.classList.toggle('open');menu.setAttribute('aria-expanded',o)});
 nav.addEventListener('click',e=>{if(e.target.closest('a')){nav.classList.remove('open');menu.setAttribute('aria-expanded','false')}});
