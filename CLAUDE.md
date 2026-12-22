@@ -1894,3 +1894,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   "existing background on the phone is fine").
   ROADMAP CLOSED (owner, 22 Dec 2026): Saturday timesheet push while closed (done with the .ics reminder, v0.111.3), BM TRADA /
   Q-Mark paperwork (not on the scheme), condense service tabs (done). Do not offer them again.
+- v0.118.1 (22 Dec 2026, owner: bottom row not the same size as the area above; sites only in a section on the left): laptop
+  .project-list = repeat(auto-fit, minmax(340px, 1fr)) (one site fills the width, 2–3 share it); bottom tab bar as wide as the
+  page card (1180 / 1280 px); the card reaches the bottom of the screen (min-height 100vh − 140 px).

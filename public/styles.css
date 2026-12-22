@@ -2645,14 +2645,15 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
     max-width: 1180px; background: var(--bg); border-radius: 18px;
     margin: 22px auto 40px; padding-left: 28px; padding-right: 28px;
     box-shadow: 0 10px 40px rgba(0,0,0,.35); border-top: 3px solid #c2672c;
+    min-height: calc(100vh - 140px); margin-bottom: 0;
   }
-  .project-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .project-list { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); align-items: stretch; }
   .tabs, .biz-jump { max-width: 1180px; margin-left: auto; margin-right: auto; border-radius: 0 0 14px 14px; border-bottom: 0; }
   .tabs + .page, .biz-jump + .page, .biz-jump ~ .page { margin-top: 14px; }
-  .tabbar { left: 50%; right: auto; width: 760px; transform: translateX(-50%); border-radius: 16px 16px 0 0; }
+  .tabbar { left: 50%; right: auto; width: min(1180px, 100%); transform: translateX(-50%); border-radius: 16px 16px 0 0; }
 }
 @media (min-width: 1400px) {
   body:not(.sheet-open):not(.sk-open) .page { max-width: 1280px; }
   .tabs, .biz-jump { max-width: 1280px; }
-  .project-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tabbar { width: min(1280px, 100%); }
 }
