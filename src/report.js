@@ -852,6 +852,22 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
       y = doc.lastAutoTable.finalY + 5;
     }
 
+    // Materials needed: codes, items, quantities and wording / standard, never prices (owner, 22 Dec 2026)
+    const dm = opts.doorMats?.[d.id] || [];
+    if (dm.length) {
+      ensure(14);
+      doc.autoTable({
+        startY: y,
+        margin: { left: M, right: M, top: M + 10 },
+        head: [['Code', 'Material needed', 'Qty', 'Note / standard']],
+        body: dm.map((m) => [t(m.code || ''), t(m.name), `${m.qty}${m.unit && m.unit !== 'each' ? ' ' + t(m.unit) : ''}`, t(m.note || '')]),
+        styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 1.5, textColor: C.ink, lineColor: C.line, lineWidth: 0.15, overflow: 'linebreak' },
+        headStyles: { fillColor: C.soft, textColor: C.ink2, fontStyle: 'bold' },
+        columnStyles: { 0: { cellWidth: 26 }, 2: { cellWidth: 14, halign: 'center' }, 3: { cellWidth: 58 } },
+      });
+      y = doc.lastAutoTable.finalY + 5;
+    }
+
     // Materials (optional)
     if (showCosts && (d.materials || []).length) {
       doc.autoTable({

@@ -138,7 +138,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), openTag: (n) => openTag(n), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), openTag: (n) => openTag(n), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, pdf: async (p, o) => exportProjectPdf(p, {}, { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -3668,11 +3668,29 @@ function doorMatRows(d, stockAll) {
       if (!(qty > 0) || (m.out && !m.route)) continue;
       const x = m.sid ? byId.get(m.sid) : null;
       const k = m.route ? 'route' : m.free != null ? 'free:' + String(m.free).trim().toLowerCase() : x ? x.id : 'code:' + (m.code || '');
-      const r = out.get(k) || { key: k, sid: x?.id || '', code: m.route || m.free != null ? '' : x?.code || m.code || '', name: m.route ? 'Routing required' : m.free != null ? String(m.free).trim() || 'Item with no stock code' : x ? stockName(x) : `${m.code} (not in the stock list yet)`, qty: 0, price: x ? stockCost(x) : 0, route: !!m.route, free: m.free != null, labels: [] };
-      r.qty = Math.round((r.qty + qty) * 100) / 100; r.labels.push(label); out.set(k, r);
+      const r = out.get(k) || { key: k, sid: x?.id || '', code: m.route || m.free != null ? '' : x?.code || m.code || '', name: m.route ? 'Routing required' : m.free != null ? String(m.free).trim() || 'Item with no stock code' : x ? stockName(x) : `${m.code} (not in the stock list yet)`, qty: 0, price: x ? stockCost(x) : 0, route: !!m.route, free: m.free != null, labels: [], ws: [] };
+      r.qty = Math.round((r.qty + qty) * 100) / 100; r.labels.push(label); if (m.w && !r.ws.includes(m.w)) r.ws.push(m.w); out.set(k, r);
     }
   }
   return [...out.values()];
+}
+// materials per door for the inspection report: codes, items, quantities, wording + standard; never prices (owner, 22 Dec 2026)
+async function reportMats(doors) {
+  const stockAll = await stockRowsAll();
+  const byId = new Map(stockAll.map((x) => [x.id, x]));
+  const plans = await db.all('plans');
+  const out = {};
+  for (const d of doors || []) {
+    const kit = kitOf(kindOfDoor(d, plans.find((p) => p.id === d.planId)));
+    const rows = doorMatRows(d, stockAll).map((r) => {
+      const x = r.sid ? byId.get(r.sid) : null;
+      const st = x ? matStdText(x.code, stockName(x)) : '';
+      return { code: r.code || (r.route ? 'LABOUR' : 'NO CODE'), name: r.name, qty: r.qty, unit: x ? stockUnit(x) : 'each', note: [...r.ws, st].filter(Boolean).join(' · ') };
+    });
+    if (kit.base === 'fd' && !kit.callout && d.ironMaint !== false && Object.values(d.checks || {}).some((c) => c?.answer)) rows.push({ code: 'MAINT', name: 'Ironmongery maintenance (incl. TLS-015 degreaser, TLS-016 paper towels)', qty: 1, unit: 'each', note: 'GAI guide s.8' });
+    if (rows.length) out[d.id] = rows;
+  }
+  return out;
 }
 async function pickStockList(cur, title, intro) {
   const items = (await stockRowsAll()).sort((a, b) => stockCat(a).localeCompare(stockCat(b)) || String(a.code || '').localeCompare(String(b.code || '')) || stockName(a).localeCompare(stockName(b)));
@@ -8066,7 +8084,7 @@ async function closeService(project, plan, doors0) {
     const starts = keys.map((k) => serviceOf(p, k)?.startedAt).filter(Boolean).sort();
     const rec = { startedAt: starts[0] || svc?.startedAt || '', closedAt, closedBy: d.closedBy, coll: name, planId: plan.id, ...(keys.length > 1 ? { group: keys } : {}), questions, answers: d.answers, declIds: d.declIds, declaration: { reason: declFiles.length ? '' : d.reason }, weather: d.weather };
     b.update('Building the final PDF report…');
-    const pdf = await exportProjectPdf(p, await pdfLists({ questions: allQuestions() }), { title: kitOf(kindOfPlan(plan)).report, photos: true, passDetail: true, costs: false, doors, plans, filterText: '', returnBlob: true, closeout: { ...rec, declarationBlobs: declFiles.map((f) => f.blob) } }, b.update);
+    const pdf = await exportProjectPdf(p, await pdfLists({ questions: allQuestions() }), { title: kitOf(kindOfPlan(plan)).report, photos: true, passDetail: true, costs: false, doors, plans, doorMats: await reportMats(doors), filterText: '', returnBlob: true, closeout: { ...rec, declarationBlobs: declFiles.map((f) => f.blob) } }, b.update);
     const stamp = closedAt.slice(0, 10);
     const label = [p.site || p.client || 'Project', rec.coll].filter(Boolean).join(' – ');
     const pdfRec = await addBlob(p.id, pdf.blob, `Closed report – ${label} – ${stamp}.pdf`, 'Reports', { notes: `Final report, service closed ${fmtDate(stamp)}${rec.closedBy ? ' by ' + rec.closedBy : ''}` });
@@ -10473,7 +10491,7 @@ function renderExportTab(body, project, plans, allDoors) {
     const b = busy('Building PDF report…');
     try {
       if (!doors.length) return b.done(), noneMsg();
-      const opts = { photos: $('#pdf-photos').checked, passDetail: $('#pdf-pass').checked, costs: priced() && $('#pdf-costs').checked, doors, filterText, plans };
+      const opts = { photos: $('#pdf-photos').checked, passDetail: $('#pdf-pass').checked, costs: priced() && $('#pdf-costs').checked, doors, filterText, plans, doorMats: await reportMats(doors) };
       const r = await exportProjectPdf(project, await pdfLists({ questions: allQuestions() }), opts, b.update);
       b.done();
       if (r === 'saved') toast('PDF report saved');
@@ -11707,9 +11725,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.112.1';
+const VERSION_TAG = 'app v0.112.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Shorter materials lists under failed questions: standards and wording now print on the Materials needed report, and Item with no stock code is in the Add a material list';
+const WHATS_NEW = "The inspection report now lists each door's materials needed (code, item, quantity, note / standard), never prices";
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

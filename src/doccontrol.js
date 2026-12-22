@@ -24,7 +24,7 @@ const r0 = (change = FIRST) => [[0, DC_FIRST, change]];
 // Templates that only change with an app release. key → entry. Add a line to `revs` when one of them changes.
 export const STATIC_DOCS = [
   // reports
-  { key: 'rep-insp', no: 'FSCF-REP-01', group: 'rep', title: 'Inspection report (PDF)', revs: [...r0(), [1, '2026-12-12', 'Symbols table (fire safety symbols and counts) added under each drawing']] },
+  { key: 'rep-insp', no: 'FSCF-REP-01', group: 'rep', title: 'Inspection report (PDF)', revs: [...r0(), [1, '2026-12-12', 'Symbols table (fire safety symbols and counts) added under each drawing'], [2, '2026-12-22', 'Materials needed table per door (code, item, quantity, note / standard; no prices)']] },
   { key: 'rep-rem', no: 'FSCF-REP-02', group: 'rep', title: 'Remedial works: repair sheet, completion report and pricing schedule', revs: r0() },
   { key: 'rep-log', no: 'FSCF-REP-03', group: 'rep', title: 'Door logbook', revs: r0() },
   { key: 'rep-fstop', no: 'FSCF-REP-04', group: 'rep', title: 'Fire stopping penetration register', revs: r0() },
@@ -74,7 +74,7 @@ STATIC_DOCS.push({ key: 'tn-01', no: 'FSCF-TN-01', group: 'oth', title: 'Technic
 STATIC_DOCS.push({ key: 'oth-po', no: 'FSCF-PUR-01', group: 'oth', title: 'Purchase order', revs: [[0, '2026-12-18', 'First controlled issue']] });
 STATIC_DOCS.push({ key: 'oth-poreg', no: 'FSCF-PUR-02', group: 'oth', title: 'Purchase order register', revs: [[0, '2026-12-18', 'First controlled issue']] });
 STATIC_DOCS.push({ key: 'hr-onb', no: 'FSCF-HR-01', group: 'hs', title: 'Onboarding programme and record (new starter)', revs: [[0, '2026-12-21', 'First controlled issue (owner\'s Fire Door Inspector Onboarding Programme, 3.2 H&S Induction, 4.1 Training induction)']] });
-STATIC_DOCS.push({ key: 'oth-matneed', no: 'FSCF-LST-03', group: 'oth', title: 'Materials needed (stock codes per fail item)', revs: [[0, '2026-12-17', 'First controlled issue'], [1, '2026-12-21', 'Adds the materials of failed questions (service questions Excel rev 5); quantities not yet set show as Qty to confirm']] });
+STATIC_DOCS.push({ key: 'oth-matneed', no: 'FSCF-LST-03', group: 'oth', title: 'Materials needed (stock codes per fail item)', revs: [[0, '2026-12-17', 'First controlled issue'], [1, '2026-12-21', 'Adds the materials of failed questions (service questions Excel rev 5); quantities not yet set show as Qty to confirm'], [2, '2026-12-22', 'Item wording and standard printed under each item']] });
 for (const d of STATIC_DOCS) if (/^FSCF-REP-/.test(d.no || d.id || '')) d.revs.push([d.revs.length, '2026-12-12', 'FSCF theme background in the title band']);
 
 export const DC_GROUPS = [

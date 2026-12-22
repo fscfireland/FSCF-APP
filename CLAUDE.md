@@ -1763,3 +1763,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (totals: item + standard; by door: item + "(wording)"; siteMaterialRows carries `w`). Other trades' fail-item boxes unchanged.
   "Lines with no quantity are not counted" note removed. "Item with no stock code" is the last option of the Add a material
   group drop-down (value __free), no separate button. GUIDE_REV 86 (text only).
+- v0.112.2 (22 Dec 2026, owner: "materials should be on the report in some form but not with costs"): inspection report (PDF,
+  report.js) prints a "Code / Material needed / Qty / Note / standard" table per door from opts.doorMats (main.js `reportMats`:
+  doorMatRows of failed questions with a quantity + items with no stock code + routing (LABOUR) + MAINT ironmongery maintenance
+  on door checks; note = Excel wording + matStdText). Never prices. Passed on the site report and the end-of-service report.
+  doorMatRows rows carry `ws` (wording). FSCF-REP-01 REV 2, FSCF-LST-03 REV 2.
