@@ -11436,9 +11436,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.110.0';
+const VERSION_TAG = 'app v0.110.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Door checks: a failed question drops its materials down right under it (group then item, no-code items, routing, standards); Materials for this door with ironmongery maintenance under the questions';
+const WHATS_NEW = 'Door checks: ART sits under the failed question with its materials; the separate Fail items section is gone (Other defects only holds faults no question covers)';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -11476,7 +11476,7 @@ async function drawSheet(door) {
     </header>
     <div class="sheet-body">
       ${door.planId ? `<button type="button" class="door-map" id="door-map" aria-label="Show on the drawing"><img alt="Where this door is on ${esc(plan?.name || 'the drawing')}" id="door-map-img"><span>${icon('plan')} ${esc(plan?.name || 'Drawing')} · tap to view</span></button>` : ''}
-      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to"><button type="button" class="chip sj-kind" id="sh-kind" aria-label="Check type: ${esc(K.name)}. Tap to change" title="${esc(K.name)}">Check type ${icon('down')}</button>${[['sj-info', 'Info'], ['sj-tasks', 'Work done', 'task-n'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['rep-block', kitOf(kindNow).base === 'fstop' ? 'Penetration' : 'Replacement'], ['sj-defs', 'Fail items', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Prices'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
+      <nav class="sheet-jump" id="sheet-jump" aria-label="Jump to"><button type="button" class="chip sj-kind" id="sh-kind" aria-label="Check type: ${esc(K.name)}. Tap to change" title="${esc(K.name)}">Check type ${icon('down')}</button>${[['sj-info', 'Info'], ['sj-tasks', 'Work done', 'task-n'], ['sj-insp', 'Inspection', 'q-n'], ['sj-photos', 'Photos', 'ph-n'], ['rep-block', kitOf(kindNow).base === 'fstop' ? 'Penetration' : 'Replacement'], ['sj-defs', kitOf(kindNow).base === 'fd' && !K.callout ? 'Other defects' : 'Fail items', 'def-n'], ['sj-acts', 'Recommendations', 'act-n'], ['sj-signs', 'Signs', 'sign-n'], ['sj-mats', 'Prices'], ['sj-dates', 'Notes & dates'], ['sj-result', 'Result'], ['sj-hist', 'History']].map(([id, t, n]) => `<button type="button" class="chip" data-to="${id}">${t}${n ? ` <b data-n="${n}"></b>` : ''}</button>`).join('')}</nav>
       <div class="dup-row" id="sj-info">
         <button type="button" class="btn" id="sh-dup" title="Duplicate this pin here">${icon('plus')} Duplicate</button>
         <button type="button" class="btn" id="sh-copyto" title="Copy this pin to another drawing">${icon('plan')} Copy to…</button>
@@ -11558,7 +11558,7 @@ async function drawSheet(door) {
       </section>
 
       <section class="block" id="sj-defs" ${K.callout ? 'hidden' : ''}>
-        <div class="block-head"><h3>Fail items &amp; materials <span class="muted" id="def-n"></span></h3>
+        <div class="block-head"><h3>${kitOf(kindNow).base === 'fd' && !K.callout ? 'Other defects' : 'Fail items &amp; materials'} <span class="muted" id="def-n"></span></h3>
           <button class="btn sm" id="add-defect">${icon('plus')} Add defect</button>
         </div>
         <p class="fill-note" id="cost-fails" hidden></p>
@@ -12009,11 +12009,14 @@ async function drawSheet(door) {
     const qNo = new Map(fq.map(({ q, n }) => [q.id, n]));
     const qOnly = inl ? [] : fq.filter(({ q }) => qmHas(current, q.id) && !list.some((d) => d.fromQ === q.id));
     qfSig = fq.map(({ q }) => q.id).join('|');
-    const tot = list.length + qOnly.length;
+    // door checks (owner, 22 Dec 2026: less scrolling, no repeats): a failed question's fault, ART and materials sit under
+    // the question; this section only holds defects typed in that no question covers
+    const shown = list.map((d, i) => [d, i]).filter(([d]) => !inl || !(d.fromQ && qNo.has(d.fromQ)));
+    const tot = shown.length + qOnly.length;
     $('#def-n').textContent = tot ? `(${tot})` : '';
     const qTxt = (q) => String(q.text || '').replace(/\s*\([^)]*\)\s*$/, '');
     $('#defects').innerHTML = tot
-      ? list.map((d, i) => {
+      ? shown.map(([d, i]) => {
         const key = 'd:' + d.label;
         const mkey = d.fromQ && qmHas(current, d.fromQ) ? 'q:' + d.fromQ : key;
         const qn = d.fromQ ? qNo.get(d.fromQ) : 0;
@@ -12023,7 +12026,7 @@ async function drawSheet(door) {
         <div class="defect" data-i="${i}">
           <div class="defect-top"><b>${qn ? `<span class="def-qn">Q${qn}</span> ` : ''}${esc(d.label)}</b><button class="icon-btn sm def-del" aria-label="Remove defect">${icon('close')}</button></div>
           ${inl ? '' : `<div class="q-mats def-stock" data-key="${esc(mkey)}"></div>`}
-          <div class="def-ph" data-key="${esc(key)}"><span class="def-ph-list"></span>
+          <div class="def-ph" data-key="${esc(key)}" ${inl ? 'hidden' : ''}><span class="def-ph-list"></span>
             <label class="btn sm def-ph-btn">${icon('camera')} Photo<input type="file" accept="image/*" capture="environment" class="def-ph-cam" hidden></label>
             <label class="btn ghost sm def-ph-btn">${icon('image')} Gallery<input type="file" accept="image/*" multiple class="def-ph-gal" hidden></label></div>
           <details class="def-more" data-l="${esc(d.label)}" ${defMoreOpen.has(d.label) ? 'open' : ''}><summary>Remedial work${kitOf(kindNow).base === 'fd' ? ', ART' : ''}${priced() ? ' &amp; prices' : ''}</summary>
@@ -12058,7 +12061,8 @@ async function drawSheet(door) {
           <div class="defect-top"><b><span class="def-qn">Q${n}</span> ${esc(qTxt(q))}</b></div>
           <div class="q-mats def-stock" data-key="${esc('q:' + q.id)}"></div>
         </div>`).join('')
-      : `<p class="muted small">No fail items. A question answered ${esc(ANSWERS[1].label)} shows here${inl ? '' : ' with its materials'}.</p>`;
+      : inl ? `<p class="muted small">Anything the questions don't cover: tap Add defect.</p>`
+      : `<p class="muted small">No fail items. A question answered ${esc(ANSWERS[1].label)} shows here with its materials.</p>`;
     $$('.def-more', el).forEach((dt) => dt.addEventListener('toggle', () => { if (dt.open) defMoreOpen.add(dt.dataset.l); else defMoreOpen.delete(dt.dataset.l); }));
     Promise.resolve().then(() => fillQMats());
     const setMat = (id, patch) => queue({ materials: current.materials.map((m) => (m.id === id ? { ...m, ...patch } : m)) });
@@ -12132,7 +12136,7 @@ async function drawSheet(door) {
         const { cat } = prodOptions(d);
         queue({ materials: [...(current.materials || []), { id: db.uid(), custom: true, name: '', unit: 'each', cost: 0, qty: 1, cat: cat || 'Other', forKey: key, spec: '' }] });
         drawDefects();
-        $$('.dp-text', $$('.defect[data-i]', el)[i]).at(-1)?.focus();
+        $$('.dp-text', el.querySelector(`.defect[data-i="${i}"]`)).at(-1)?.focus();
       });
       // tick several products at once, each with its quantity
       $('.dp-pick', row)?.addEventListener('click', async () => {
@@ -12400,11 +12404,24 @@ async function drawSheet(door) {
             ${ANSWERS.map((x) => `<button type="button" class="q-btn q-${x.id}" data-a="${x.id}" aria-pressed="${a === x.id}">${x.label}</button>`).join('')}
           </span>
           ${open ? `<textarea class="q-note" id="q-note-${esc(q.id)}" rows="2" placeholder="Note on this check, e.g. closer leaking oil">${esc(note)}</textarea>` : ''}
+          ${a === 'fail' && qmInline() ? (() => {
+            const dl = q.defect || QUESTION_DEFECT[q.id];
+            const df = (current.defects || []).find((x) => x.fromQ === q.id) || (dl && (current.defects || []).find((x) => x.label === dl));
+            return df ? `<label class="q-art"><span>ART <small>BM TRADA repair</small></span><select class="q-art-sel" data-l="${esc(df.label)}" aria-label="BM TRADA repair (ART)">${artSelectHtml(df)}</select></label>` : '';
+          })() : ''}
           ${a === 'fail' && qmInline() ? `<div class="q-mats q-mats-in" data-key="${esc('q:' + q.id)}"></div>` : ''}
         </div>`;
       }).join('')
       : '<p class="muted small q-empty">No questions for this checklist yet. Tap <b>Set up</b> to add them.</p>';
     $('#q-edit').hidden = !!qs.length;
+    $$('.q-art-sel', el).forEach((sel) => sel.addEventListener('change', () => {
+      const v = sel.value;
+      queue({ defects: (current.defects || []).map((x) => {
+        if (x.label !== sel.dataset.l) return x;
+        if (!v) return { ...x, art: '', remedial: x.remedialOrig ?? x.remedial };
+        return { ...x, art: v, remedialOrig: x.remedialOrig ?? x.remedial, remedial: artRemedial(v) };
+      }) });
+    }));
     if (failQs().map(({ q }) => q.id).join('|') !== qfSig) setTimeout(() => drawDefects(), 0);
     Promise.resolve().then(() => fillQMats());
     $$('.q-sec-na', el).forEach((b) => (b.onclick = () => {

@@ -1677,3 +1677,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   is gone (Settings has it); it shows only as "Set up" when a check has no questions. Copies (duplicate / copy to drawing / copy
   pins) already clone checks + stockNeed + ironMaint. NOT yet in quotes / door totals (pricing session to come: routing rate,
   maintenance line on quotes). GUIDE_REV 76 (new entry Materials for this door).
+- v0.110.1 (22 Dec 2026, owner: "reduce the amount of scrolling and duplicating … photos don't have to be specific to the fail
+  item … the ART I need to keep"): door checks (qmInline) show an ART drop-down (`.q-art-sel`, BM TRADA repair, artSelectHtml of
+  the question's defect) under a failed question, above its materials; picking it sets defect.art + remedial (same as before).
+  The Fail items section on door pins is now "Other defects" (heading + jump chip): it lists only defects NOT from a failed
+  question (typed with Add defect), no per-defect Photo / Gallery there (photos go in Photos & videos). Defect records are still
+  made from failed questions (syncChecks) so reports, repairs, quotes, logbook and portal are unchanged. Other trades unchanged.
+  GUIDE_REV 77 (text only).
