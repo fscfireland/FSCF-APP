@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '91';
+export const GUIDE_REV = '92';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -140,7 +140,7 @@ export const GUIDE = [
   ['Business tab', 'Owner PIN. The business side.', [
     ['Business page', 'Invoices overdue / unpaid / paid, totals by month, customers, sites, work types, costs, quote win rate, reminders. Not sent yet (WIP): Mark sent on an invoice once you have sent it; it then counts as invoiced and owed (Not sent undoes it). Your Excel file is not changed.'],
     ['Pricing Hub', 'Your workbook and price lists; Fail item costs.'],
-    ['Quotes & invoices', 'Make quotes and invoices; add them to your workbook.'],
+    ['Quotes & invoices', 'Make quotes and invoices; add them to your workbook (FSCF PRICING HUB 2027 or INVOICES AND QUOTES). A quote made from a report also brings its pricing doc: a SERV PD tab in your PD layout, placed after your last PD, and the quote\'s door lines read their prices from it. The new revision is saved on this device and, if ticked, in Google Drive.'],
     ['Customers', 'Your customer list with codes, contacts and emails.'],
     ['Customers: Recent emails', 'In a customer\'s details, Recent emails lists your Gmail emails to and from that customer (inside the Claude app), to read, save to a site or reply to as a draft.'],
     ['Purchase orders', 'Every order you give a supplier or subcontractor, numbered in order FSCF-PO-0001, FSCF-PO-0002… (one series). Start a draft from here, a stock item, a supplier, or the Reorder list. A draft can carry any of: supplier (stock suppliers, subcontractors or a name typed in), type (materials, subcontractor, plant / hire, service, other), job number, site, your quote / invoice number, the supplier\'s quote number, required by date, deliver to, a description in your own words, item lines (from the stock list with codes, or typed) with € each ex VAT, an agreed value, notes and attached files (e.g. a subcontractor\'s quote). Approve and number gives it the next number, makes the PDF and saves it in My files › Purchase orders and Google Drive. Search finds a PO by number, supplier, job, site, quote, item code or words. Owner only (PIN).', [

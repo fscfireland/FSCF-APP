@@ -138,7 +138,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), openTag: (n) => openTag(n), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, pdf: async (p, o) => exportProjectPdf(p, {}, { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), openTag: (n) => openTag(n), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, pdf: async (p, o) => exportProjectPdf(p, {}, { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -5969,6 +5969,8 @@ const monthName = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-IE
 
 // Quotes and invoices made in the app → a new revision of the owner's workbook
 // (bookwriter.js). The owner's file is read, never changed.
+// Drive folder holding the owner's workbooks (INVOICES AND QUOTES REV n, FSCF PRICING HUB 2027 REV n)
+const HUB_DRIVE_FOLDER = '1FvmV4_5bQru4O_1QsCPd_YCLDow3tgM8';
 async function addToWorkbook() {
   const book = await quoteBook();
   const inBook = new Set((book?.register || []).map((r) => r.sheet));
@@ -5977,7 +5979,7 @@ async function addToWorkbook() {
   if (!todo.length) return toast('Every quote and invoice made in the app is already in your workbook.');
   const r = await dialog({
     title: 'Add to the workbook',
-    body: `<p class="small">Pick your latest INVOICES AND QUOTES workbook. The ticked quotes and invoices are added as tabs (copied from your own latest tab of the same kind, so they keep your layout and logo) and as rows in the SUMMARY register. Your file is not changed: a new revision is saved for you.</p>
+    body: `<p class="small">Pick your latest workbook (FSCF PRICING HUB 2027 or INVOICES AND QUOTES). The ticked quotes and invoices are added as tabs (copied from your own latest tab of the same kind, so they keep your layout and logo) and as rows in the SUMMARY register. A quote made from a report also brings its pricing doc (SERV PD tab, in your PD layout, after your last PD), and its door lines read their prices from it. Your file is not changed: a new revision is saved for you.</p>
       <label class="field"><span>Workbook (.xlsx)</span><input type="file" name="wbfile" accept=".xlsx,.xlsm" required></label>
       ${book?.sourceName ? `<p class="small muted">Last imported: ${esc(book.sourceName)} (${fmtDate((book.importedAt || '').slice(0, 10))}). Pick that one or a newer one.</p>` : ''}
       <div class="wb-add-list">${todo.map((d, i) => `<label class="pp-row"><input type="checkbox" name="d${i}" checked><span><b>${esc(tabName(d))}</b><small>${fmtDate(d.date)} · ${esc(Q_STATUSES[d.status] || d.status || '')} · ${money(totals(d).total)}${d.wbAddedAt ? ` · added to ${esc(d.wbFile || 'a workbook')} on ${fmtDate(d.wbAddedAt.slice(0, 10))}` : ''}</small></span></label>`).join('')}</div>`,
@@ -5989,22 +5991,40 @@ async function addToWorkbook() {
   if (!file || !picked.length) return toast('Pick the workbook and at least one document', 'error');
   const bz = busy('Reading your workbook…');
   try {
-    const out = await writeIntoWorkbook(file, picked, book, bz.update);
+    // each quote made from a report takes its pricing doc into the workbook too (owner, 22 Dec 2026)
+    const pds = {};
+    for (const d of picked) {
+      if (d.kind === 'INV' || !d.projectId || !d.pd) continue;
+      const pd = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || pricingRule());
+      const ids = new Set((d.items || []).map((i) => i.doorId).filter(Boolean));
+      if (ids.size) pd.doors = pd.doors.filter((x) => ids.has(x.doorId));
+      pds[d.id] = pd;
+    }
+    const out = await writeIntoWorkbook(file, picked, book, bz.update, pds);
     bz.done();
     await saveFile(out.name, out.blob);
     const at = new Date().toISOString();
     for (const a of out.added.filter((x) => x.row)) await db.put('quotes', { ...a.doc, wbAddedAt: at, wbFile: out.name });
     const ok = out.added.filter((a) => a.row);
+    const pdsAdded = out.added.filter((a) => a.pd);
     const skipped = out.added.filter((a) => a.skipped);
     const again = await dialog({
       title: 'New revision saved',
       body: `<p><b>${esc(out.name)}</b> has ${ok.length} new tab${ok.length === 1 ? '' : 's'} and SUMMARY row${ok.length === 1 ? '' : 's'}:</p>
-        <ul class="small">${ok.map((a) => `<li>${esc(a.name)} (SUMMARY row ${a.row})</li>`).join('')}${skipped.map((a) => `<li class="muted">${esc(a.name)}: ${esc(a.skipped)}</li>`).join('')}</ul>
-        <p class="small">Open it in Excel and check it, then keep it as your latest revision (upload it to Drive in place of the old one). Excel recalculates every formula when it opens.</p>
-        <p class="small">Import this new revision into the app now, so the app and the workbook stay in step?</p>`,
-      buttons: [{ label: 'Not now', value: false }, { label: 'Import it', value: true, kind: 'primary' }],
+        <ul class="small">${ok.map((a) => `<li>${esc(a.name)} (SUMMARY row ${a.row})</li>`).join('')}${pdsAdded.map((a) => `<li>${esc(a.name)} (pricing doc; the quote's door lines read their prices from it)</li>`).join('')}${skipped.map((a) => `<li class="muted">${esc(a.name)}: ${esc(a.skipped)}</li>`).join('')}</ul>
+        <p class="small">It is saved on this device. Send it to Google Drive (same folder as your Pricing Hub) and open it in Excel to check it. Excel recalculates every formula when it opens.</p>
+        <label class="pp-row"><input type="checkbox" name="todrive" checked><span><b>Save a copy in Google Drive</b><small>Drive › the folder your Pricing Hub and workbooks are in</small></span></label>
+        <label class="pp-row"><input type="checkbox" name="imp" checked><span><b>Import this new revision into the app</b><small>So the app and the workbook stay in step</small></span></label>`,
+      buttons: [{ label: 'Close', value: false }, { label: 'Do these', value: true, kind: 'primary' }],
     });
-    if (again.value === true) await importQuoteBook(new File([out.blob], out.name, { type: out.blob.type }));
+    if (again.value === true && again.data.todrive) {
+      const bz3 = busy('Saving to Google Drive…');
+      const dr = await fileToDrive(out.blob, out.name, HUB_DRIVE_FOLDER, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').catch((e) => ({ unavailable: e.message }));
+      bz3.done();
+      if (dr.unavailable) toast(dr.unavailable === 'google' ? 'Not sent to Drive: sign in to Google first (Settings › Google), or upload the saved file by hand' : 'Not sent to Drive: upload the saved file by hand', 'error');
+      else toast(`${out.name} saved in Google Drive`);
+    }
+    if (again.value === true && again.data.imp) await importQuoteBook(new File([out.blob], out.name, { type: out.blob.type }));
     else refresh();
   } catch (err) {
     bz.done();
@@ -11788,9 +11808,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.114.0';
+const VERSION_TAG = 'app v0.115.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Pricing doc in your PD layout: each fail item, then its FSCF coded materials, routing and maintenance, with the same margin working';
+const WHATS_NEW = 'Quotes & invoices › Add to the workbook now puts the pricing doc (SERV PD tab) into your Pricing Hub 2027 too, with the quote lines linked to it, and can save the new revision in Google Drive';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

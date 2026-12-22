@@ -88,6 +88,163 @@ class Sheet {
   }
 }
 
+
+// ---------- the pricing document (PD) tab, in the owner's own PD layout ----------
+// Owner, 22 Dec 2026: "I also need that pricing doc to be put into my Pricing Hub 2027 doc in Excel". Built from his latest
+// "<CUST> SERV PD-nnn" tab with no shared / array formulas (styles, row heights, column widths, dark blue tab #2C3A65 as
+// WORKBOOK RULES 57): a block per door (ID label, Tag header, tag rows with live INDEX/MATCH rate look-ups, Door spec,
+// Recommendations, Notes, TOTALS EX VAT), DOOR PRICING SUMMARY, GRAND TOTAL, ITEM QUANTITIES & RATES with its totals, and
+// the cost / customer / margin / profit lines. Values are stored with every formula, and Excel recalculates on opening.
+function rowStyle(sh, r) {
+  if (!r) return null;
+  const row = sh.rows.get(r);
+  if (!row) return null;
+  const s = {};
+  for (const c of 'ABCDEFG') s[c] = sh.style(c + r);
+  return { attrs: row.attrs, s };
+}
+export function buildPdSheet(tplXml, shared, doc, pd, title) {
+  const t = new Sheet(tplXml, shared);
+  const findA = (re, from = 1) => t.find('A', re, from, 100000);
+  const rMult = findA(/^margin multiplier$/i);
+  const rDoor = findA(/^ID:/i);
+  const rHead = findA(/^tag$/i);
+  const rTag = rHead ? rHead + 1 : 0;
+  const rSpec = findA(/^door spec$/i);
+  const rRec = findA(/^recommendation\s*\d/i);
+  const rNote = findA(/^note\s*\d/i);
+  const rTot = t.find('C', /^totals ex vat$/i, 1, 100000);
+  const rSumH = findA(/^door pricing summary$/i);
+  const rGrand = findA(/^grand total ex vat$/i);
+  const rRateH = findA(/^item quantities & rates$/i);
+  const rRateTot = rRateH ? t.find('A', /^totals ex vat$/i, rRateH, 100000) : 0;
+  if (!rDoor || !rHead || !rTot || !rSumH || !rGrand || !rRateH) throw new Error('The pricing doc tab to copy does not have the usual PD rows (ID, Tag, TOTALS EX VAT, DOOR PRICING SUMMARY, ITEM QUANTITIES & RATES).');
+  const st = {
+    title: rowStyle(t, 1), mult: rowStyle(t, rMult), gap: rowStyle(t, rDoor - 1), door: rowStyle(t, rDoor), head: rowStyle(t, rHead), tag: rowStyle(t, rTag),
+    spec: rowStyle(t, rSpec) || rowStyle(t, rTag), rec: rowStyle(t, rRec) || rowStyle(t, rTag), note: rowStyle(t, rNote) || rowStyle(t, rRec) || rowStyle(t, rTag),
+    tot: rowStyle(t, rTot), sumH: rowStyle(t, rSumH), sumHead: rowStyle(t, rSumH + 1), sum: rowStyle(t, rSumH + 2), grand: rowStyle(t, rGrand),
+    rateH: rowStyle(t, rRateH), rateHead: rowStyle(t, rRateH + 1), rate: rowStyle(t, rRateH + 2), rateTot: rowStyle(t, rRateTot),
+  };
+  const extra = ['Total cost of works to FSCF', 'Cost to Customer', 'Percentage profit margin', 'Profit', 'Actual Profit after 40% tax']
+    .map((lab) => { const r = rRateTot ? t.find('A', new RegExp('^' + lab.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i'), rRateTot, 100000) : 0; return r ? { lab: t.text('A' + r), st: rowStyle(t, r) } : null; });
+
+  const sh = new Sheet(tplXml, shared);
+  sh.rows = new Map();
+  const merges = [];
+  const row = (r, style) => { sh.rows.set(r, { attrs: style?.attrs || '', cells: new Map() }); for (const c of 'ABCDEFG') if (style?.s[c]) sh.put(c + r, { s: style.s[c] }); };
+  const put = (ref, o, style) => { const c = ref.replace(/\d+/, ''); sh.put(ref, { ...o, s: style?.s[c] }); };
+  const mult = Math.round((Number(pd.mult) || 1.4) * 10000) / 10000;
+  const multTxt = `${mult.toFixed(2)}x`;
+
+  let r = 1;
+  row(r, st.title); put('A1', { v: title }, st.title);
+  r = rMult || 2; row(r, st.mult); put('A' + r, { v: 'Margin multiplier' }, st.mult); put('B' + r, { v: multTxt }, st.mult);
+  put('D' + r, { v: 'Tag rates come from the ITEM QUANTITIES & RATES table below' }, st.mult); merges.push(`D${r}:G${r}`);
+  const multRef = `$B$${r}`;
+  const multF = `VALUE(SUBSTITUTE(${multRef},"x",""))`;
+  r++;
+  // door blocks: rate look-ups point at the rates table, whose rows are known once the doors are laid out
+  const nDoorRows = pd.doors.reduce((a, d) => a + 4 + d.rows.length + d.recs.length + d.notes.length + 1, 0);
+  const sumStart = r + nDoorRows + 1;
+  const grandRow = sumStart + 1 + pd.doors.length + 1;
+  const rateFirst = grandRow + 5;
+  const rateLast = Math.max(rateFirst, rateFirst + pd.items.length - 1);
+  const rateBy = new Map(pd.items.map((it) => [it.key, it]));
+  const blocks = [];
+  const firstDoorRow = r + 1;
+  for (const d of pd.doors) {
+    row(r, st.gap); r++;
+    const labelRow = r; row(r, st.door); put('A' + r, { v: d.label }, st.door); r++;
+    row(r, st.head); ['Tag', 'QUANTITY', 'INFO', 'PRICE', 'LABOUR', 'EX MARGIN', 'WITH MARGIN'].forEach((h, i) => put('ABCDEFG'[i] + r, { v: h }, st.head)); r++;
+    const first = r;
+    let sums = { d: 0, e: 0, f: 0, g: 0 };
+    for (const x of d.rows) {
+      const it = rateBy.get(x.key) || { cost: x.cost, labour: x.labour };
+      const q = Number(x.qty) || 0; const ex = r2(q * (it.cost + it.labour)); const wm = r2(ex * mult);
+      sums = { d: sums.d + q * it.cost, e: sums.e + q * it.labour, f: sums.f + ex, g: sums.g + wm };
+      row(r, st.tag);
+      put('A' + r, { v: x.tag }, st.tag); put('B' + r, { v: q }, st.tag); put('C' + r, { v: x.key }, st.tag);
+      put('D' + r, { f: `IFERROR(INDEX($B$${rateFirst}:$B$${rateLast},MATCH(C${r},$A$${rateFirst}:$A$${rateLast},0)),0)`, v: it.cost }, st.tag);
+      put('E' + r, { f: `IFERROR(INDEX($C$${rateFirst}:$C$${rateLast},MATCH(C${r},$A$${rateFirst}:$A$${rateLast},0)),0)`, v: it.labour }, st.tag);
+      put('F' + r, { f: `B${r}*(D${r}+E${r})`, v: ex }, st.tag);
+      put('G' + r, { f: `F${r}*${multF}`, v: wm }, st.tag);
+      r++;
+    }
+    const last = Math.max(first, r - 1);
+    row(r, st.spec); put('A' + r, { v: 'Door spec' }, st.spec); put('B' + r, { v: d.rating ? `Door Rating: ${d.rating}` : 'Door Rating:' }, st.spec); merges.push(`B${r}:G${r}`); r++;
+    d.recs.forEach((txt, i) => { row(r, st.rec); put('A' + r, { v: `Recommendation ${i + 1}` }, st.rec); put('B' + r, { v: txt }, st.rec); put('F' + r, { v: 0 }, st.rec); put('G' + r, { v: 0 }, st.rec); merges.push(`B${r}:C${r}`); r++; });
+    d.notes.forEach((txt, i) => { row(r, st.note); put('A' + r, { v: `Note ${i + 1}` }, st.note); put('B' + r, { v: txt }, st.note); merges.push(`B${r}:G${r}`); r++; });
+    row(r, st.tot);
+    put('A' + r, { v: ' ' }, st.tot); put('B' + r, { v: ' ' }, st.tot); put('C' + r, { v: 'TOTALS EX VAT' }, st.tot);
+    put('D' + r, { f: `SUMPRODUCT(B${first}:B${last},D${first}:D${last})`, v: r2(sums.d) }, st.tot);
+    put('E' + r, { f: `SUMPRODUCT(B${first}:B${last},E${first}:E${last})`, v: r2(sums.e) }, st.tot);
+    put('F' + r, { f: `SUM(F${first}:F${last})`, v: r2(sums.f) }, st.tot);
+    put('G' + r, { f: `SUM(G${first}:G${last})`, v: r2(sums.g) }, st.tot);
+    blocks.push({ d, labelRow, totRow: r, price: r2(sums.g) });
+    r++;
+  }
+  const lastDoorRow = r;
+  row(r, st.gap); r++;
+  // DOOR PRICING SUMMARY
+  row(r, st.sumH); put('A' + r, { v: 'DOOR PRICING SUMMARY' }, st.sumH); r++;
+  row(r, st.sumHead); put('A' + r, { v: 'Door' }, st.sumHead); put('B' + r, { v: 'Customer Price Ex VAT' }, st.sumHead); merges.push(`B${r}:C${r}`); r++;
+  const sumRows = new Map();
+  const firstSum = r;
+  for (const b of blocks) {
+    row(r, st.sum); put('A' + r, { f: `A${b.labelRow}`, v: b.d.label }, st.sum); put('B' + r, { f: `G${b.totRow}`, v: b.price }, st.sum); merges.push(`B${r}:C${r}`);
+    sumRows.set(b.d.doorId, { row: r, value: b.price }); r++;
+  }
+  const grand = r2(blocks.reduce((a, b) => a + b.price, 0));
+  const gRow = r;
+  row(r, st.grand); put('A' + r, { v: 'GRAND TOTAL EX VAT' }, st.grand); put('B' + r, { f: blocks.length ? `SUM(B${firstSum}:B${r - 1})` : '0', v: grand }, st.grand); merges.push(`B${r}:C${r}`); r++;
+  row(r, st.gap); r++; row(r, st.gap); r++;
+  // ITEM QUANTITIES & RATES (rows fixed above)
+  r = rateFirst - 2;
+  row(r, st.rateH); put('A' + r, { v: 'ITEM QUANTITIES & RATES' }, st.rateH); r++;
+  row(r, st.rateHead); ['Item', 'Price', 'Labour', 'Total Quantity', 'Status', 'Source / note'].forEach((h, i) => put('ABCDEF'[i] + r, { v: h }, st.rateHead)); r++;
+  const qtyOf = (key) => pd.doors.reduce((a, d) => a + d.rows.filter((x) => x.key === key).reduce((s, x) => s + (Number(x.qty) || 0), 0), 0);
+  let tm = 0; let tl = 0; let tq = 0;
+  for (const it of pd.items) {
+    const q = qtyOf(it.key); tm += q * it.cost; tl += q * it.labour; tq += q;
+    row(r, st.rate);
+    put('A' + r, { v: it.key }, st.rate); put('B' + r, { v: it.cost }, st.rate); put('C' + r, { v: it.labour }, st.rate);
+    put('D' + r, { f: `SUMIF($C$${firstDoorRow}:$C$${lastDoorRow},A${r},$B$${firstDoorRow}:$B$${lastDoorRow})`, v: q }, st.rate);
+    put('E' + r, { v: it.status }, st.rate); put('F' + r, { v: it.source }, st.rate);
+    r++;
+  }
+  if (!pd.items.length) { row(r, st.rate); r++; }
+  const rtRow = r;
+  row(r, st.rateTot || st.tot);
+  put('A' + r, { v: 'TOTALS EX VAT' }, st.rateTot || st.tot);
+  put('B' + r, { f: `SUMPRODUCT(B${rateFirst}:B${rateLast},D${rateFirst}:D${rateLast})`, v: r2(tm) }, st.rateTot || st.tot);
+  put('C' + r, { f: `SUMPRODUCT(C${rateFirst}:C${rateLast},D${rateFirst}:D${rateLast})`, v: r2(tl) }, st.rateTot || st.tot);
+  put('D' + r, { f: `SUM(D${rateFirst}:D${rateLast})`, v: tq }, st.rateTot || st.tot);
+  r++;
+  // cost / customer / margin / profit, as on his PD (only the lines his tab has)
+  if (extra.some(Boolean)) {
+    row(r, st.gap); r++;
+    const cost = r2(tm + tl); const profit = r2(grand - cost);
+    const lines = [
+      [`B${rtRow}+C${rtRow}`, cost], [`B${gRow}`, grand], [`IFERROR(B${r + 3}/B${r + 1},0)`, grand ? Math.round((profit / grand) * 1e6) / 1e6 : 0], [`B${r + 1}-B${r}`, profit], [`B${r + 3}*60%`, r2(profit * 0.6)],
+    ];
+    extra.forEach((x, i) => { if (!x) return; row(r, x.st); put('A' + r, { v: x.lab }, x.st); put('B' + r, { f: lines[i][0], v: lines[i][1] }, x.st); r++; });
+  }
+  let xml = sh.xml();
+  xml = xml.replace(/<dimension ref="[^"]*"\/>/, `<dimension ref="A1:G${r - 1}"/>`);
+  // nothing tied to the template's rows or parts: merges are ours; conditional formats, validations, drawings, links go
+  xml = xml.replace(/<mergeCells\b[\s\S]*?<\/mergeCells>/, '').replace(/<conditionalFormatting\b[\s\S]*?<\/conditionalFormatting>/g, '')
+    .replace(/<dataValidations\b[\s\S]*?<\/dataValidations>/, '').replace(/<hyperlinks\b[\s\S]*?<\/hyperlinks>/, '')
+    .replace(/<(drawing|legacyDrawing|legacyDrawingHF|picture|tableParts)\b[^>]*\/>/g, '').replace(/<tableParts\b[\s\S]*?<\/tableParts>/, '')
+    .replace(/<rowBreaks\b[\s\S]*?<\/rowBreaks>/, '').replace(/<colBreaks\b[\s\S]*?<\/colBreaks>/, '')
+    .replace(/<sheetView\b([^>]*?)\stabSelected="1"/, '<sheetView$1');
+  if (merges.length) xml = xml.replace('</sheetData>', `</sheetData><mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>`);
+  // dark blue tab (WORKBOOK RULES 57)
+  if (/<sheetPr\b/.test(xml)) {
+    xml = /<tabColor\b[^>]*\/>/.test(xml) ? xml.replace(/<tabColor\b[^>]*\/>/, '<tabColor rgb="FF2C3A65"/>') : xml.replace(/<sheetPr\b([^>]*)\/>/, '<sheetPr$1><tabColor rgb="FF2C3A65"/></sheetPr>').replace(/<sheetPr\b([^>]*)>(?!<tabColor)/, '<sheetPr$1><tabColor rgb="FF2C3A65"/>');
+  } else xml = xml.replace(/<dimension\b/, '<sheetPr><tabColor rgb="FF2C3A65"/></sheetPr><dimension');
+  return { xml, sumRows, grand };
+}
+
 // ---------- the package ----------
 function relsMap(xml) {
   const out = [];
@@ -102,7 +259,7 @@ const join = (base, target) => {
 };
 const relsOf = (part) => part.replace(/([^/]+)$/, '_rels/$1.rels');
 
-export async function writeIntoWorkbook(file, docs, book, onProgress = () => {}) {
+export async function writeIntoWorkbook(file, docs, book, onProgress = () => {}, pds = {}) {
   const JSZip = await loadZip();
   onProgress('Opening the workbook…');
   const zip = await JSZip.loadAsync(await file.arrayBuffer());
@@ -158,10 +315,50 @@ export async function writeIntoWorkbook(file, docs, book, onProgress = () => {})
   const freshName = (pattern) => { let i = 1; while (used.has(pattern.replace('#', i))) i++; const n = pattern.replace('#', i); used.add(n); return n; };
   const added = [];
 
+  // a sheet part added to the package and the workbook at tab position `pos`
+  const addSheet = (name, xml, pos) => {
+    const part = freshName('xl/worksheets/sheet#.xml');
+    zip.file(part, xml, NOF);
+    ct = ct.replace('</Types>', `<Override PartName="/${part}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`);
+    const rid = `rId${nextRid++}`;
+    wbRels = wbRels.replace('</Relationships>', `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="${part.replace(/^xl\//, '')}"/></Relationships>`);
+    sheets = sheetsOf();
+    const newTag = `<sheet name="${xmlEsc(name)}" sheetId="${nextSheetId++}" r:id="${rid}"/>`;
+    wb = pos < sheets.length ? wb.replace(sheets[pos].tag, newTag + sheets[pos].tag) : wb.replace(sheets[sheets.length - 1].tag, sheets[sheets.length - 1].tag + newTag);
+    wb = wb.replace(/localSheetId="(\d+)"/g, (all, n) => (+n >= pos ? `localSheetId="${+n + 1}"` : all));
+    wb = wb.replace(/(activeTab|firstSheet)="(\d+)"/g, (all, k, n) => (+n >= pos ? `${k}="${+n + 1}"` : all));
+    names.add(name);
+    sheets = sheetsOf();
+  };
+  const pdNo = (n) => +(/PD[- ]?(\d+)/i.exec(n) || [])[1] || 0;
+
   for (const doc of docs) {
     const name = tabName(doc).slice(0, 31);
     if (names.has(name)) { added.push({ doc, name, skipped: 'already in the workbook' }); continue; }
     onProgress(`Adding ${name}…`);
+    // its pricing doc first (owner, 22 Dec 2026): own PD tab in his layout, placed straight after the PD with the number before it
+    let pdLink = null;
+    const pd = doc.kind !== 'INV' && doc.pd ? pds[doc.id] : null;
+    if (pd?.doors?.length) {
+      const pdTab = `${doc.cust.id} SERV ${doc.pd}`.slice(0, 31);
+      if (names.has(pdTab)) added.push({ doc, name: pdTab, skipped: 'pricing doc already in the workbook (quote lines not linked to it)' });
+      else {
+        const cands = sheets.filter((s) => / SERV PD[- ]?\d+$/i.test(s.name)).sort((a, b) => pdNo(b.name) - pdNo(a.name));
+        let tplPd = null;
+        for (const s of cands.slice(0, 30)) { const x = await read(partOf(s.rid)); if (x && !/t="shared"|t="array"/.test(x)) { tplPd = x; break; } }
+        if (!tplPd) throw new Error('No pricing doc (SERV PD) tab in the workbook can be copied safely.');
+        onProgress(`Adding ${pdTab}…`);
+        const site = (doc.site?.lines || []).slice(0, 2).join(' ').toUpperCase();
+        const built = buildPdSheet(tplPd, shared, doc, pd, `${pdTab} - ${site || doc.cust.id}`);
+        const n = pdNo(pdTab);
+        let pos = 0;
+        sheets.forEach((s, i) => { const k = pdNo(s.name); if (k && / PD[- ]?\d+/i.test(s.name) && k <= n) pos = i + 1; });
+        if (!pos) pos = Math.max(0, sheets.findIndex((s) => s.name === 'SUMMARY'));
+        addSheet(pdTab, built.xml, pos);
+        pdLink = { tab: pdTab, rows: built.sumRows };
+        added.push({ doc, name: pdTab, pd: true });
+      }
+    }
     const tpl = await pickTemplate(doc);
     const sh = new Sheet(tpl.xml, shared);
     const isInv = doc.kind === 'INV';
@@ -205,7 +402,11 @@ export async function writeIntoWorkbook(file, docs, book, onProgress = () => {})
       const r = first + i;
       if (ln.it) {
         const q = Number(ln.it.qty) || 0; const u = Number(ln.it.unit) || 0;
-        sh.put('A' + r, { v: ln.it.desc, s: sA }); sh.put('B' + r, { v: q, s: sB }); sh.put('C' + r, { v: u, s: sC });
+        const link0 = pdLink && ln.it.doorId ? pdLink.rows.get(ln.it.doorId) : null;
+        const link = link0 && Math.abs(link0.value - u) < 0.01 ? link0 : null; // a price changed by hand on the quote stays as typed
+        sh.put('A' + r, { v: ln.it.desc, s: sA }); sh.put('B' + r, { v: q, s: sB });
+        // a door line reads its price live from the pricing doc's summary, as on his quotes: =ROUND('<PD>'!B83,2)
+        sh.put('C' + r, link ? { f: `ROUND('${pdLink.tab.replace(/'/g, "''")}'!B${link.row},2)`, v: u, s: sC } : { v: u, s: sC });
         sh.put('D' + r, { f: `B${r}*C${r}`, v: r2(q * u), s: sD });
       } else sh.put('A' + r, { v: ln.note, s: sA });
     });
@@ -320,6 +521,9 @@ export async function writeIntoWorkbook(file, docs, book, onProgress = () => {})
 // "INVOICES AND QUOTES REV 30 (34) (1).xlsx" → "INVOICES AND QUOTES REV 30 (35).xlsx"
 export function nextRevName(fileName) {
   const stem = String(fileName || 'INVOICES AND QUOTES.xlsx').replace(/\.xlsx?m?$/i, '');
+  // "FSCF PRICING HUB 2027 REV 2.xlsx" / "… REV 2 (1).xlsx" → "FSCF PRICING HUB 2027 REV 3.xlsx"
+  const rev = /^(.*\bREV\s*)(\d+)(?:\s*\(\d+\))*\s*$/i.exec(stem);
+  if (rev && !/INVOICES AND QUOTES/i.test(stem)) return `${rev[1]}${+rev[2] + 1}.xlsx`;
   const nums = [...stem.matchAll(/\((\d+)\)/g)].map((m) => +m[1]);
   const base = stem.replace(/(\s*\(\d+\))+\s*$/, '').trim();
   return `${base} (${(nums.length ? Math.max(...nums) : 0) + 1}).xlsx`;

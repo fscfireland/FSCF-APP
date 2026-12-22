@@ -1828,3 +1828,16 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   lippings, fs702, mastic, signs, MAINT ironmongery_maintenance), status "Check"; no link = "Labour to set" / MISSING.
   Fieldwire tags + priced products still added after. Quote = one line per door (unchanged). Tested with the real SERV PD
   MASTER rates ($S/qmt/pd.cjs). __qa.priced / __qa.pdAoa. GUIDE_REV 91 (text only).
+- v0.115.0 (22 Dec 2026, owner: "when I inspect I create a list of works and materials and that automatically creates a quote; I
+  also need that pricing doc put into my PRICING HUB 2027 doc in Excel on my Drive"): Quotes & invoices › Add to the workbook
+  (bookwriter.js writeIntoWorkbook(file, docs, book, onProgress, pds)) now also writes each report quote's PD as a tab
+  "<CUST> SERV PD-nnn" (buildPdSheet: rows / styles copied from his latest SERV PD tab with no shared formulas; door blocks with
+  live INDEX/MATCH look-ups into the ITEM QUANTITIES & RATES table, Door spec, Recommendations, TOTALS EX VAT, DOOR PRICING SUMMARY,
+  GRAND TOTAL, rates table + totals, cost / customer / margin / profit / after-tax lines; tab colour #2C3A65, WORKBOOK RULES 57),
+  placed after the PD with the next lower number. The quote tab's door lines = ROUND('<PD tab>'!B<summary row>,2) (only while the
+  quote price equals the PD price; a hand-changed price stays typed). pds built in main.js addToWorkbook with pricedDoors for the
+  quote's project, limited to the quote's doors. nextRevName: "… REV 2.xlsx" → "… REV 3.xlsx" (INVOICES AND QUOTES keeps its (n)
+  numbering). Done dialog ticks: Save a copy in Google Drive (fileToDrive → HUB_DRIVE_FOLDER 1FvmV4_5bQru4O_1QsCPd_YCLDow3tgM8, the
+  Pricing Hub folder; connector in Claude, Google sign-in on the web address) + Import into the app. Tested on FSCF PRICING HUB 2027
+  REV 2 ($S/qmt/wb.cjs + LibreOffice recalc: 0 formula differences). Drive upload itself not testable here. __qa.wbWrite.
+  GUIDE_REV 92 (text only).
