@@ -1904,3 +1904,16 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (credentials only from Company documents: DipFD 2015, PL + PI insurance, tax clearance, Safe Pass / manual handling, RAMS),
   customer portal band, quote request form (mock: sends nothing), #login = portal sign-in mock. Copper-marked text = owner to
   check / fill in (experience lines, email address, insurance wording, company no., privacy notice). No testimonials invented.
+- v0.119.0 (22 Dec 2026, owner: "build it like ladder checks … 261-CN-877 Nissan Primastar … daily and built from industry guidance"):
+  VEHICLE CHECKS. `src/vehicles.js`: ITEMS 1–17 = HSA / RSA / An Garda Síochána "Van / LGV Driver Walk-Around Check Sheet" (hsa.ie ›
+  Vehicles at Work › Driving for Work › Vehicle Safety Pre-Checks, van-driver-walk-around-check-sheet_.pdf, read 22 Dec 2026), 1.6 mm
+  tread from the "Van Daily Vehicle Pre Checks Information Sheet" (March 2012) p.3; FSCF additions 18 roof rack / ladders secured (info
+  sheet p.3) and 19 first aid kit + fire extinguisher (FSCF practice, source to be confirmed). Daily = info sheet p.2 (first journey each
+  day, second driver checks again); defects reported, safety critical fixed before use (p.2). Settings rows kind 'vehicle' {reg, make,
+  driver, cvrt, tax, insurance, service, notes, retired} and 'vehicleCheck' {vehicleId, at, driver, mileage, items, defects, result
+  pass / defect (safe, reported) / fail (do not drive), reportedTo, action, sig, docCtl, fileId}. vehicleStatus: ok / defect (today) /
+  due (not checked today, local day) / out / new / retired; vehicleDates warns 30 days before CVRT / NCT, tax, insurance, service (FSCF
+  practice). Health & safety page › Vehicle checks (above Ladder checks): Add vehicle, panel, Check now (All OK, signed), PDF
+  (vehiclePdf, FSCF-HS-02 REV 0) in My files › Vehicle checks; "DO NOT DRIVE THIS VAN" on a safety critical defect. Home H&S tile says
+  van check due / not safe / dates due. The owner's van seeded once (seedVehicles, id vehicle-261cn877, flag vehSeed1; dates blank for
+  him to fill in). GUIDE_REV 95.

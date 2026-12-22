@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '94';
+export const GUIDE_REV = '95';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -48,6 +48,7 @@ export const GUIDE = [
           ['Aspergillus sign-off sheet', 'Infection control checklist for healthcare sites (Business Plan 25.7, HPSC 2018), signed by you and optionally the IPCT / Estates. Every sheet made is listed below it.'],
         ]],
         ['Site signs', 'Your printable site signs with the FSCF Ireland Ltd banner logo, laid out as in your Business Plan 15.5: STOP / No access, Apologies for inconvenience, Directional arrow and the FSCF information sign for the main entrance (works in progress, apology, email, office phone, and the site foreman with a hard hat icon and his phone with a phone icon: type them in, or leave blank for a line to write on), plus Please follow diversion, Works in progress, Caution (restricted access), Please use this door only, Diversion to a place (e.g. X-ray) and Own wording. The arrows have soft rounded corners. Each has its sign number and revision (e.g. FSCF-SIGN-01 REV 1) printed on it. Tap a sign to pick the arrow, works and site (A4 / A3 / A5, portrait / landscape) with a preview; All signs in one PDF prints the set. Saved in the site\'s Files › Signs or My files › Signs.'],
+        ['Vehicle checks', 'Each van with its status and its CVRT / NCT, tax, insurance and service dates. Check now = daily walk-around check before the first journey (HSA / RSA / Garda van check sheet, every item referenced), signed; a safety critical defect = do not drive. PDF saved in My files › Vehicle checks.'],
         ['Ladder checks', 'Each ladder with its status. Add ladder, then check it (FSCF Form 129, every item referenced). PDF saved in My files › Ladder checks.'],
         ['Make a RAMS', 'A signed RAMS for any site, or a job not in the app, without starting a visit. Tick to add the Aspergillus sheet.'],
         ['RAMS templates', 'The standard wording for each trade and type of work, with a sample PDF.'],
@@ -71,7 +72,7 @@ export const GUIDE = [
       ['My files', 'Owner PIN. Your own private files in folders.', [
         ['Training', 'Your 37 training modules, one PDF each (Rev 142), plus Update training modules for a new revision of the manual.'],
         ['Technical guidance', 'Also Irish fire safety law & guidance (codes of practice, the fire safety guides, Fire Doors and the Law), Health & safety law (the 2005 Act, General Application Regulations), Q-Mark fire door maintenance scheme (survey and maintenance process SUIN 058, ART index and ART sheets, training and competency, pre-audit plans, scheme bulletins), State Claims Agency (fire register and fire risk assessment guidance) and Insurers\' fire guidance (RISCAuthority / FPA BDM guides, Approved Document B with insurers\' requirements). Documents you only have as a web link show a Website button. A section for each Technical Guidance Document, TGD A to TGD M, then DHF (Door & Hardware Federation), GGF (Glass and Glazing Federation), ASDMA and GAI, plus Not sorted yet. Each section lists the files you added, then the documents still in your Google Drive: Save to app (one) or Get all from Google Drive puts them into the app as files, each in its section, so they open with no signal (in the app inside Claude). A file named like "TGD B…", "technical-guidance-document-b…", "Part M…", "GGF…" or "ASDMA…" files itself; change it in the file\'s Section box or with Move.'],
-        ['Other folders', 'Ladder checks, Timesheets, Tool photos, Notes, RAMS and your own folders. Add files, New folder, Rename / order. Tap a file › Move to another folder (or Send to a project).'],
+        ['Other folders', 'Ladder checks, Vehicle checks, Timesheets, Tool photos, Notes, RAMS and your own folders. Add files, New folder, Rename / order. Tap a file › Move to another folder (or Send to a project).'],
       ]],
     ]],
     ['Site list and search', 'Every site. Search by site, client, area or type. Tap a site to open it. Directions (on a site with an address) opens Google Maps.'],

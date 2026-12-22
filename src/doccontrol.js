@@ -71,6 +71,7 @@ STATIC_DOCS.push({ key: 'oth-dtypes', no: 'FSCF-DT-01', group: 'oth', title: 'Do
 // 21 Dec 2026 (owner): fire alarm and emergency lighting RAMS cite I.S. 3218:2013 / I.S. 3217:2013 with clauses
 for (const k of ['rams-alarm-insp', 'rams-alarm-work', 'rams-emlight-insp', 'rams-emlight-work']) { const d = STATIC_DOCS.find((x) => x.key === k); d.revs.push([d.revs.length, '2026-12-21', 'Standards cited with edition and clauses: I.S. 3218:2013 / I.S. 3217:2013 (2024 / 2023 editions to be checked)']); }
 STATIC_DOCS.push({ key: 'tn-01', no: 'FSCF-TN-01', group: 'oth', title: 'Technical note: Exitex products, certification and use limits', revs: [[0, '2026-12-21', 'First issue (Kiwa PAR/24778/01, Certifire CF 5785 / CF5607, CFR1707121)']] });
+STATIC_DOCS.push({ key: 'hs-vehicle', no: 'FSCF-HS-02', group: 'hs', title: 'Van daily walk-around check', revs: [[0, '2026-12-22', 'First controlled issue (HSA / RSA / Garda Van / LGV Driver Walk-Around Check Sheet)']] });
 STATIC_DOCS.push({ key: 'oth-po', no: 'FSCF-PUR-01', group: 'oth', title: 'Purchase order', revs: [[0, '2026-12-18', 'First controlled issue']] });
 STATIC_DOCS.push({ key: 'oth-poreg', no: 'FSCF-PUR-02', group: 'oth', title: 'Purchase order register', revs: [[0, '2026-12-18', 'First controlled issue']] });
 STATIC_DOCS.push({ key: 'hr-onb', no: 'FSCF-HR-01', group: 'hs', title: 'Onboarding programme and record (new starter)', revs: [[0, '2026-12-21', 'First controlled issue (owner\'s Fire Door Inspector Onboarding Programme, 3.2 H&S Induction, 4.1 Training induction)']] });

@@ -36,6 +36,7 @@ import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
+import { ITEMS as VEH_ITEMS, FORM_REF as VEH_REF, DAILY_REF as VEH_DAILY, DEFECT_REF as VEH_DEFECT, STATUS_LABEL as VEH_STATUS, DATE_FIELDS as VEH_DATES, vehicleStatus, vehicleDates, vehiclePdf, localDay } from './vehicles.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { stockPdf, toolsPdf, docRegisterPdf, materialsPdf } from './listpdf.js';
 import { DC_FIRST, DC_REF, DC_PRACTICE, DC_GROUPS, CHK_NOS, fnv, dcDate, setDocRows, setDocExtra, docEntries, docEntry, docHistory, docCurrent, docSnap, stampText, sweepRows, changeLines, ramsKey } from './doccontrol.js';
@@ -543,6 +544,7 @@ async function renderProjects() {
   if (!handTimer) { // once per app open (renderProjects runs every time Home is drawn)
     handTimer = setInterval(() => handCheck().catch(() => {}), 60e3);
     seedLadders().catch((err) => console.error(err));
+    setTimeout(() => seedVehicles().catch((err) => console.error(err)), 5000);
     setTimeout(() => seedTools().then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).then(() => seedQMats()).then(() => ashPrice()).then(() => seedCosting()).catch((err) => console.error(err)), 7000);
   }
   const projects = (await db.all('projects')).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt.localeCompare(a.updatedAt));
@@ -667,7 +669,7 @@ async function renderProjects() {
       ${liveHtml}
       <div class="tile-pair">
         <button class="lib-card tile ai-card" id="ask-claude">${icon('spark')}<span><b>Ask Claude</b><small>Sites, doors, reports</small></span></button>
-        <button class="lib-card tile" id="my-hs">${icon('shield')}<span><b>Health &amp; safety</b><small id="my-hs-sub">RAMS · ladder checks</small></span></button>
+        <button class="lib-card tile" id="my-hs">${icon('shield')}<span><b>Health &amp; safety</b><small id="my-hs-sub">RAMS · ladder &amp; van checks</small></span></button>
         <button class="lib-card tile" id="my-tools">${icon('wrench')}<span><b>Tools &amp; stock</b><small id="my-tools-sub">Tool log · photos · checks</small></span></button>
         <button class="lib-card tile" id="my-files">${icon('folder')}<span><b>My files</b><small>${libCount} file${libCount === 1 ? '' : 's'} · private${lists.libPin ? ' · PIN' : ''}</small></span></button>
         <button class="lib-card tile" id="my-forms">${icon('check')}<span><b>Forms</b><small>Fill in, sign, PDF</small></span></button>
@@ -2401,6 +2403,7 @@ async function docDialog(key) {
 async function renderHealthSafety() {
   const projects = await db.all('projects');
   const { ladders, checks: lchecks } = await ladderData(true);
+  const { vehicles, checks: vchecks } = await vehicleData(true);
   const allSet = await db.all('settings');
   const signed = projects.flatMap((p) => Object.values(p.rams || {}).map((r) => ({ ...r, p })))
     .concat(allSet.filter((x) => x.kind === 'ramsDoc').map((r) => ({ ...r, p: {} })))
@@ -2444,6 +2447,11 @@ async function renderHealthSafety() {
         <button type="button" class="btn sm" id="sign-all">${icon('report')} All signs in one PDF</button>
         <details class="type-note fold-note"><summary>Sources and revisions</summary><small class="muted keep-case">${SIGNS.map((g) => `${esc(signNo(g))}: ${docHistory(docEntry('sign-' + g.no)).map((x) => `Rev ${esc(x.rev)} ${esc(fmtDate(x.date))} – ${esc(x.change)}`).join('; ')}`).join('<br>')}<br><br>Ref: ${Object.values(SIGN_REF).map(esc).join('. ')}.</small></details>
       </div></details>
+      <h2 class="h2" id="hs-veh">Vehicle checks <span class="muted">${vehicles.filter((v) => !v.retired).length}</span></h2>
+      <p class="small muted">A walk-around check of each van before the first journey every day, signed on the phone.</p>
+      <div class="doc-list">${vehicles.map((v) => { const st = vehicleStatus(v, vchecks); const dts = v.retired ? [] : vehicleDates(v); return `<button type="button" class="doc-row veh-row" data-id="${esc(v.id)}"><span class="q-main"><b>${esc(v.reg)}</b><small>${esc([v.make, v.driver].filter(Boolean).join(' · '))} · ${st.last ? `last ${esc(fmtDate(localDay(st.last.at)))}` : 'never checked'}${dts.map((d) => ` · <span class="warn-text">${esc(d.label)} ${d.st === 'overdue' ? 'overdue' : esc(fmtDate(d.date))}</span>`).join('')}</small></span><span class="lad-pill lp-${{ ok: 'ok', defect: 'due', due: 'due', out: 'out', retired: 'retired', new: 'new' }[st.st]}">${esc(VEH_STATUS[st.st])}</span></button>`; }).join('') || '<p class="muted small">No vehicles yet.</p>'}</div>
+      <button type="button" class="btn" id="veh-add">${icon('plus')} Add vehicle</button>
+      <details class="type-note fold-note"><summary>Sources</summary><small class="muted keep-case">Ref: ${esc(VEH_REF)}. ${esc(VEH_DAILY)} ${esc(VEH_DEFECT)}</small></details>
       <h2 class="h2">Ladder checks <span class="muted">${ladders.filter((l) => !l.retired).length}</span></h2>
       <div class="doc-list">${ladders.map((l) => { const st = ladderStatus(l, lchecks); return `<button type="button" class="doc-row lad-row" data-id="${esc(l.id)}"><span class="q-main"><b>${esc(l.ref)}</b><small>${esc([l.type === 'Other' ? l.typeOther : l.type, l.make].filter(Boolean).join(' · '))}${l.kept ? ` · ${esc(l.kept)}` : ''} · ${st.last ? `last ${esc(fmtDate(st.last.at.slice(0, 10)))}` : 'never checked'}${st.next && !['out', 'retired'].includes(st.st) ? ` · next ${esc(fmtDate(st.next))}` : ''}</small></span><span class="lad-pill lp-${st.st}">${esc(LAD_STATUS[st.st])}</span></button>`; }).join('') || '<p class="muted small">No ladders yet. Add each ladder once, then check it before use and at least every 7 days.</p>'}</div>
       <button type="button" class="btn" id="lad-add">${icon('plus')} Add ladder</button>
@@ -2463,6 +2471,8 @@ async function renderHealthSafety() {
   $('#hs-next').onchange = (e) => saveLists({ ramsNext: Math.max(1, Number(e.target.value) || 22) });
   $('#lad-add').onclick = async () => { const l = await editLadder(); if (l && (await ladderCheck(l)) !== undefined) {} renderHealthSafety(); };
   $$('.lad-row').forEach((b) => (b.onclick = async () => { await ladderPanel(b.dataset.id); renderHealthSafety(); }));
+  $('#veh-add').onclick = async () => { const v = await editVehicle(); if (v) await vehicleCheck(v); renderHealthSafety(); };
+  $$('.veh-row').forEach((b) => (b.onclick = async () => { await vehiclePanel(b.dataset.id); renderHealthSafety(); }));
   $$('.hs-tpl').forEach((b) => (b.onclick = async () => {
     // inspection samples: pick the check type (6-point, 29-point, BM TRADA DCS 058 …), as a drawing's type does on site
     const kits = b.dataset.w === 'insp' ? kindIds().filter((k) => tradeOf({ inspType: k }) === b.dataset.t && (kitOf(k).questions || []).some((q) => q.text?.trim())) : [];
@@ -2530,8 +2540,13 @@ async function hsTile() {
   const { ladders, checks } = await ladderData();
   const due = ladders.filter((l) => ['due', 'overdue', 'new'].includes(ladderStatus(l, checks).st)).length;
   const out = ladders.filter((l) => ladderStatus(l, checks).st === 'out').length;
+  const { vehicles, checks: vc } = await vehicleData();
+  const vst = vehicles.map((v) => vehicleStatus(v, vc).st);
+  const vdue = vst.filter((s) => s === 'due' || s === 'new').length;
+  const vout = vst.filter((s) => s === 'out').length;
+  const vdates = vehicles.reduce((n, v) => n + vehicleDates(v).length, 0);
   const el = $('#my-hs-sub');
-  if (el && (due || out)) { el.textContent = [due && `${due} ladder check${due === 1 ? '' : 's'} due`, out && `${out} out of service`].filter(Boolean).join(' · '); el.classList.add('warn-text'); }
+  if (el && (due || out || vdue || vout || vdates)) { el.textContent = [vout && `${vout} van not safe to drive`, vdue && `van check due today`, vdates && `${vdates} van date${vdates === 1 ? '' : 's'} due`, due && `${due} ladder check${due === 1 ? '' : 's'} due`, out && `${out} ladder${out === 1 ? '' : 's'} out of service`].filter(Boolean).join(' · '); el.classList.add('warn-text'); }
 }
 // the owner's tools and their costs from his stock list in Drive (tool-seed.js), once per device. A signed-in device waits
 // for its first sync so tools already online are matched, not doubled. Fixed ids, so devices never add the same one twice.
@@ -2962,6 +2977,137 @@ async function ladderCheck(l) {
   } catch (err) { toast('Saved, but the PDF could not be made: ' + err.message, 'error'); }
   if (failed) await dialog({ title: 'TAKE THE LADDER OUT OF SERVICE NOW', body: `<p>Ladder <b>${esc(l.ref)}</b> failed its check${defects ? ` (${esc(defects)})` : ''}.</p><p>${v.repairable === 'No' ? 'It cannot be repaired: arrange for it to be destroyed. It is marked as destroyed / no longer in use.' : 'Do not use it until it is repaired and passes a new check.'}</p><p class="small muted">(FSCF Form 129)</p>`, buttons: [{ label: 'OK', value: true, kind: 'primary' }] });
   else toast(`Ladder ${l.ref} passed · next check by ${fmtDate(c.reinspect)} · PDF in My files › Ladder checks`);
+  return c;
+}
+
+// ---------- Vehicle checks (owner, 22 Dec 2026): daily van walk-around check, HSA / RSA / Garda sheet: see vehicles.js ----------
+async function vehicleData(withRetired = false) {
+  const all = await db.all('settings');
+  const vehicles = all.filter((x) => x.kind === 'vehicle' && (withRetired || !x.retired)).sort((a, b) => !!a.retired - !!b.retired || String(a.reg).localeCompare(String(b.reg)));
+  return { vehicles, checks: all.filter((x) => x.kind === 'vehicleCheck') };
+}
+// the owner's van (22 Dec 2026), added once per device with a fixed id so devices never add it twice
+async function seedVehicles() {
+  if (lists.vehSeed1 || isOperative()) return;
+  const st = await sync.status().catch(() => ({}));
+  if (st.user && !st.lastSync) return;
+  const all = (await db.all('settings')).filter((x) => x.kind === 'vehicle');
+  const norm = (r) => String(r || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
+  if (!all.some((v) => norm(v.reg) === '261CN877')) await db.put('settings', { id: 'vehicle-261cn877', kind: 'vehicle', reg: '261-CN-877', make: 'Nissan Primastar', driver: lists.inspector || 'Mark Crosby', cvrt: '', tax: '', insurance: '', service: '', notes: '' });
+  await saveLists({ vehSeed1: true });
+  if (state.view === 'hs' && !document.querySelector('.modal-wrap')) renderHealthSafety();
+  hsTile().catch(() => {});
+}
+async function editVehicle(v0 = null) {
+  const v = v0 || { driver: lists.inspector || '' };
+  const r = await dialog({
+    title: v0 ? `Vehicle ${v0.reg}` : 'Add vehicle',
+    body: `<div class="grid2">
+        <label class="field"><span>Registration</span><input name="reg" required value="${esc(v.reg || '')}" placeholder="e.g. 261-CN-877" autocomplete="off"></label>
+        <label class="field"><span>Make / model</span><input name="make" value="${esc(v.make || '')}" placeholder="e.g. Nissan Primastar"></label>
+      </div>
+      <label class="field"><span>Usual driver</span><input name="driver" value="${esc(v.driver || '')}"></label>
+      <div class="grid2">${VEH_DATES.map(([k, label]) => `<label class="field"><span>${esc(label)}</span><input type="date" name="${k}" value="${esc(v[k] || '')}"></label>`).join('')}</div>
+      <p class="small muted">The app warns on Home and here 30 days before each date (FSCF practice, source to be confirmed).</p>
+      <label class="field"><span>Notes</span><input name="notes" value="${esc(v.notes || '')}" placeholder="e.g. breakdown cover, tyre pressures"></label>
+      ${v0 ? `<label class="check-line"><input type="checkbox" name="retired" ${v.retired ? 'checked' : ''}> No longer in use (checks are kept)</label>` : ''}`,
+    buttons: [...(v0 ? [{ label: 'Delete', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: v0 ? 'Save' : 'Add vehicle', value: true, kind: 'primary' }],
+  });
+  if (r.value === 'del') {
+    const { checks } = await vehicleData(true);
+    const n = checks.filter((c) => c.vehicleId === v0.id).length;
+    if (n) { toast(`${v0.reg} has ${n} check${n === 1 ? '' : 's'}, which are kept. Tick "No longer in use" instead.`, 'error'); return null; }
+    if (await confirmBox('Delete vehicle?', `Delete ${esc(v0.reg)}? It has no checks.`)) await db.remove('settings', v0.id);
+    return null;
+  }
+  if (r.value !== true || !r.data.reg?.trim()) return null;
+  return db.put('settings', { ...v, id: v.id || 'vehicle-' + db.uid(), kind: 'vehicle', reg: r.data.reg.trim().toUpperCase(), make: r.data.make || '', driver: r.data.driver || '', cvrt: r.data.cvrt || '', tax: r.data.tax || '', insurance: r.data.insurance || '', service: r.data.service || '', notes: r.data.notes || '', retired: !!r.data.retired });
+}
+async function vehiclePanel(id) {
+  for (;;) {
+    const { checks } = await vehicleData(true);
+    const v = await db.get('settings', id);
+    if (!v) return;
+    const st = vehicleStatus(v, checks);
+    const dts = vehicleDates(v);
+    const r = await dialog({
+      title: `Vehicle ${v.reg}`,
+      body: `<p><span class="lad-pill lp-${{ ok: 'ok', defect: 'due', due: 'due', out: 'out', retired: 'retired', new: 'new' }[st.st]}">${esc(VEH_STATUS[st.st])}</span></p>
+        ${st.st === 'out' ? `<p class="warn-box"><b>Do not drive.</b> The last check found a safety critical defect${st.last.defects ? ` (${esc(st.last.defects)})` : ''}. Fix it, then do a new check before the van is used on the road.</p>` : ''}
+        ${st.st === 'defect' ? `<p class="small warn-text">Defect reported today: ${esc(st.last.defects || '')}</p>` : ''}
+        <p class="small">${esc([v.make, v.driver && 'driver ' + v.driver].filter(Boolean).join(' · '))}</p>
+        <p class="small">${VEH_DATES.map(([k, label]) => `${esc(label)}: <b>${v[k] ? esc(fmtDate(v[k])) : '–'}</b>`).join('<br>')}</p>
+        ${dts.length ? `<p class="small warn-text">${dts.map((d) => `${esc(d.label)} ${d.st === 'overdue' ? 'is overdue' : `in ${d.days} day${d.days === 1 ? '' : 's'}`}`).join(' · ')}</p>` : ''}
+        <h3 class="h3">Checks <span class="muted">${st.checks.length}</span></h3>
+        <div class="doc-list">${st.checks.slice(0, 60).map((c) => `<button type="button" class="doc-row vc-row" data-c="${esc(c.id)}"><span class="q-main"><b>${esc(fmtDate(localDay(c.at)))} · ${c.result === 'fail' ? 'DO NOT DRIVE' : c.result === 'defect' ? 'Defect reported' : 'Passed'}</b><small>${esc(c.driver || '')}${c.mileage ? ` · ${esc(c.mileage)} km` : ''}${c.defects ? ' · ' + esc(c.defects) : ''}</small></span>${icon('report')}</button>`).join('') || '<p class="muted small">No checks yet.</p>'}</div>`,
+      buttons: [{ label: 'Close', value: false }, { label: 'Edit', value: 'edit', kind: 'ghost' }, ...(v.retired ? [] : [{ label: 'Check now', value: 'check', kind: 'primary' }])],
+      onOpen: (f) => f.querySelectorAll('.vc-row').forEach((b) => (b.onclick = (e) => { e.preventDefault(); openVehiclePdf(v, checks.find((c) => c.id === b.dataset.c)).catch((err) => toast(err.message, 'error')); })),
+    });
+    if (r.value === 'edit') await editVehicle(v);
+    else if (r.value === 'check') await vehicleCheck(v);
+    else return;
+  }
+}
+const vehicleFileName = (v, c) => `Vehicle Check ${String(v.reg).replace(/[\\/:*?"<>|]/g, '-')} ${localDay(c.at)}.pdf`;
+async function openVehiclePdf(v, c) {
+  const f = c.fileId && (await db.get('files', c.fileId));
+  if (f) return openFile(f);
+  const bz = busy('Making the vehicle check PDF…');
+  try { const blob = await vehiclePdf(v, c); bz.done(); await saveFile(vehicleFileName(v, c), blob); } catch (err) { bz.done(); throw err; }
+}
+async function vehicleCheck(veh) {
+  const { checks } = await vehicleData(true);
+  const prev = vehicleStatus(veh, checks).last;
+  let v = { driver: (isOperative() ? await whoAmINow() : '') || veh.driver || lists.inspector || '', mileage: '', reportedTo: prev?.reportedTo || '' };
+  const radio = (name, val, opts) => opts.map(([o, n]) => `<label class="lc-opt lc-${o}"><input type="radio" name="${name}" value="${esc(o)}" ${o === val ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('');
+  for (;;) {
+    let g = '';
+    const r = await dialog({
+      title: `Van check: ${veh.reg}`,
+      body: `<p class="small muted keep-case">${esc(VEH_DAILY)}</p>
+        <div class="grid2">
+          <label class="field"><span>Driver</span><input name="driver" value="${esc(v.driver)}" required></label>
+          <label class="field"><span>Mileage (km)</span><input name="mileage" type="number" inputmode="numeric" min="0" value="${esc(v.mileage)}" placeholder="${esc(prev?.mileage || '')}"></label>
+        </div>
+        <h3 class="h3 lc-head">Walk-around check <button type="button" class="btn sm" id="vc-allpass">All OK</button></h3>
+        ${VEH_ITEMS.map(([grp, t, src], i) => `${grp !== g ? `<p class="small"><b>${esc((g = grp).toUpperCase())}</b></p>` : ''}<div class="lc-item"><p><b>${i + 1}.</b> ${esc(t)}<small class="muted lc-ref keep-case">Ref: ${esc(src)}</small></p><div class="lc-opts">${radio('i' + i, v['i' + i], [['pass', 'OK'], ['fail', 'Defect'], ['na', 'N/A']])}</div><input name="n${i}" class="lc-note" value="${esc(v['n' + i] || '')}" placeholder="Defect details"></div>`).join('')}
+        <h3 class="h3">If a defect was found</h3>
+        <p class="small">Is the van safe to drive?</p><div class="lc-opts">${radio('safe', v.safe, [['yes', 'Yes: minor, reported'], ['no', 'No: safety critical']])}</div>
+        <label class="field"><span>Reported to</span><input name="reportedTo" value="${esc(v.reportedTo || '')}" placeholder="e.g. Mark Crosby"></label>
+        <label class="field"><span>Action taken / to be taken</span><input name="action" value="${esc(v.action || '')}" placeholder="e.g. booked into garage Friday"></label>
+        <p class="small muted keep-case">${esc(VEH_DEFECT)}</p>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Sign and save', value: true, kind: 'primary' }],
+      onOpen: (f) => { f.querySelector('#vc-allpass').onclick = (e) => { e.preventDefault(); VEH_ITEMS.forEach((_, i) => { const cur = f.querySelector(`input[name=i${i}]:checked`); if (cur?.value !== 'na') f.querySelector(`input[name=i${i}][value=pass]`).checked = true; }); }; },
+    });
+    if (r.value !== true) return null;
+    v = { ...v, ...r.data };
+    const missing = VEH_ITEMS.map((_, i) => i).filter((i) => !v['i' + i]);
+    if (missing.length) { toast(`Answer item${missing.length === 1 ? '' : 's'} ${missing.map((i) => i + 1).join(', ')}`, 'error'); continue; }
+    const anyFail = VEH_ITEMS.some((_, i) => v['i' + i] === 'fail');
+    if (anyFail && !v.safe) { toast('A defect was found: say whether the van is safe to drive', 'error'); continue; }
+    if (anyFail && !(v.reportedTo || '').trim()) { toast('Say who the defect was reported to', 'error'); continue; }
+    break;
+  }
+  const sig = await signaturePad({ title: 'Sign the van check', name: v.driver, askName: false, saved: lists.signature });
+  if (!sig) return null;
+  const items = VEH_ITEMS.map((_, i) => ({ r: v['i' + i], note: (v['n' + i] || '').trim() }));
+  const anyFail = items.some((x) => x.r === 'fail');
+  const defects = items.map((x, i) => (x.r === 'fail' ? `${i + 1}. ${VEH_ITEMS[i][1].split(/[.(]/)[0].trim()}${x.note ? ': ' + x.note : ''}` : '')).filter(Boolean).join('; ');
+  const c = {
+    id: 'vcheck-' + db.uid(), kind: 'vehicleCheck', vehicleId: veh.id, reg: veh.reg, docCtl: docSnap('hs-vehicle'), at: new Date().toISOString(),
+    driver: (v.driver || '').trim(), mileage: v.mileage ? Number(v.mileage) : '', items, defects,
+    result: !anyFail ? 'pass' : v.safe === 'no' ? 'fail' : 'defect', reportedTo: anyFail ? (v.reportedTo || '').trim() : '', action: anyFail ? (v.action || '').trim() : '',
+    sig: { data: sig.data, w: sig.w, h: sig.h },
+  };
+  await db.put('settings', c);
+  try {
+    const blob = await vehiclePdf(veh, c);
+    const f = await addBlob(LIB, blob, vehicleFileName(veh, c), 'Vehicle checks', { vehicleCheckId: c.id });
+    await db.put('settings', { ...c, fileId: f.id });
+  } catch (err) { toast('Saved, but the PDF could not be made: ' + err.message, 'error'); }
+  if (c.result === 'fail') await dialog({ title: 'DO NOT DRIVE THIS VAN', body: `<p><b>${esc(veh.reg)}</b> has a safety critical defect: ${esc(defects)}.</p><p>It must be fixed before the van is used on the road, then checked again.</p><p class="small muted keep-case">${esc(VEH_DEFECT)}</p>`, buttons: [{ label: 'OK', value: true, kind: 'primary' }] });
+  else toast(`${veh.reg} ${c.result === 'pass' ? 'passed' : 'checked, defect reported'} · PDF in My files › Vehicle checks`);
+  hsTile().catch(() => {});
   return c;
 }
 
@@ -12117,9 +12263,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.118.1';
+const VERSION_TAG = 'app v0.119.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Laptop: bottom bar as wide as the page, sites fill the whole width, short pages reach the bottom.';
+const WHATS_NEW = 'Vehicle checks: daily van walk-around check in Health and safety (HSA / RSA / Garda check sheet), signed, with a PDF.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

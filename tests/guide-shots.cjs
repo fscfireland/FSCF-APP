@@ -43,6 +43,7 @@ const SPEC = [
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Site signs', { go: { view: 'hs' }, sel: '#sign-fold' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Document control', { go: { view: 'hs' }, sel: '#hs-dc' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Document control › Issue a new revision', { go: { view: 'docreg' }, sel: '#dc-pdf' }],
+  ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Vehicle checks', { go: { view: 'hs' }, sel: '#veh-add' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Ladder checks', { go: { view: 'hs' }, sel: '#lad-add' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Make a RAMS', { go: { view: 'hs' }, sel: '#hs-make' }],
   ['Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Aspergillus awareness', { go: { view: 'hs' }, sel: '#hs-aspa' }],
