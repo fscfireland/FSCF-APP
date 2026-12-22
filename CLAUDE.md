@@ -1786,3 +1786,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   card redraws on any change inside #info-form (tested: Code → Swipe → None). GUIDE_REV 88 (text only).
 - v0.113.2 (22 Dec 2026, owner): pin card always shows the access for the inspector: "Access: N/A" / "Access: Swipe" / "Access: 1234"
   (the code itself, keep-case; "Code (not entered)" if blank). Updates while the code is typed. Codes still never in reports / exports.
+- v0.113.3 (22 Dec 2026, owner: room 303 pin card different on phone and laptop, both on the web address): SYNC FIX. (1) The
+  v0.113.0 door type rename used db.put, which stamps updatedAt = now, so a device opening the new version renamed its OLD copy
+  of every door and made it "newest", beating edits made on the other device (newer wins). Now `fixOldDoorTypes` renames with
+  db.putRaw keeping the door's own updatedAt / dirty, at start (typesVersion 6) and after every sync (rows from a device on an
+  older version). RULE: any one-off sweep / migration of synced records must keep updatedAt (putRaw), never db.put.
+  (2) runSync: if the open pin's door changed in the sync and nothing is being typed (no focused input, no dialog), the page
+  redraws so the pin shows the new details (before: only a toast "they show when you close this"). Tested with a stand-in
+  Supabase ($S/cu2.cjs).

@@ -183,9 +183,7 @@ async function loadLists() {
     };
     const kits = Object.fromEntries(Object.entries(s?.kits || {}).map(([k, v]) => [k, v.doorTypes ? { ...v, doorTypes: v.doorTypes.map(swap) } : v]));
     await saveLists({ ...(s?.doorTypes ? { doorTypes: fix(s.doorTypes) } : {}), ...(s?.kits ? { kits } : {}), typesVersion: DOOR_TYPES_VERSION });
-    for (const d of await db.all('doors')) {
-      if (OLD_DOOR_TYPES[d.doorType]) await db.put('doors', { ...d, doorType: OLD_DOOR_TYPES[d.doorType] });
-    }
+    await fixOldDoorTypes();
   }
   if (!lists.q8Removed) {
     // the old 8-point fire door check is deleted (owner, 26 Nov 2026); answers already given stay on those doors
@@ -3594,6 +3592,14 @@ async function drawPeople() {
   }));
 }
 let syncTimer = null;
+// old door type names → new (E30Sa (FD30S) → E30Sa). Written with putRaw so the door keeps its own change time: a migration
+// must never make an old copy look newer than an edit made on another device (owner's room 303, 22 Dec 2026). Run at start
+// and after every sync (rows pulled from a device still on an older version).
+async function fixOldDoorTypes() {
+  for (const d of await db.allRaw('doors')) {
+    if (!d.deleted && OLD_DOOR_TYPES[d.doorType]) await db.putRaw('doors', { ...d, doorType: OLD_DOOR_TYPES[d.doorType] });
+  }
+}
 async function runSync(loud = false) {
   if (!(await sync.signedIn())) return;
   const role0 = (await sync.status()).role;
@@ -3601,7 +3607,9 @@ async function runSync(loud = false) {
   const bz = loud ? busy('Syncing…') : null;
   try {
     await flushSave().catch(() => {});
+    const openId = state.doorId, openAt = openId ? (await db.get('doors', openId))?.updatedAt : '';
     const r = await sync.syncNow((m) => bz?.update(m));
+    await fixOldDoorTypes().catch(() => {});
     bz?.done();
     const role = (await sync.status()).role;
     if (role !== myRole) { myRole = role; if (!r.got) render(); }
@@ -3609,7 +3617,10 @@ async function runSync(loud = false) {
       await loadLists();
       await refreshDocs().catch(() => {});
       const editing = state.doorId || document.querySelector('.modal-wrap');
-      if (!editing) render();
+      // the open pin changed on another device and nothing is being typed: show the new details now (owner, 22 Dec 2026)
+      const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+      const openChanged = openId && !document.querySelector('.modal-wrap') && !typing && (await db.get('doors', openId))?.updatedAt !== openAt;
+      if (!editing || openChanged) render();
       else toast(`${r.got} change${r.got === 1 ? '' : 's'} from your other devices: they show when you close this`);
     }
     if (loud) toast(r.skipped ? `Synced ${r.sent} sent, ${r.got} received, but ${r.skipped} could not be sent: ${r.firstFailure}` : r.sent || r.got ? `Synced: ${r.sent} sent, ${r.got} received` : 'Everything is up to date', r.skipped ? 'error' : undefined);
@@ -11725,9 +11736,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.113.2';
+const VERSION_TAG = 'app v0.113.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Pin details card shows Access: N/A, Swipe or the door code itself (codes are still kept out of reports)';
+const WHATS_NEW = 'Sync fix: an open pin now shows changes from your other device straight away, and the door type rename can no longer undo a newer edit';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
