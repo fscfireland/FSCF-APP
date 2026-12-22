@@ -12117,9 +12117,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.117.0';
+const VERSION_TAG = 'app v0.118.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'End service › Make the quote (priced from your costing); Sketch a plan › From a photo of a plan (needs your Claude key); prices never reach operatives\' phones.';
+const WHATS_NEW = 'On a laptop: your header picture fills the sides, the page is wider and sites sit side by side.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

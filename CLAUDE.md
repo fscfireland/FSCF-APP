@@ -1885,3 +1885,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   €0 fail item lines, and "prices may change as you finish setting up your costing"; Open costing / Make the quote; customer
   preselected from project.customerCode (pickCustomer preferId). Pricing step hint now "Business › Costing", fail item lines no
   longer counted as "no labour". ui.js gained the missing 'info' icon. GUIDE_REV 94 (text only).
+- v0.118.0 (22 Dec 2026, owner: "a lot of dead space on the laptop … my header background could be an example"): LAPTOP LAYOUT,
+  CSS only (block "v0.118.0" at the end of public/styles.css, ≥ 1000 px wide; phones and Tab S4 portrait unchanged, Tab S4
+  landscape 1138 px gets it too): body::after = the theme picture (--theme-bg) fixed behind everything, dimmed + slightly
+  blurred (the 756 px picture would look soft anyway); .page = a card (max 1180 px, 1280 px from 1400 px wide, copper top
+  rule, shadow) except while a pin or the sketch editor is open; site tabs / Business jump bar match the card width; Home site
+  cards 2 columns (3 from 1400 px); bottom tab bar 760 px centred. Drawing viewer unaffected. Phone background unchanged (owner:
+  "existing background on the phone is fine").
+  ROADMAP CLOSED (owner, 22 Dec 2026): Saturday timesheet push while closed (done with the .ics reminder, v0.111.3), BM TRADA /
+  Q-Mark paperwork (not on the scheme), condense service tabs (done). Do not offer them again.
