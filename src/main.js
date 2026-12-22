@@ -83,7 +83,7 @@ import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeou
 import { fmtSize as fmtBytes } from './media.js';
 import { newSketch, renderSketch, openSketchEditor } from './sketch.js';
 import { THEME_BG } from './themebg.js';
-import { doorTypesPdf } from './doortypes.js';
+import { doorTypesPdf, DOOR_TYPES, typeByNo, typeCaption, typeGlazed, typeLeaf, typeSvg } from './doortypes.js';
 document.documentElement.style.setProperty('--theme-bg', `url("${THEME_BG}")`);
 import { icon, $, $$, esc, toast, toastAction, dialog, confirmBox, busy, fmtDate, today, makeSortable } from './ui.js';
 import { wireCamera } from './camera.js';
@@ -368,7 +368,33 @@ const kindOfDoor = (d, plan) => {
 const NA_DEFAULT = { fd6: ['fd6-1'] };
 const NA_NOTE = 'N/A by default: earlier repairs not known (FSCF practice). Change it where you know.';
 const isNaDefault = (id) => Object.values(NA_DEFAULT).some((ids) => ids.includes(id));
-function naDefaultsFor(d, kind) {
+// Door type per pin (owner, 18 Dec 2026; sheet confirmed 22 Dec 2026): a type with no glazing (no vision panel, no glazed side /
+// over panel) answers the checklist's glazing questions N/A where they are still unanswered (autoNa 'dtype'); a glazed type, or
+// no type, clears only the N/As the app put in. Tapping an app N/A off keeps it off (autoNa 'off'). Ref FSCF-DT-01 (FSCF practice).
+const NO_TYPE_KITS = new Set(['fdexit', 'fdpanic', 'fdemerg', 'callout']);
+const isGlazQ = (q) => /\b(glaz|glass|vision panel)/i.test(q?.text || '') && !/break-?glass/i.test(q?.text || '');
+const typeKit = (kind) => kitOf(kind).base === 'fd' && !NO_TYPE_KITS.has(kind) && !kitOf(kind).callout;
+const dtNaNote = (d) => `N/A – Type ${d.dtype} has no glazing (FSCF-DT-01)`;
+function glazeNa(d, kind) {
+  if (!d || !typeKit(kind)) return d;
+  const t = typeByNo(d.dtype);
+  const flush = !!(t && !typeGlazed(t, d.panelsSolid));
+  const checks = d.checks || {};
+  let next = null;
+  for (const q of (kitOf(kind).questions || []).filter(isGlazQ)) {
+    const c = checks[q.id];
+    if (flush && !c?.answer && c?.autoNa !== 'off') (next ||= { ...checks })[q.id] = { ...c, text: q.text, answer: 'na', autoNa: 'dtype' };
+    else if (!flush && c?.autoNa) {
+      const { answer, autoNa, ...rest } = c;
+      next ||= { ...checks };
+      if (autoNa === 'dtype' && answer === 'na') { if (rest.note) next[q.id] = rest; else delete next[q.id]; }
+      else next[q.id] = { ...rest, ...(answer ? { answer } : {}) };
+    }
+  }
+  return next ? { ...d, checks: next } : d;
+}
+function naDefaultsFor(d, kind) { return glazeNa(naFixedFor(d, kind), kind); }
+function naFixedFor(d, kind) {
   const ids = NA_DEFAULT[kind];
   if (!ids || !d) return d;
   const checks = d.checks || {};
@@ -11552,14 +11578,28 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.110.5';
+const VERSION_TAG = 'app v0.111.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Business: Mark sent on invoices not sent yet (WIP), so they count as owed';
+const WHATS_NEW = 'Door checks: pick the door style (type 1–28 from your door types sheet) on the pin; a type with no glazing answers the glazing questions N/A';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
 
 const openedAt = new Set(); // pins already jumped to Inspection while open (re-draws keep their scroll)
+const dtButton = (d) => { const t = typeByNo(d.dtype); return t ? `${typeSvg(t, 44)}<span><b>Type ${t.no}</b><small>${esc(typeCaption(t))}</small></span>${icon('down')}` : `<span><b>${d.dtype === 'x' ? 'Not on the sheet' : 'Not set'}</b><small>Tap to pick from the door types sheet</small></span>${icon('down')}`; };
+async function pickDoorType(cur) {
+  const tile = (v, pic, title, sub) => `<label class="dt-opt"><input type="radio" name="dt" value="${v}" ${String(cur ?? '') === String(v) ? 'checked' : ''}>${pic}<span><b>${esc(title)}</b><small>${esc(sub)}</small></span></label>`;
+  const r = await dialog({
+    title: 'Door type',
+    body: `<p class="small muted">From the door types sheet (FSCF-DT-01; Doors tab › Door types). A type with no glazing answers the glazing questions N/A where they are still unanswered.</p>
+      <div class="dt-grid">${DOOR_TYPES.map((t) => tile(t.no, typeSvg(t, 54), 'Type ' + t.no, typeCaption(t))).join('')}
+      ${tile('x', '', 'Not on the sheet', 'Some other door')}${tile('', '', 'Not set', 'No type picked')}</div>`,
+    buttons: [{ label: 'Cancel', value: false }],
+    pickOnTap: 'dt',
+  });
+  if (r.value !== true || r.data?.dt === undefined) return undefined;
+  return r.data.dt === 'x' ? 'x' : r.data.dt === '' ? '' : Number(r.data.dt);
+}
 const wasInspected = (d) => !!(d.inspectedOn || (d.history || []).length || (d.status && d.status !== 'not_inspected') || Object.values(d.checks || {}).some((v) => v));
 async function drawSheet(door) {
   const el = $('#sheet');
@@ -11614,6 +11654,8 @@ async function drawSheet(door) {
           })()}</select>
           <small class="muted type-note" id="f-type-note">${esc(screenTypeNote(door.doorType))}</small>
         </label>
+        ${typeKit(kindNow) ? `<div class="field wide dt-field"><span>Door style (type no., FSCF-DT-01)</span><button type="button" class="dt-pick" id="f-dtype">${dtButton(door)}</button>
+          <label class="dt-solid" id="f-dsolid-w" ${typeByNo(door.dtype)?.side || typeByNo(door.dtype)?.over ? '' : 'hidden'}><input type="checkbox" id="f-dsolid" ${door.panelsSolid ? 'checked' : ''}> <span>Side / over panels are solid (not glazed)</span></label></div>` : ''}
         <label class="field wide"><span>Fire alarm zone name</span><input id="f-zname" data-k="zoneName" value="${esc(door.zoneName)}" placeholder="e.g. East wing ground floor" autocomplete="off" list="zone-names"></label>
       </div>
       <div class="field acc-field"><span>Access (door code / swipe)</span>
@@ -12018,6 +12060,18 @@ async function drawSheet(door) {
       if (!cancelled) toast(err?.name === 'AbortError' ? 'No tag found in time. Try again.' : err?.name === 'NotAllowedError' ? 'NFC was not allowed for the app.' : `The tag could not be written: ${err?.message || 'unknown error'}`, 'error');
     }
   });
+  $('#f-dtype')?.addEventListener('click', async () => {
+    const v = await pickDoorType(current.dtype);
+    if (v === undefined) return;
+    const t = typeByNo(v);
+    const patch = { dtype: v };
+    if (t) { const lf = typeLeaf(t, current.leaf || ''); if (lf !== (current.leaf || '')) { patch.leaf = lf; if (!lf) toast('Pick the hand (LH / RH) in Leaf / swing'); const ls = $('#f-leaf'); if (ls) { if (lf && ![...ls.options].some((o) => o.value === lf)) ls.add(new Option(lf, lf)); ls.value = lf; } } }
+    queue(patch);
+    $('#f-dtype').innerHTML = dtButton(current);
+    $('#f-dsolid-w').hidden = !(t?.side || t?.over);
+    drawQuestions();
+  });
+  $('#f-dsolid')?.addEventListener('change', (e) => { queue({ panelsSolid: e.target.checked }); drawQuestions(); });
   $('#f-label')?.addEventListener('change', (e) => {
     const at = e.target.checked ? today() : '';
     queue({ labelAt: at });
@@ -12503,7 +12557,8 @@ async function drawSheet(door) {
     $('#q-n').textContent = qs.length ? `(${answered}/${qs.length}${fails ? ` · ${fails} fail` : ''})` : '';
     // All … toggles light up when every answer matches; Rest N/A while the
     // questions it filled are still N/A
-    const allAre = (a) => qs.some((q) => !isNaDefault(q.id)) && qs.every((q) => isNaDefault(q.id) || checks[q.id]?.answer === a);
+    const skipQ = (q) => isNaDefault(q.id) || checks[q.id]?.autoNa === 'dtype';
+    const allAre = (a) => qs.some((q) => !skipQ(q)) && qs.every((q) => skipQ(q) || checks[q.id]?.answer === a);
     const memo = restMemo.get(door.id);
     for (const [id, on] of [['#q-all-pass', allAre('pass')], ['#q-all-fail', allAre('fail')], ['#q-rest-pass', !!(memo && memo.answer === 'pass' && restStillSet(memo))], ['#q-rest-fail', !!(memo && memo.answer === 'fail' && restStillSet(memo))], ['#q-rest-na', !!(memo && memo.answer === 'na' && restStillSet(memo))]]) {
       $(id).hidden = !qs.length || arranging;
@@ -12529,7 +12584,7 @@ async function drawSheet(door) {
         const open = note || openNotes.has(q.id);
         return `${secHead}
         <div class="q-row ${a ? 'is-' + a : ''}" data-id="${esc(q.id)}">
-          <span class="q-text"><span class="q-label"><b class="q-no-in">${i + 1}:</b> ${esc(q.text)}${isNaDefault(q.id) ? ` <small class="muted q-nadef">${esc(NA_NOTE)}</small>` : ''}${q.removed ? ` <small class="muted">(${q.hidden ? 'hidden question' : 'removed from list'})</small>` : ''}</span>
+          <span class="q-text"><span class="q-label"><b class="q-no-in">${i + 1}:</b> ${esc(q.text)}${isNaDefault(q.id) ? ` <small class="muted q-nadef">${esc(NA_NOTE)}</small>` : ''}${checks[q.id]?.autoNa === 'dtype' && a === 'na' ? ` <small class="muted q-nadef">${esc(dtNaNote(current))}</small>` : ''}${q.removed ? ` <small class="muted">(${q.hidden ? 'hidden question' : 'removed from list'})</small>` : ''}</span>
             <button type="button" class="q-note-btn ${note ? 'has-note' : ''}" aria-label="${note ? 'Edit note' : 'Add a note'}" aria-expanded="${!!open}">${icon('pencil')}<span>${note ? 'Note' : 'Note'}</span></button></span>
           <span class="q-ans" role="group" aria-label="Answer">
             ${ANSWERS.map((x) => `<button type="button" class="q-btn q-${x.id}" data-a="${x.id}" aria-pressed="${a === x.id}">${x.label}</button>`).join('')}
@@ -12562,9 +12617,10 @@ async function drawSheet(door) {
         const keepNote = checks[q.id]?.note;
         if (prev === b.dataset.a) {
           // tap again to clear the answer (a note stays)
-          if (keepNote) checks[q.id] = { text: q.text, note: keepNote };
+          const wasAuto = checks[q.id]?.autoNa === 'dtype';
+          if (keepNote || wasAuto) checks[q.id] = { text: q.text, ...(keepNote ? { note: keepNote } : {}), ...(wasAuto ? { autoNa: 'off' } : {}) };
           else delete checks[q.id];
-        } else checks[q.id] = { ...checks[q.id], text: q.text, answer: b.dataset.a };
+        } else { const { autoNa, ...was } = checks[q.id] || {}; checks[q.id] = { ...was, text: q.text, answer: b.dataset.a }; }
         queue(autoFail({ checks }));
         drawQuestions();
       }));
@@ -12609,7 +12665,7 @@ async function drawSheet(door) {
   // put the answers back as they were, or tap the other to switch across.
   let beforeAll = null;
   const toggleAll = (answer) => {
-    const qs = questionsFor(current, kq() || []).filter((q) => !isNaDefault(q.id));
+    const qs = questionsFor(current, kq() || []).filter((q) => !isNaDefault(q.id) && current.checks?.[q.id]?.autoNa !== 'dtype');
     const cur = current.checks || {};
     const allAre = (a) => qs.length > 0 && qs.every((q) => cur[q.id]?.answer === a);
     let checks;

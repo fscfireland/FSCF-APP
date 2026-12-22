@@ -49,6 +49,38 @@ export const DOOR_RATINGS = [
   { key: 'e60', label: 'E60Sa (FD60S)', mins: 60 },
 ];
 export const DOOR_TYPES = DOOR_STYLES.map((s, i) => ({ no: i + 1, ...s }));
+// ---- door type per pin (owner, 18 Dec 2026, confirmed the sheet 22 Dec 2026: "Door types are ok") ----
+export const typeByNo = (no) => DOOR_TYPES.find((t) => t.no === Number(no)) || null;
+export const typePanels = (t) => [t.over ? 'over' : '', t.side ? 'side' : ''].filter(Boolean).join(' + ') + (t.over || t.side ? ' panel' + ((t.over && t.side) || t.side === 'LR' ? 's' : '') : '');
+export const typeCaption = (t) => `${t.leaf} · ${[t.vision.some(Boolean) ? (t.small ? 'small vision' : 'Part M vision') : 'no vision', typePanels(t)].filter(Boolean).join(' + ')}`;
+// Glazed = a vision panel, or side / over panels (normally glazed; owner: "give the option" = panelsSolid)
+export const typeGlazed = (t, panelsSolid = false) => t.vision.some(Boolean) || (!panelsSolid && !!(t.side || t.over));
+// Leaf / swing the type makes clear (handed types SASD / SADD BL: only the family, so the pin's own hand is kept)
+export function typeLeaf(t, cur = '') {
+  if (/^SASD/.test(t.leaf)) return /^SASD (RH|LH)$/.test(cur) ? cur : '';
+  if (/^SADD BL/.test(t.leaf)) return /^SADD BL(RH|LH)$/.test(cur) ? cur : '';
+  return t.leaf === 'SADD EP' ? 'SADD EP' : t.leaf;
+}
+// Small elevation picture for the pin's picker (same drawing rules as the sheet, simplified)
+export function typeSvg(t, h = 54) {
+  const { W, x0, x1 } = ext(t); const top = t.over ? H + F + OP : H;
+  const vb = `${x0 - F - 20} ${-(top + F) - 20} ${x1 - x0 + 2 * F + 40} ${top + F + 40}`;
+  const r = (x, y, w, hh, cls) => `<rect x="${x}" y="${-(y + hh)}" width="${w}" height="${hh}" class="${cls}"/>`;
+  let g = r(x0 - F, 0, x1 - x0 + 2 * F, top + F, 'dt-fr') + r(0, 0, W, H, 'dt-op');
+  if (/L/.test(t.side || '')) g += r(x0, 0, -F - x0, H, 'dt-gl');
+  if (/R/.test(t.side || '')) g += r(W + F, 0, x1 - W - F, H, 'dt-gl');
+  if (t.over) g += r(x0, H + F, x1 - x0, top - H - F, 'dt-gl');
+  let x = 0;
+  t.leaves.forEach((lw, i) => {
+    g += r(x, 0, lw, H, 'dt-lf');
+    if (t.vision[i]) { const vw = Math.min(150, lw * 0.22); const vx = t.hinge[i] === 'R' ? x + lw * 0.32 - vw / 2 : x + lw * 0.68 - vw / 2; g += r(vx, t.small ? 900 : 500, vw, 1000, 'dt-gl'); }
+    const lockX = t.hinge[i] === 'R' ? x + 80 : x + lw - 80;
+    if (t.da) g += r(lockX - 40, 1250, 80, 300, 'dt-hd');
+    else if (t.leaves.length === 1 || i === t.leaves.length - 1) g += r(Math.min(lockX, lockX + (t.hinge[i] === 'R' ? 110 : -110)), 990, 110, 22, 'dt-hd');
+    x += lw + 4;
+  });
+  return `<svg class="dt-svg" viewBox="${vb}" height="${h}" aria-hidden="true">${g}</svg>`;
+}
 
 // Finishes (owner, 14 Dec 2026). Codes P / V / F as in the owner's DOOR TYPES - CODES 230216.XLSX (Drive 13LCvPF_Fx0Wx2u_V39WW1CnuDjMDnIvs);
 // the exposed / unexposed lipping split for Formica: FSCF practice. A door is ordered as type + finish, e.g. 2-V (OAK), 9-F/UL.

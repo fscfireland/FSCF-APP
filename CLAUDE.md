@@ -1709,3 +1709,15 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (`setSent` in main.js): workbook invoices → settings bizMarks[sheet] {status 'UP', sentOn, wasStatus} (Excel not changed);
   app invoices → quote status 'UP', sentOn, wasStatus. Then counted as invoiced / owed; the unpaid row shows "sent <date>" and
   a Not sent button (undo: workbook mark removed, app doc back to wasStatus). business.js ledger carries sentOn. GUIDE_REV 81.
+- v0.111.0 (22 Dec 2026, owner: "Door types are ok" = FSCF-DT-01 sheet confirmed → roadmap 18 Dec 2026 DOOR TYPE PER PIN built):
+  doortypes.js typeByNo / typeCaption / typePanels / typeGlazed(t, panelsSolid) / typeLeaf(t, cur) / typeSvg(t, h) (small elevation
+  picture, CSS .dt-svg). Pin Info "Door style (type no., FSCF-DT-01)" button #f-dtype (door checks only: kit base fd, not exit kits
+  fdexit / fdpanic / fdemerg, not call-out; typeKit) → pickDoorType dialog (tiles with pictures, types 1–28, Not on the sheet 'x',
+  Not set ''; pickOnTap) → door.dtype; tick #f-dsolid "Side / over panels are solid" (door.panelsSolid, only for types with panels).
+  Leaf / swing filled where the type makes it clear (DASD, DADD EP, DADD UP, SADD EP); handed types (SASD, SADD BL) keep a matching
+  hand, else blank it + toast "Pick the hand". GLAZING N/A: glazeNa in naDefaultsFor (so beforePut + the sheet's queue): glazing
+  questions = isGlazQ (text has glaz / glass / vision panel, not break-glass); flush type → unanswered ones 'na' with autoNa 'dtype'
+  and the note "N/A – Type n has no glazing (FSCF-DT-01)"; glazed / no type → only autoNa 'dtype' N/As cleared; tapping an app N/A
+  off stores autoNa 'off' (not refilled); a hand answer drops the mark; All pass / All fail skip app N/As. Report + logbook row
+  "Door style (FSCF-DT-01)". Single-leaf N/As (astragal, flush bolts…) NOT done: owner undecided. Pricing per type: later.
+  GUIDE_REV 82.

@@ -101,6 +101,7 @@ const SPEC = [
   ['A site › Export tab', { go: 'export' }],
   ['A pin (door)', { go: 'pin', prep: 'svc' }],
   ['A pin (door) › Door label fitted', { go: 'pin', sel: '#f-label', prep: 'svc' }],
+  ['A pin (door) › Door style (Info)', { go: 'pin', sel: '.dt-field', prep: 'svc' }],
   ['A pin (door) › Copy to…', { go: 'pin', sel: '#sh-copyto', prep: 'svc' }],
   ['A pin (door) › History › This door', { go: 'pin', sel: '#sj-hist', prep: 'svc' }],
   ['A pin (door) › Check type (first button in the row across the top)', { go: 'pin', sel: '#sh-kind', prep: 'svc' }],

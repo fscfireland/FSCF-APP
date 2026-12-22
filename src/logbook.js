@@ -2,6 +2,8 @@
 // details, every inspection (current + earlier ones kept in `history`), repairs done and checked,
 // signs, products, photos, the same door on other services and the change log.
 // Never prices (rule 4) and never access codes (security, v0.55.1).
+import { typeByNo, typeCaption } from './doortypes.js';
+const dtLine = (d) => { const t = typeByNo(d.dtype); return t ? `Type ${t.no} · ${typeCaption(t)}${d.panelsSolid && (t.side || t.over) ? ' (panels solid)' : ''}` : d.dtype === 'x' ? 'Not on the door types sheet' : ''; };
 import { artName, artRemedial } from './arts.js';
 import { loadJsPdf, reportBanner } from './report.js';
 import { capsPdf } from './caps.js';
@@ -79,7 +81,7 @@ export async function logbookPdf(project, doors, lists, opts = {}) {
     font('normal', 9, C.ink2); doc.text(t([project.site, planNames[d.planId] || 'No drawing'].filter(Boolean).join(' · ')), M, y); y += 5;
 
     sub('Door details');
-    const det = [['Pin ref', ref], ['Location', d.location], ['Drawing', planNames[d.planId] || 'No drawing'], ['Door type', d.doorType], ['Leaf / swing', d.leaf], ['Fire door status', d.fdStatus], ['Fire alarm zone', zoneText(d)], ['Category', d.category], ['Risk rating', riskText(d)], ['Replacement', replacementLine(d)], ['Clear opening at 90°', d.clearOp && d.replacement ? `${coLine(d.clearOp)} (${CO_REF})` : ''], ['Architrave survey', mfssLine(d)], ['Penetration', fstopLine(d)], ['Door label fitted', d.labelAt ? fmtDate(String(d.labelAt).slice(0, 10)) : ''], ['Access', d.access && d.access !== 'none' ? (d.access === 'code' ? 'Code (not shown)' : 'Swipe') : ''], ['Current result', stLabel(d.status)], ['Inspected on', fmtDate(d.inspectedOn)], ['Inspected by', d.inspectedBy], ['Next inspection due', fmtDate(d.nextDue)], ['Added to the app', fmtDate(String(d.createdAt || '').slice(0, 10))]].filter((r) => r[1]);
+    const det = [['Pin ref', ref], ['Location', d.location], ['Drawing', planNames[d.planId] || 'No drawing'], ['Door type', d.doorType], ['Door style (FSCF-DT-01)', dtLine(d)], ['Leaf / swing', d.leaf], ['Fire door status', d.fdStatus], ['Fire alarm zone', zoneText(d)], ['Category', d.category], ['Risk rating', riskText(d)], ['Replacement', replacementLine(d)], ['Clear opening at 90°', d.clearOp && d.replacement ? `${coLine(d.clearOp)} (${CO_REF})` : ''], ['Architrave survey', mfssLine(d)], ['Penetration', fstopLine(d)], ['Door label fitted', d.labelAt ? fmtDate(String(d.labelAt).slice(0, 10)) : ''], ['Access', d.access && d.access !== 'none' ? (d.access === 'code' ? 'Code (not shown)' : 'Swipe') : ''], ['Current result', stLabel(d.status)], ['Inspected on', fmtDate(d.inspectedOn)], ['Inspected by', d.inspectedBy], ['Next inspection due', fmtDate(d.nextDue)], ['Added to the app', fmtDate(String(d.createdAt || '').slice(0, 10))]].filter((r) => r[1]);
     table(['Detail', ''], det.map(([k, v]) => [t(k), t(v)]), { showHead: 'never', columnStyles: { 0: { cellWidth: 44, textColor: C.ink2 }, 1: { fontStyle: 'bold' } } });
     const notes = [DOOR_TYPE_NOTES.find(([re]) => re.test(d.doorType || ''))?.[1], fdStatusNote(d.fdStatus), d.leaf ? 'Leaf / swing key: ' + LEAF_KEY : ''].filter(Boolean);
     for (const n of notes) para(n, 7.6, C.muted);
