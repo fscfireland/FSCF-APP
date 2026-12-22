@@ -11725,9 +11725,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.113.0';
+const VERSION_TAG = 'app v0.113.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Pin details on one small card (tap Edit to change them); door types are E30Sa, E60Sa… on their own and FD ratings are separate; Arrange is in Settings only';
+const WHATS_NEW = 'Pin details card: no repeat of the pin name, access only shown when a code or swipe is needed, and it updates as soon as you change access';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -12265,13 +12265,13 @@ async function drawSheet(door) {
     else if (d.leaf) l1.push(tag(d.leaf));
     const l2 = [];
     if (d.zoneNo || d.zoneName) l2.push(tag([d.zoneNo, d.zoneName].filter(Boolean).join(' · '), '', 'FA zone'));
-    l2.push(tag(d.access === 'code' ? 'Code' : d.access === 'swipe' ? 'Swipe' : 'None', '', 'Access'));
+    if (d.access === 'code' || d.access === 'swipe') l2.push(tag(d.access === 'code' ? 'Code needed' : 'Swipe needed', '', 'Access'));
     if (d.tagNo || d.labelAt) l2.push(tag(d.tagNo ? 'No. ' + d.tagNo : 'Fitted', '', 'Label'));
     if (d.nfcAt) l2.push(tag('Written', '', 'NFC'));
     const open = !form.hidden;
-    box.innerHTML = `<div class="is-top"><span class="is-ref">${esc(d.ref || String(d.pinNo ?? '').padStart(3, '0'))}</span><span class="is-loc">${esc(loc || 'No location yet')}</span><button type="button" class="is-edit" aria-expanded="${open}">${open ? `${icon('check')} Done` : `${icon('pencil')} Edit`}</button></div>
-      ${l1.length ? `<div class="is-tags">${l1.join('')}</div>` : open ? '' : '<p class="small muted is-empty">Tap Edit to add the door type and style.</p>'}
-      <div class="is-tags">${l2.join('')}</div>`;
+    // pin ref and location are in the pin's title bar already (owner, 22 Dec 2026): not repeated here
+    box.innerHTML = `<div class="is-top"><div class="is-tags">${l1.length ? l1.join('') : `<span class="small muted is-empty">${loc ? 'No door type or style yet' : 'No details yet'}</span>`}</div><button type="button" class="is-edit" aria-expanded="${open}">${open ? `${icon('check')} Done` : `${icon('pencil')} Edit`}</button></div>
+      ${l2.length ? `<div class="is-tags">${l2.join('')}</div>` : ''}`;
     $('.is-edit', box).onclick = () => { form.hidden = !form.hidden; drawInfoSum(); if (!form.hidden) $('#f-location')?.focus({ preventScroll: true }); };
   }
   $('#info-form')?.addEventListener('input', () => setTimeout(drawInfoSum, 0));

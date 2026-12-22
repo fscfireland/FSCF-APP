@@ -2613,3 +2613,5 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .info-form .dt-pick svg.dt-svg { height: 30px; width: auto; }
 .info-form .dt-solid { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .info-form .type-note { display: none; }
+.is-top { align-items: flex-start; }
+.is-top .is-tags { flex: 1; }

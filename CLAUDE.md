@@ -1781,3 +1781,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   FD90, FD120 (separate), …; DOOR_TYPES_VERSION 6 renames "E30Sa (FD30S)" → "E30Sa" etc. on lists, kits and doors (OLD_DOOR_TYPES);
   groups "Fire rated (European, I.S. EN 13501-2)" / "Fire rated (British, BS 476-22)"; fieldwire ratingToType keeps FD ratings
   as FD; door types sheet note + FSCF-DT-01 REV 7. guide-shots clicks .is-edit before shooting a box. GUIDE_REV 87.
+- v0.113.1 (22 Dec 2026, owner): pin details card no longer repeats the pin ref / location (they are in the sticky pin title);
+  card = tags + Edit on the first row; Access tag only for Code / Swipe ("Code needed" / "Swipe needed", never the code itself);
+  card redraws on any change inside #info-form (tested: Code → Swipe → None). GUIDE_REV 88 (text only).
