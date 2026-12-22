@@ -89,6 +89,19 @@ export function icsOf(items) {
   lines.push('END:VCALENDAR');
   return lines.map(fold).join('\r\n') + '\r\n';
 }
+// Weekly Saturday timesheet reminder (owner, 22 Dec 2026: a reminder on the phone even when the app is closed): one repeating
+// calendar event the phone's calendar alarms on. Day = Saturday (owner, 7 Dec 2026); time chosen by the person.
+export function saturdayIcs(first, hhmm = '09:00') {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const t = hhmm.replace(':', '') + '00';
+  const end = String(Number(hhmm.slice(0, 2)) + 1).padStart(2, '0') + hhmm.slice(3) + '00';
+  const msg = 'Fill in your FSCF timesheet for this week: open the app, Timesheet, and check every day has its sign-ins, time or leave.';
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FSCF Ireland Ltd//FSCF app//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT', 'UID:fscf-timesheet-saturday@fscf-app', `DTSTAMP:${stamp}`, `DTSTART:${first.replace(/-/g, '')}T${t}`, `DTEND:${first.replace(/-/g, '')}T${end}`,
+    'RRULE:FREQ=WEEKLY;BYDAY=SA', `SUMMARY:${icsText('Timesheet: fill in this week')}`, `DESCRIPTION:${icsText(msg)}`, 'TRANSP:TRANSPARENT',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText('Timesheet: fill in this week')}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'];
+  return lines.map(fold).join('\r\n') + '\r\n';
+}
 export function saveIcs(items, name = 'FSCF reminders') {
   return saveFile(`${name}.ics`, new Blob([icsOf(items)], { type: 'text/calendar' }));
 }

@@ -73,6 +73,7 @@ const SPEC = [
   ['Home › Site list and search', { go: P, sel: '#proj-q' }],
   ['Home › Map (beside Projects)', { go: P, sel: '#proj-map' }],
   ['Home › Time bar: Sign in / Switch / Sign out / Timesheet › Email timesheets', { go: { view: 'time' }, sel: '#ts-mail' }],
+  ['Home › Time bar: Sign in / Switch / Sign out / Timesheet › Saturday reminder', { go: { view: 'time' }, sel: '#ts-satrem' }],
   ['A site › Emails for this site', { go: 'plans', sel: '[data-site-mail]' }],
   ['A site › Plans tab › Markup › Symbols', { go: 'drawing', sel: '.mk-tool[data-t="symbol"]', prep: 'markup' }],
   ['A pin (door) › Write NFC tag', { go: 'pin', sel: '#f-nfc', prep: 'svc' }],

@@ -67,7 +67,7 @@ import { startVoice } from './voice.js';
 import { statementRows, statementPdf } from './statement.js';
 import { writeIntoWorkbook } from './bookwriter.js';
 import { roundLogo } from './logo.js';
-import { buildAgenda, saveIcs, connectorStatus, CONNECT_HELP, connectorError, addToCalendar, gmailDraft, chaseEmail, listEmail, TASKS, CONNECTORS } from './agenda.js';
+import { buildAgenda, saveIcs, saturdayIcs, connectorStatus, CONNECT_HELP, connectorError, addToCalendar, gmailDraft, chaseEmail, listEmail, TASKS, CONNECTORS } from './agenda.js';
 import { buildLedger, summarise, years as bizYears, businessXlsx, SOURCES as BIZ_SOURCES, isPaid, isDraftInv, archiveOf, compareBooks } from './business.js';
 // The drawing reader (Claude vision) is a separate file, loaded when first used
 const reader = async () => { await loadScript('reader.js'); return window.FSCFReader; };
@@ -137,7 +137,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, pdf: (p, o) => exportProjectPdf(p, {}, { returnBlob: true, ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -4899,7 +4899,7 @@ async function renderTimesheet() {
     </header>
     <main class="page">
       ${people.length > 1 ? `<label class="field"><span>Person</span><select id="ts-who">${people.map((p) => `<option ${p === who ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>` : ''}
-      <div class="row-btns"><button type="button" class="btn sm" id="ts-prev">${icon('back')} Week before</button><button type="button" class="btn sm" id="ts-next">Week after</button><button type="button" class="btn sm" id="ts-add">${icon('plus')} Add time or leave</button><button type="button" class="btn sm primary" id="ts-pdf">${icon('report')} PDF</button>${isOperative() ? '' : `<button type="button" class="btn sm" id="ts-drive">${icon('cloud')} Save to Drive</button><button type="button" class="btn sm" id="ts-mail">${icon('mail')} Email timesheets</button>`}</div>
+      <div class="row-btns"><button type="button" class="btn sm" id="ts-prev">${icon('back')} Week before</button><button type="button" class="btn sm" id="ts-next">Week after</button><button type="button" class="btn sm" id="ts-add">${icon('plus')} Add time or leave</button><button type="button" class="btn sm primary" id="ts-pdf">${icon('report')} PDF</button><button type="button" class="btn sm" id="ts-satrem">${icon('clock')} Saturday reminder</button>${isOperative() ? '' : `<button type="button" class="btn sm" id="ts-drive">${icon('cloud')} Save to Drive</button><button type="button" class="btn sm" id="ts-mail">${icon('mail')} Email timesheets</button>`}</div>
       ${!isOperative() && lists.tsMail?.to ? `<p class="small muted ts-mailline">Emailed ${esc((TS_FREQ[lists.tsMail.freq] || '').toLowerCase())} to <span class="keep-case">${esc(lists.tsMail.to)}</span>${lists.tsMail.lastAt ? ` · last made ready ${esc(fmtDate(lists.tsMail.lastAt.slice(0, 10)))}` : ''}</p>` : ''}
       <div class="ts-tot"><span><b>${hm(sh.signed)}</b><small>Signed in</small></span><span><b>${hm(sh.brk)}</b><small>Breaks</small></span><span><b>${hm(sh.paid)}</b><small>Paid</small></span><span><b>${hm(sh.leave)}</b><small>Leave</small></span><span><b>${hm(sh.svc)}</b><small>On site work</small></span></div>
       <div class="doc-list">${sh.days.map((d, di) => { const t = (x) => new Date(x).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }); const dur = (a, b) => hm(Math.max(0, Date.parse(b) - Date.parse(a))); return `<div class="doc-row ts-day"><span class="q-main"><b>${esc(d.date.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'short' }))}</b>
@@ -4941,6 +4941,21 @@ async function renderTimesheet() {
     renderTimesheet();
   }));
   $('#ts-mail')?.addEventListener('click', async () => { await tsMailSettings(); renderTimesheet(); });
+  $('#ts-satrem').onclick = async () => {
+    const r = await dialog({
+      title: 'Saturday timesheet reminder',
+      body: `<p class="small">Makes a calendar file with a reminder <b>every Saturday</b>: "Timesheet: fill in this week". Open the file and add it to your phone's calendar; the calendar reminds you even when the app is closed. Add it once on each phone.</p>
+        <label class="field"><span>Time on Saturday</span><input type="time" name="t" value="${esc(lists.tsSatTime || '09:00')}"></label>
+        <p class="muted small">The app also asks on Saturdays when it is opened, listing the days with nothing recorded.</p>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Make calendar file', value: true, kind: 'primary' }],
+    });
+    if (r.value !== true) return;
+    const t = /^\d{2}:\d{2}$/.test(r.data.t || '') ? r.data.t : '09:00';
+    await saveLists({ tsSatTime: t });
+    const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+    await saveFile('FSCF timesheet reminder (Saturdays).ics', new Blob([saturdayIcs(dayIso(d), t)], { type: 'text/calendar' }));
+    toast('Calendar file saved: open it and tap Add / Save in your calendar');
+  };
   $('#ts-drive')?.addEventListener('click', async () => {
     const bz = busy('Making the timesheet…');
     try {
@@ -11597,9 +11612,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.111.2';
+const VERSION_TAG = 'app v0.111.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Stock: ash lippings (TIM-001, TIM-002) priced at €15 each ex VAT from Inniskeen Joinery';
+const WHATS_NEW = 'Timesheet › Saturday reminder for your phone calendar; sketch plans now have symbols (detectors, emergency lights, extinguishers…) and stairs';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

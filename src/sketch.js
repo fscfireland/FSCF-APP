@@ -7,6 +7,7 @@
 // markups, measuring, services and reports work on it like any uploaded drawing. All on the phone: no Claude cost.
 // World units are metres (rough until the scale is set). frame = {x0, y0, ppm}: world → image pixels of the last save.
 
+import { SYMBOLS, symOf } from './markup.js';
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const area = (p) => Math.abs(p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
@@ -14,7 +15,44 @@ const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const r2 = (v) => Math.round(v * 100) / 100;
 const uniq = (v) => v.sort((a, b) => a - b).filter((x, i, a) => !i || x - a[i - 1] > 1e-6);
 
-export const newSketch = () => ({ rooms: [], doors: [], scale: false });
+export const newSketch = () => ({ rooms: [], doors: [], syms: [], stairs: [], scale: false });
+// ---- symbols and stairs on a sketch (owner, 22 Dec 2026: "icons can be done"): the drawing's symbol set (markup.js SYMBOLS:
+// detectors I.S. 3218, emergency lights I.S. 3217, the rest FSCF practice) placed in the sketch, and stairs as a box of treads
+// with an UP arrow. Stored in the sketch: syms [{x, y, sym}], stairs [{x0, y0, x1, y1, dir}] (dir = the way UP: 'x+', 'x-', 'y+', 'y-').
+export const SYM_R = 0.22; // symbol radius on the plan (m)
+export const STAIR_TREAD = 0.25; // tread spacing drawn (m): drawing only, not a measured going (FSCF practice)
+// one symbol as SVG (screen) at x, y with radius r px
+function symSvg(sy, x, y, r) {
+  const t = sy.text ? `<text x="${x}" y="${y + r * 0.36}" text-anchor="middle" font-size="${r * (sy.text.length > 2 ? 0.75 : 1)}" font-weight="700" fill="var(--sk-ink)">${sy.text}</text>` : '';
+  if (sy.shape === 'square') return `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="#fff" stroke="#c0392b" stroke-width="2"/>${sy.diag ? `<line x1="${x - r}" y1="${y + r}" x2="${x + r}" y2="${y - r}" stroke="#c0392b" stroke-width="1.5"/>` : ''}${t}`;
+  if (sy.shape === 'bar') return `<rect x="${x - r * 1.5}" y="${y - r * 0.6}" width="${3 * r}" height="${1.2 * r}" fill="#fff" stroke="#27ae60" stroke-width="2"/>${sy.text ? `<text x="${x}" y="${y + r * 0.3}" text-anchor="middle" font-size="${r * 0.8}" font-weight="700" fill="var(--sk-ink)">${sy.text}</text>` : ''}`;
+  const col = /^fr/.test(sy.id) ? '#c2672c' : /^el/.test(sy.id) ? '#27ae60' : '#c0392b';
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${col}" stroke-width="2"/>${sy.cross ? `<path d="M${x - r * 0.7} ${y - r * 0.7}L${x + r * 0.7} ${y + r * 0.7}M${x + r * 0.7} ${y - r * 0.7}L${x - r * 0.7} ${y + r * 0.7}" stroke="${col}" stroke-width="1.5"/>` : ''}${t}`;
+}
+function symCanvas(g, sy, x, y, r) {
+  const col = sy.shape === 'square' ? '#c0392b' : /^fr/.test(sy.id) ? '#c2672c' : /^el/.test(sy.id) ? '#27ae60' : '#c0392b';
+  g.save(); g.lineWidth = Math.max(1.5, r * 0.12); g.strokeStyle = col; g.fillStyle = '#ffffff'; g.setLineDash([]);
+  g.beginPath();
+  if (sy.shape === 'square') g.rect(x - r, y - r, 2 * r, 2 * r);
+  else if (sy.shape === 'bar') g.rect(x - r * 1.5, y - r * 0.6, 3 * r, 1.2 * r);
+  else g.arc(x, y, r, 0, Math.PI * 2);
+  g.fill(); g.stroke();
+  if (sy.diag) { g.beginPath(); g.moveTo(x - r, y + r); g.lineTo(x + r, y - r); g.stroke(); }
+  if (sy.cross) { const c = r * 0.7; g.beginPath(); g.moveTo(x - c, y - c); g.lineTo(x + c, y + c); g.moveTo(x + c, y - c); g.lineTo(x - c, y + c); g.stroke(); }
+  if (sy.text) { g.fillStyle = '#23282d'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${r * (sy.shape === 'bar' ? 0.8 : sy.text.length > 2 ? 0.75 : 1)}px system-ui, sans-serif`; g.fillText(sy.text, x, y + r * 0.04); }
+  g.restore();
+}
+// stairs: treads across the run, arrow along it pointing UP
+function stairLines(st) {
+  const x0 = Math.min(st.x0, st.x1), x1 = Math.max(st.x0, st.x1), y0 = Math.min(st.y0, st.y1), y1 = Math.max(st.y0, st.y1);
+  const alongX = st.dir[0] === 'x', run = alongX ? x1 - x0 : y1 - y0, n = Math.max(2, Math.round(run / STAIR_TREAD));
+  const treads = [];
+  for (let i = 1; i < n; i++) { const t = (alongX ? x0 : y0) + (run * i) / n; treads.push(alongX ? [[t, y0], [t, y1]] : [[x0, t], [x1, t]]); }
+  const mid = alongX ? (y0 + y1) / 2 : (x0 + x1) / 2, pad = run * 0.12;
+  const a = alongX ? [st.dir[1] === '+' ? x0 + pad : x1 - pad, mid] : [mid, st.dir[1] === '+' ? y0 + pad : y1 - pad];
+  const b = alongX ? [st.dir[1] === '+' ? x1 - pad : x0 + pad, mid] : [mid, st.dir[1] === '+' ? y1 - pad : y0 + pad];
+  return { box: [x0, y0, x1, y1], treads, a, b };
+}
 export const sketchArea = area;
 
 function inPoly(p, x, y) { let c = false; for (let a = 0, b = p.length - 1; a < p.length; b = a++) { if ((p[a][1] > y) !== (p[b][1] > y) && x < (p[b][0] - p[a][0]) * (y - p[a][1]) / (p[b][1] - p[a][1]) + p[a][0]) c = !c; } return c; }
@@ -126,6 +164,8 @@ export function sketchBounds(S) {
   S.rooms.forEach((r) => r.pts.forEach((p) => { xs.push(p[0]); ys.push(p[1]); }));
   (S.doors || []).forEach((d) => { xs.push(d.x - d.w, d.x + d.w); ys.push(d.y - d.w, d.y + d.w); });
   (S.marks || []).forEach((m) => { xs.push(m.x); ys.push(m.y); });
+  (S.syms || []).forEach((m) => { xs.push(m.x - SYM_R * 1.5, m.x + SYM_R * 1.5); ys.push(m.y - SYM_R, m.y + SYM_R); });
+  (S.stairs || []).forEach((m) => { xs.push(m.x0, m.x1); ys.push(m.y0, m.y1); });
   if (!xs.length) return [0, 0, 10, 7];
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
@@ -144,6 +184,19 @@ export function renderSketch(S, opts = {}) {
   S.rooms.forEach((r) => { path(r.pts); g.fillStyle = '#f3ece5'; g.fill(); });
   g.strokeStyle = '#23282d'; g.lineWidth = wallW; g.lineJoin = 'miter';
   S.rooms.forEach((r) => { path(r.pts); g.stroke(); });
+  (S.stairs || []).forEach((st) => {
+    const L = stairLines(st), [ax, ay] = X([L.box[0], L.box[1]]), [bx, by] = X([L.box[2], L.box[3]]);
+    g.save(); g.setLineDash([]); g.fillStyle = '#ffffff'; g.fillRect(ax, ay, bx - ax, by - ay);
+    g.strokeStyle = '#23282d'; g.lineWidth = Math.max(1.5, wallW * 0.35); g.strokeRect(ax, ay, bx - ax, by - ay);
+    g.lineWidth = Math.max(1, wallW * 0.2); L.treads.forEach(([p, q]) => { const [x1, y1] = X(p), [x2, y2] = X(q); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); });
+    const [p1x, p1y] = X(L.a), [p2x, p2y] = X(L.b), ang = Math.atan2(p2y - p1y, p2x - p1x), hl = Math.max(8, ppm * 0.18);
+    g.strokeStyle = '#c2672c'; g.fillStyle = '#c2672c'; g.lineWidth = Math.max(2, wallW * 0.3);
+    g.beginPath(); g.moveTo(p1x, p1y); g.lineTo(p2x, p2y); g.stroke();
+    g.beginPath(); g.moveTo(p2x, p2y); g.lineTo(p2x - hl * Math.cos(ang - 0.45), p2y - hl * Math.sin(ang - 0.45)); g.lineTo(p2x - hl * Math.cos(ang + 0.45), p2y - hl * Math.sin(ang + 0.45)); g.closePath(); g.fill();
+    g.font = `700 ${Math.max(10, ppm * 0.2)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = '#ffffff';
+    g.strokeText('UP', p1x, p1y); g.fillText('UP', p1x, p1y);
+    g.restore();
+  });
   (S.doors || []).forEach((d) => {
     const { g: dg, leaves } = doorLeaves(d);
     const [ax, ay] = X(dg.a), [bx, by] = X(dg.b);
@@ -190,6 +243,7 @@ export function renderSketch(S, opts = {}) {
     text(name, sx, sy - size * 0.6, size, '#23282d', true);
     text(`${pre}${area(r.pts).toFixed(1)} m²`, sx, sy + size * 0.65, size * 0.85, '#5b636b', false);
   });
+  (S.syms || []).forEach((m) => { const [x, y] = X([m.x, m.y]); symCanvas(g, symOf(m.sym), x, y, Math.max(8, SYM_R * ppm)); });
   return { canvas: c, frame: { x0, y0, ppm }, width: W, height: H };
 }
 
@@ -198,12 +252,13 @@ export function renderSketch(S, opts = {}) {
 // when a wall length is typed; shown as small dots). Resolves {sketch, marks} on Save, or null on Back.
 export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [], confirm }) {
   return new Promise((resolve) => {
-    let S = clone({ rooms: [], doors: [], scale: false, ...sketch }); S.marks = clone(marks);
+    let S = clone({ rooms: [], doors: [], syms: [], stairs: [], scale: false, ...sketch }); S.marks = clone(marks); S.syms ||= []; S.stairs ||= [];
+    let symId = 'smoke';
     const startJSON = JSON.stringify(S);
     const hist = [];
     let mode = 'draw', doorType = 'lh', userView = false, pinch = null, ignore = false, dlgOpen = false;
     const ptrs = new Map();
-    let view = { k: 28, ox: 20, oy: 20 }, W = 400, H = 600, stroke = null, drag = null, tap = null;
+    let view = { k: 28, ox: 20, oy: 20 }, W = 400, H = 600, stroke = null, drag = null, tap = null, stairDrag = null;
     const el = document.createElement('div');
     el.className = 'sk-wrap'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Sketch a plan');
     el.innerHTML = `
@@ -211,12 +266,13 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
         <div class="sk-ttl"><b>${esc(title)}</b><small>${esc(sub)}</small></div>
         <span class="sk-chip" id="sk-scale"></span><button type="button" class="sk-save" id="sk-save">SAVE</button></div>
       <div class="sk-tools">
-        <button type="button" id="sk-draw" class="act">DRAW ROOM</button><button type="button" id="sk-edit">MOVE CORNER</button><button type="button" id="sk-door">DOOR</button>
+        <button type="button" id="sk-draw" class="act">DRAW ROOM</button><button type="button" id="sk-edit">MOVE CORNER</button><button type="button" id="sk-door">DOOR</button><button type="button" id="sk-sym">SYMBOL</button><button type="button" id="sk-stair">STAIRS</button>
         <button type="button" id="sk-undo">UNDO</button><button type="button" id="sk-fit">FIT TO SCREEN</button><button type="button" id="sk-help">HOW TO</button></div>
       <div class="sk-doorbar" id="sk-doorbar" hidden>
         <button type="button" data-dt="lh" class="act"><svg viewBox="0 0 26 22" aria-hidden="true"><path d="M2 20H24" stroke="currentColor" stroke-width="3"/><path d="M4 20V4" stroke="currentColor" stroke-width="2"/><path d="M4 4A16 16 0 0 1 20 20" fill="none" stroke="currentColor" stroke-dasharray="2 2"/></svg>SINGLE LH</button>
         <button type="button" data-dt="rh"><svg viewBox="0 0 26 22" aria-hidden="true"><path d="M2 20H24" stroke="currentColor" stroke-width="3"/><path d="M22 20V4" stroke="currentColor" stroke-width="2"/><path d="M22 4A16 16 0 0 0 6 20" fill="none" stroke="currentColor" stroke-dasharray="2 2"/></svg>SINGLE RH</button>
         <button type="button" data-dt="dbl"><svg viewBox="0 0 26 22" aria-hidden="true"><path d="M1 20H25" stroke="currentColor" stroke-width="3"/><path d="M3 20V9M23 20V9" stroke="currentColor" stroke-width="2"/><path d="M3 9A11 11 0 0 1 13 20M23 9A11 11 0 0 0 13 20" fill="none" stroke="currentColor" stroke-dasharray="2 2"/></svg>DOUBLE</button></div>
+      <div class="sk-doorbar sk-symbar" id="sk-symbar" hidden>${SYMBOLS.map((x) => `<button type="button" data-sym="${x.id}" class="${x.id === 'smoke' ? 'act' : ''}" title="${esc(x.label)}"><svg viewBox="0 0 30 22" aria-hidden="true">${symSvg(x, 15, 11, 8)}</svg>${esc(x.short)}</button>`).join('')}</div>
       <div class="sk-board" id="sk-board"><svg id="sk-svg"></svg><div class="sk-toast" id="sk-toast"></div></div>
       <div class="sk-hint" id="sk-hint"></div>`;
     document.body.appendChild(el);
@@ -235,6 +291,8 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
     };
     const shiftAll = (fx, fy) => { // apply a point move to doors and pin marks
       S.doors.forEach((q) => { [q.x, q.y] = fx([q.x, q.y]); });
+      S.syms.forEach((q) => { [q.x, q.y] = fx([q.x, q.y]); });
+      S.stairs.forEach((q) => { [q.x0, q.y0] = fx([q.x0, q.y0]); [q.x1, q.y1] = fx([q.x1, q.y1]); });
       S.marks.forEach((q) => { [q.x, q.y] = fx([q.x, q.y]); });
     };
     function doorSvg(d) {
@@ -253,6 +311,11 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
       const pathD = (r) => r.pts.map((p, i) => (i ? 'L' : 'M') + toS(...p).join(' ')).join('') + 'Z';
       S.rooms.forEach((r) => { h += `<path d="${pathD(r)}" fill="var(--sk-room)" stroke="none"/>`; });
       S.rooms.forEach((r) => { h += `<path d="${pathD(r)}" fill="none" stroke="var(--sk-wall)" stroke-width="5" stroke-linejoin="miter"/>`; });
+      S.stairs.forEach((st) => {
+        const L = stairLines(st), [ax, ay] = toS(L.box[0], L.box[1]), [bx, by] = toS(L.box[2], L.box[3]), [p1x, p1y] = toS(...L.a), [p2x, p2y] = toS(...L.b);
+        const ang = Math.atan2(p2y - p1y, p2x - p1x), hl = 9;
+        h += `<g class="sk-stair"><rect x="${ax}" y="${ay}" width="${bx - ax}" height="${by - ay}" fill="#fff" stroke="var(--sk-wall)" stroke-width="2"/>${L.treads.map(([p, q]) => { const [x1, y1] = toS(...p), [x2, y2] = toS(...q); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--sk-wall)" stroke-width="1"/>`; }).join('')}<line x1="${p1x}" y1="${p1y}" x2="${p2x}" y2="${p2y}" stroke="var(--sk-cu)" stroke-width="2"/><path d="M${p2x} ${p2y}L${p2x - hl * Math.cos(ang - 0.45)} ${p2y - hl * Math.sin(ang - 0.45)}L${p2x - hl * Math.cos(ang + 0.45)} ${p2y - hl * Math.sin(ang + 0.45)}Z" fill="var(--sk-cu)"/><text x="${p1x}" y="${p1y + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--sk-cu)" stroke="#fff" stroke-width="3" paint-order="stroke">UP</text></g>`;
+      });
       S.doors.forEach((d) => { h += doorSvg(d); });
       const seen = new Set(), pre = S.scale ? '' : '≈ ';
       S.rooms.forEach((r) => {
@@ -276,12 +339,16 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
         h += `<text x="${sx}" y="${two ? sy - 2 : sy + 4}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--sk-ink)">${esc(r.name || 'ROOM')}<tspan font-weight="400" fill="var(--sk-cu)">${dims}</tspan></text>`;
         if (two) h += `<text x="${sx}" y="${sy + 13}" text-anchor="middle" font-size="${fs}" fill="var(--sk-mute)">${pre}${area(r.pts).toFixed(1)} m²</text>`;
       });
+      S.syms.forEach((m) => { const [sx, sy] = toS(m.x, m.y); h += `<g class="sk-sym">${symSvg(symOf(m.sym), sx, sy, Math.max(7, Math.min(20, SYM_R * view.k)))}</g>`; });
+      if (stairDrag) { const [ax, ay] = stairDrag.a, [bx, by] = stairDrag.b; h += `<rect x="${Math.min(ax, bx)}" y="${Math.min(ay, by)}" width="${Math.abs(bx - ax)}" height="${Math.abs(by - ay)}" fill="none" stroke="var(--sk-cu)" stroke-width="2" stroke-dasharray="5 4"/>`; }
       S.marks.forEach((m) => { const [sx, sy] = toS(m.x, m.y); h += `<g class="sk-pin"><circle cx="${sx}" cy="${sy}" r="8" fill="var(--sk-cu)" stroke="#fff" stroke-width="1.5"/><text x="${sx}" y="${sy + 3}" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" stroke="none">${esc(m.label ?? '')}</text></g>`; });
       if (mode === 'edit') { const seenV = new Set(); S.rooms.forEach((r) => r.pts.forEach((p) => { const k = p.map(r2).join(','); if (seenV.has(k)) return; seenV.add(k); const [sx, sy] = toS(...p); h += `<circle cx="${sx}" cy="${sy}" r="9" fill="var(--sk-bg)" stroke="var(--sk-cu)" stroke-width="3"/>`; })); }
       if (stroke) h += `<polyline points="${stroke.map((p) => p.join(',')).join(' ')}" fill="none" stroke="var(--sk-cu)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
       svg.innerHTML = h;
       chip.textContent = S.scale ? 'SCALE SET' : 'SCALE NOT SET'; chip.classList.toggle('on', !S.scale);
-      hintEl.textContent = mode === 'door' ? 'TAP A WALL ON THE SIDE THE DOOR OPENS INTO. TAP A DOOR TO FLIP, CHANGE HAND OR DELETE IT.'
+      hintEl.textContent = mode === 'sym' ? 'PICK A SYMBOL ABOVE, THEN TAP WHERE IT GOES. TAP A SYMBOL TO REMOVE IT.'
+        : mode === 'stair' ? 'DRAG A BOX WHERE THE STAIRS ARE, FROM THE BOTTOM STEP TO THE TOP. TAP STAIRS TO TURN OR DELETE THEM.'
+        : mode === 'door' ? 'TAP A WALL ON THE SIDE THE DOOR OPENS INTO. TAP A DOOR TO FLIP, CHANGE HAND OR DELETE IT.'
         : mode === 'draw' ? (S.rooms.length ? (S.scale ? 'DRAW A ROOM WITH ONE FINGER. TAP A WALL FOR ITS LENGTH, A ROOM TO NAME IT. TWO FINGERS ZOOM.' : 'TAP A WALL AND TYPE ITS REAL LENGTH TO SET THE SCALE. DRAW MORE ROOMS WITH ONE FINGER.') : 'DRAW YOUR FIRST ROOM WITH YOUR FINGER: A ROUGH BOX IS FINE.')
           : 'DRAG A ROUND HANDLE TO MOVE A CORNER. TAP A WALL FOR ITS LENGTH.';
     }
@@ -348,9 +415,24 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
       });
       return best;
     };
+    const hitSym = (px, py) => { let best = -1, bd = 18; S.syms.forEach((m, i) => { const [sx, sy] = toS(m.x, m.y), d = Math.hypot(sx - px, sy - py); if (d < bd) { bd = d; best = i; } }); return best; };
+    const hitStair = (px, py) => { const [x, y] = toW(px, py); for (let i = S.stairs.length - 1; i >= 0; i--) { const st = S.stairs[i]; if (x >= Math.min(st.x0, st.x1) && x <= Math.max(st.x0, st.x1) && y >= Math.min(st.y0, st.y1) && y <= Math.max(st.y0, st.y1)) return i; } return -1; };
+    function addStair(sd) {
+      const [x0, y0] = toW(...sd.a), [x1, y1] = toW(...sd.b), dx = x1 - x0, dy = y1 - y0;
+      if (Math.abs(dx) < 0.4 || Math.abs(dy) < 0.4) { toast('DRAG A BIGGER BOX FOR THE STAIRS'); draw(); return; }
+      const dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'x+' : 'x-') : (dy > 0 ? 'y+' : 'y-');
+      push(); S.stairs.push({ x0, y0, x1, y1, dir }); draw(); toast('STAIRS ADDED: ARROW POINTS UP');
+    }
+    function stairTap(i) {
+      const st = S.stairs[i]; dlgOpen = true; const dl = document.createElement('div'); dl.className = 'sk-dlg';
+      dl.innerHTML = `<form><h3>STAIRS</h3><p>The arrow points up the stairs.</p><div class="acts"><button type="button" data-a="flip">TURN ROUND (UP / DOWN)</button><button type="button" data-a="rot">RUN THE OTHER WAY</button><button type="button" class="del" data-a="del">DELETE</button></div><div class="row"><button type="button" data-a="x">CLOSE</button></div></form>`;
+      board.appendChild(dl); const close = () => { dl.remove(); dlgOpen = false; };
+      dl.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { const a = b.dataset.a; close(); if (a === 'x') return; push(); if (a === 'flip') st.dir = st.dir[0] + (st.dir[1] === '+' ? '-' : '+'); if (a === 'rot') st.dir = (st.dir[0] === 'x' ? 'y' : 'x') + st.dir[1]; if (a === 'del') S.stairs.splice(i, 1); draw(); }));
+      dl.querySelector('form').onsubmit = (e) => { e.preventDefault(); close(); };
+    }
     const hitRoom = (px, py) => { const [x, y] = toW(px, py); for (let i = S.rooms.length - 1; i >= 0; i--) if (inPoly(S.rooms[i].pts, x, y)) return i; return -1; };
     const pos = (ev) => { const b = svg.getBoundingClientRect(); return [ev.clientX - b.left, ev.clientY - b.top]; };
-    const cancelAll = () => { if (drag && drag.moved) S = JSON.parse(drag.before); drag = null; stroke = null; tap = null; };
+    const cancelAll = () => { if (drag && drag.moved) S = JSON.parse(drag.before); drag = null; stroke = null; tap = null; stairDrag = null; };
     const startPinch = () => { const [p1, p2] = [...ptrs.values()]; pinch = { d0: len(p1, p2) || 1, m0: [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2], v0: { ...view } }; };
     svg.addEventListener('pointerdown', (ev) => {
       if (dlgOpen) return; svg.setPointerCapture?.(ev.pointerId); const p = pos(ev); ptrs.set(ev.pointerId, p);
@@ -366,6 +448,7 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
         }
       }
       tap = { p, t: Date.now() }; stroke = mode === 'draw' ? [p] : null;
+      if (mode === 'stair') stairDrag = { a: p, b: p };
     });
     svg.addEventListener('pointermove', (ev) => {
       if (!ptrs.has(ev.pointerId)) return; const p = pos(ev); ptrs.set(ev.pointerId, p);
@@ -382,6 +465,7 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
         drag.moved = true; draw(); return;
       }
       if (stroke) { stroke.push(p); draw(); }
+      if (stairDrag) { stairDrag.b = p; draw(); }
     });
     const end = (ev) => {
       const had = ptrs.delete(ev.pointerId); if (ptrs.size < 2) pinch = null;
@@ -397,8 +481,13 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
       }
       const pathLen = stroke ? stroke.reduce((a, q, i) => (i ? a + len(stroke[i - 1], q) : 0), 0) : tap ? len(tap.p, p) : 99;
       const s = stroke; stroke = null;
+      const sd = stairDrag; stairDrag = null;
+      if (sd && pathLen >= 12) { tap = null; addStair(sd); return; }
       if (tap && pathLen < 12) {
         tap = null; draw();
+        if (mode === 'sym') { const si = hitSym(...p); if (si >= 0) { push(); S.syms.splice(si, 1); draw(); toast('SYMBOL REMOVED'); return; } const [x, y] = toW(...p); push(); S.syms.push({ x, y, sym: symId }); draw(); toast(symOf(symId).label.toUpperCase() + ' ADDED'); return; }
+        { const ti = hitStair(...p); if (ti >= 0 && (mode === 'stair' || hitRoom(...p) < 0 || mode === 'draw')) { stairTap(ti); return; } }
+        if (mode === 'stair') { toast('DRAG A BOX FOR THE STAIRS'); return; }
         const di = hitDoor(...p); if (di >= 0) { doorTap(di); return; }
         const e = hitEdge(...p); if (e) { if (mode === 'door') placeDoor(e, p); else wallTap(e); return; }
         if (mode === 'door') { toast('TAP ON A WALL TO PUT A DOOR IN IT'); return; }
@@ -409,7 +498,10 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
     svg.addEventListener('pointerup', end);
     svg.addEventListener('pointercancel', (ev) => { ptrs.delete(ev.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) ignore = false; cancelAll(); draw(); });
     svg.addEventListener('wheel', (ev) => { ev.preventDefault(); const p = pos(ev), f = Math.exp(-ev.deltaY * 0.0015), k = Math.max(6, Math.min(400, view.k * f)), wx = (p[0] - view.ox) / view.k, wy = (p[1] - view.oy) / view.k; view = { k, ox: p[0] - wx * k, oy: p[1] - wy * k }; userView = true; draw(); }, { passive: false });
-    const setMode = (m) => { mode = m; ['draw', 'edit', 'door'].forEach((x) => $('#sk-' + x).classList.toggle('act', m === x)); $('#sk-doorbar').hidden = m !== 'door'; draw(); };
+    const setMode = (m) => { mode = m; ['draw', 'edit', 'door', 'sym', 'stair'].forEach((x) => $('#sk-' + x).classList.toggle('act', m === x)); $('#sk-doorbar').hidden = m !== 'door'; $('#sk-symbar').hidden = m !== 'sym'; draw(); };
+    $('#sk-sym').onclick = () => setMode('sym');
+    $('#sk-stair').onclick = () => setMode('stair');
+    el.querySelectorAll('#sk-symbar button').forEach((b) => (b.onclick = () => { symId = b.dataset.sym; el.querySelectorAll('#sk-symbar button').forEach((x) => x.classList.toggle('act', x === b)); }));
     $('#sk-draw').onclick = () => setMode('draw');
     $('#sk-edit').onclick = () => setMode('edit');
     $('#sk-door').onclick = () => setMode('door');
@@ -425,6 +517,7 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
         <li><b>Tap inside a room</b> to name it. Its floor area shows under the name.</li>
         <li><b>Move corner</b>: drag a round handle.</li>
         <li><b>Door</b>: pick Single LH, Single RH or Double, then tap a wall on the side the door opens into. LH / RH: stand on the side the door opens away from you; hinges on your left = LH, on your right = RH.</li>
+        <li><b>Symbol</b>: pick one (smoke / heat detector, emergency light, extinguisher, fire damper, 30 / 60 min circle) and tap where it goes; tap it again to remove it. <b>Stairs</b>: drag a box from the bottom step to the top; tap the stairs to turn or delete them.</li>
         <li><b>Two fingers</b> zoom and move (mouse wheel on a laptop). Save puts the sketch on the site as a drawing: add pins, markups and services as usual.</li></ol>
         <div class="row"><button class="pri">OK</button></div></form>`;
       board.appendChild(d); d.querySelector('form').onsubmit = (e) => { e.preventDefault(); d.remove(); dlgOpen = false; };

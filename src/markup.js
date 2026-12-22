@@ -42,6 +42,7 @@ export const symOf = (id) => SYMBOLS.find((x) => x.id === id) || SYMBOLS[0];
 export function symbolRows(plan) {
   const n = {};
   for (const m of plan.markups || []) if (m.type === 'symbol') n[m.sym] = (n[m.sym] || 0) + 1;
+  for (const m of plan.sketch?.syms || []) n[m.sym] = (n[m.sym] || 0) + 1; // symbols drawn in a sketch plan
   return SYMBOLS.filter((x) => n[x.id]).map((x) => ({ ...x, count: n[x.id] }));
 }
 export const TEXT_SIZES = { S: 0.014, M: 0.02, L: 0.03 };

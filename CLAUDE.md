@@ -1729,3 +1729,14 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (Inniskeen Joinery) in SEED_STOCK2; `ashPrice` (after seedQMats, flag ashPrice1, owner only) sets supPrices[preferred supplier]
   = 15 where blank on devices already seeded and swaps the "Price not given yet" note. Owner (22 Dec 2026): pricing session NOT
   yet (busy); keep the API key item on the roadmap (photo of a plan → sketch) for later. POs already built (v0.107).
+- v0.111.3 (22 Dec 2026, owner: "Saturday timesheet reminder" = roadmap 7 Dec 2026 part 2, phone reminder while the app is closed):
+  Timesheet › Saturday reminder (#ts-satrem, everyone) → time (lists.tsSatTime, default 09:00) → .ics file (agenda.js saturdayIcs:
+  one repeating event RRULE FREQ=WEEKLY;BYDAY=SA from the next Saturday, alarm at the start, UID fscf-timesheet-saturday so adding
+  it again replaces it) → the phone's calendar alarms it. No server / web push needed. In-app Saturday check (v0.90.1) unchanged.
+  GUIDE_REV 84.
+  SAME RELEASE v0.111.3: SYMBOLS + STAIRS ON SKETCH PLANS (owner: "icons can be done"; roadmap 8 Dec 2026 "later"). sketch.js:
+  tools SYMBOL (#sk-sym, bar #sk-symbar = markup.js SYMBOLS, tap to place / tap again to remove) and STAIRS (#sk-stair, drag a
+  box bottom step → top; dir 'x+|x-|y+|y-' = way UP; tap = turn round / run the other way / delete). Stored plan.sketch.syms
+  [{x, y, sym}] and .stairs [{x0, y0, x1, y1, dir}]; moved with walls (shiftAll); drawn in renderSketch (symCanvas, treads every
+  STAIR_TREAD 0.25 m = drawing only, arrow + UP) and the editor (symSvg). markup.js symbolRows also counts plan.sketch.syms (report
+  Symbols table). __qa.sketchEdit / sketchPng for tests ($S/qmt/sk.cjs).
