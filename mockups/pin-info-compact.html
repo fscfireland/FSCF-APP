@@ -1,0 +1,122 @@
+<title>Compact pin details</title>
+<meta name="claude:search" content="Mock-up of a fire door inspection app pin screen, comparing the current door details form with a condensed summary card. Shows two phone frames side by side, a tap-to-edit details panel, and a shorter row of question tools. Charcoal and copper app styling.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#111316);--card:light-dark(#fff,#1c1f23);--ink:light-dark(#23282d,#eceff2);--mut:light-dark(#6b7480,#9aa3ad);--line:light-dark(#dde1e5,#30353b);--brand:#23282d;--cu:#c2672c;--fail:#d4342b;--pass:#2e8b57}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:28px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1100px;margin:auto}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px}
+.lead{color:var(--mut);margin:0 0 22px;max-width:62ch}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px;align-items:start}
+.lab{font-weight:800;text-transform:uppercase;font-size:13px;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.lab span{background:var(--cu);color:#fff;border-radius:10px;padding:1px 9px;font-size:12px}
+.lab.now span{background:var(--mut)}
+.phone{background:var(--bg);border:8px solid #23282d;border-radius:28px;overflow:hidden;max-width:360px}
+.head{background:var(--card);display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.pin{width:34px;height:34px;border-radius:50%;background:#1f6fd1;color:#fff;display:grid;place-items:center;font-weight:800}
+.head b{display:block;text-transform:uppercase}.head small{color:var(--mut);text-transform:uppercase;font-size:12px}
+.jump{display:flex;gap:6px;padding:10px 12px;background:var(--card);overflow-x:auto;border-bottom:1px solid var(--line)}
+.chip{flex:none;border:1px solid var(--line);border-radius:18px;padding:6px 12px;font-size:12.5px;font-weight:700;text-transform:uppercase;background:var(--card)}
+.chip.k{border-color:var(--cu);color:var(--cu)}
+.body{padding:12px;display:grid;gap:10px}
+.f span{display:block;font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase;margin-bottom:4px}
+.box{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:9px 10px;font-size:14px;text-transform:uppercase;min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.box small{display:block;text-transform:none;color:var(--mut);font-size:11.5px}
+.g3{display:grid;grid-template-columns:64px 70px 1fr;gap:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:flex;gap:6px}.seg i{font-style:normal;flex:1;text-align:center;border:1px solid var(--line);border-radius:9px;padding:8px 0;font-size:12.5px;font-weight:700;background:var(--card)}.seg i.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tick{display:flex;gap:8px;align-items:center;font-size:13px;text-transform:uppercase;font-weight:600}
+.tick::before{content:"";width:18px;height:18px;border:2px solid var(--mut);border-radius:4px}
+.btn{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:9px 12px;font-weight:800;font-size:12.5px;text-transform:uppercase;text-align:center}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px}
+.qcard h4{margin:0;font-size:14px;text-transform:uppercase}
+.tools{display:flex;flex-wrap:wrap;gap:6px}.tools .btn{flex:1 1 auto}
+.red{color:var(--fail)}.gone{opacity:.35;text-decoration:line-through}
+.q{font-size:14px}.q b{color:var(--mut)}
+.ans{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ans i{font-style:normal;text-align:center;border:1px solid var(--line);border-radius:9px;padding:8px 0;font-weight:800;font-size:12.5px}
+.sum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px}
+.sum .top{display:flex;align-items:center;gap:10px}
+.ref{background:var(--brand);color:#fff;border-radius:8px;padding:4px 9px;font-weight:800;font-size:15px}
+.loc{font-weight:800;font-size:16px;text-transform:uppercase;flex:1}
+.edit{border:1px solid var(--cu);color:var(--cu);background:none;border-radius:16px;padding:6px 12px;font:800 12px system-ui;text-transform:uppercase;cursor:pointer;min-height:32px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{border-radius:7px;background:light-dark(#f2f3f5,#272b30);padding:4px 8px;font-size:12.5px;font-weight:700;text-transform:uppercase}
+.tag.r{background:light-dark(#fbeee5,#3a2618);color:var(--cu)}
+.tag em{font-style:normal;color:var(--mut);font-weight:600;margin-right:4px}
+.mini{display:grid;gap:8px;border-top:1px dashed var(--line);padding-top:10px}
+.note{font-size:13px;color:var(--mut);margin:8px 2px 0;max-width:360px}
+.why{margin-top:28px;display:grid;gap:10px;max-width:760px}
+.row{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center}
+.bar{height:18px;border-radius:5px;background:var(--mut)}.bar.n{background:var(--cu)}
+.row small{display:block;color:var(--mut)}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+</style>
+
+<div class="band">
+  <h1>Pin details: about a fifth of the height</h1>
+  <p class="lead">Left is the pin today. Right is the proposal: every detail is still there, shown as one summary card. Tap <b>Edit</b> to change them in a tighter form. A new pin with nothing filled in opens straight in the form. <b>Arrange</b> is taken off the questions (it stays in Settings). Tap Edit on the right to try it.</p>
+
+  <div class="pair">
+    <div>
+      <p class="lab now">Now <span>about 640 px tall</span></p>
+      <div class="phone">
+        <div class="head"><div class="pin">5</div><div><b>005 · Kitchen</b><small>Ground floor</small></div></div>
+        <div class="jump"><span class="chip k">Check type ▾</span><span class="chip">Info</span><span class="chip">Inspection 1/6</span><span class="chip">Photos</span></div>
+        <div class="body">
+          <div class="g3"><div class="f"><span>Pin ref</span><div class="box">005</div></div><div class="f"><span>Zone no.</span><div class="box">4 ▾</div></div><div class="f"><span>Leaf / swing</span><div class="box">SASD RH ▾</div></div></div>
+          <div class="f"><span>Location / room</span><div class="box">Kitchen</div></div>
+          <div class="f"><span>Door type</span><div class="box">E60Sa (FD60S) ▾</div></div>
+          <div class="f"><span>Door style (type no., FSCF-DT-01)</span><div class="box"><span>Type 2<small>SASD, vision panel</small></span>▾</div></div>
+          <div class="f"><span>Fire alarm zone name</span><div class="box">North wing</div></div>
+          <div class="f"><span>Access (door code / swipe)</span><div class="seg"><i class="on">None</i><i>Code</i><i>Swipe</i></div></div>
+          <div class="tick">Door label fitted · No. 000003</div>
+          <div class="btn" style="justify-self:start">Write NFC tag</div>
+          <div class="qcard">
+            <h4>Inspection questions (1/6)</h4>
+            <div class="tools"><span class="btn">✓ All pass</span><span class="btn red">✕ All fail</span><span class="btn">Rest pass</span><span class="btn red">Rest fail</span><span class="btn">Rest N/A</span><span class="btn">⠿ Arrange</span></div>
+            <div class="q"><b>1:</b> Have any noted faults in the fire register been addressed?</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <p class="lab">Proposed <span>about 130 px tall</span></p>
+      <div class="phone">
+        <div class="head"><div class="pin">5</div><div><b>005 · Kitchen</b><small>Ground floor</small></div></div>
+        <div class="jump"><span class="chip k">Check type ▾</span><span class="chip">Info</span><span class="chip">Inspection 1/6</span><span class="chip">Photos</span></div>
+        <div class="body">
+          <div class="sum">
+            <div class="top"><span class="ref">005</span><span class="loc">Kitchen</span><button class="edit" id="ed" type="button">✎ Edit</button></div>
+            <div class="tags"><span class="tag r">E60Sa (FD60S)</span><span class="tag">Type 2 · SASD vision</span><span class="tag">SASD RH</span></div>
+            <div class="tags"><span class="tag"><em>FA zone</em>4 · North wing</span><span class="tag"><em>Access</em>None</span><span class="tag"><em>Label</em>No. 000003</span></div>
+            <div class="mini" id="form" hidden>
+              <div class="g3"><div class="f"><span>Pin ref</span><div class="box">005</div></div><div class="f"><span>Zone</span><div class="box">4 ▾</div></div><div class="f"><span>Location / room</span><div class="box">Kitchen</div></div></div>
+              <div class="g2"><div class="f"><span>Door type</span><div class="box">E60Sa ▾</div></div><div class="f"><span>Leaf / swing</span><div class="box">SASD RH ▾</div></div></div>
+              <div class="g2"><div class="f"><span>Door style</span><div class="box">Type 2 ▾</div></div><div class="f"><span>FA zone name</span><div class="box">North wing</div></div></div>
+              <div class="f"><span>Access</span><div class="seg"><i class="on">None</i><i>Code</i><i>Swipe</i></div></div>
+              <div class="g2"><div class="tick">Label fitted</div><div class="btn">Write NFC tag</div></div>
+            </div>
+          </div>
+          <div class="qcard">
+            <h4>Inspection questions (1/6)</h4>
+            <div class="tools"><span class="btn">✓ All pass</span><span class="btn red">✕ All fail</span><span class="btn">Rest pass</span><span class="btn red">Rest fail</span><span class="btn">Rest N/A</span></div>
+            <div class="q"><b>1:</b> Have any noted faults in the fire register been addressed?</div>
+            <div class="ans"><i>Pass</i><i>Fail</i><i>N/A</i></div>
+          </div>
+        </div>
+      </div>
+      <p class="note">Sample door. Copper tag = the fire rating. The form under Edit keeps every box from today, two to a row where they fit (location beside pin ref and zone; door type beside leaf; style beside FA zone name). Write NFC tag sits inside the form, as it's only used once per door.</p>
+    </div>
+  </div>
+
+  <div class="why">
+    <p class="lab">Space the details take on a Galaxy S9+</p>
+    <div class="row"><span>Now<small>8 rows of boxes</small></span><div class="bar" style="width:100%"></div></div>
+    <div class="row"><span>Proposed, closed<small>summary card</small></span><div class="bar n" style="width:20%"></div></div>
+    <div class="row"><span>Proposed, Edit open<small>same boxes, two a row</small></span><div class="bar n" style="width:68%"></div></div>
+  </div>
+</div>
+<script>{const b=document.getElementById('ed'),f=document.getElementById('form');b.onclick=()=>{f.hidden=!f.hidden;b.textContent=f.hidden?'✎ Edit':'✓ Done';};}</script>
