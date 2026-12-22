@@ -1693,3 +1693,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (2) NO "BM TRADA" ON SCREEN / IN PDFs / EXCEL: caps.js noBm() inside ltd() strips the name everywhere text passes (incl. saved
   data); "BM TRADA (Q-Mark)" → "Q-Mark". ART / DCS 058 numbers and "Q-Mark" wording stay (owner: keep the 2026 codes). Source
   comments and Drive file names unchanged. To undo: remove noBm from ltd. GUIDE_REV 78 (new entry Repair techniques).
+- v0.110.3 (22 Dec 2026, roadmap 19 Dec 2026, owner: "keep going with all other roadmap jobs"): MATERIALS OFF STOCK WHEN A
+  REPAIR IS DONE, never automatic. `offerStockOff(doorId, {force})` + `doorStockRows` in main.js: the door's counted stock
+  materials (doorMatRows sids + defect 'd:' lists via doorStockFor) listed ticked with qty boxes, "Add another item", Skip /
+  Take off stock. Asked on the FIRST repair tick of a door (repair sheet .rs-tick and Repairs tab .rep-tick) while door.stockOff
+  is unset; Skip stores stockOff {skipped}; taking stores stockOff {at, by, uses: [stockUse ids]}. Repair sheet button
+  #rs-stock "Materials off stock" (✓ once done) re-opens it any time. Rows = settings kind 'stockUse' with doorId, door (pin
+  number 001), note 'Repair done', fromStock (Undo in Used on jobs puts the quantity back); quantity floors at 0. GUIDE_REV 79 (text).

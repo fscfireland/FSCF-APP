@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '78';
+export const GUIDE_REV = '79';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -100,7 +100,7 @@ export const GUIDE = [
       ['Forms', 'The Forms page for this site: its forms in progress and signed, and Fill in a form with the site filled in.'],
       ['Fire stopping register', 'Shows when the site has fire stopping pins. One register of every penetration: number, location, service, wall / floor, required rating, size, product, tested system / ETA, label, work done, result, fail items and data sheet, as a PDF (with the before / during / after photos) or Excel. No prices. Saved in the site\'s Files › Reports; Save or Share.'],
     ]],
-    ['Repairs tab', 'Remedial and replacement work, kept separate from inspections, with its own photos and sheet.'],
+    ['Repairs tab', 'Remedial and replacement work, kept separate from inspections, with its own photos and sheet. The first time a repair on a door is ticked done, the app asks "Take materials off stock?": the door\'s materials are listed ticked with their quantities; change them, untick what wasn\'t used, add another item, or Skip. Nothing comes off stock by itself. Materials off stock on the door\'s repair sheet does it again at any time; Tools & stock › Used on jobs shows each one with the door number and Undo.'],
     ['Files tab', 'The site\'s documents in folders: Reports, Certificates, RAMS, Notes and more. Tap a file › Move to another folder or site moves it to another folder, or to another site.'],
     ['Export tab', 'The inspection report PDF, Excel, production list for the joinery and other exports.'],
   ]],

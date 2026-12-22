@@ -3728,7 +3728,7 @@ async function reorderList(low, supOf) {
 // Stock used on a job (owner, 5 Dec 2026): settings rows kind 'stockUse' (merge per record across devices).
 // From stock: the quantity comes off the stock item. Bought in / supplier direct: stock is not touched.
 const stockUseList = (uses) => uses.length ? `<div class="use-list">${uses.slice(0, 60).map((u) => `<div class="use-row">
-    <span><b>${u.job ? `<span class="st-code">${esc(u.job)}</span> ` : ''}${esc(u.qty)} ${esc(u.unit || '')} · ${esc(u.name)}</b><small>${esc(fmtDate(u.date))}${u.site || !u.job ? ' · ' + esc(u.site || 'No site') : ''}${u.fromStock ? ' · from stock' : ' · bought in' + (u.supplier ? ' (' + u.supplier + ')' : '')}${u.who ? ' · ' + u.who : ''}${priced() && u.cost ? ' · ' + euro(u.cost * u.qty) : ''}</small></span>
+    <span><b>${u.job ? `<span class="st-code">${esc(u.job)}</span> ` : ''}${esc(u.qty)} ${esc(u.unit || '')} · ${esc(u.name)}</b><small>${esc(fmtDate(u.date))}${u.site || !u.job ? ' · ' + esc(u.site || 'No site') : ''}${u.door ? ' · door ' + esc(u.door) : ''}${u.fromStock ? ' · from stock' : ' · bought in' + (u.supplier ? ' (' + u.supplier + ')' : '')}${u.who ? ' · ' + u.who : ''}${priced() && u.cost ? ' · ' + euro(u.cost * u.qty) : ''}</small></span>
     <button type="button" class="icon-btn use-del" data-id="${esc(u.id)}" aria-label="Undo">${icon('undo')}</button></div>`).join('')}</div>` : '<p class="muted small">Nothing recorded yet.</p>';
 // Job numbers for stock used (owner, 6 Dec 2026): his quote numbers, A-040 to A-150 (2026) then B-001 to B-200 (2027),
 // shown in fold-outs of 25 so there is less scrolling. Inside a job: tick box + stock item + quantity.
@@ -3795,6 +3795,67 @@ async function recordStockUse(job = '') {
   }
   toast('Stock used recorded');
   return true;
+}
+// Materials off stock when a repair is done (owner, 19 Dec 2026: "what's reported isn't always what's physically
+// needed"): never automatic. The door's counted stock materials are listed ticked with their quantities; the person
+// changes, unticks or adds, or skips. Taken items are stockUse rows (doorId, Undo puts them back); door.stockOff remembers it.
+async function doorStockRows(d) {
+  const all = await stockList();
+  const byId = new Map(all.map((x) => [x.id, x]));
+  const out = new Map();
+  const add = (sid, qty) => { const x = byId.get(sid); if (!x || !(qty > 0)) return; const r = out.get(sid) || { x, qty: 0 }; r.qty = Math.round((r.qty + qty) * 100) / 100; out.set(sid, r); };
+  for (const r of doorMatRows(d, all)) if (r.sid) add(r.sid, r.qty);
+  const plan = d.planId ? await db.get('plans', d.planId) : null;
+  const kind = kindOfDoor(d, plan);
+  for (const f of d.defects || []) {
+    if (f.fromQ && qmHas(d, f.fromQ) && d.checks?.[f.fromQ]?.answer === 'fail') continue;
+    for (const m of doorStockFor(d, kind, f.label)) add(m.sid, Number(m.qty) || 0);
+  }
+  return { rows: [...out.values()], all };
+}
+async function offerStockOff(doorId, { force = false } = {}) {
+  const d = await db.get('doors', doorId);
+  if (!d) return;
+  if (!force && d.stockOff) return;
+  const { rows, all } = await doorStockRows(d);
+  const done = (await db.all('settings')).filter((u) => u.kind === 'stockUse' && u.doorId === d.id);
+  if (!rows.length && !force) return;
+  const extra = all.filter((x) => !rows.some((r) => r.x.id === x.id)).sort((a, b) => stockName(a).localeCompare(stockName(b)));
+  const line = (x, q, j, on) => `<div class="pp-row sk-pick so-row"><label class="dc-tick"><input type="checkbox" name="c${j}" ${on ? 'checked' : ''}><input type="hidden" name="s${j}" value="${esc(x.id)}"><span><b>${esc(x.code ? x.code + ' · ' : '')}${esc(stockName(x))}</b><small>In stock ${Number(x.qty) || 0}</small></span></label>
+      <input class="pp-qty" type="number" inputmode="decimal" min="0" step="any" name="q${j}" value="${esc(q)}" aria-label="Quantity"></div>`;
+  const r = await dialog({
+    title: `Take materials off stock? Door ${String(d.pinNo || '').padStart(3, '0')}`,
+    body: `<p class="small muted">Only what was really used comes off the stock list. Change a quantity, untick what wasn't used, or add another item.</p>
+      ${done.length ? `<p class="small">Already taken off for this door: ${done.map((u) => esc(u.qty + ' × ' + (u.code ? u.code + ' ' : '') + u.name)).join(', ')}</p>` : ''}
+      <div id="so-list">${rows.map((r, j) => line(r.x, r.qty, j, true)).join('') || '<p class="muted small">No stock materials were picked for this door.</p>'}</div>
+      ${extra.length ? `<label class="field"><span>Add another item</span><select id="so-add"><option value="">Pick an item…</option>${extra.map((x) => `<option value="${esc(x.id)}">${esc((x.code ? x.code + ' · ' : '') + stockName(x))}</option>`).join('')}</select></label>` : ''}`,
+    buttons: [{ label: 'Skip', value: 'skip' }, { label: 'Take off stock', value: true, kind: 'primary' }],
+    onOpen: (form) => {
+      let n = rows.length;
+      $('#so-add', form)?.addEventListener('change', (e) => {
+        const x = all.find((y) => y.id === e.target.value); if (!x) return;
+        $('#so-list', form).insertAdjacentHTML('beforeend', line(x, 1, n++, true));
+        e.target.querySelector(`option[value="${CSS.escape(x.id)}"]`)?.remove(); e.target.value = '';
+      });
+    },
+  });
+  if (r.value === 'skip') { if (!d.stockOff) await saveDoor({ ...(await db.get('doors', d.id)), stockOff: { skipped: true, at: new Date().toISOString() } }); return; }
+  if (r.value !== true) return;
+  const p = d.projectId ? await db.get('projects', d.projectId) : null;
+  const who = await whoAmINow();
+  const ids = [];
+  for (let j = 0; r.data['s' + j] !== undefined; j++) {
+    const qty = Number(r.data['q' + j]) || 0;
+    if (!r.data['c' + j] || !(qty > 0)) continue;
+    const x = await db.get('settings', r.data['s' + j]); if (!x) continue;
+    const id = 'stockuse-' + db.uid(); ids.push(id);
+    await db.put('settings', { id, kind: 'stockUse', job: '', projectId: p?.id || '', site: p?.site || '', doorId: d.id, door: d.pinNo ? String(d.pinNo).padStart(3, '0') : '', date: today(), at: new Date().toISOString(), who, qty,
+      stockId: x.id, name: stockName(x), code: x.code || '', unit: stockMat(x)?.unit || '', fromStock: true, note: 'Repair done', ...(priced() ? { cost: stockCost(x) } : {}) });
+    await db.put('settings', { ...x, qty: Math.max(0, (Number(x.qty) || 0) - qty) });
+  }
+  const cur = await db.get('doors', d.id);
+  await saveDoor({ ...cur, stockOff: { at: new Date().toISOString(), by: who, uses: [...(cur.stockOff?.uses || []), ...ids] } });
+  toast(ids.length ? `${ids.length} item${ids.length > 1 ? 's' : ''} taken off stock (Tools & stock › Used on jobs to undo)` : 'Nothing taken off stock');
 }
 async function undoStockUse(id) {
   const u = await db.get('settings', id);
@@ -8622,16 +8683,19 @@ async function drawRepairSheet(door) {
         </section>
         <div class="row-btns">
           <button class="btn" id="rs-insp">${icon('door')} Inspection record</button>
+          <button class="btn" id="rs-stock" title="${esc(d.stockOff?.uses?.length ? 'Some materials already taken off stock for this door' : '')}">${icon('list')} Materials off stock${d.stockOff?.uses?.length ? ' ✓' : ''}</button>
           ${p.complete && d.status !== 'repaired' && STATUSES.some((s) => s.id === 'repaired') ? `<button class="btn primary" id="rs-repaired">${icon('check')} Set status to ${esc(statusById.repaired.label)}</button>` : ''}
         </div>
       </div>`;
     $('#rs-close').onclick = () => back();
     $('#rs-insp').onclick = () => go({ ...state, repair: false }, { replace: true });
+    $('#rs-stock').onclick = () => offerStockOff(d.id, { force: true }).then(async () => { d = await db.get('doors', d.id); draw(); });
     $$('.rs-tick', el).forEach((cb) => (cb.onchange = async () => {
       const remedials = { ...((await db.get('doors', d.id)).remedials || {}) };
       remedials[cb.dataset.key] = cb.checked ? { done: true, by: lists.inspector || project.remedialAck?.by || '', at: new Date().toISOString() } : { done: false, verified: false };
       await save({ remedials });
       draw();
+      if (cb.checked) offerStockOff(d.id).then(async () => { d = await db.get('doors', d.id); draw(); });
     }));
     const verify = async (keys, on) => {
       const remedials = { ...((await db.get('doors', d.id)).remedials || {}) };
@@ -8841,6 +8905,7 @@ function renderRepairsTab(body, project, plans, doors) {
       const saved = await saveDoor({ ...d, remedials });
       Object.assign(doors.find((x) => x.id === id), saved);
       renderRepairsTab(body, project, plans, doors);
+      if (cb.checked) offerStockOff(id).then(async () => { Object.assign(doors.find((x) => x.id === id), await db.get('doors', id)); });
     }));
     const verify = async (keys, on) => {
       const d = await db.get('doors', id);
@@ -11436,9 +11501,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.110.2';
+const VERSION_TAG = 'app v0.110.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Door checks: one Repair techniques list under the questions (pick as many as you need); the BM TRADA name is no longer shown';
+const WHATS_NEW = 'Repairs: ticking a repair done asks which materials to take off stock (change, untick, add or skip; never automatic)';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
