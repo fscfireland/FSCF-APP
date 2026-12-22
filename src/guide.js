@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '82';
+export const GUIDE_REV = '83';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -106,7 +106,7 @@ export const GUIDE = [
   ]],
   ['A pin (door)', 'Opened by tapping a pin or a door in the list. Jump bar under the picture: Info, Replacement, Inspection, Photos, Defects, Recommendations, Signs, Materials, Notes & dates, History.', [
     ['Door label fitted (Info)', 'Tick when the QR label is stuck on the door; the date is kept and the door shows a Label tag in the Doors list.'],
-    ['Door style (Info)', 'Door checks: tap to pick the door\'s type from your door types sheet (FSCF-DT-01, pictures of types 1–28), or Not on the sheet. It fills Leaf / swing where the type makes it clear (pick LH / RH yourself on handed types). A type with no glazing answers the glazing questions N/A where they are still unanswered, with a note; a glazed type leaves them for you. Side and over panels count as glazed unless you tick Panels are solid. Shown on the report and the door logbook.'],
+    ['Door style (Info)', 'Door checks: tap to pick the door\'s type from your door types sheet (FSCF-DT-01, pictures of types 1–28), or Not on the sheet. It fills Leaf / swing where the type makes it clear (pick LH / RH yourself on handed types). A type with no glazing answers the glazing questions N/A where they are still unanswered, with a note; a single-leaf type does the same for the pair-only questions (astragal, flush bolts, selector, double doors); a glazed type leaves them for you. Side and over panels count as glazed unless you tick Panels are solid. Shown on the report and the door logbook.'],
     ['Write NFC tag (Info)', 'Hold an NFC sticker to the back of the phone to write this door\'s link onto it (Chrome on Android, on the web address). The date is kept. Tapping the tag later opens the door (Scan › Tap an NFC tag, or the phone itself opens the link).'],
     ['Copy to… (bottom of the pin)', 'Copies the pin to another drawing. Same door, another service (e.g. next month\'s drawing): keeps its pin number, ref and all details, and the door label opens the newest copy. A different door like this one: new pin number and ref, same details.'],
     ['History › Door logbook (PDF)', 'The logbook for this one door: its whole history in one PDF, saved in the site\'s Files › Logbooks.'],

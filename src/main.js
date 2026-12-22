@@ -374,17 +374,21 @@ const isNaDefault = (id) => Object.values(NA_DEFAULT).some((ids) => ids.includes
 const NO_TYPE_KITS = new Set(['fdexit', 'fdpanic', 'fdemerg', 'callout']);
 const isGlazQ = (q) => /\b(glaz|glass|vision panel)/i.test(q?.text || '') && !/break-?glass/i.test(q?.text || '');
 const typeKit = (kind) => kitOf(kind).base === 'fd' && !NO_TYPE_KITS.has(kind) && !kitOf(kind).callout;
-const dtNaNote = (d) => `N/A – Type ${d.dtype} has no glazing (FSCF-DT-01)`;
+// Pair-only questions (owner, 22 Dec 2026: astragal, flush bolts, selector "shouldn't be included on a single door"): N/A on single-leaf types
+const isPairQ = (q) => /astragal|selector|flush bolt|^\s*BOLT\s*:|double doors|\bpairs\b|matching pair/i.test(q?.text || '');
+const dtNaNote = (d, q) => (isPairQ(q) && !isGlazQ(q) ? `N/A – Type ${d.dtype} is a single leaf (FSCF-DT-01)` : `N/A – Type ${d.dtype} has no glazing (FSCF-DT-01)`);
 function glazeNa(d, kind) {
   if (!d || !typeKit(kind)) return d;
   const t = typeByNo(d.dtype);
   const flush = !!(t && !typeGlazed(t, d.panelsSolid));
+  const single = !!(t && t.leaves.length === 1);
   const checks = d.checks || {};
   let next = null;
-  for (const q of (kitOf(kind).questions || []).filter(isGlazQ)) {
+  for (const q of (kitOf(kind).questions || []).filter((x) => isGlazQ(x) || isPairQ(x))) {
     const c = checks[q.id];
-    if (flush && !c?.answer && c?.autoNa !== 'off') (next ||= { ...checks })[q.id] = { ...c, text: q.text, answer: 'na', autoNa: 'dtype' };
-    else if (!flush && c?.autoNa) {
+    const na = (isGlazQ(q) && flush) || (isPairQ(q) && single);
+    if (na && !c?.answer && c?.autoNa !== 'off') (next ||= { ...checks })[q.id] = { ...c, text: q.text, answer: 'na', autoNa: 'dtype' };
+    else if (!na && c?.autoNa) {
       const { answer, autoNa, ...rest } = c;
       next ||= { ...checks };
       if (autoNa === 'dtype' && answer === 'na') { if (rest.note) next[q.id] = rest; else delete next[q.id]; }
@@ -11578,9 +11582,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.111.0';
+const VERSION_TAG = 'app v0.111.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Door checks: pick the door style (type 1–28 from your door types sheet) on the pin; a type with no glazing answers the glazing questions N/A';
+const WHATS_NEW = 'Door style: single-leaf types now also answer the pair-only questions (astragal, flush bolts, selector) N/A';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -12584,7 +12588,7 @@ async function drawSheet(door) {
         const open = note || openNotes.has(q.id);
         return `${secHead}
         <div class="q-row ${a ? 'is-' + a : ''}" data-id="${esc(q.id)}">
-          <span class="q-text"><span class="q-label"><b class="q-no-in">${i + 1}:</b> ${esc(q.text)}${isNaDefault(q.id) ? ` <small class="muted q-nadef">${esc(NA_NOTE)}</small>` : ''}${checks[q.id]?.autoNa === 'dtype' && a === 'na' ? ` <small class="muted q-nadef">${esc(dtNaNote(current))}</small>` : ''}${q.removed ? ` <small class="muted">(${q.hidden ? 'hidden question' : 'removed from list'})</small>` : ''}</span>
+          <span class="q-text"><span class="q-label"><b class="q-no-in">${i + 1}:</b> ${esc(q.text)}${isNaDefault(q.id) ? ` <small class="muted q-nadef">${esc(NA_NOTE)}</small>` : ''}${checks[q.id]?.autoNa === 'dtype' && a === 'na' ? ` <small class="muted q-nadef">${esc(dtNaNote(current, q))}</small>` : ''}${q.removed ? ` <small class="muted">(${q.hidden ? 'hidden question' : 'removed from list'})</small>` : ''}</span>
             <button type="button" class="q-note-btn ${note ? 'has-note' : ''}" aria-label="${note ? 'Edit note' : 'Add a note'}" aria-expanded="${!!open}">${icon('pencil')}<span>${note ? 'Note' : 'Note'}</span></button></span>
           <span class="q-ans" role="group" aria-label="Answer">
             ${ANSWERS.map((x) => `<button type="button" class="q-btn q-${x.id}" data-a="${x.id}" aria-pressed="${a === x.id}">${x.label}</button>`).join('')}

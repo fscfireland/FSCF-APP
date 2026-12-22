@@ -1721,3 +1721,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   off stores autoNa 'off' (not refilled); a hand answer drops the mark; All pass / All fail skip app N/As. Report + logbook row
   "Door style (FSCF-DT-01)". Single-leaf N/As (astragal, flush bolts…) NOT done: owner undecided. Pricing per type: later.
   GUIDE_REV 82.
+- v0.111.1 (22 Dec 2026, owner: astragal / flush bolts / selector "shouldn't be included on a single door"): glazeNa also answers
+  pair-only questions N/A on single-leaf types (t.leaves.length 1): isPairQ = astragal | selector | flush bolt | "BOLT:" (FDIS 18)
+  | double doors | pairs | matching pair (bs16-6, bs26-7, fd29-11, fdis-62–64, fdis-71–73); note "N/A – Type n is a single leaf
+  (FSCF-DT-01)". Floor springs NOT included (single double-acting doors use them). GUIDE_REV 83 (text).
