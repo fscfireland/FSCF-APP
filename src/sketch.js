@@ -156,6 +156,27 @@ function doorLeaves(d) {
   const H = g.P(g.c, g.left, -d.hand * w / 2), F = g.P(g.c, g.left, d.hand * w / 2);
   return { g, leaves: [[H, F, g.P(H, g.n, w), w]] };
 }
+// Rooms read from a photo of a plan (drawingai.js readPlanPhoto: corners 0–1000 of the image) → a sketch. Each outline is
+// tidied (straight walls, right angles), snapped to the walls already placed and cut back where it would overlap, biggest
+// rooms first. widthM = rough width of the image in metres (the owner sets the real scale in the editor: scale stays false).
+export function roomsFromReader(read, widthM = 40) {
+  const S = newSketch();
+  const k = widthM / 1000, ky = k * (read.aspect || 0.75);
+  const list = (read.rooms || []).map((r) => ({ r, pts: (r.corners || []).map((c) => [Number(c.x) * k, Number(c.y) * ky]).filter((q) => q.every(Number.isFinite)) }))
+    .filter((x) => x.pts.length >= 3 && area(x.pts) > 0.2)
+    .sort((a, b) => area(b.pts) - area(a.pts));
+  for (const { r, pts } of list) {
+    let p = tidy(pts);
+    p = snapPoly(S, p, 60);
+    if (p.length < 4) continue;
+    p = carve(S, p);
+    if (!p || p.length < 4 || area(p) < 0.2) continue;
+    const z = String(r.zone || '').trim();
+    const name = [r.ref, r.name, z ? `(Z${z.replace(/^z(one)?\s*/i, '')})` : ''].map((v) => String(v || '').trim()).filter(Boolean).join(' ').toUpperCase();
+    S.rooms.push({ pts: p.map((q) => [r2(q[0]), r2(q[1])]), name: name || 'ROOM', ...(r.zone ? { zone: String(r.zone).trim() } : {}) });
+  }
+  return S;
+}
 export const doorLabel = (d) => (d.type === 'double' ? 'DOUBLE DOOR' : 'SINGLE DOOR ' + (d.hand > 0 ? 'LH' : 'RH'));
 
 // ---------- the drawing's image (what pins, markups and reports sit on) ----------

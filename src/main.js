@@ -82,7 +82,7 @@ import { LABEL_KINDS, labelsPdf, monoLogo, tagNo, tagLink, tagFrom, doorIdFrom, 
 import { LIB, DEFAULT_LIB_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
 import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
 import { fmtSize as fmtBytes } from './media.js';
-import { newSketch, renderSketch, openSketchEditor } from './sketch.js';
+import { newSketch, renderSketch, openSketchEditor, roomsFromReader } from './sketch.js';
 import { GAP_FIELDS, GAP_NOTE, gapCheck, isPair, isSmokeDoor, NA_REASONS } from './gaps.js';
 import { THEME_BG } from './themebg.js';
 import { doorTypesPdf, DOOR_TYPES, typeByNo, typeCaption, typeGlazed, typeLeaf, typeSvg } from './doortypes.js';
@@ -139,7 +139,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), openTag: (n) => openTag(n), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, pdf: async (p, o) => exportProjectPdf(p, {}, { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, pdf: async (p, o) => exportProjectPdf(p, {}, { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -1167,7 +1167,7 @@ async function renderQuotes() {
 }
 
 // Choose (or add) the customer and site, then make the document
-async function pickCustomer(book) {
+async function pickCustomer(book, preferId = '') {
   const cs = book?.customers || [];
   const r = await dialog({
     title: 'Customer and site',
@@ -1186,6 +1186,7 @@ async function pickCustomer(book) {
         const s0 = c?.sites?.[0];
         if (s0?.workType && WORK_TYPES[s0.workType]) wt.value = s0.workType;
       };
+      if (preferId && cs.some((c) => c.id === preferId)) sel.value = preferId; // the site's own customer
       sel.onchange = fill;
       site.onchange = () => { const s = cs.find((x) => x.id === sel.value)?.sites?.[+site.value]; if (s?.workType && WORK_TYPES[s.workType]) wt.value = s.workType; };
       fill();
@@ -6614,7 +6615,7 @@ async function pricingStep(project, pd, pdNo) {
   const lab = pd.doors.reduce((a, d) => a + d.labour, 0);
   const cost = mat + lab;
   const last = lists.lastMargin || { choice: pricingRule() === 'margin40' ? 'm40' : 'x1.4', pct: 35 };
-  const noLabour = pd.items.filter((i) => i.status !== 'MISSING' && !i.labour).length;
+  const noLabour = pd.items.filter((i) => i.status !== 'MISSING' && i.status !== 'Not costed' && !i.labour).length;
   const r = await dialog({
     title: `Price the quote · ${project.site}`,
     body: `<p class="small"><b>${pd.doors.length}</b> failed door${pd.doors.length === 1 ? '' : 's'}. Only you see this: the quote shows each door's price, not the cost or margin.</p>
@@ -6624,7 +6625,7 @@ async function pricingStep(project, pd, pdNo) {
         <div class="ps-tot"><span>Cost</span><b>${money(cost)}</b></div>
       </div>
       ${pd.missing ? `<p class="small ps-warn">${pd.missing} item${pd.missing === 1 ? ' has' : 's have'} no rate yet (shown as MISSING at €0 in the pricing doc).</p>` : ''}
-      ${noLabour ? `<p class="small muted">${noLabour} item${noLabour === 1 ? ' has' : 's have'} no labour set. Add labour in Settings › Products.</p>` : ''}
+      ${noLabour ? `<p class="small muted">${noLabour} item${noLabour === 1 ? ' has' : 's have'} no labour set. Add it on Business › Costing.</p>` : ''}
       <fieldset class="ps-set"><legend>Margin</legend>
         ${MARGINS.map((m) => `<label class="ps-opt"><input type="radio" name="mg" value="${m.id}" ${last.choice === m.id ? 'checked' : ''}><span><b>${m.label}</b><small>${m.hint}</small></span></label>`).join('')}
         <label class="ps-opt"><input type="radio" name="mg" value="pct" ${last.choice === 'pct' ? 'checked' : ''}><span><b>Margin %</b><small>of the selling price</small></span><input class="ps-pct" name="pct" type="number" inputmode="decimal" min="0" max="90" step="0.5" value="${esc(last.pct ?? 35)}"></label>
@@ -6669,7 +6670,22 @@ async function pricingStep(project, pd, pdNo) {
   return { mult, choice: choice === 'pct' ? `${Number(r.data.pct) || 0}%` : choice, preLims: Math.round(plCost * mult * 100) / 100, preLimsCost: plCost, preLimsNote: (r.data.pln || '').trim() };
 }
 
-async function quoteFromReport(project) {
+// opts.doors: only these doors (one visit's drawings, from End service); opts.visit: name of that visit for the notes
+// End service → "Make the quote" (owner, 22 Dec 2026): the doors of this visit that need work, priced from the costing figures.
+// Owner only; nothing is made unless he taps it.
+async function offerVisitQuote(project, doors, visit) {
+  if (isOperative()) return;
+  const need = doors.filter((d) => !d.deleted && (d.status === 'fail' || (d.actions || []).length));
+  if (!need.length) return;
+  const r = await dialog({
+    title: 'Make the quote?',
+    body: `<p><b>${need.length} door${need.length === 1 ? '' : 's'}</b> on this visit need${need.length === 1 ? 's' : ''} work. Make the quote now from the fail items and their materials?</p>
+      <p class="small muted">One line per door, priced from Business › Costing with your margin. You can check and change it before it goes anywhere. Prices may change as you finish setting up your costing.</p>`,
+    buttons: [{ label: 'Later', value: false }, { label: 'Make the quote', value: true, kind: 'primary' }],
+  });
+  if (r.value === true) await quoteFromReport(project, { doors, visit });
+}
+async function quoteFromReport(project, opts = {}) {
   const book = await quoteBook();
   if (!book) return toast('Import your INVOICES AND QUOTES workbook first (Quotes & invoices).', 'error');
   if (!project) {
@@ -6683,15 +6699,31 @@ async function quoteFromReport(project) {
     if (r.value !== true) return;
     project = projects.find((p) => p.id === r.data.p);
   }
-  const doors = await db.projectDoors(project.id);
+  const doors = opts.doors || await db.projectDoors(project.id);
   const pd = await pricedDoors(doors, book, pricingRule());
   if (!pd.doors.length) return toast('No failed doors in this report to price.', 'error');
+  // lines with no price yet (owner, 22 Dec 2026: "costs may vary when it's all set up"): shown before the quote is made
+  const gaps = pd.items.filter((i) => i.status === 'MISSING' || i.status === 'Labour to set');
+  const failRows = pd.items.filter((i) => i.status === 'Not costed').length;
+  {
+    const r = await dialog({
+      title: 'Before the quote',
+      body: `<p><b>${pd.doors.length} door${pd.doors.length === 1 ? '' : 's'}</b> to price${opts.visit ? ` from ${esc(opts.visit)}` : ''}.</p>
+        ${gaps.length ? `<p class="small"><b>${gaps.length} item${gaps.length === 1 ? ' has' : 's have'} no ${gaps.some((g) => g.status === 'MISSING') ? 'price' : 'labour'} yet</b> and will be €0 on the quote until you price ${gaps.length === 1 ? 'it' : 'them'} (Business › Costing, or in the pricing doc):</p>
+          <ul class="small qg-list">${gaps.slice(0, 12).map((g) => `<li>${esc(readableTag(g.key).name || g.key)} <span class="muted">· ${g.status === 'MISSING' ? 'no price' : 'labour to set'}</span></li>`).join('')}${gaps.length > 12 ? `<li class="muted">and ${gaps.length - 12} more</li>` : ''}</ul>` : '<p class="small">Every material on these doors has a price.</p>'}
+        ${failRows ? `<p class="small muted">${failRows} fail item line${failRows === 1 ? '' : 's'} (the wording of the failed questions) go${failRows === 1 ? 'es' : ''} in the pricing doc at €0, as before.</p>` : ''}
+        <p class="cost-note">${icon('info')} <span>Prices are your current costing figures, many of them starting figures. They may change as you finish setting up your costing: check the quote before you send it.</span></p>`,
+      buttons: [{ label: 'Cancel', value: false }, ...(gaps.length ? [{ label: 'Open costing', value: 'cost' }] : []), { label: 'Make the quote', value: true, kind: 'primary' }],
+    });
+    if (r.value === 'cost') return go({ view: 'costing' });
+    if (r.value !== true) return;
+  }
   const appDocs = await db.all('quotes');
   const pdNo = 'PD-' + pad3(nextPd(book, appDocs));
   const setup = await pricingStep(project, pd, pdNo);
   if (!setup) return;
   const priced2 = await pricedDoors(doors, book, setup.mult);
-  const pick = await pickCustomer(book);
+  const pick = await pickCustomer(book, project.customerCode || '');
   if (!pick) return;
   const nx = nextNumbers(book, appDocs);
   const notes = [...DEFAULT_WORKS_NOTES];
@@ -8414,6 +8446,7 @@ async function closeService(project, plan, doors0) {
     b.done();
     toast(keys.length > 1 ? `${keys.length} drawings closed together. One report saved in Files › Reports` : 'Service closed. Report saved in Files › Reports');
     await offerForms('end', p2, key.replace(/^plan:/, ''), p2.services?.[key]?.work || '').catch(() => {});
+    await offerVisitQuote(p2, doors, name).catch((e) => console.error(e));
   } catch (e) {
     b.done();
     console.error(e);
@@ -10391,17 +10424,71 @@ async function newSketchPlan(project, plans, target) {
     title: 'Sketch a plan',
     body: `<label class="field"><span>Name of the drawing</span><input name="name" id="sk-name" value="SKETCH ${n}" autocapitalize="characters"></label>
       <p class="small muted">Draw a rough box for each room with your finger: the app straightens it and snaps the next room on. Tap a wall to type its real length (the first one sets the scale). HOW TO in the sketch explains the rest.</p>`,
-    buttons: [{ label: 'Cancel', value: false }, { label: 'Start sketching', value: true, kind: 'primary' }],
+    buttons: [{ label: 'Cancel', value: false }, { label: 'From a photo of a plan', value: 'photo' }, { label: 'Start sketching', value: true, kind: 'primary' }],
   });
-  if (r.value !== true) return;
-  const name = (r.data.name || '').trim() || `SKETCH ${n}`;
-  const res = await openSketchEditor({ title: project.site || 'SITE', sub: name, sketch: newSketch(), confirm: sketchConfirm });
+  if (r.value !== true && r.value !== 'photo') return;
+  let name = (r.data.name || '').trim() || `SKETCH ${n}`;
+  let start = newSketch(); let zones = [];
+  if (r.value === 'photo') {
+    const got = await sketchFromPhoto();
+    if (!got) return;
+    start = got.sketch; zones = got.zones;
+    if (got.title && name === `SKETCH ${n}`) name = got.title.toUpperCase();
+  }
+  const res = await openSketchEditor({ title: project.site || 'SITE', sub: name, sketch: start, confirm: sketchConfirm });
   if (!res) return;
+  if (zones.length) { // zones read from the plan join the site's zone list (names already there are kept)
+    const pj = await db.get('projects', project.id);
+    const list = [...(pj.zones || [])];
+    for (const z of zones) { const i = list.findIndex((x) => String(x.no) === String(z.no)); if (i < 0) list.push({ no: String(z.no), name: z.name || '' }); else if (!list[i].name && z.name) list[i] = { ...list[i], name: z.name }; }
+    await db.put('projects', { ...pj, zones: list });
+  }
   const pg = await sketchImage(res.sketch);
   if (picked.building && picked.building !== project.building) await db.put('projects', { ...(await db.get('projects', project.id)), building: picked.building });
   const rec = await db.put('plans', { id: db.uid(), projectId: project.id, order: plansIn(plans, target).length, sourceName: 'Sketch', collection: target, inspType: picked.kind, building: picked.building, name, ...pg });
   toast('Sketch saved as a drawing');
   go({ view: 'plan', projectId: project.id, planId: rec.id });
+}
+// Photo of a plan → rooms (roadmap 14 Dec 2026): Claude reads the photo once (owner's API key, billed to his account), the app
+// tidies the rooms into a sketch; returns {sketch, zones, title} or null. Without a key it explains how to set one up.
+async function sketchFromPhoto() {
+  if (!lists.aiKey) {
+    const r = await dialog({
+      title: 'Photo of a plan: not set up yet',
+      body: `<p>Claude (Anthropic's AI) reads the photo and redraws each room and corridor as a sketch plan, with the room names and fire alarm zones printed on it. You then check it and type one wall length to set the scale.</p>
+        <p class="small">It needs your own Anthropic API key, added once in <b>Settings › Drawing reader</b>. Each photo read is charged to your account by Anthropic. Until then, start sketching by hand.</p>`,
+      buttons: [{ label: 'Not now', value: false }, { label: 'Open Settings', value: 'set', kind: 'primary' }],
+    });
+    if (r.value === 'set') go({ view: 'settings' });
+    return null;
+  }
+  const r = await dialog({
+    title: 'Photo of a plan',
+    body: `<label class="field"><span>Photo or scan of the plan</span><input type="file" name="file" accept="image/*"></label>
+      <p class="small muted">A straight, sharp photo of the whole plan works best (lay it flat, fill the screen, no glare). Rooms, corridors, room names and fire alarm zones are read; doors and pins are not.</p>
+      ${priced() ? '<p class="small">Estimated cost: about <b>US$0.10–0.40</b> per photo.</p>' : ''}
+      <p class="cost-note">${icon('spark')} <span><b>Cost will be charged to your account.</b> The drawing reader is billed by Anthropic to the account of the API key in Settings.</span></p>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Read the plan', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true) return null;
+  const file = r.form?.querySelector?.('input[name=file]')?.files?.[0] || (r.data?.file instanceof File && r.data.file.size ? r.data.file : null);
+  if (!file) { toast('Pick a photo of the plan first'); return null; }
+  const bz = busy('Starting the drawing reader…');
+  const release = await keepAwake();
+  try {
+    const read = await (await reader()).readPlanPhoto(file, lists.aiKey, bz.update);
+    const sketch = roomsFromReader(read, read.widthM > 3 ? read.widthM : 40);
+    if (!sketch.rooms.length) { toast('No rooms could be read from that photo: try a sharper, straighter one', 'error'); return null; }
+    const zones = (read.zones || []).filter((z) => String(z.no || '').trim()).map((z) => ({ no: String(z.no).replace(/^z(one)?\s*/i, '').trim(), name: String(z.name || '').trim().toUpperCase() }));
+    const left = (read.rooms || []).length - sketch.rooms.length;
+    await dialog({ title: 'Plan read', body: `<p><b>${sketch.rooms.length} room${sketch.rooms.length === 1 ? '' : 's'}</b> read${zones.length ? ` and <b>${zones.length} fire alarm zone${zones.length === 1 ? '' : 's'}</b> (added to the site's zones)` : ''}${priced() ? ` · cost about ${usd(read.costUsd)}` : ''}.</p>
+      ${left > 0 ? `<p class="small">${left} more ${left === 1 ? 'was' : 'were'} too small or overlapped another room and ${left === 1 ? 'was' : 'were'} left out: draw ${left === 1 ? 'it' : 'them'} in by hand.</p>` : ''}
+      <p class="small muted">Check the rooms against the photo, then tap a wall and type its real length: that sets the scale for the whole plan.</p>`, buttons: [{ label: 'Open the plan', value: true, kind: 'primary' }] });
+    return { sketch, zones, title: read.title || '' };
+  } catch (err) {
+    toast(`The drawing reader could not read it: ${err.message}`, 'error');
+    return null;
+  } finally { bz.done(); release?.(); }
 }
 async function editSketch(plan0) {
   const plan = await db.get('plans', plan0.id);
@@ -12030,9 +12117,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.116.1';
+const VERSION_TAG = 'app v0.117.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Costing: 143 FSCF codes now have starting labour figures from your past pricing (material from your supplier prices); spelling fixed (hardwood dowel). Change any of them on Business › Costing.';
+const WHATS_NEW = 'End service › Make the quote (priced from your costing); Sketch a plan › From a photo of a plan (needs your Claude key); prices never reach operatives\' phones.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

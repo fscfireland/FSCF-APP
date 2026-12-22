@@ -157,6 +157,65 @@ export async function status() {
   return { user: d.session?.user || null, role: d.role || null, lastSync: d.lastSync || '', lastError: d.lastError || '' };
 }
 
+// ---------- prices for the owner only (owner, 22 Dec 2026) ----------
+// Cost prices, labour and values never go out in the rows operatives' phones receive. Before a record is sent, its money
+// fields are taken out; the owner's devices send them in a separate settings row `$m:<store>:<id>` (kind 'ownerMoney',
+// owner only in the database: supabase/prices.sql) with the same time. When a row arrives, the money this device already
+// holds (or its ownerMoney row) is put back where the arriving copy has none. Whole kinds that are owner only
+// (purchase orders, payees, bank spend rows, the costing record) are refused by the database for operatives and ignored here.
+export const MONEY_KEYS = new Set(['cost', 'labour', 'supPrices', 'newValue', 'usedValue']);
+const OWNER_KINDS = new Set(['ownerMoney', 'po', 'payee', 'spendRow', 'costing', 'bookArchive']);
+const OWNER_IDS = new Set(['quoteBook', 'bizMarks', 'bizNames', 'calSync', 'costing']);
+const moneyScope = (store, rec) => store === 'doors' || (store === 'settings' && (rec?.id === 'lists' || ['stock', 'tool', 'stockUse'].includes(rec?.kind)));
+const moneyId = (store, id) => `$m:${store}:${id}`;
+const plain = (v) => v && typeof v === 'object' && !(v instanceof Blob) && !(v instanceof Date);
+const elKey = (v, i) => (plain(v) && !Array.isArray(v) && (v.id ?? v.mid ?? v.label ?? v.name) != null ? { k: String(v.id ?? v.mid ?? v.label ?? v.name) } : { i });
+// {pub, money: [[path, value]]}: a copy without money keys, and where each value was (array items found by id / mid / label / name)
+export function splitMoney(obj) {
+  const money = [];
+  const walk = (v, path) => {
+    if (Array.isArray(v)) return v.map((x, i) => walk(x, [...path, elKey(x, i)]));
+    if (!plain(v)) return v;
+    const out = {};
+    for (const [k, x] of Object.entries(v)) {
+      if (MONEY_KEYS.has(k) && x != null && (typeof x === 'number' || typeof x === 'string' || plain(x))) { money.push([[...path, k], x]); continue; }
+      out[k] = walk(x, [...path, k]);
+    }
+    return out;
+  };
+  return { pub: walk(obj, []), money };
+}
+// put money back into obj (a copy is returned); onlyMissing: keep values obj already has
+export function joinMoney(obj, money, onlyMissing = true) {
+  const out = structuredCloneSafe(obj);
+  for (const [path, val] of money || []) {
+    let o = out;
+    for (let j = 0; j < path.length - 1 && o; j++) {
+      const seg = path[j];
+      if (typeof seg === 'string') o = o[seg];
+      else if (Array.isArray(o)) o = seg.k != null ? o.find((x, i) => elKey(x, i).k === seg.k) : o[seg.i];
+      else o = null;
+    }
+    const last = path[path.length - 1];
+    if (plain(o) && !Array.isArray(o) && (!onlyMissing || o[last] == null)) o[last] = val;
+  }
+  return out;
+}
+function structuredCloneSafe(v) {
+  if (Array.isArray(v)) return v.map(structuredCloneSafe);
+  if (!plain(v)) return v;
+  const o = {}; for (const [k, x] of Object.entries(v)) o[k] = structuredCloneSafe(x); return o;
+}
+const isOwnerOnly = (rec) => OWNER_IDS.has(rec?.id) || OWNER_KINDS.has(rec?.kind) || OWNER_KINDS.has(rec?.data?.kind);
+// money to put back on an arriving copy of store/id: this device's ownerMoney row, else the money its own copy holds
+// (an operative's later edit makes the record newer than its money row, but the money row is still the owner's latest prices)
+async function moneyFor(store, id, local) {
+  if (local?.dirty) return splitMoney(local).money; // prices changed here and not sent yet
+  const m = await db.getRaw('settings', moneyId(store, id));
+  if (m && !m.deleted) return m.money || [];
+  return local ? splitMoney(local).money : [];
+}
+
 // ---------- push: local changes up ----------
 async function upload(path, blob) {
   await http(`/storage/v1/object/media/${path}`, { method: 'POST', body: blob, headers: { 'x-upsert': 'true', 'Content-Type': blob.type || 'application/octet-stream' } });
@@ -170,6 +229,8 @@ async function toRow(store, rec) {
   const up = { ...(rec._up || {}) };
   delete data.dirty; delete data._up;
   if (store === 'settings' && rec.id === 'lists') for (const k of PRIVATE_KEYS) delete data[k]; // never leaves this device
+  let money = null;
+  if (moneyScope(store, rec)) { const sp = splitMoney(data); money = sp.money; Object.keys(data).forEach((k) => delete data[k]); Object.assign(data, sp.pub); }
   for (const [k, v] of Object.entries(data)) {
     if (v instanceof Blob) {
       const path = `${store}/${rec.id}/${k}`;
@@ -177,12 +238,25 @@ async function toRow(store, rec) {
       data[k] = { __blob: path, type: v.type || '', size: v.size };
     }
   }
-  return { row: { id: rec.id, project_id: rec.projectId ?? null, data, deleted: !!rec.deleted, updated_at: iso(rec.updatedAt || Date.now()) }, up };
+  const at = iso(rec.updatedAt || Date.now());
+  const mrow = money && (await device()).role === 'owner' ? { id: moneyId(store, rec.id), project_id: null, data: { kind: 'ownerMoney', store, rid: rec.id, money }, deleted: !!rec.deleted, updated_at: at } : null;
+  return { row: { id: rec.id, project_id: rec.projectId ?? null, data, deleted: !!rec.deleted, updated_at: at }, up, mrow };
+}
+// One-off on the owner's device: send every record that holds money again, without it (rows already online still had it)
+async function moneyResend() {
+  const d = await device();
+  if (d.role !== 'owner' || d.moneySplit1) return;
+  for (const store of ['doors', 'settings']) {
+    for (const r of await db.allRaw(store)) if (!r.dirty && !r.deleted && moneyScope(store, r) && splitMoney(r).money.length) await db.putRaw(store, { ...r, dirty: true });
+  }
+  await saveDevice({ moneySplit1: true });
 }
 let failures = [];
 async function push(onProgress) {
   failures = [];
   let n = 0;
+  await moneyResend();
+  const mrows = [];
   for (const store of STORES) {
     const recs = (await db.allRaw(store)).filter((r) => r.dirty && !(store === 'settings' && (r.id === LOCAL_ID || r.kind === 'local')));
     for (let i = 0; i < recs.length; i += BATCH) {
@@ -191,7 +265,7 @@ async function push(onProgress) {
       const ups = [];
       const ok = [];
       for (const rec of part) {
-        try { const { row, up } = await toRow(store, rec); rows.push(row); ups.push(up); ok.push(rec); }
+        try { const { row, up, mrow } = await toRow(store, rec); rows.push(row); ups.push(up); ok.push(rec); if (mrow) mrows.push(mrow); }
         catch (err) { failures.push(`${store} ${rec.name || rec.site || rec.ref || rec.id}: ${err.message}`); }
         onProgress?.(`Sending ${store} ${i + rows.length} of ${recs.length}`);
       }
@@ -211,6 +285,13 @@ async function push(onProgress) {
       }
       n += sent.size;
     }
+  }
+  for (let i = 0; i < mrows.length; i += BATCH) { // the owner's prices, in their own rows
+    const part = mrows.slice(i, i + BATCH);
+    try {
+      await http('/rest/v1/settings?on_conflict=id', { method: 'POST', body: part, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+      for (const m of part) await db.putRaw('settings', { ...m.data, id: m.id, deleted: m.deleted, updatedAt: m.updated_at, dirty: false });
+    } catch (err) { if (/not signed in|can't reach/i.test(err.message)) throw err; failures.push(`prices: ${err.message}`); }
   }
   return n;
 }
@@ -232,17 +313,39 @@ async function fromRow(store, row, local) {
 }
 async function applyRow(store, row, first) {
   if (store === 'settings' && row.id === LOCAL_ID) return false;
+  const owner = (await device()).role === 'owner';
+  if (store === 'settings' && !owner && isOwnerOnly({ id: row.id, data: row.data })) return false; // never kept on an operative's phone
+  if (store === 'settings' && row.data?.kind === 'ownerMoney') return applyMoney(row);
   const local = await db.getRaw(store, row.id);
   const theirs = Date.parse(row.updated_at);
   const mine = local ? Date.parse(local.updatedAt || 0) : 0;
   if (store === 'settings' && local && local.dirty && !local.deleted && !row.deleted) {
     // changed on both devices: join them key by key, then send the joined copy back up. A device syncing for
     // the first time takes the online settings (its own are only defaults), as Restore from file does.
-    const merged = mergeSetting(local, await fromRow(store, row, local), first);
+    let merged = mergeSetting(local, await fromRow(store, row, local), first);
+    if (owner && moneyScope(store, merged)) merged = joinMoney(merged, await moneyFor(store, row.id, local));
     await db.putRaw(store, { ...merged, updatedAt: new Date().toISOString(), dirty: true });
   } else if (!local || theirs > mine) {
-    await db.putRaw(store, await fromRow(store, row, local));
+    let rec = await fromRow(store, row, local);
+    if (owner && moneyScope(store, rec)) rec = joinMoney(rec, await moneyFor(store, row.id, local));
+    await db.putRaw(store, rec);
   } // else: ours is newer and is sent on the next push
+  return true;
+}
+// an ownerMoney row (owner's devices only): keep it, and put its prices on the record it belongs to when that copy is not newer
+async function applyMoney(row) {
+  const local = await db.getRaw('settings', row.id);
+  if (local && Date.parse(local.updatedAt || 0) >= Date.parse(row.updated_at)) return false;
+  const m = { ...row.data, id: row.id, deleted: !!row.deleted, updatedAt: iso(row.updated_at), dirty: false };
+  await db.putRaw('settings', m);
+  const { store, rid, money } = row.data;
+  const t = store && rid ? await db.getRaw(store, rid) : null;
+  if (t && !t.deleted) {
+    // the row holds the owner's whole money for that record, so it replaces this device's (a price cleared elsewhere stays
+    // cleared); a copy changed here and not sent yet only gets the prices it is missing
+    const next = t.dirty ? joinMoney(t, money || [], true) : joinMoney(splitMoney(t).pub, money || [], false);
+    await db.putRaw(store, { ...next, dirty: t.dirty, updatedAt: t.updatedAt });
+  }
   return true;
 }
 async function pull(onProgress) {

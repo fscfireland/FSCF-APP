@@ -258,3 +258,53 @@ export async function tidyNote(apiKey, raw, context = '') {
   const cost = (res.usage?.input_tokens || 0) * PRICE_IN + (res.usage?.output_tokens || 0) * PRICE_OUT;
   return { ...out, cost };
 }
+
+// ---------- photo of a plan → rooms for a sketch plan (roadmap 14 Dec 2026, built 22 Dec 2026) ----------
+// One look at a photo / scan of a floor plan (e.g. a fire alarm zone plan): every room and corridor as an outline, with its
+// ref, name and fire alarm zone. The app then tidies the outlines with the sketch engine (sketch.js roomsFromReader) and opens
+// them in the sketch editor for the owner to check and set the scale. Needs the owner's API key; billed to his account.
+const PLANROOMS_SCHEMA = {
+  type: 'object',
+  properties: {
+    title: { type: 'string', description: 'Drawing title / floor from the title block, e.g. "Level 1 fire alarm zone plan". Empty if none.' },
+    rooms: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          ref: { type: 'string', description: 'Room number / ref as printed, e.g. "L1/112". Empty if none.' },
+          name: { type: 'string', description: 'Room name as printed, e.g. "STORE", "CORRIDOR". Empty if none.' },
+          zone: { type: 'string', description: 'Fire alarm zone number the room is in, if the plan shows zones. Empty if none.' },
+          corners: {
+            type: 'array',
+            description: 'Outline of the room along the inside of its walls, corners in order. Walls are horizontal or vertical: give right-angled corners only. 0,0 = top left of the image, 1000,1000 = bottom right.',
+            items: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' } }, required: ['x', 'y'], additionalProperties: false },
+          },
+        },
+        required: ['ref', 'name', 'zone', 'corners'],
+        additionalProperties: false,
+      },
+    },
+    zones: {
+      type: 'array',
+      description: 'Fire alarm zones shown on the plan (key / legend or labels).',
+      items: { type: 'object', properties: { no: { type: 'string' }, name: { type: 'string' } }, required: ['no', 'name'], additionalProperties: false },
+    },
+    widthM: { type: 'number', description: 'Rough real width of the whole building shown, in metres, from any dimension or scale bar on the plan; 0 if none can be read.' },
+  },
+  required: ['title', 'rooms', 'zones', 'widthM'],
+  additionalProperties: false,
+};
+export async function readPlanPhoto(blob, apiKey, onProgress = () => {}) {
+  onProgress('Preparing the photo…');
+  const bm = await createImageBitmap(blob);
+  const aspect = bm.height / bm.width;
+  const img = await crop(bm, 0, 0, bm.width, bm.height, 2000);
+  bm.close?.();
+  const api = client(apiKey);
+  const usage = { in: 0, out: 0 };
+  onProgress('Claude is reading the plan (1–3 minutes)…');
+  const out = await ask(api, img, `This is a photo or scan of a building floor plan (often a fire alarm zone plan or fire safety drawing). List EVERY room and corridor you can see as its outline, with the room ref, name and fire alarm zone printed in or beside it. Use only what is printed: never invent names, refs or zones. Rooms must not overlap; neighbouring rooms share wall lines. Corners use 0–1000 across the WHOLE image (the image is ${Math.round(1000 * aspect)} units tall for every 1000 across, but give y as 0–1000 of the height).`, PLANROOMS_SCHEMA, usage, 'high');
+  const costUsd = usage.in * PRICE_IN + usage.out * PRICE_OUT;
+  return { ...out, aspect, costUsd };
+}

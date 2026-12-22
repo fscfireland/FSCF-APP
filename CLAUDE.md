@@ -1865,3 +1865,23 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   maintainence in his tags; his workbook itself is not changed). Whole-app spelling check (codespell + pyspellchecker over all
   strings in src): only "Pirostrip" (Roundtower note) fixed → Pyrostrip; "Relavant / Seperate" kept on purpose (old import
   column names they must match); British spellings kept.
+- v0.117.0 (22 Dec 2026, owner: "do 2 and 3 … build it so that it can [without an API key yet] … on 1 yes, note costs may vary"):
+  (1) PRICES FOR THE OWNER ONLY (sync.js): MONEY_KEYS cost, labour, supPrices, newValue, usedValue are taken out of doors,
+  settings `lists` and stock / tool / stockUse rows before they are sent (splitMoney: path list, array items found by
+  id / mid / label / name); the owner's device (dev.role 'owner') also sends `$m:<store>:<id>` settings rows (kind
+  'ownerMoney', {store, rid, money}, same updated_at). Pull: an owner device puts money back (joinMoney; moneyFor = its own
+  copy if dirty, else its ownerMoney row, else its copy's money); applyMoney replaces the money of a clean record (a price
+  cleared elsewhere stays cleared) or fills gaps on a dirty one. Operative devices ignore ownerMoney rows and owner-only kinds
+  (po, payee, spendRow, costing, bookArchive, quoteBook…). One-off moneyResend on the owner's device (device flag moneySplit1)
+  re-sends every money record stripped. OWNER MUST RUN supabase/prices.sql (settings policy: ownerMoney / $m: rows, po, payee,
+  spendRow, costing owner only). Tested with a stand-in Supabase ($S/qmt/money-sync.cjs: owner, operative, second owner device).
+  (2) PHOTO OF A PLAN → SKETCH: Sketch a plan dialog has "From a photo of a plan" → sketchFromPhoto (no key: explains Settings ›
+  Drawing reader) → drawingai.js readPlanPhoto (one call, PLANROOMS_SCHEMA rooms {ref, name, zone, corners 0–1000}, zones,
+  widthM, effort high, cost note) → sketch.js roomsFromReader (tidy, snapPoly, carve, biggest first; name "REF NAME (Zn)",
+  scale false) → "Plan read" dialog (rooms, zones, left out) → sketch editor → saved; zones join project.zones. Tested with a
+  stand-in Claude reply from the 14 Dec zone plan: 53 of 64 rooms (overlapping test rooms left out). __qa.planPhoto.
+  (3) END SERVICE → MAKE THE QUOTE: offerVisitQuote after closeService (owner only, doors that failed / have actions) →
+  quoteFromReport(project, {doors, visit}): "Before the quote" lists items with no price / labour (MISSING, Labour to set), the
+  €0 fail item lines, and "prices may change as you finish setting up your costing"; Open costing / Make the quote; customer
+  preselected from project.customerCode (pickCustomer preferId). Pricing step hint now "Business › Costing", fail item lines no
+  longer counted as "no labour". ui.js gained the missing 'info' icon. GUIDE_REV 94 (text only).
