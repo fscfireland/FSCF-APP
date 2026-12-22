@@ -19,7 +19,7 @@ import { registerPdf, registerXlsx, PHOTO_STAGES, stageLabel } from './fstop.js'
 import { BUILTIN_FORMS, FORMS_FOLDER, ITEM_TYPES, OFFER_AT, OFFER_WORK, ANS, newItem, newTemplate, isAnswered, countItems, formPdf } from './forms.js';
 import { REPLACEMENTS, SUPPLY, FIELD_TYPES, DEFAULT_FIELD_SECTIONS, QMARK_SECTION, MFSS_SECTION, FSTOP_SECTION, switchSectionsFor, sectionsFor, ratingOf, swingOf, missingFor, readFwAttrs } from './fields.js';
 import { exportProjectPdf, exportRemedialPdf, loadJsPdf as loadJsPdfLib } from './report.js';
-import { readWorkbook, nextNumbers, totals, tabName, quotePdf, quoteXlsx, sellPrice, money, priceDoors, nextPd, pdName, pad3, WORK_TYPES, STATUSES as Q_STATUSES, VAT_RATES, isInspection, suggestCustomerId, readableTag } from './quotes.js';
+import { readWorkbook, nextNumbers, totals, tabName, quotePdf, quoteXlsx, sellPrice, money, priceDoors, pdLink, pdSheet, nextPd, pdName, pad3, WORK_TYPES, STATUSES as Q_STATUSES, VAT_RATES, isInspection, suggestCustomerId, readableTag } from './quotes.js';
 import { parseDoorFile, downloadTemplate, matchListValue } from './importer.js';
 import { doorMapURL } from './minimap.js';
 import { getPosition, geoError, gpsText, mapLink } from './geo.js';
@@ -138,7 +138,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), openTag: (n) => openTag(n), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, pdf: async (p, o) => exportProjectPdf(p, {}, { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), openTag: (n) => openTag(n), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, pdf: async (p, o) => exportProjectPdf(p, {}, { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -1410,12 +1410,12 @@ async function renderQuoteDoc() {
     $('#q-xlsx').onclick = async () => {
       await db.put('quotes', cur);
       try {
-        const pd = cur.projectId && cur.pd ? priceDoors(await db.projectDoors(cur.projectId), book, cur.mult || pricingRule()) : null;
+        const pd = cur.projectId && cur.pd ? await pricedDoors(await db.projectDoors(cur.projectId), book, cur.mult || pricingRule()) : null;
         await quoteXlsx(cur, book, pd);
       } catch (err) { console.error(err); toast('Excel failed: ' + err.message, 'error'); }
     };
     $('#q-refresh')?.addEventListener('click', async () => {
-      const pd = priceDoors(await db.projectDoors(cur.projectId), book, cur.mult || pricingRule());
+      const pd = await pricedDoors(await db.projectDoors(cur.projectId), book, cur.mult || pricingRule());
       const manual = (cur.items || []).filter((i) => !i.doorId);
       cur = { ...cur, items: [...pd.doors.map((d) => ({ desc: d.label, qty: 1, unit: d.price, doorId: d.doorId })), ...manual] };
       cur = await db.put('quotes', cur);
@@ -3685,6 +3685,47 @@ function doorMatRows(d, stockAll) {
   }
   return [...out.values()];
 }
+// Pricing doc rows from the inspection (owner, 22 Dec 2026: keep the PD format; each failed question = its fail item text
+// (same margin working, may never be costed, can be deleted) followed by its FSCF coded materials like the old tags; then
+// routing and ironmongery maintenance). Returns {doorId: [{tag, key, qty, from, link, appCost, name}]} for priceDoors.
+async function pdExtra(doors) {
+  const stockAll = await stockRowsAll();
+  const byId = new Map(stockAll.map((x) => [x.id, x]));
+  const byCode = qmCodeMap(stockAll);
+  const plans = await db.all('plans');
+  const tagOf = (qty, k) => `${+qty === 1 ? '1no' : `${+qty}no`}_${k}`;
+  const out = {};
+  for (const d of doors || []) {
+    const kit = kitOf(kindOfDoor(d, plans.find((p) => p.id === d.planId)));
+    const qs = questionsFor(d, kit.questions || []);
+    const rows = [];
+    let route = 0;
+    qs.forEach((q, i) => {
+      const c = d.checks?.[q.id];
+      if (c?.answer !== 'fail') return;
+      const def = (d.defects || []).find((f) => f.fromQ === q.id);
+      const text = String(def?.label || c.text || q.text || q.id).replace(/\s*\([^)]*\)\s*$/, '').trim();
+      rows.push({ tag: `Q${i + 1} fail item`, key: `FAIL Q${i + 1}: ${text}`, qty: 1, from: 'fail' });
+      for (const m of qmFor(d, q.id, byCode)) {
+        const qty = Number(m.qty) || 0;
+        if (!(qty > 0)) continue;
+        if (m.route) { route += qty; continue; }
+        if (m.out) continue;
+        if (m.free != null) { const nm = String(m.free).trim() || 'Item with no stock code'; rows.push({ tag: tagOf(qty, nm.replace(/\s+/g, '_')), key: `NO CODE: ${nm}`, qty, from: 'code', name: nm, appCost: 0 }); continue; }
+        const x = m.sid ? byId.get(m.sid) : null;
+        const code = x?.code || m.code || '';
+        if (!code) continue;
+        const name = x ? stockName(x) : `${code} (not in the stock list yet)`;
+        rows.push({ tag: tagOf(qty, code), key: code, qty, from: 'code', name, link: pdLink(code, name), appCost: x ? stockCost(x) : 0 });
+      }
+    });
+    if (route) rows.push({ tag: tagOf(route, 'ROUTING'), key: 'ROUTING', qty: route, from: 'route', name: 'Routing required (labour)' });
+    if (kit.base === 'fd' && !kit.callout && d.ironMaint !== false && rows.length) rows.push({ tag: 'MAINT', key: 'MAINT', qty: 1, from: 'maint', name: 'Ironmongery maintenance', link: 'ironmongery_maintenance', appCost: 0 });
+    if (rows.length) out[d.id] = rows;
+  }
+  return out;
+}
+const pricedDoors = async (doors, book, rule) => priceDoors(doors, book, rule, await pdExtra(doors));
 // materials per door for the inspection report: codes, items, quantities, wording + standard; never prices (owner, 22 Dec 2026)
 async function reportMats(doors) {
   const stockAll = await stockRowsAll();
@@ -5817,7 +5858,7 @@ async function businessData() {
   for (const d of appDocs) {
     if (d.kind === 'INV' || d.matCost != null || !d.projectId || !book) continue;
     try {
-      const pd = priceDoors(await db.projectDoors(d.projectId), book, d.mult || pricingRule());
+      const pd = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || pricingRule());
       const ids = new Set((d.items || []).map((i) => i.doorId).filter(Boolean));
       const doors = pd.doors.filter((x) => ids.has(x.doorId));
       if (doors.length) extra[d.id] = { materials: doors.reduce((a, x) => a + x.materials, 0), labour: doors.reduce((a, x) => a + x.labour, 0) + (d.preLimsCost || 0), from: d.pd || 'app quote' };
@@ -6401,13 +6442,13 @@ async function quoteFromReport(project) {
     project = projects.find((p) => p.id === r.data.p);
   }
   const doors = await db.projectDoors(project.id);
-  const pd = priceDoors(doors, book, pricingRule());
+  const pd = await pricedDoors(doors, book, pricingRule());
   if (!pd.doors.length) return toast('No failed doors in this report to price.', 'error');
   const appDocs = await db.all('quotes');
   const pdNo = 'PD-' + pad3(nextPd(book, appDocs));
   const setup = await pricingStep(project, pd, pdNo);
   if (!setup) return;
-  const priced2 = priceDoors(doors, book, setup.mult);
+  const priced2 = await pricedDoors(doors, book, setup.mult);
   const pick = await pickCustomer(book);
   if (!pick) return;
   const nx = nextNumbers(book, appDocs);
@@ -11747,9 +11788,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.113.4';
+const VERSION_TAG = 'app v0.114.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Timesheets: no more emails; every week is kept in My files and Google Drive, with a Send now button if any are waiting';
+const WHATS_NEW = 'Pricing doc in your PD layout: each fail item, then its FSCF coded materials, routing and maintenance, with the same margin working';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

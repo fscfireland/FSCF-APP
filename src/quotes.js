@@ -544,9 +544,44 @@ function variants(k) {
 }
 export const multiplier = (rule) => typeof rule === 'number' && rule > 0 ? rule : (rule === 'margin40' ? 1 / 0.6 : 1.4);
 
-// A door's tags: Fieldwire tags (kept in its notes) and the app's products
-function doorTags(d) {
-  const out = [];
+// FSCF stock code → the SERV PD MASTER tag whose LABOUR it takes (owner, 22 Dec 2026: "the fail item generates a material FSCF
+// code which would be like the old Fieldwire tag"). Material = the stock list's unit cost ex VAT, else the tag's price.
+// Status "Check" on the rates table, so the owner confirms each link. First match wins; tested on "<code> <stock name>".
+export const PD_LINKS = [
+  [/^SEA-013\b|hinge pad/i, 'hpad'],
+  [/^SEA-014\b|batwing/i, 'batwing'],
+  [/^SEA-0(11|32|33)\b|lock (kit|wrap)|wrap/i, 'intumescent_wrap'],
+  [/^SEA-.*\b25\s?x|^SEA-.*25mm/i, '25mm_combined_seal'],
+  [/^SEA-.*\b20\s?x|^SEA-.*20mm/i, '20mm_combined_seal'],
+  [/^SEA-.*\b15\s?x|^SEA-.*15mm/i, '15mm_combined_seal'],
+  [/^SEA-(00\d|01[0-2]|02\d)\b/i, '10mm_combined_seal'],
+  [/^DRPFF/i, 'face_fix_drop_seal'],
+  [/^DRPR/i, 'drop_seal'],
+  [/^HNG-/i, 'fr_hinges'],
+  [/^CLS-.*\b(size|power|en)\s?4\b/i, 'door_closer_power_4'],
+  [/^CLS-/i, 'door_closer_min_power_3'],
+  [/^LCK-0(07|09|12)\b|thumb\s?turn/i, '45/45t'],
+  [/^LCK-/i, 'fr_lock'],
+  [/^HDL-00[1-8]\b|lever/i, 'fr_handle_set'],
+  [/^PAN-00[1-4]\b/i, 'panic_bar_system'],
+  [/^TIM-003\b|wedge/i, 'wedges'],
+  [/^TIM-018\b|dowel/i, 'haedwood_dowel'],
+  [/^TIM-.*\bash\b.*lipping|^TIM-00[12]\b/i, 'ash_lipping_density_>640kg/m3'],
+  [/^TIM-.*\boak\b.*lipping/i, 'oak_lipping_45mm'],
+  [/^TIM-.*lipping/i, 'hardwood_lipping_density_>640kg/m3'],
+  [/fs\s?702/i, 'fs702'],
+  [/^FST-002\b|intumescent (mastic|sealant)/i, 'intumescent_mastic'],
+  [/^SGN-003\b|keep clear/i, 'fire_exit_keep_clear'],
+  [/^SGN-004\b|push bar/i, 'push_bar_to_open'],
+  [/^SGN-/i, 'fire_door_keep_shut'],
+  [/^MAINT$/i, 'ironmongery_maintenance'],
+];
+export const pdLink = (code, name = '') => PD_LINKS.find(([re]) => re.test(`${code} ${name}`))?.[1] || '';
+
+// A door's tags: rows the app made (extra: failed questions, their FSCF coded materials, ironmongery maintenance, routing),
+// then Fieldwire tags (kept in its notes) and the app's priced products
+function doorTags(d, extra = []) {
+  const out = [...extra];
   const tagLine = /(?:^|\n)Tags:\s*(.+)/.exec(d.notes || '')?.[1] || '';
   for (const raw of tagLine.split(',').map((x) => x.trim()).filter(Boolean)) {
     const m = /^(\d+)\s*no\s+(.+)$/i.exec(raw);
@@ -560,18 +595,32 @@ function doorTags(d) {
 }
 
 // Price every failed door from the workbook rates (or the app's own price)
-export function priceDoors(doors, book, rule = 'x1.4') {
+export function priceDoors(doors, book, rule = 'x1.4', extra = {}) {
   const mult = multiplier(rule);
   const rateBy = new Map();
   for (const r of book?.rates || []) {
     for (const k of [r.item, r.tag]) if (k && !rateBy.has(keyOf(k))) rateBy.set(keyOf(k), r);
   }
-  const failed = doors.filter((d) => d.status === 'fail' || (d.actions || []).length || (d.materials || []).length).sort((a, b) => (a.pinNo || 0) - (b.pinNo || 0));
+  const failed = doors.filter((d) => d.status === 'fail' || (d.actions || []).length || (d.materials || []).length || (extra[d.id] || []).length).sort((a, b) => (a.pinNo || 0) - (b.pinNo || 0));
+  const rateOf = (k) => rateBy.get(keyOf(k)) || [...variants(keyOf(k))].map((v) => rateBy.get(v)).find(Boolean);
   const items = new Map();
   const priced = failed.map((d) => {
-    const rows = doorTags(d).map((t) => {
+    const rows = doorTags(d, extra[d.id]).map((t) => {
       const k = keyOf(t.key);
       let it = items.get(k);
+      if (!it && t.from === 'fail') {
+        // the fail item itself (owner: same margin working as the coded materials, may never be costed, can be deleted)
+        it = { key: t.key, cost: 0, labour: 0, status: 'Not costed', source: 'Fail item from the inspection: put a price here if wanted, or delete the row' };
+        items.set(k, it);
+      }
+      if (!it && (t.from === 'code' || t.from === 'maint' || t.from === 'route')) {
+        const r = t.link ? rateOf(t.link) : null;
+        const cost = r && !(t.appCost > 0) ? r.cost : (t.appCost || 0);
+        const labour = r ? r.labour : 0;
+        it = { key: t.key, cost, labour, status: r ? 'Check' : cost ? 'Labour to set' : 'MISSING',
+          source: [t.name, t.appCost > 0 ? 'material = stock list cost ex VAT' : r ? `material from SERV PD MASTER ${t.link}` : '', r ? `labour from SERV PD MASTER ${t.link}` : 'labour not set'].filter(Boolean).join(' · ') };
+        items.set(k, it);
+      }
       if (!it) {
         const r = rateBy.get(k) || [...variants(k)].map((v) => rateBy.get(v)).find(Boolean);
         it = r ? { key: t.key, cost: r.cost, labour: r.labour, status: 'Priced', source: 'SERV PD MASTER' }

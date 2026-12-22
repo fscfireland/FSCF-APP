@@ -1816,3 +1816,15 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   power 3 45+25, drop seal 45+15, signage 5+5. SUBCON PDs = pricing requests to subcontractors (TRC) per door / works line with
   a yellow unit rate column. The app's quotes.js priceDoors already reads this layout (Fieldwire tags + price-list products);
   NOT yet mapped: the new per-question stock materials (door.stockNeed q:), door.arts, routing, MAINT → PD tags / rates.
+- v0.114.0 (22 Dec 2026, owner: "keep the same format and style; the fail item generates a material FSCF code like the old
+  Fieldwire tag, but also the fail item text, e.g. question 21, in the pricing doc with the same margin working; may never be
+  costed; possibly removed if I'm happy with the materials"): Quote from report's PD (quotes.js pdSheet, layout unchanged) gets
+  rows from `pdExtra(doors)` in main.js (via `pricedDoors` wrapper at every priceDoors call): per failed question (questionsFor
+  order) a row "Q<n> fail item" | 1 | "FAIL Q<n>: <defect label or question text>" (rate row Not costed, €0, owner can price or
+  delete), then its materials from qmFor (qty > 0) as "<qty>no_<FSCF CODE>" | qty | CODE; items with no code "NO CODE: name";
+  routing summed as ROUTING (labour to set); MAINT on fd checks (not call-out). Rate table rows: material = stockCost ex VAT
+  (else the linked tag's price), labour = linked SERV PD MASTER tag via PD_LINKS / pdLink (quotes.js, code / name regex →
+  tag: hinges fr_hinges, SEA-013 hpad, seals by size, drop seals, closers, locks, thumbturns, levers, panic, wedges, dowel,
+  lippings, fs702, mastic, signs, MAINT ironmongery_maintenance), status "Check"; no link = "Labour to set" / MISSING.
+  Fieldwire tags + priced products still added after. Quote = one line per door (unchanged). Tested with the real SERV PD
+  MASTER rates ($S/qmt/pd.cjs). __qa.priced / __qa.pdAoa. GUIDE_REV 91 (text only).

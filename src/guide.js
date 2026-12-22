@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '90';
+export const GUIDE_REV = '91';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -24,7 +24,7 @@ export const GUIDE = [
     ['Backup button (top row)', 'Round cloud button: green = backed up to Google Drive today or yesterday, orange = 2 days, red = 3 days or more / never. Tap it to back up now: everything goes to Google Drive › 16 FSCF IRELAND APP BACKUPS. On the web address you must be signed in to Google (it lasts about an hour): if not, tap Sign in with Google and back up and pick f.s.c.f.ireland@gmail.com. The daily automatic backup only runs while the app is open and Drive can be reached, so on the web address it often will not run by itself: keep an eye on the colour.'],
     ['Continue', 'Under the site search, with New site and Quote. Opens the last pin you were working on.'],
     ['New site', 'Starts a new site (project): blank, from a drawing, from an inspection report (PDF), or from a saved site file (.json) sent to you.'],
-    ['Quote', 'Quote from report. Owner PIN. Makes a quote from a site\'s inspection results.'],
+    ['Quote', 'Quote from report. Owner PIN. Makes a quote from a site\'s inspection results, with a pricing doc (PD) in your own layout: a block per door with each failed question as a fail item row (no price unless you add one; delete it if the materials cover it), then its FSCF coded materials (e.g. 3no_SEA-013) with price, labour, ex margin and with margin, then routing and ironmongery maintenance. Material = your stock list cost ex VAT; labour from the matching SERV PD MASTER tag (marked Check). The quote has one line per door.'],
     ['Notes', 'Voice notes: dictate notes, tidy them, make a PDF.', [
       ['New voice note', 'Title, date (filled in for you), site (optional), then tap in the note box and the microphone and talk.'],
       ['Tidy up', 'Claude turns the dictation into a summary, headings, bullet points and actions. Cost is charged to your Claude account. Nothing is added that you did not say.'],
