@@ -11725,9 +11725,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.113.1';
+const VERSION_TAG = 'app v0.113.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Pin details card: no repeat of the pin name, access only shown when a code or swipe is needed, and it updates as soon as you change access';
+const WHATS_NEW = 'Pin details card shows Access: N/A, Swipe or the door code itself (codes are still kept out of reports)';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -12265,7 +12265,9 @@ async function drawSheet(door) {
     else if (d.leaf) l1.push(tag(d.leaf));
     const l2 = [];
     if (d.zoneNo || d.zoneName) l2.push(tag([d.zoneNo, d.zoneName].filter(Boolean).join(' · '), '', 'FA zone'));
-    if (d.access === 'code' || d.access === 'swipe') l2.push(tag(d.access === 'code' ? 'Code needed' : 'Swipe needed', '', 'Access'));
+    // access for the inspector (owner, 22 Dec 2026): the code itself, Swipe, or N/A; codes still never go in reports / exports
+    const accV = d.access === 'code' ? String(d.accessCode || '').trim() : '';
+    l2.push(`<span class="is-tag"><em>Access:</em>${accV ? `<span class="keep-case">${esc(accV)}</span>` : esc(d.access === 'code' ? 'Code (not entered)' : d.access === 'swipe' ? 'Swipe' : 'N/A')}</span>`);
     if (d.tagNo || d.labelAt) l2.push(tag(d.tagNo ? 'No. ' + d.tagNo : 'Fitted', '', 'Label'));
     if (d.nfcAt) l2.push(tag('Written', '', 'NFC'));
     const open = !form.hidden;

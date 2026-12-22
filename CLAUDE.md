@@ -1784,3 +1784,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.113.1 (22 Dec 2026, owner): pin details card no longer repeats the pin ref / location (they are in the sticky pin title);
   card = tags + Edit on the first row; Access tag only for Code / Swipe ("Code needed" / "Swipe needed", never the code itself);
   card redraws on any change inside #info-form (tested: Code → Swipe → None). GUIDE_REV 88 (text only).
+- v0.113.2 (22 Dec 2026, owner): pin card always shows the access for the inspector: "Access: N/A" / "Access: Swipe" / "Access: 1234"
+  (the code itself, keep-case; "Code (not entered)" if blank). Updates while the code is typed. Codes still never in reports / exports.

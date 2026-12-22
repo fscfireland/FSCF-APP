@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '88';
+export const GUIDE_REV = '89';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -115,7 +115,7 @@ export const GUIDE = [
     ['History › Fill in a form', 'Starts a form (pick which) for this door, with the site and drawing filled in.'],
     ['History › This door on other services', 'Every other copy of this door (other months / drawings), with its result; tap one to open it.'],
     ['Check type (first button in the row across the top)', 'Works for any type of check. Tap it to see which check this pin uses and to change it for this pin only. The drawing and other pins keep theirs.'],
-    ['Info', 'A summary card (the pin ref and location are in the title bar above): the fire rating (e.g. E30Sa, or FD30S: separate ratings), door style with its hand, FA zone, access (only when a code or swipe is needed) and label number. Tap Edit to change them (Done closes); a new pin opens on the boxes. Once a door style is picked, only the hand (LH / RH) is asked. What the door type and leaf letters mean is printed on the PDF report for the client.'],
+    ['Info', 'A summary card (the pin ref and location are in the title bar above): the fire rating (e.g. E30Sa, or FD30S: separate ratings), door style with its hand, FA zone, access (N/A, Swipe or the door code itself; codes never go in reports) and label number. Tap Edit to change them (Done closes); a new pin opens on the boxes. Once a door style is picked, only the hand (LH / RH) is asked. What the door type and leaf letters mean is printed on the PDF report for the client.'],
     ['Replacement (below Photos)', 'Replacement drop-down and its fields, and Fire door status: Nominal, Notional, Evidenced or Certificated (shown on the report).'],
     ['Replacement › Clear opening at 90°', 'On a door marked for replacement: Work it out opens the clear opening calculator with the door\'s width filled in; Save keeps the answer (mm, Pass / Fail and the minimum) on the door, the PDF report, the door logbook and the production list.'],
     ['Result, category and risk (above History)', 'Not inspected / Pass / Fail and the other results, the Category and the Risk rating.'],
