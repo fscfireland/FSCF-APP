@@ -517,7 +517,11 @@ export function suggestCustomerId(name, existing) {
 }
 
 // Tags like "3no_10mm_intumescent_combined_seals" → readable text and quantity
+// Spelling slips in the owner's workbook tags (owner, 22 Dec 2026: "HARDWOOD AND NOT HAEDWOOD"): shown and matched correctly
+export const fixTypos = (s) => String(s || '').replace(/haedwood/gi, (m) => (m[0] === 'H' ? 'Hardwood' : 'hardwood')).replace(/intimescent|intumescemt/gi, 'intumescent').replace(/maintainence/gi, 'maintenance');
+export const pdTagKey = (s) => fixTypos(String(s || '').toLowerCase());
 export function readableTag(tag) {
+  tag = fixTypos(tag);
   const m = /^(\d+)\s*no_?(.*)$/i.exec(tag || '');
   const q = m ? +m[1] : 1;
   const name = (m ? m[2] : tag || '').replace(/^\d{3}[a-z]_/, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
@@ -531,7 +535,7 @@ export function readableTag(tag) {
 // RATES table every door looks its rates up from. The quote's lines link to
 // the summary, so changing a rate in Excel updates every door and the quote.
 
-const keyOf = (s) => String(s || '').toLowerCase().replace(/^\d+\s*no[_\s]+/, '').replace(/[^a-z0-9]+/g, '');
+const keyOf = (s) => fixTypos(String(s || '').toLowerCase()).replace(/^\d+\s*no[_\s]+/, '').replace(/[^a-z0-9]+/g, '');
 // spelling variants Fieldwire tags come in: plural, "_sign(s)" suffix, "001b" code
 function variants(k) {
   const out = new Set();
@@ -551,6 +555,8 @@ export const PD_LINKS = [
   [/^SEA-013\b|hinge pad/i, 'hpad'],
   [/^SEA-014\b|batwing/i, 'batwing'],
   [/^SEA-0(11|32|33)\b|lock (kit|wrap)|wrap/i, 'intumescent_wrap'],
+  [/^SEA-.*\b10\s?x\s?4\b.*fire only/i, '10mm_heat_only_seal'],
+  [/^SEA-.*\b10\s?x\s?4\b/i, '10mm_combined_seal'],
   [/^SEA-.*\b25\s?x|^SEA-.*25mm/i, '25mm_combined_seal'],
   [/^SEA-.*\b20\s?x|^SEA-.*20mm/i, '20mm_combined_seal'],
   [/^SEA-.*\b15\s?x|^SEA-.*15mm/i, '15mm_combined_seal'],
@@ -558,6 +564,10 @@ export const PD_LINKS = [
   [/^DRPFF/i, 'face_fix_drop_seal'],
   [/^DRPR/i, 'drop_seal'],
   [/^HNG-/i, 'fr_hinges'],
+  [/^FIX-004\b|screws? for .*hinges/i, 'hinge_screws'],
+  [/^FIX-018\b|panel pins|glazing pins/i, 'glazing_pins'],
+  [/^TIM-017\b|glazing liner/i, 'hardwood_liner_105mm'],
+  [/^PAN-005\b|push pad \(EN 179/i, 'panic_bar_system'],
   [/^CLS-.*\b(size|power|en)\s?4\b/i, 'door_closer_power_4'],
   [/^CLS-/i, 'door_closer_min_power_3'],
   [/^LCK-0(07|09|12)\b|thumb\s?turn/i, '45/45t'],
@@ -565,7 +575,7 @@ export const PD_LINKS = [
   [/^HDL-00[1-8]\b|lever/i, 'fr_handle_set'],
   [/^PAN-00[1-4]\b/i, 'panic_bar_system'],
   [/^TIM-003\b|wedge/i, 'wedges'],
-  [/^TIM-018\b|dowel/i, 'haedwood_dowel'],
+  [/^TIM-018\b|dowel/i, 'hardwood_dowel'],
   [/^TIM-.*\bash\b.*lipping|^TIM-00[12]\b/i, 'ash_lipping_density_>640kg/m3'],
   [/^TIM-.*\boak\b.*lipping/i, 'oak_lipping_45mm'],
   [/^TIM-.*lipping/i, 'hardwood_lipping_density_>640kg/m3'],

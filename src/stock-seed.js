@@ -1814,7 +1814,7 @@ export const RT_SRC = 'Roundtower quote SQ-00007183, 16/12/2026';
 // [FSCF code, name, unit, Roundtower code, € ex VAT, quote description]
 export const RT_STOCK = [
   ['SEA-026', "Intumescent 10x4 SS graphite, fire & smoke, white, 2.1m – Mann McGowan Pyrostrip", 'length', '500PSSSA/BB', 2.85, 'PYROSTRIP 10x4 SS 10mm x 4mm WHITE Graphite Based Intumescent Fire & Smoke Only Seal x 2.1m Length'],
-  ['SEA-027', "Intumescent 15x4 graphite, fire only, white, 2.1m – Mann McGowan Pyrostrip", 'length', '500PSA 15X4', 2.06, 'Pirostrip 15mm X 4mm X 2.1m length - white graphite intumescent - fire only seal'],
+  ['SEA-027', "Intumescent 15x4 graphite, fire only, white, 2.1m – Mann McGowan Pyrostrip", 'length', '500PSA 15X4', 2.06, 'Pyrostrip 15mm X 4mm X 2.1m length - white graphite intumescent - fire only seal'],
   ['SEA-028', "Intumescent 20x4 SS graphite, brush pile fire & smoke, white, 2.1m – Mann McGowan Pyrostrip", 'length', '500PSSSA/BB', 4.00, 'PYROSTRIP 20x4 SS 20mm x 4mm x 2.1m Length White Graphite Intumescent Brush Pile Fire and Smoke Seal'],
   ['SEA-029', "Intumescent hinge pad, square, 1mm, 100x29mm – Mann McGowan Interdens", 'each', 'HGE 1mm Inter', 0.30, '1mm Interdens Hinge Pad Square - 100mm x 29mm'],
 ];

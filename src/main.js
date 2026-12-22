@@ -19,7 +19,8 @@ import { registerPdf, registerXlsx, PHOTO_STAGES, stageLabel } from './fstop.js'
 import { BUILTIN_FORMS, FORMS_FOLDER, ITEM_TYPES, OFFER_AT, OFFER_WORK, ANS, newItem, newTemplate, isAnswered, countItems, formPdf } from './forms.js';
 import { REPLACEMENTS, SUPPLY, FIELD_TYPES, DEFAULT_FIELD_SECTIONS, QMARK_SECTION, MFSS_SECTION, FSTOP_SECTION, switchSectionsFor, sectionsFor, ratingOf, swingOf, missingFor, readFwAttrs } from './fields.js';
 import { exportProjectPdf, exportRemedialPdf, loadJsPdf as loadJsPdfLib } from './report.js';
-import { readWorkbook, nextNumbers, totals, tabName, quotePdf, quoteXlsx, sellPrice, money, priceDoors, multiplier, pdLink, pdSheet, nextPd, pdName, pad3, WORK_TYPES, STATUSES as Q_STATUSES, VAT_RATES, isInspection, suggestCustomerId, readableTag } from './quotes.js';
+import { PD_RATES, PD_RATES_SRC } from "./cost-seed.js";
+import { readWorkbook, nextNumbers, totals, tabName, quotePdf, quoteXlsx, sellPrice, money, priceDoors, multiplier, pdLink, pdTagKey, pdSheet, nextPd, pdName, pad3, WORK_TYPES, STATUSES as Q_STATUSES, VAT_RATES, isInspection, suggestCustomerId, readableTag } from './quotes.js';
 import { parseDoorFile, downloadTemplate, matchListValue } from './importer.js';
 import { doorMapURL } from './minimap.js';
 import { getPosition, geoError, gpsText, mapLink } from './geo.js';
@@ -542,7 +543,7 @@ async function renderProjects() {
   if (!handTimer) { // once per app open (renderProjects runs every time Home is drawn)
     handTimer = setInterval(() => handCheck().catch(() => {}), 60e3);
     seedLadders().catch((err) => console.error(err));
-    setTimeout(() => seedTools().then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).then(() => seedQMats()).then(() => ashPrice()).catch((err) => console.error(err)), 7000);
+    setTimeout(() => seedTools().then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).then(() => seedQMats()).then(() => ashPrice()).then(() => seedCosting()).catch((err) => console.error(err)), 7000);
   }
   const projects = (await db.all('projects')).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt.localeCompare(a.updatedAt));
   const allDoors = await db.all('doors');
@@ -2567,6 +2568,34 @@ async function seedTools() {
 // whose name is still the old seeded name (names the owner changed himself are kept).
 // Ash lippings TIM-001 / TIM-002 (owner, 22 Dec 2026: "Anthony's ash lipping price at €15 per lipping"; ex VAT, rule): the
 // Inniskeen price on devices that loaded the stock before the price was known (only where no price is set yet).
+// SERV PD MASTER rate for a tag: the imported workbook's first, else the built-in copy (cost-seed.js)
+function pdRateFor(tag, rateBy) {
+  if (!tag) return null;
+  const r = rateBy?.get(pdTagKey(tag));
+  if (r) return r;
+  const b = PD_RATES[tag];
+  return b ? { item: tag, cost: b[0], labour: b[1], builtIn: true } : null;
+}
+// Once per device (owner, 22 Dec 2026: "use the pricing we already have from suppliers and my pricing docs for labour … a start"):
+// every FSCF code with no labour gets the labour of its SERV PD MASTER item, and its material cost only where the code has no
+// supplier / price list price. Nothing the owner typed is changed.
+async function seedCosting() {
+  if (lists.costSeed1 || isOperative() || !lists.qmats1) return;
+  const st = await sync.status().catch(() => ({}));
+  if (st.user && !st.lastSync) return;
+  const book = await quoteBook();
+  const rateBy = new Map((book?.rates || []).map((r) => [pdTagKey(r.item || r.tag), r]));
+  let n = 0;
+  for (const x of await stockRowsAll()) {
+    if (numOrNull(x.labour) != null) continue;
+    const r = pdRateFor(pdLink(x.code || '', stockName(x)), rateBy);
+    if (!r) continue;
+    const nx = { ...x, labour: Math.round(r.labour * 100) / 100, costFrom: `Starting figure: labour from ${PD_RATES_SRC} item ${r.item}${stockCost(x) > 0 ? ', material from the supplier price' : ''}` };
+    if (!(stockCost(x) > 0) && r.cost > 0) { nx.cost = Math.round(r.cost * 100) / 100; nx.costFrom += ' (material from the same PD item)'; }
+    await db.put('settings', nx); n++;
+  }
+  await saveLists({ costSeed1: true, costSeedN: n });
+}
 async function ashPrice() {
   if (lists.ashPrice1 || isOperative() || !lists.stockSeed2) return;
   const st = await sync.status().catch(() => ({}));
@@ -3754,8 +3783,8 @@ async function renderCosting() {
     return;
   }
   const book = await quoteBook();
-  const rateBy = new Map((book?.rates || []).map((r) => [String(r.item || r.tag || '').toLowerCase(), r]));
-  const tagRate = (tag) => (tag ? rateBy.get(String(tag).toLowerCase()) : null);
+  const rateBy = new Map((book?.rates || []).map((r) => [pdTagKey(r.item || r.tag), r]));
+  const tagRate = (tag) => pdRateFor(tag, rateBy);
   const mult = multiplier(pricingRule());
   const items = (await stockRowsAll()).filter((x) => x.code || stockName(x)).sort((a, b) => stockCat(a).localeCompare(stockCat(b)) || String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true }) || stockName(a).localeCompare(stockName(b)));
   const rec = await costingRec();
@@ -3772,7 +3801,7 @@ async function renderCosting() {
     const own = numOrNull(x.cost);
     const fall = stockCost({ ...x, cost: 0 });
     const lab = numOrNull(x.labour);
-    const from = [fall > 0 && own == null ? `material from your ${supPriceList(x).length ? 'supplier price' : 'price list'}` : '', r ? `PD master ${link}: ${money(r.cost)} + ${money(r.labour)} labour` : ''].filter(Boolean).join(' · ');
+    const from = [fall > 0 && own == null ? `material from your ${supPriceList(x).length ? 'supplier price' : 'price list'}` : '', /^Starting figure/.test(x.costFrom || '') && lab != null ? 'starting figure, change it if needed' : ''].filter(Boolean).join(' · ');
     return `<div class="cst-row ${isCosted(x) ? 'is-done' : ''}" data-id="${esc(x.id)}">
       <div class="cst-name"><b>${esc(x.code || '–')}</b> ${esc(stockName(x))}<small>${esc(stockUnit(x))}${from ? ' · ' + esc(from) : ''}</small></div>
       <div class="cst-in">
@@ -3784,7 +3813,7 @@ async function renderCosting() {
   const lineHtml = (key, label, note, o, link) => {
     const r = tagRate(link);
     return `<div class="cst-row cst-fixed ${numOrNull(o?.labour) != null || numOrNull(o?.cost) != null ? 'is-done' : ''}" data-fixed="${esc(key)}">
-      <div class="cst-name"><b>${esc(label)}</b><small>${esc([note, r ? `PD master ${link}: ${money(r.cost)} + ${money(r.labour)} labour` : ''].filter(Boolean).join(' · '))}</small></div>
+      <div class="cst-name"><b>${esc(label)}</b><small>${esc(note)}</small></div>
       <div class="cst-in">
         <label><span>Material €</span><input type="number" step="0.01" min="0" inputmode="decimal" class="cst-m" value="${numOrNull(o?.cost) ?? ''}" placeholder="${r ? ph(r.cost) || '0' : ''}"></label>
         <label><span>Labour €</span><input type="number" step="0.01" min="0" inputmode="decimal" class="cst-l" value="${numOrNull(o?.labour) ?? ''}" placeholder="${r ? ph(r.labour) || '0' : ''}"></label>
@@ -3797,9 +3826,9 @@ async function renderCosting() {
   app.innerHTML = `${head}<main class="page cst-page">
     <section class="panel">
       <div class="cst-count"><b>${done} of ${items.length}</b> FSCF codes costed<div class="cst-bar"><i style="width:${items.length ? Math.round((done / items.length) * 100) : 0}%"></i></div></div>
-      <p class="small muted">Type the material cost and labour for each code once (per unit, ex VAT). Pricing docs and quotes from your reports then use them, marked Confirmed. A grey number in a box is what the app uses now (your supplier price, or your SERV PD MASTER) until you type your own. Customer price uses your margin (${pricingRule() === 'margin40' ? '40% margin, ÷ 0.6' : '× 1.4'}, Pricing Hub › Margin).</p>
+      <p class="small muted">Type the material cost and labour for each code once (per unit, ex VAT). Pricing docs and quotes from your reports then use them, marked Confirmed. A grey number in a box is what the app uses now (your supplier price) until you type your own. Labour already filled in is a starting figure taken from your past pricing: change any of it. Customer price uses your margin (${pricingRule() === 'margin40' ? '40% margin, ÷ 0.6' : '× 1.4'}, Pricing Hub › Margin).</p>
       <div class="row-btns cst-btns">
-        ${canFill ? `<button class="btn" id="cst-fill">${icon('list')} Fill ${canFill} blank labour from PD master</button>` : ''}
+        ${canFill ? `<button class="btn" id="cst-fill">${icon('list')} Fill ${canFill} blank labour from past pricing</button>` : ''}
         <button class="btn" id="cst-xout">${icon('sheet')} Costing sheet (Excel)</button>
         <label class="btn">${icon('upload')} Load filled sheet<input type="file" id="cst-xin" accept=".xlsx,.xls" hidden></label>
       </div>
@@ -12001,9 +12030,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.116.0';
+const VERSION_TAG = 'app v0.116.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Business › Costing: set material and labour for every FSCF code, routing, maintenance and fail items once; pricing docs and quotes use them (Confirmed). Excel sheet to fill on the laptop';
+const WHATS_NEW = 'Costing: 143 FSCF codes now have starting labour figures from your past pricing (material from your supplier prices); spelling fixed (hardwood dowel). Change any of them on Business › Costing.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

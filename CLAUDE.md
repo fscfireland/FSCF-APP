@@ -1852,3 +1852,16 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   COSTED + HOW TO FILL IN) and Load filled sheet (matched by CODE; only real changes saved; ROUTING / MAINT rows). pdExtra rows carry
   `own`; quotes.js priceDoors: own labour / cost first → status "Confirmed", else stock cost + PD master tag as before; priced fail
   items "Confirmed" too. numOrNull keeps 4 decimals (supplier prices like 0.1547). Tested $S/qmt/cst.cjs (S9+). GUIDE_REV 93.
+- v0.116.1 (22 Dec 2026, owner: "use the pricing we already have from suppliers and my pricing docs for labour … a start"):
+  `src/cost-seed.js` PD_RATES = material + labour of the 31 SERV PD MASTER tags the FSCF codes link to (copied from his workbook;
+  built in so it works with no workbook imported). `seedCosting` (after ashPrice, flag costSeed1, owner only, waits for first
+  sync): every stock code with NO labour gets the linked tag's labour (imported book rates first, else PD_RATES via pdRateFor),
+  material only where the code has no supplier / price list price; costFrom "Starting figure…". 143 of 223 codes filled; the
+  other 80 (BLD, FIL, FIX, TLS consumables, kick plates, glazing per m², beads, architrave, mahogany strips…) have no PD item.
+  More PD_LINKS: 10x4 seals, hinge screws, panel / glazing pins, glazing liner, EN 179 push pad. Owner: "I don't need the text
+  from the PD master on each item, I'm moving away from it, it's just reference for you": Costing rows / ROUTING / MAINT no
+  longer show "PD master tag: € + € labour"; a filled row says "starting figure, change it if needed". Spelling: his tag
+  haedwood_dowel shown / matched as hardwood_dowel (quotes.js fixTypos / pdTagKey also fix intimescent, intumescemt,
+  maintainence in his tags; his workbook itself is not changed). Whole-app spelling check (codespell + pyspellchecker over all
+  strings in src): only "Pirostrip" (Roundtower note) fixed → Pyrostrip; "Relavant / Seperate" kept on purpose (old import
+  column names they must match); British spellings kept.
