@@ -1922,3 +1922,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   261CN877…pdf") and motor tax 31/08/2027 (Motor Tax Online confirmation email 15/08/2026, period 01-09-2026 – 31-08-2027); notes
   say where each came from. NOT found: insurance renewal (QuoteDevil commercial vehicle policy 3/57/183137496 paid 18/03/2026; the
   policy PDFs are password-locked) and next service (nothing in Drive, Gmail or Calendar): owner to type them in.
+- v0.119.2 (22 Dec 2026, owner: "insurance due to be paid 17/3/2027"): VAN_DATES.insurance = 2027-03-17; flag now vehDates2 so
+  devices that ran v0.119.1 fill the insurance box too (blank boxes only, notes added only for boxes filled).
