@@ -90,12 +90,12 @@ h1{font-size:30px;line-height:1.1;margin:0 0 6px}
         <div class="body">
           <div class="sum">
             <div class="top"><span class="ref">005</span><span class="loc">Kitchen</span><button class="edit" id="ed" type="button">✎ Edit</button></div>
-            <div class="tags"><span class="tag r">E60Sa (FD60S)</span><span class="tag">Type 2 · SASD vision</span><span class="tag">SASD RH</span></div>
+            <div class="tags"><span class="tag r">E60Sa (FD60S)</span><span class="tag">Type 2 · SASD RH · vision</span></div>
             <div class="tags"><span class="tag"><em>FA zone</em>4 · North wing</span><span class="tag"><em>Access</em>None</span><span class="tag"><em>Label</em>No. 000003</span></div>
             <div class="mini" id="form" hidden>
               <div class="g3"><div class="f"><span>Pin ref</span><div class="box">005</div></div><div class="f"><span>Zone</span><div class="box">4 ▾</div></div><div class="f"><span>Location / room</span><div class="box">Kitchen</div></div></div>
-              <div class="g2"><div class="f"><span>Door type</span><div class="box">E60Sa ▾</div></div><div class="f"><span>Leaf / swing</span><div class="box">SASD RH ▾</div></div></div>
-              <div class="g2"><div class="f"><span>Door style</span><div class="box">Type 2 ▾</div></div><div class="f"><span>FA zone name</span><div class="box">North wing</div></div></div>
+              <div class="g2"><div class="f"><span>Door type ▾</span><div class="box">E60Sa (FD60S) ▾</div></div><div class="f"><span>FA zone name</span><div class="box">North wing</div></div></div>
+              <div class="g2"><div class="f"><span>Door style ▾</span><div class="box">Type 2 ▾</div></div><div class="f"><span>Hand ▾</span><div class="box">RH ▾</div></div></div>
               <div class="f"><span>Access</span><div class="seg"><i class="on">None</i><i>Code</i><i>Swipe</i></div></div>
               <div class="g2"><div class="tick">Label fitted</div><div class="btn">Write NFC tag</div></div>
             </div>
@@ -108,7 +108,7 @@ h1{font-size:30px;line-height:1.1;margin:0 0 6px}
           </div>
         </div>
       </div>
-      <p class="note">Sample door. Copper tag = the fire rating. The form under Edit keeps every box from today, two to a row where they fit (location beside pin ref and zone; door type beside leaf; style beside FA zone name). Write NFC tag sits inside the form, as it's only used once per door.</p>
+      <p class="note">Sample door. Copper tag = the fire rating. SASD is shown once: the door style (Type 2 = single leaf, vision panel) already says single acting single door, so only the hand is added. Under Edit the drop-downs stay drop-downs (zone, door type, door style, hand); pin ref, location and FA zone name stay typed boxes. Hand only asks LH / RH when the style needs one; a style that doesn't (e.g. DASD) hides it. A door with no style picked keeps the full Leaf / swing drop-down. Write NFC tag sits inside the form, as it's only used once per door.</p>
     </div>
   </div>
 
