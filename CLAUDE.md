@@ -2096,7 +2096,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   not linked here (Claude app or not signed in): "Your Google tasks" (#tk-gcal, drawGoogleTasksFromCalendar) = his Google tasks with
   a date read from his Google Calendar (focus-time events with taskId, last 60 days + next 4 months), read only, Open in Google Tasks.
   Tasks with no date can only come in on the web address (Google Tasks sign-in). Tested in a frame with a stand-in Claude ($S/tk/c.cjs).
-- v0.126.0 (23 Dec 2026, owner: "DO 6, 7 AND 9" + Schedule spill + "my tasks seem to be duplicated"): (1) BOOK A VISIT
+- v0.126.0 (23 Dec 2026, live version 1798026007-08dd, owner: "DO 6, 7 AND 9" + Schedule spill + "my tasks seem to be duplicated"): (1) BOOK A VISIT
   (roadmap 6): Schedule › Inspections rows and calendar days have Book a visit / Change booking (`bookVisit` in main.js):
   date, start (08:30), how long (2 h), title "Inspection – SITE · DRAWING (n doors)", place = project.address, notes = doors
   due; settings rows kind 'booking' {projectId, planId, date, start, mins, allDay, title, place, notes, doors, eventId, link,
