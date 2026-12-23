@@ -97,6 +97,7 @@ import { wireCamera } from './camera.js';
 import { matStandard, matStdText } from './matstd.js';
 import { googleHere, googleState, googleSignIn, googleSignOut, googleHasScope, gTasksApi, gCalEvents, gCalInsert, gCalPatch, gCalDelete } from './google.js';
 import { allTasks, saveTask, tickTask, deleteTask, syncGoogleTasks } from './tasks.js';
+import { QMS_FOLDER, QREF, QMS_PRACTICE, QMS_DRAFT, OBJ_STATUS, NCR_TYPES, NCR_STATUS, NCR_SEV, ncrType, ncrStatusName, nextNcrRef, ncrLate, ncrStats, objAuto, qmsSnap, qmsPdf, ncrPdf, ncrRegisterPdf } from './quality.js';
 
 const app = document.getElementById('app');
 const sheetRoot = document.getElementById('sheet-root');
@@ -543,7 +544,7 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po', 'onboard', 'onboarder'].includes(state.view)) {
+    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy'].includes(state.view)) {
       // the business side is the owner's only (roadmap 3)
       app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
       $('#back').onclick = back;
@@ -575,6 +576,8 @@ async function render() {
     else if (state.view === 'po') await renderPo();
     else if (state.view === 'onboard') await renderOnboard();
     else if (state.view === 'onboarder') await renderOnboarder();
+    else if (state.view === 'quality') await renderQuality();
+    else if (state.view === 'qpolicy') await renderQPolicy();
     else if (state.view === 'notes') await renderNotes();
     else if (state.view === 'sitemap') await renderSiteMap();
     else if (state.view === 'note') await renderNote();
@@ -2605,6 +2608,7 @@ async function renderBizHub() {
         <button class="lib-card" id="bh-spend">${icon('list')}<span><b>Suppliers &amp; subcontractors</b><small>What you spent with each this year · RCT</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-quotes">${icon('report')}<span><b>Quotes &amp; invoices</b><small>Make, send, add to workbook</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-onboard">${icon('list')}<span><b>Onboarding</b><small>New starters · Week 1 day by day to the 6-month review · induction, sign-offs</small></span>${icon('more')}</button>
+        <button class="lib-card" id="bh-quality">${icon('shield')}<span><b>Quality (ISO 9001)</b><small>Quality policy and objectives · complaints · nonconformities and corrective actions</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-costing">${icon('list')}<span><b>Costing</b><small>Material and labour for every FSCF code, routing, maintenance, fail items</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-pricing">${icon('list')}<span><b>Pricing Hub</b><small>Prices, margin, fail item costs</small></span>${icon('more')}</button>
         <div class="row-btns"><button class="btn" id="bh-lock">${icon('shield')} Lock prices</button></div>`
@@ -2621,6 +2625,7 @@ async function renderBizHub() {
   $('#bh-pos')?.addEventListener('click', () => go({ view: 'pos' }));
   $('#bh-costing')?.addEventListener('click', () => go({ view: 'costing' }));
   $('#bh-onboard')?.addEventListener('click', () => go({ view: 'onboard' }));
+  $('#bh-quality')?.addEventListener('click', () => go({ view: 'quality' }));
   $('#bh-pricing')?.addEventListener('click', () => go({ view: 'pricing' }));
   $('#bh-fails')?.addEventListener('click', () => { openFolds.add('defs'); go({ view: 'settings', focus: 's-defs' }); });
   $('#bh-lock')?.addEventListener('click', () => { libUnlocked = false; toast('Locked: prices and time hidden'); refresh(); });
@@ -2794,15 +2799,258 @@ async function renderOnboarder() {
   $('#onb-pdf').onclick = () => onbMakePdf(rec).catch((e) => toast(e.message, 'error'));
 }
 
+
+// ---------- Quality system, ISO 9001 (owner, 23 Dec 2026: "YES START THE ISO PIECES"; quality.js) ----------
+// Owner only, behind the PIN like onboarding. Policy / scope / objectives = settings row id 'qms'; nonconformities and
+// complaints = settings rows kind 'ncr' (one per record, merge per record across devices).
+const ncrList = async () => (await db.all('settings')).filter((x) => x.kind === 'ncr' && !x.deleted).sort((a, b) => String(b.date || b.at).localeCompare(String(a.date || a.at)) || String(b.ref).localeCompare(String(a.ref)));
+const qmsGet = async () => { const q = await db.get('settings', 'qms').catch(() => null); return q && !q.deleted ? q : null; };
+const qmsOf = (q) => ({ scope: QMS_DRAFT.scope, exclusions: QMS_DRAFT.exclusions, policy: QMS_DRAFT.policy, objectives: QMS_DRAFT.objectives.map((o) => ({ ...o })), ...(q || {}) });
+const qLocked = (title) => {
+  app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>${esc(title)}</b><small>Owner only</small></div></header>
+    <main class="page"><section class="panel bh-lock"><p><b>Locked</b></p><p class="small muted">Enter your PIN to open the quality system.</p><button class="btn primary" id="q-unlock">${icon('shield')} Unlock</button></section></main>`;
+  $('#back').onclick = back;
+  $('#q-unlock').onclick = () => unlockOwner();
+};
+async function renderQuality() {
+  if (!priced()) return qLocked('Quality (ISO 9001)');
+  const q0 = await qmsGet();
+  const q = qmsOf(q0);
+  const list = await ncrList();
+  const yr = new Date().getFullYear();
+  const st = ncrStats(list, yr);
+  const tdy = new Date().toISOString().slice(0, 10);
+  const changed = q0?.approved && fnv(qmsSnap(q).join('\n')) !== fnv((q0.approved.snap || []).join('\n'));
+  const pol = q0?.approved ? `Approved ${fmtDate(q0.approved.at)} by ${q0.approved.name}${changed ? ' · changed since: approve again' : ''}` : q0 ? 'Draft saved · not approved yet' : 'Draft from the app · review and approve it';
+  const card = (x) => `<button type="button" class="lib-card ncr-card ${x.status === 'closed' ? 'ncr-closed' : ''}" data-id="${esc(x.id)}">${icon(x.type === 'complaint' ? 'mail' : 'info')}<span><b>${esc(x.ref)} · ${esc(ncrType(x.type))}</b>
+      <small>${esc((x.what || '').slice(0, 110))}${(x.what || '').length > 110 ? '…' : ''}</small>
+      <small class="${ncrLate(x, tdy) ? 'onb-late' : 'muted'}">${esc(fmtDate(x.date))} · ${esc(ncrStatusName(x.status))}${x.site ? ' · ' + esc(x.site) : ''}${ncrLate(x, tdy) ? ' · action overdue' : ''}</small></span>${icon('more')}</button>`;
+  const open = list.filter((x) => x.status !== 'closed');
+  const closed = list.filter((x) => x.status === 'closed');
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>Quality (ISO 9001)</b><small>Owner only · policy, objectives, complaints, corrective actions</small></div></header>
+    <main class="page">
+      <button type="button" class="lib-card" id="q-policy">${icon('shield')}<span><b>Quality policy, scope &amp; objectives</b><small class="${q0?.approved && !changed ? 'muted' : 'onb-late'}">${esc(pol)}</small></span>${icon('more')}</button>
+      <section class="panel"><p><b>${yr} so far</b></p>
+        <p class="small">${st.total} recorded · ${st.open} open${st.late ? ` · <span class="onb-late">${st.late} action${st.late === 1 ? '' : 's'} overdue</span>` : ''} · ${st.complaints} complaint${st.complaints === 1 ? '' : 's'} · ${st.closed} closed (${st.verified} checked as worked)</p>
+        <div class="row-btns q-new"><button type="button" class="btn primary" id="q-ncr">${icon('plus')} Nonconformity</button><button type="button" class="btn primary" id="q-comp">${icon('plus')} Complaint</button></div>
+        <div class="row-btns"><button type="button" class="btn" id="q-reg">${icon('report')} Register (PDF)</button></div></section>
+      ${open.length ? `<details class="ffold" open><summary>${icon('folder')}<b>Open</b><span class="muted">${open.length}</span></summary><div class="ffold-body">${open.map(card).join('')}</div></details>` : ''}
+      ${closed.length ? `<details class="ffold"><summary>${icon('folder')}<b>Closed</b><span class="muted">${closed.length}</span></summary><div class="ffold-body">${closed.map(card).join('')}</div></details>` : ''}
+      ${list.length ? '' : '<section class="panel"><p><b>Nothing recorded yet.</b></p><p class="small muted">Record anything that went wrong: a customer complaint, a fault on our own repair or install, a wrong or faulty product from a supplier, a subcontractor problem or an audit finding. For each one: put it right, find why it happened, stop it happening again, and check that worked.</p></section>'}
+      <p class="small muted keep-case">Ref: ${esc(QREF.ncr)}; ${esc(QREF.complaint)}. ${esc(QMS_PRACTICE)}.</p>
+    </main>`;
+  $('#back').onclick = back;
+  $('#q-policy').onclick = () => go({ view: 'qpolicy' });
+  $('#q-ncr').onclick = async () => { if (await editNcr(null, 'internal')) renderQuality(); };
+  $('#q-comp').onclick = async () => { if (await editNcr(null, 'complaint')) renderQuality(); };
+  $$('.ncr-card').forEach((b) => (b.onclick = async () => { const x = await db.get('settings', b.dataset.id); if (x && (await editNcr(x))) renderQuality(); }));
+  $('#q-reg').onclick = async () => {
+    const bz = busy('Making the register…');
+    try {
+      const blob = await ncrRegisterPdf(list);
+      const old = (await projectFiles(LIB)).filter((f) => f.ncrRegister);
+      for (const f of old) await db.remove('files', f.id);
+      const file = await addBlob(LIB, blob, `FSCF-QMS-03 NCR register ${today()}.pdf`, QMS_FOLDER, { ncrRegister: true });
+      bz.done(); toastAction('Register saved in My files › Quality', 'Open', () => openFile(file).catch(() => {}));
+    } catch (e) { bz.done(); toast(e.message, 'error'); }
+  };
+}
+async function renderQPolicy() {
+  if (!priced()) return qLocked('Quality policy');
+  const q0 = await qmsGet();
+  const q = qmsOf(q0);
+  const st = ncrStats(await ncrList());
+  let objs = q.objectives.map((o) => ({ ...o }));
+  const objHtml = () => objs.map((o, i) => `<div class="panel q-obj" data-i="${i}"><p class="small"><b>Objective ${i + 1}</b>${o.auto ? ' <span class="muted">· measured by the app</span>' : ''}</p>
+      <label class="field"><span>Objective</span><textarea name="text" rows="3">${esc(o.text || '')}</textarea></label>
+      <div class="info-grid cdoc-dates"><label class="field"><span>How it is measured</span><input name="measure" value="${esc(o.measure || '')}" autocomplete="off"></label><label class="field"><span>Target</span><input name="target" value="${esc(o.target || '')}" autocomplete="off"></label></div>
+      <div class="info-grid cdoc-dates"><label class="field"><span>Who</span><input name="who" value="${esc(o.who || '')}" autocomplete="off"></label><label class="field"><span>By when</span><input type="date" name="due" value="${esc(o.due || '')}"></label></div>
+      <div class="info-grid cdoc-dates"><label class="field"><span>Status</span><select name="status">${OBJ_STATUS.map(([v, l]) => `<option value="${v}" ${(o.status || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="field"><span>Result / progress</span><input name="result" value="${esc(o.result || '')}" autocomplete="off"></label></div>
+      ${o.auto ? `<p class="small muted">${esc(objAuto(o, st))}</p>` : ''}
+      <div class="row-btns"><button type="button" class="btn sm q-obj-x" data-i="${i}">${icon('trash')} Remove</button></div></div>`).join('');
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>Quality policy</b><small>FSCF-QMS-01 · scope, policy, objectives</small></div></header>
+    <main class="page">
+      <section class="panel"><p class="small ${q0?.approved ? 'muted' : 'onb-late'}">${q0?.approved ? `Approved ${esc(fmtDate(q0.approved.at))} by ${esc(q0.approved.name)}. Change anything, save, then approve again: the document goes up one revision.` : 'This is a starting draft written by the app from the work FSCF Ireland Ltd does. Change it to your own words, then approve and sign it.'}</p></section>
+      <form id="q-form">
+        <label class="field"><span>Scope: what the quality system covers</span><textarea name="scope" rows="4">${esc(q.scope)}</textarea></label>
+        <label class="field"><span>Anything not included (and why)</span><textarea name="exclusions" rows="2" placeholder="e.g. design: FSCF does not design doorsets">${esc(q.exclusions || '')}</textarea></label>
+        <p class="small muted keep-case">Ref: ${esc(QREF.scope)}</p>
+        <label class="field"><span>Quality policy (one paragraph or point per line)</span><textarea name="policy" rows="12">${esc(q.policy)}</textarea></label>
+        <p class="small muted keep-case">Ref: ${esc(QREF.policy)}</p>
+        <h3 class="sec-h">Quality objectives</h3>
+        <div id="q-objs">${objHtml()}</div>
+        <div class="row-btns"><button type="button" class="btn" id="q-obj-add">${icon('plus')} Add objective</button></div>
+        <p class="small muted keep-case">Ref: ${esc(QREF.obj)}</p>
+      </form>
+      <div class="row-btns"><button type="button" class="btn" id="q-save">${icon('check')} Save</button><button type="button" class="btn primary" id="q-approve">${icon('pencil')} Approve and sign</button></div>
+      <div class="row-btns"><button type="button" class="btn" id="q-pdf">${icon('report')} PDF</button></div>
+      <p class="small muted">${esc(QMS_PRACTICE)}.</p>
+    </main>`;
+  $('#back').onclick = back;
+  const readObjs = () => { objs = $$('.q-obj').map((el) => { const i = +el.dataset.i; const v = (n) => el.querySelector(`[name=${n}]`).value.trim(); return { ...objs[i], text: v('text'), measure: v('measure'), target: v('target'), who: v('who'), due: v('due'), status: v('status'), result: v('result') }; }).filter((o) => o.text); };
+  const wireObjs = () => $$('.q-obj-x').forEach((b) => (b.onclick = () => { readObjs(); objs.splice(+b.dataset.i, 1); $('#q-objs').innerHTML = objHtml(); wireObjs(); }));
+  wireObjs();
+  $('#q-obj-add').onclick = () => { readObjs(); objs.push({ id: 'o' + db.uid(), text: '' }); $('#q-objs').innerHTML = objHtml(); wireObjs(); $$('.q-obj').pop()?.querySelector('textarea')?.focus(); };
+  const collect = () => { readObjs(); const f = $('#q-form'); return { ...(q0 || {}), id: 'qms', kind: 'qms', scope: f.scope.value.trim(), exclusions: f.exclusions.value.trim(), policy: f.policy.value.replace(/\r/g, '').trim(), objectives: objs }; };
+  const save = async () => { const rec = collect(); await db.put('settings', rec); return rec; };
+  $('#q-save').onclick = async () => { await save(); toast('Saved'); };
+  $('#q-approve').onclick = async () => {
+    const rec = await save();
+    const s = await signaturePad({ title: 'Approve the quality policy', name: lists.inspector || '', saved: lists.signature });
+    if (!s) return;
+    const at = new Date().toISOString();
+    const r2 = { ...rec, approved: { name: s.name || lists.inspector || '', at, sig: { data: s.data, w: s.w, h: s.h }, snap: qmsSnap(rec) } };
+    await db.put('settings', r2);
+    await docSweep().catch(() => {});
+    await refreshDocs();
+    await qmsMakePdf(r2);
+    renderQPolicy();
+  };
+  $('#q-pdf').onclick = async () => { const rec = await save(); qmsMakePdf(rec).catch((e) => toast(e.message, 'error')); };
+}
+async function qmsMakePdf(rec) {
+  const bz = busy('Making the quality policy…');
+  try {
+    await refreshDocs();
+    const blob = await qmsPdf(rec, ncrStats(await ncrList()));
+    if (rec.fileId) { const old = await db.get('files', rec.fileId); if (old) await db.remove('files', rec.fileId); }
+    const file = await addBlob(LIB, blob, `FSCF-QMS-01 Quality policy${rec.approved ? '' : ' DRAFT'} ${today()}.pdf`, QMS_FOLDER, { qms: true });
+    await db.put('settings', { ...rec, fileId: file.id });
+    bz.done();
+    toastAction('Quality policy saved in My files › Quality', 'Open', () => openFile(file).catch(() => {}));
+  } catch (e) { bz.done(); throw e; }
+}
+// one nonconformity / complaint: add or change. Returns the saved record (or { deleted }), null when cancelled.
+async function editNcr(x0, type = 'internal') {
+  const all = await ncrList();
+  const x = x0 || { type, date: today(), raisedBy: lists.inspector || '', status: 'open', severity: 'minor', photos: [] };
+  const projects = (await db.all('projects')).filter((p) => p.id !== LIB).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
+  const custs = (await customerList()).map((c) => c.company || c.name).filter(Boolean).sort((a, b) => a.localeCompare(b));
+  let photos = [...(x.photos || [])];
+  const files = {};
+  for (const id of photos) { const f = await db.get('files', id); if (f) files[id] = f; }
+  photos = photos.filter((id) => files[id]);
+  const v = x.verify || {};
+  const opt = (arr, cur) => arr.map(([k, l]) => `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  const fold = (title, inner, open) => `<details class="ffold ncr-fold" ${open ? 'open' : ''}><summary><b>${title}</b></summary><div class="ffold-body">${inner}</div></details>`;
+  const ta = (n, label, val, rows = 3, ph = '') => `<label class="field"><span>${label}</span><textarea name="${n}" rows="${rows}" placeholder="${esc(ph)}">${esc(val || '')}</textarea></label>`;
+  const inp = (n, label, val, t = 'text') => `<label class="field"><span>${label}</span><input type="${t}" name="${n}" value="${esc(val || '')}" autocomplete="off"></label>`;
+  const drawPics = (f) => {
+    const box = f.querySelector('#ncr-pics');
+    box.innerHTML = photos.map((id, i) => `<span class="tool-ph"><img alt="" src="${thumbUrl(files[id])}" data-i="${i}"><button type="button" class="tool-ph-x" data-i="${i}" aria-label="Remove photo">×</button></span>`).join('') || '<small class="muted">No photos.</small>';
+    box.querySelectorAll('img').forEach((im) => (im.onclick = () => openFile(files[photos[+im.dataset.i]]).catch(() => {})));
+    box.querySelectorAll('.tool-ph-x').forEach((b) => (b.onclick = (e) => { e.preventDefault(); photos.splice(+b.dataset.i, 1); drawPics(f); }));
+  };
+  const addPics = async (f, list) => {
+    const bz = busy('Saving photo…');
+    try {
+      for (const file of list) {
+        const { blob } = await compressImage(file, 1600, 0.82);
+        const rec = await addBlob(LIB, blob, `${x.ref || 'NCR'} photo ${today()}.jpg`, QMS_FOLDER, { ncrPhoto: true });
+        files[rec.id] = rec; photos.push(rec.id);
+      }
+    } catch (err) { toast('Could not add the photo: ' + err.message, 'error'); }
+    bz.done(); drawPics(f);
+  };
+  const isComp = (t) => t === 'complaint';
+  const r = await dialog({
+    title: x0 ? `${x.ref} · ${ncrType(x.type)}` : type === 'complaint' ? 'New complaint' : 'New nonconformity',
+    body: `
+      ${fold('1. What happened', `
+        <label class="field"><span>Type</span><select name="type" id="ncr-type">${opt(NCR_TYPES, x.type)}</select></label>${inp('date', 'Date', x.date, 'date')}
+        <div class="ncr-comp" ${isComp(x.type) ? '' : 'hidden'}>
+          <label class="field"><span>Customer</span><select name="customer"><option value=""></option>${[...new Set([...(x.customer ? [x.customer] : []), ...custs])].map((c) => `<option ${c === x.customer ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+          ${inp('ackAt', 'Complaint acknowledged on', x.ackAt, 'date')}</div>
+        <label class="field"><span>Site</span><select name="projectId"><option value="">None</option>${projects.map((p) => `<option value="${esc(p.id)}" ${p.id === x.projectId ? 'selected' : ''}>${esc(p.site || 'Site')}</option>`).join('')}</select></label>
+        <div class="info-grid cdoc-dates">${inp('door', 'Door / pin / item', x.door)}${inp('supplier', 'Supplier / subcontractor', x.supplier)}</div>
+        ${ta('what', 'What happened', x.what, 4, 'What was wrong, where, how it was found')}
+        ${ta('req', 'What should have happened (requirement not met)', x.req, 2, 'e.g. the standard, the spec, the RAMS, the customer\'s order')}
+        <div class="info-grid cdoc-dates"><label class="field"><span>Severity</span><select name="severity">${opt(NCR_SEV, x.severity)}</select></label>${inp('raisedBy', 'Raised by', x.raisedBy)}</div>
+        <div class="tool-pics" id="ncr-pics"></div>
+        <div class="row-btns"><label class="btn sm">${icon('camera')} Take photo<input type="file" id="ncr-cam" accept="image/*" capture="environment" hidden></label>
+          <label class="btn sm">${icon('image')} Gallery<input type="file" id="ncr-gal" accept="image/*" multiple hidden></label></div>`, !x0)}
+      ${fold('2. Put it right now', `${ta('correction', 'Correction', x.correction, 3, 'What was done straight away')}
+        <div class="info-grid cdoc-dates">${inp('correctionBy', 'Done by', x.correctionBy)}${inp('correctionAt', 'Date', x.correctionAt, 'date')}</div>`, x0 && !x.correction)}
+      ${fold('3. Why it happened', `${ta('cause', 'Root cause', x.cause, 3, 'Ask "why?" until you reach the real cause')}
+        ${ta('elsewhere', 'Could it happen elsewhere (other doors, sites, people)?', x.elsewhere, 2)}`, x0 && x.correction && !x.cause)}
+      ${fold('4. Stop it happening again', `${ta('action', 'Corrective action', x.action, 3)}
+        <div class="info-grid cdoc-dates">${inp('actionBy', 'Who', x.actionBy)}${inp('actionDue', 'By when', x.actionDue, 'date')}</div>
+        ${inp('actionDone', 'Done on', x.actionDone, 'date')}
+        ${ta('docChange', 'Documents, RAMS, checklists or training to change', x.docChange, 2)}
+        ${ta('risk', 'Risks or opportunities to update', x.risk, 2)}`, x0 && x.cause && !x.action)}
+      ${fold('5. Check it worked', `<div class="info-grid cdoc-dates">${inp('vAt', 'Checked on', v.at, 'date')}${inp('vBy', 'Checked by', v.by)}</div>
+        <label class="field"><span>Did it work?</span><select name="vEff"><option value=""></option><option value="yes" ${v.effective === 'yes' ? 'selected' : ''}>Yes</option><option value="no" ${v.effective === 'no' ? 'selected' : ''}>No: more action needed</option></select></label>
+        ${ta('vNote', 'How it was checked', v.note, 2)}`, x0 && x.action && x.status !== 'closed')}
+      <label class="field"><span>Status</span><select name="status">${opt(NCR_STATUS, x.status || 'open')}</select></label>
+      <p class="small muted keep-case">Ref: ${esc(QREF.ncr)}</p>`,
+    onOpen: (f) => {
+      drawPics(f);
+      f.querySelector('#ncr-cam').onchange = (e) => addPics(f, [...e.target.files]);
+      f.querySelector('#ncr-gal').onchange = (e) => addPics(f, [...e.target.files]);
+      f.querySelector('#ncr-type').onchange = (e) => { f.querySelector('.ncr-comp').hidden = !isComp(e.target.value); };
+    },
+    buttons: [...(x0 ? [{ label: 'Delete', value: 'del', kind: 'danger' }, { label: 'PDF', value: 'pdf' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: 'save', kind: 'primary' }],
+  });
+  if (!r?.value) return null;
+  if (r.value === 'del') {
+    if (!(await confirmBox('Delete this record?', `${x.ref} will be removed from the register. Records are normally kept: close it instead unless it was made by mistake.`, 'Delete', true))) return null;
+    await db.remove('settings', x.id); return { deleted: true };
+  }
+  const d = r.data;
+  const proj = projects.find((p) => p.id === d.projectId);
+  let status = d.status || 'open';
+  if (status === 'closed' && d.vEff !== 'yes' && x.status !== 'closed') {
+    if (!(await confirmBox('Close without the check?', 'The check that the action worked is not recorded as Yes. Close it anyway?', 'Close it'))) status = d.action ? 'verify' : 'action';
+  }
+  const now = new Date().toISOString();
+  const rec = {
+    ...x, id: x.id || 'ncr-' + db.uid(), kind: 'ncr', ref: x.ref || nextNcrRef(all, Number((d.date || today()).slice(0, 4))), at: x.at || now,
+    type: d.type, date: d.date, customer: isComp(d.type) ? d.customer : '', ackAt: isComp(d.type) ? d.ackAt : '', projectId: d.projectId || '', site: proj?.site || '',
+    door: d.door.trim(), supplier: d.supplier.trim(), what: d.what.trim(), req: d.req.trim(), severity: d.severity, raisedBy: d.raisedBy.trim(),
+    correction: d.correction.trim(), correctionBy: d.correctionBy.trim(), correctionAt: d.correctionAt, cause: d.cause.trim(), elsewhere: d.elsewhere.trim(),
+    action: d.action.trim(), actionBy: d.actionBy.trim(), actionDue: d.actionDue, actionDone: d.actionDone, docChange: d.docChange.trim(), risk: d.risk.trim(),
+    verify: { at: d.vAt, by: d.vBy.trim(), effective: d.vEff, note: d.vNote.trim() }, status, photos,
+    closedAt: status === 'closed' ? x.closedAt || now : '', closedBy: status === 'closed' ? x.closedBy || lists.inspector || '' : '',
+    docCtl: x.docCtl || docSnap('qms-ncr'),
+  };
+  if (!rec.what) { toast('Say what happened first', 'error'); return editNcr({ ...rec, id: x.id }, type); }
+  await db.put('settings', rec);
+  if (r.value === 'pdf' || (status === 'closed' && x.status !== 'closed')) await ncrMakePdf(rec).catch((e) => toast(e.message, 'error'));
+  else toast(`${rec.ref} saved`);
+  return rec;
+}
+async function ncrMakePdf(rec) {
+  const bz = busy('Making the record…');
+  try {
+    const pics = [];
+    for (const id of rec.photos || []) {
+      const f = await db.get('files', id); if (!f?.blob) continue;
+      try { let w = 4; let h = 3; try { const bm = await createImageBitmap(f.blob); w = bm.width; h = bm.height; bm.close?.(); } catch { /* 4:3 */ } pics.push({ data: await blobToDataUrl(f.blob), w, h }); } catch { /* skip */ }
+    }
+    const blob = await ncrPdf(rec, pics);
+    if (rec.fileId) { const old = await db.get('files', rec.fileId); if (old) await db.remove('files', rec.fileId); }
+    const file = await addBlob(LIB, blob, `${rec.ref} ${ncrType(rec.type)}.pdf`.replace(/[\\/:*?"<>|]+/g, ' '), QMS_FOLDER, { ncrId: rec.id });
+    await db.put('settings', { ...rec, fileId: file.id });
+    bz.done();
+    toastAction(`${rec.ref} saved in My files › Quality`, 'Open', () => openFile(file).catch(() => {}));
+  } catch (e) { bz.done(); throw e; }
+}
+
 // ---------- Health & safety: RAMS templates and every signed RAMS ----------
 // ---------- Document control (owner, 11 Dec 2026, for ISO; doccontrol.js) ----------
 // Every template has a document number and revision; every PDF made from it prints them at the foot of each page.
 // The register (Health & safety › Document control) lists them all with their history.
 let docOwnForms = []; // the owner's own form templates, kept for the register
+let docQms = null; // the quality policy record (its approved wording gives its revisions)
 async function refreshDocs() {
   const all = await db.all('settings');
   setDocRows(all.filter((x) => x.kind === 'docRev'));
   docOwnForms = all.filter((x) => x.kind === 'formTpl' && !x.deleted);
+  docQms = all.find((x) => x.id === 'qms' && !x.deleted) || null;
 }
 const kitSnap = (k) => (kitOf(k).questions || []).filter((q) => q.text?.trim() && !q.hidden).map((q) => q.text.trim());
 const formSnap = (t) => [`FORM: ${t.name || ''}`, ...(t.intro ? [`INTRO: ${t.intro}`] : []), ...(t.sections || []).flatMap((s) => [`SECTION: ${s.title || ''}`,
@@ -2820,6 +3068,8 @@ setDocExtra(() => {
     const snap = formSnap(t);
     out.push({ key: 'frm-' + t.id, no: t.docNo || 'FSCF-FRM-1??', group: 'frm', title: `Form: ${t.name || 'own form'} (your own)`, revs: [[0, (t.createdAt || '').slice(0, 10) > DC_FIRST ? t.createdAt.slice(0, 10) : DC_FIRST, 'First issue']], fp: fnv(snap.join('\n')), snap, what: 'items' });
   }
+  { const ap = docQms?.approved; const snap = ap?.snap || [];
+    out.push({ key: 'qms-policy', no: 'FSCF-QMS-01', group: 'qms', title: 'Quality policy, scope and objectives', revs: [[0, ap ? String(ap.at).slice(0, 10) : '2026-12-23', ap ? 'First approved issue' : 'Draft: not approved yet']], ...(ap ? { fp: fnv(snap.join('\n')), snap, what: 'lines' } : {}) }); }
   for (const g of SIGNS) out.push({ key: 'sign-' + g.no, no: signNo(g), group: 'sign', title: `Sign: ${g.name}`, revs: g.revs.map(([r, d, c]) => [r, d, c]) });
   const gd = isoOfText(GUIDE_DATE);
   for (const [k, A] of Object.entries(AUDIENCES)) out.push({ key: 'guide-' + k, no: GUIDE_NOS[k], group: 'guide', title: A.title, fixedRev: String(GUIDE_REV), fixedDate: gd, fixedNote: 'The guide goes up one revision with every app release that changes a screen (GUIDE_REV)' });
@@ -2851,6 +3101,7 @@ async function docSweep() {
   }
   setDocRows(all.filter((x) => x.kind === 'docRev'));
   docOwnForms = all.filter((x) => x.kind === 'formTpl' && !x.deleted);
+  docQms = all.find((x) => x.id === 'qms' && !x.deleted) || null;
   const add = sweepRows(all.filter((x) => x.kind === 'docRev'), docEntries(), { by: lists.inspector || '' });
   for (const x of add) await db.put('settings', x);
   if (add.length) await refreshDocs();
@@ -13236,9 +13487,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.126.6';
+const VERSION_TAG = 'app v0.127.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Laptop: an open pin now takes most of the screen and the drawing sits in the narrow part on the left. Extinguisher and fire stopping checks get the Materials button under a failed question.';
+const WHATS_NEW = 'Quality (ISO 9001) on the Business tab: quality policy, scope and objectives to approve and sign, and a register of complaints, nonconformities and corrective actions with PDFs.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '114';
+export const GUIDE_REV = '115';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -161,6 +161,12 @@ export const GUIDE = [
       ['New starter', 'Name, role, start date, trainer, phone and email; then tap the box beside each item to tick it done (today, by the trainer), or tap the words to change the date, mark it N/A or add a note. All done ticks a whole stage.'],
       ['Sign off', 'At the safety induction, the end of Week 1, Month 3 and Month 6 the new starter and the trainer sign on the phone; the record PDF is made and saved in My files › Onboarding. Signing Month 6 marks the person completed.'],
       ['Record PDF', 'The whole record (details, cards and declarations, every stage with due / done dates, the review, the signatures and the sources), saved in My files › Onboarding. Blank programme (PDF) prints the programme with no name.'],
+    ]],
+    ['Quality (ISO 9001)', 'The start of your quality management system for ISO 9001. This year\'s figures (recorded, open, overdue actions, complaints, closed and checked as worked), then every nonconformity and complaint, open ones first. Behind your PIN. The ISO 9001 clause numbers shown are to be confirmed against the standard.', [
+      ['Quality policy, scope & objectives', 'A starting draft written by the app from the work FSCF does: change it to your own words, set targets, who and by when for each objective, then Approve and sign. The PDF (FSCF-QMS-01) is saved in My files › Quality. Change it and approve again and it goes up one revision in Document control. Some objectives are measured by the app from the register.'],
+      ['Nonconformity', 'Anything that went wrong: our own work, a fault on our repair or install, a supplier or product, a subcontractor, an audit finding. Five steps: what happened (with photos and the site), put it right now, why it happened, stop it happening again (who, by when) and check it worked. Each gets a number NCR-YYYY-NNN; closing it makes the PDF (FSCF-QMS-02) in My files › Quality.'],
+      ['Complaint', 'The same record for a customer complaint, with the customer and the date you acknowledged it.'],
+      ['Register (PDF)', 'Every nonconformity and complaint in one table (FSCF-QMS-03), saved in My files › Quality.'],
     ]],
     ['Suppliers & subcontractors', 'What you spent with each supplier and subcontractor, by year, from the FSCF tab of your workbook (import the workbook to update it). Shows invoice value, paid from the bank and RCT kept back. Tap a name to see each payment; tap a payment to say who it was paid to, add the invoice number and invoice amount (before RCT) and tick Checked against the invoice. An opened name shows its main contact, phone, email, address and VAT number (tap a phone or email to call or write). Edit sets these, a subcontractor\'s RCT rate and the words in the FSCF tab that mean them. Payments nobody is known for are under Not known yet. An opened name also lists its purchase orders (that year), with the value ordered against what was invoiced on them; tap one to open it. Owner only (PIN).'],
     ['Company documents', 'Your insurance, tax clearance, Safe Pass, manual handling, FDIS diploma, CPD certificates, safety statement and flyer, each with its expiry date: green = in date, orange = expires within 30 days, red = expired. A notice shows on Home once a day while one needs attention. Get / Get all from Google Drive brings the files into the app (My files › Company documents). Tap a document to change its dates, attach a new copy when renewed (old details kept under Previous) or archive it. Add document for anything else (e.g. Q-Mark certificate).', [

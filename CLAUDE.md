@@ -2179,3 +2179,19 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   and body.sheet-open .plan-screen gets the same `right`, so the drawing, its top bar and floating buttons sit in the narrow part
   on the left; `sheetClass(on)` in main.js toggles body.sheet-open and re-fits the drawing (viewer.fit) when it changes on wide
   screens; the drawing toolbar shows icons only there (.tb-txt / .tb-item hidden). Phones / Tab S4 portrait unchanged. Live version 1798036132-5412 (next base_version).
+- v0.127.0 (23 Dec 2026, owner: "YES START THE ISO PIECES"): QUALITY (ISO 9001) part 1. `src/quality.js`: QREF (ISO 9001:2015 4.3,
+  5.2, 6.2, 8.4, 8.7, 9.1.2, 10.2, 7.5.3, every one "clause number to be confirmed against the standard": no ISO 9001 copy in his Drive,
+  searched 23 Dec 2026), QMS_DRAFT (scope, policy, 5 objectives written by the app from FSCF's services: a draft for the owner to change
+  and approve, FSCF practice), NCR_TYPES (complaint, internal, repair, supplier, subcon, audit, other), NCR_STATUS (open / action /
+  verify / closed), nextNcrRef NCR-YYYY-NNN, ncrStats + objAuto (objectives 2–4 measured from the register), qmsPdf (FSCF-QMS-01),
+  ncrPdf (FSCF-QMS-02), ncrRegisterPdf (FSCF-QMS-03). main.js: Business tab card #bh-quality (priced() block, PIN) → view `quality`
+  (renderQuality: policy card with approval state, this year's figures, + Nonconformity / + Complaint, Register PDF, Open / Closed
+  folds) and `qpolicy` (renderQPolicy: scope, not included, policy, objectives with measure / target / who / by when / status / result;
+  Save; Approve and sign = signaturePad → qms.approved {name, at, sig, snap} → PDF). Settings row id 'qms' (kind 'qms'); NCRs = settings
+  rows kind 'ncr' (editNcr dialog: 5 folds what happened (type, date, customer + acknowledged on for complaints, site, door, supplier,
+  description, requirement, severity, photos in My files › Quality), put it right now, why (root cause, elsewhere?), stop it happening
+  again (action, who, by when, done, documents to change, risks), check it worked (date, by, Yes / No, how); Status; closing without
+  "worked = Yes" asks first; closing or PDF makes the record PDF). Document control: group 'qms' "Quality system (ISO 9001)";
+  FSCF-QMS-01 comes from setDocExtra with fp of the APPROVED wording only (each re-approval of changed wording = new REV); QMS-02 / 03 in
+  STATIC_DOCS. Operatives / customers never see it. GUIDE_REV 115. NEXT ISO PIECES (offered): customer satisfaction feedback, approved
+  supplier / subcontractor list with yearly review, training matrix, risks and opportunities register, internal audit, management review.

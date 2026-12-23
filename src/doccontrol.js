@@ -75,6 +75,8 @@ STATIC_DOCS.push({ key: 'tn-01', no: 'FSCF-TN-01', group: 'oth', title: 'Technic
 STATIC_DOCS.push({ key: 'hs-vehicle', no: 'FSCF-HS-02', group: 'hs', title: 'Van daily walk-around check', revs: [[0, '2026-12-22', 'First controlled issue (HSA / RSA / Garda Van / LGV Driver Walk-Around Check Sheet)']] });
 STATIC_DOCS.push({ key: 'oth-po', no: 'FSCF-PUR-01', group: 'oth', title: 'Purchase order', revs: [[0, '2026-12-18', 'First controlled issue']] });
 STATIC_DOCS.push({ key: 'oth-poreg', no: 'FSCF-PUR-02', group: 'oth', title: 'Purchase order register', revs: [[0, '2026-12-18', 'First controlled issue']] });
+STATIC_DOCS.push({ key: 'qms-ncr', no: 'FSCF-QMS-02', group: 'qms', title: 'Nonconformity / complaint and corrective action record', revs: [[0, '2026-12-23', 'First controlled issue']] });
+STATIC_DOCS.push({ key: 'qms-ncrreg', no: 'FSCF-QMS-03', group: 'qms', title: 'Nonconformity, complaints and corrective action register', revs: [[0, '2026-12-23', 'First controlled issue']] });
 STATIC_DOCS.push({ key: 'hr-onb', no: 'FSCF-HR-01', group: 'hs', title: 'Onboarding programme and record (new starter)', revs: [[0, '2026-12-21', 'First controlled issue (owner\'s Fire Door Inspector Onboarding Programme, 3.2 H&S Induction, 4.1 Training induction)']] });
 STATIC_DOCS.push({ key: 'oth-matneed', no: 'FSCF-LST-03', group: 'oth', title: 'Materials needed (stock codes per fail item)', revs: [[0, '2026-12-17', 'First controlled issue'], [1, '2026-12-21', 'Adds the materials of failed questions (service questions Excel rev 5); quantities not yet set show as Qty to confirm'], [2, '2026-12-22', 'Item wording and standard printed under each item']] });
 for (const d of STATIC_DOCS) if (/^FSCF-REP-/.test(d.no || d.id || '')) d.revs.push([d.revs.length, '2026-12-12', 'FSCF theme background in the title band']);
@@ -84,6 +86,7 @@ export const DC_GROUPS = [
   ['rams', 'RAMS templates'],
   ['chk', 'Checklists (check types)'],
   ['frm', 'Forms'],
+  ['qms', 'Quality system (ISO 9001)'],
   ['hs', 'Health & safety records'],
   ['sign', 'Site signs'],
   ['guide', 'App guides'],

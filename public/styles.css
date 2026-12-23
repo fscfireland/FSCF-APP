@@ -2942,3 +2942,11 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
   body.sheet-open .plan-toolbar .btn.big:not(.primary) { min-width: 44px; padding: 0 10px; }
   body.sheet-open .plan-toolbar > * { flex-shrink: 0; }
 }
+
+/* v0.127.0 quality (ISO 9001) */
+.ncr-card.ncr-closed { opacity: .72; }
+.q-obj { margin-bottom: 12px; }
+.ncr-fold { margin-bottom: 8px; }
+.q-new { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.q-new .btn { justify-content: center; min-width: 0; }
+@media (max-width: 520px) { .q-obj .info-grid { grid-template-columns: 1fr; } }
