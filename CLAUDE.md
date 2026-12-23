@@ -2090,3 +2090,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   "tasks.google.com/task/<id>" in the description: skipped on the calendar when Google Tasks is linked (shown as tasks), else shown
   as "(Google task)" with Open. Tab-bar badge = overdue inspections + overdue tasks. Tested with stand-in Google ($S/tk/t.cjs:
   pull, tick → PATCH completed, add → POST, Google edit → pulled, delete → DELETE). GUIDE_REV 109 (Calendar, Tasks, Inspections).
+- v0.125.1 (23 Dec 2026, owner: "can it pull through my existing calendar and task info"): Calendar shows a panel #cal-warn when
+  Google Calendar did not come through (consent not given on load, not connected, not signed in) with a button "Show my Google
+  Calendar" / "Sign in with Google" that retries from the tap (the connector's Allow needs a tap). Tasks tab, when Google Tasks is
+  not linked here (Claude app or not signed in): "Your Google tasks" (#tk-gcal, drawGoogleTasksFromCalendar) = his Google tasks with
+  a date read from his Google Calendar (focus-time events with taskId, last 60 days + next 4 months), read only, Open in Google Tasks.
+  Tasks with no date can only come in on the web address (Google Tasks sign-in). Tested in a frame with a stand-in Claude ($S/tk/c.cjs).

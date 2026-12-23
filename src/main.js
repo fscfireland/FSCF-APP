@@ -2041,6 +2041,7 @@ async function renderTasks() {
     <main class="page sched">
       ${schedTabsHtml('tasks', counts)}
       <section class="panel tk-gpanel" id="tk-gpanel">${tasksGoogleHtml()}</section>
+      ${tasksGoogleOk() ? '' : '<section class="panel tk-gcal" id="tk-gcal" hidden></section>'}
       <form class="tk-add" id="tk-add"><input id="tk-new" placeholder="Add a task…" autocomplete="off" aria-label="New task"><input id="tk-due" type="date" aria-label="Due date"><button class="btn primary" type="submit">Add</button></form>
       ${open.length ? SEC.filter(([, l]) => l.length).map(([h, l, cls]) => `<h2 class="sch-h ${cls}">${h} <span class="muted">${l.length}</span></h2><div class="tk-list">${l.map((x) => taskRowHtml(x, siteName)).join('')}</div>`).join('') : `<section class="panel"><p><b>No tasks to do.</b></p><p class="small muted">Add one above${googleHere() && !tasksGoogleOk() ? ', or sign in with Google to bring in your Google Tasks' : ''}. A task with a date also shows on the Calendar.</p></section>`}
       ${done.length ? `<details class="tk-done"><summary>Done <span class="muted">${done.length}</span></summary><div class="tk-list">${done.slice(0, 40).map((x) => taskRowHtml(x, siteName)).join('')}</div>${done.length > 40 ? `<p class="small muted">Showing the last 40.</p>` : ''}</details>` : ''}
@@ -2058,6 +2059,33 @@ async function renderTasks() {
     setTimeout(() => $('#tk-new')?.focus(), 30);
   };
   if (tasksGoogleOk() && Date.now() - tkLast.at > 60e3 && !tkSyncing) syncTasksNow({ quiet: true }).then((r) => { if (r) redraw(); else redraw(); });
+  if (!tasksGoogleOk()) drawGoogleTasksFromCalendar(tasks);
+}
+// Not linked to Google Tasks here (Claude app, or not signed in): your Google tasks that have a date still come through your
+// Google Calendar (Google puts them there), so they are listed read only, with Open in Google Tasks.
+async function drawGoogleTasksFromCalendar(tasks) {
+  const box = $('#tk-gcal');
+  if (!box) return;
+  const t = today();
+  const ev = await calEvents(isoAdd(t, -60), isoAdd(t, 120));
+  if (!$('#tk-gcal')) return;
+  const have = new Set(tasks.filter((x) => x.due).map((x) => x.due + '|' + (x.title || '').trim().toLowerCase()));
+  const gt = ev.items.filter((e) => e.taskId && !have.has(e.date + '|' + e.title.trim().toLowerCase())).sort((a, b) => a.date.localeCompare(b.date));
+  box.hidden = false;
+  if (!gt.length) {
+    box.innerHTML = ev.note && ev.note !== 'outside'
+      ? `<p class="small"><b>Your Google tasks are not showing yet.</b> They come through your Google Calendar here.</p><button type="button" class="btn sm primary" id="tk-gcal-go">Show my Google tasks</button>`
+      : `<p class="small muted">No Google tasks with a date found in your Google Calendar (last 60 days and next 4 months).</p>`;
+  } else {
+    box.innerHTML = `<h3 class="cal-sub">Your Google tasks <span class="muted">${gt.length}</span></h3>
+      <p class="small muted">From your Google Calendar (tasks with a date). To tick them here, open the app on its web address and sign in with Google: they then join the list below and a tick here completes them in Google Tasks.</p>
+      <div class="tk-list">${gt.map((e) => `<div class="tk-row tk-gt"><span class="tk-tick"><span></span></span><a class="tk-main" href="https://tasks.google.com/task/${encodeURIComponent(e.taskId)}" target="_blank" rel="noopener"><b class="keep-case">${esc(e.title)}</b><small>${e.date < t ? `<span class="danger-text">${fmtDate(e.date)}</span>` : fmtDate(e.date)} · Open in Google Tasks</small></a></div>`).join('')}</div>`;
+  }
+  $('#tk-gcal-go')?.addEventListener('click', async () => {
+    if (googleHere() && !googleState().signedIn) { try { await googleSignIn(); } catch (e) { return toast(e.message, 'error'); } }
+    calCache.clear();
+    renderTasks();
+  });
 }
 
 // --- Calendar tab: Google Calendar events for the month shown (kept for 5 minutes)
@@ -2127,6 +2155,7 @@ async function renderCalendar() {
   app.innerHTML = `${topBar('Schedule', 'Calendar, tasks and inspections due')}
     <main class="page sched">
       ${schedTabsHtml('cal', counts)}
+      <section class="panel cal-warn" id="cal-warn" hidden></section>
       <div class="cal-head"><button type="button" class="icon-btn" id="cal-prev" aria-label="Previous month">‹</button>
         <b>${first.toLocaleDateString('en-IE', { month: 'long', year: 'numeric' })}</b>
         <button type="button" class="icon-btn" id="cal-next" aria-label="Next month">›</button>
@@ -2187,8 +2216,19 @@ async function renderCalendar() {
     for (let i = 0; i < 31 && d && (d < e.end || d === e.date); i++, d = isoAdd(d, 1)) (evByDay[d] = evByDay[d] || []).push(e);
   }
   for (const [d, list] of Object.entries(evByDay)) { const s = $(`[data-dots="${d}"]`); if (s && list.length) s.insertAdjacentHTML('afterbegin', '<i class="dot-ev"></i>'); }
-  const NOTE = { google: 'Sign in with Google (Settings › Google) to see your Google Calendar here.', noview: 'Google Calendar cannot be reached here. Open the app in the Claude app, or on its web address signed in with Google.', outside: 'Google Calendar cannot be reached from this copy of the app.', error: ev.err || 'Google Calendar did not answer.' };
-  $('#cal-note').textContent = ev.note && NOTE[ev.note] ? NOTE[ev.note] : (tasksLinked ? 'Google tasks with a date show as tasks (tick them here). Tasks with a date also show in your Google Calendar.' : 'Tasks with a date also show in your Google Calendar once they are in Google Tasks.');
+  const NOTE = { google: 'Sign in with Google (Settings › Google) to see your Google Calendar here.', noview: 'Google Calendar cannot be reached here. Tap the button; if Claude asks, choose Allow. Check Google Calendar is connected in claude.ai › Settings › Connectors.', outside: 'Google Calendar cannot be reached from this copy of the app.', error: ev.err || 'Google Calendar did not answer.' };
+  const warn = $('#cal-warn');
+  if (ev.note && NOTE[ev.note] && warn) {
+    const signIn = ev.note === 'google' || (googleHere() && /sign-in|sign in/i.test(ev.err || ''));
+    warn.hidden = false;
+    warn.innerHTML = `<p class="small"><b>Your Google Calendar is not showing yet.</b> ${esc(NOTE[ev.note])}</p>${ev.note === 'outside' ? '' : `<button type="button" class="btn sm primary" id="cal-retry">${signIn ? 'Sign in with Google' : 'Show my Google Calendar'}</button>`}`;
+    $('#cal-retry')?.addEventListener('click', async () => {
+      if (signIn) { try { await googleSignIn(); } catch (e) { return toast(e.message, 'error'); } }
+      calCache.clear();
+      renderCalendar();
+    });
+  }
+  $('#cal-note').textContent = ev.note && NOTE[ev.note] ? '' : (tasksLinked ? 'Google tasks with a date show as tasks (tick them here). Tasks with a date also show in your Google Calendar.' : 'Tasks with a date also show in your Google Calendar once they are in Google Tasks.');
   drawDay(state.calDay && state.calDay.startsWith(month) ? state.calDay : day);
   if (tasksGoogleOk() && Date.now() - tkLast.at > 60e3 && !tkSyncing) syncTasksNow({ quiet: true }).then((r) => { if (r && (r.added || r.pulled || r.removed)) redraw(); });
 }
@@ -12947,9 +12987,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.125.0';
+const VERSION_TAG = 'app v0.125.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Schedule now has Calendar, Tasks and Inspections. Tick a task here and, on the web address signed in with Google, it is completed in Google Tasks too.';
+const WHATS_NEW = 'Schedule: your Google Calendar and your Google tasks with a date now come through (tap Show my Google Calendar and choose Allow if asked).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
