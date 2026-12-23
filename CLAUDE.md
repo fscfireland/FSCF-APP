@@ -2052,3 +2052,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (#tag=) goes to that door (pendingPortalTag) — needs supabase/portal3.sql (portal_data v3 adds tagNo): OWNER MUST RUN IT.
   (4) Repairs: offerStockOff now only when the door's LAST repair is ticked (remedialProgress complete), repair sheet + Repairs tab;
   "Materials off stock" button on the repair sheet still opens it any time. GUIDE_REV 107.
+- 23 Dec 2026: owner ran supabase/portal3.sql ("Success. No rows returned"): numbered label scans on the customer portal are live in the database.
