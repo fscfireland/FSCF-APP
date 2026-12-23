@@ -1962,3 +1962,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.119.10 (23 Dec 2026, owner: "Documents control card text is off"): Health & safety › Document control card (.dc-card):
   on wider screens the bold heading and the small wording ran together on one line (inline-flex <b> + inline <small>). Now
   .q-main is a column (heading, wording under it) with an arrow on the right (.dc-go). CSS block "v0.119.10" in styles.css.
+- v0.120.0 (23 Dec 2026, owner: "when a ladder check or vehicle check is overdue can a card come up under the sign in and timesheets
+  which can tap to open, also the vehicle service when I add the date"): Home `#hs-alert` (.hs-alert, filled by hsTile) under the
+  time bar: one line per van that failed (do not drive), has its daily check due / not done yet, or a defect reported; each van date
+  (CVRT / NCT, tax, insurance, next service) overdue or within 30 days (vehicleDates, so a service date typed in shows by itself);
+  each ladder overdue / due / out of service / not checked yet. Red first, first 3 shown + "Show n more" (hsTile.all); tap a line =
+  vehiclePanel / ladderPanel, then the card refreshes; "Health & safety" link. Hidden when nothing is due. GUIDE_REV 98 (text only).

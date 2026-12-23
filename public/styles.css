@@ -2690,3 +2690,17 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .dc-card .q-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .dc-card .q-main small { display: block; line-height: 1.35; }
 .dc-card .dc-go { flex: none; display: inline-flex; color: var(--ink-2); transform: rotate(-90deg); }
+
+
+/* v0.120.0 Home: checks due card under the time bar (owner, 23 Dec 2026) */
+.hs-alert { margin: 10px 0 12px; border: 1px solid var(--line); border-left: 3px solid var(--st-fail); border-radius: 14px; background: var(--card, #fff); padding: 6px 10px; }
+.hs-al-head { display: flex; align-items: center; gap: 8px; padding: 4px 0 6px; }
+.hs-al-head b { flex: 1 1 auto; font-size: 14px; }
+.hs-al-all { flex: none; background: none; border: 0; color: var(--accent); font-weight: 600; font-size: 12.5px; padding: 8px 2px; min-height: 36px; cursor: pointer; }
+.hs-al-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 10px 2px; min-height: 44px; color: var(--ink); font-size: 13.5px; cursor: pointer; }
+.hs-al-t { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.hs-al-row .ico { flex: none; transform: rotate(-90deg); color: var(--ink-2); width: 16px; height: 16px; }
+.hs-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.hs-red .hs-dot { background: var(--st-fail); }
+.hs-amber .hs-dot { background: #e08a1e; }
+.hs-al-more { display: block; width: 100%; background: none; border: 0; border-top: 1px solid var(--line); color: var(--accent); font-weight: 600; font-size: 13px; padding: 10px 2px; min-height: 40px; text-align: left; cursor: pointer; }

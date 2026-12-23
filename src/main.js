@@ -667,6 +667,7 @@ async function renderProjects() {
         })()}
       </div>
       <div class="time-bar" id="time-bar"></div>
+      <div id="hs-alert" class="hs-alert" hidden></div>
       ${liveHtml}
       <div class="tile-pair">
         <button class="lib-card tile ai-card" id="ask-claude">${icon('spark')}<span><b>Ask Claude</b><small>Sites, doors, reports</small></span></button>
@@ -2546,6 +2547,35 @@ async function hsTile() {
   const vdue = vst.filter((s) => s === 'due' || s === 'new').length;
   const vout = vst.filter((s) => s === 'out').length;
   const vdates = vehicles.reduce((n, v) => n + vehicleDates(v).length, 0);
+  // Home card under the time bar (owner, 23 Dec 2026): each ladder / van check that is due, overdue or failed, and each van
+  // date (CVRT / NCT, tax, insurance, service) overdue or within 30 days; tap a line to open that ladder / van.
+  const box = $('#hs-alert');
+  if (box) {
+    const rows = [];
+    for (const v of vehicles) {
+      const st = vehicleStatus(v, vc).st;
+      if (st === 'out') rows.push(['red', v.id, 'veh', `${v.reg}: do not drive (failed check)`]);
+      else if (st === 'due' || st === 'new') rows.push(['amber', v.id, 'veh', `${v.reg}: daily van check ${st === 'new' ? 'not done yet' : 'due today'}`]);
+      else if (st === 'defect') rows.push(['amber', v.id, 'veh', `${v.reg}: defect reported`]);
+      for (const d of vehicleDates(v)) rows.push([d.st === 'overdue' ? 'red' : 'amber', v.id, 'veh', `${v.reg}: ${d.st === 'overdue' ? `${d.label.replace(/ due$/i, '')} overdue (${fmtDate(d.date)})` : `${d.label} ${fmtDate(d.date)}${d.days === 0 ? ' (today)' : ` (in ${d.days} day${d.days === 1 ? '' : 's'})`}`}`]);
+    }
+    for (const l of ladders) {
+      const st = ladderStatus(l, checks);
+      if (st.st === 'out') rows.push(['red', l.id, 'lad', `Ladder ${l.ref}: out of service`]);
+      else if (st.st === 'overdue') rows.push(['red', l.id, 'lad', `Ladder ${l.ref}: check overdue (due ${fmtDate(st.next)})`]);
+      else if (st.st === 'due') rows.push(['amber', l.id, 'lad', `Ladder ${l.ref}: check due ${fmtDate(st.next)}`]);
+      else if (st.st === 'new') rows.push(['amber', l.id, 'lad', `Ladder ${l.ref}: not checked yet`]);
+    }
+    rows.sort((x, y) => (x[0] === 'red' ? 0 : 1) - (y[0] === 'red' ? 0 : 1));
+    box.hidden = !rows.length;
+    box.innerHTML = rows.length ? `<div class="hs-al-head">${icon('shield')}<b>Checks due</b><button type="button" class="hs-al-all" id="hs-al-all">Health &amp; safety</button></div>${rows.map(([t, id, k, txt], i) => `<button type="button" class="hs-al-row hs-${t}" data-k="${k}" data-id="${esc(id)}" ${i >= 3 && !hsTile.all ? 'hidden' : ''}><span class="hs-dot"></span><span class="hs-al-t">${esc(txt)}</span>${icon('down')}</button>`).join('')}${rows.length > 3 && !hsTile.all ? `<button type="button" class="hs-al-more" id="hs-al-more">Show ${rows.length - 3} more</button>` : ''}` : '';
+    $('#hs-al-more', box)?.addEventListener('click', (e) => { hsTile.all = true; $$('.hs-al-row', box).forEach((r) => (r.hidden = false)); e.currentTarget.hidden = true; });
+    $('#hs-al-all', box)?.addEventListener('click', () => go({ view: 'hs' }));
+    $$('.hs-al-row', box).forEach((b) => (b.onclick = async () => {
+      if (b.dataset.k === 'veh') await vehiclePanel(b.dataset.id); else await ladderPanel(b.dataset.id);
+      hsTile().catch(() => {});
+    }));
+  }
   const el = $('#my-hs-sub');
   if (el && (due || out || vdue || vout || vdates)) { el.textContent = [vout && `${vout} van not safe to drive`, vdue && `van check due today`, vdates && `${vdates} van date${vdates === 1 ? '' : 's'} due`, due && `${due} ladder check${due === 1 ? '' : 's'} due`, out && `${out} ladder${out === 1 ? '' : 's'} out of service`].filter(Boolean).join(' · '); el.classList.add('warn-text'); }
 }
@@ -12367,9 +12397,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.119.10';
+const VERSION_TAG = 'app v0.120.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Health & safety › Document control card tidied (heading and wording no longer run together).';
+const WHATS_NEW = 'Home: a Checks due card under Sign in / Timesheet lists ladder and van checks due or overdue and van dates (CVRT, tax, insurance, service) due within 30 days. Tap a line to open it.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
