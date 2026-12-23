@@ -7843,7 +7843,7 @@ async function renderFormFill() {
     const v = rec.answers?.[i.id];
     const ref = i.ref ? `<small class="muted keep-case fi-ref">Ref: ${esc(i.ref)}</small>` : '';
     const head = `<div class="fi-label hc">${esc(i.label || 'Item')}</div>${ref}`;
-    if (ANS[i.type]) return `<div class="fi" data-item="${esc(i.id)}">${head}<div class="fi-seg">${ANS[i.type].map(([k, l]) => {
+    if (ANS[i.type]) return `<div class="fi fi-ansrow" data-item="${esc(i.id)}"><div class="fi-q">${head}</div><div class="fi-seg">${ANS[i.type].map(([k, l]) => {
       const good = i.type === 'yesno' ? k === (i.passIs || 'yes') : k === 'pass';
       const cls = k === 'na' ? 'is-na' : good ? 'is-pass' : 'is-fail';
       return `<button type="button" class="fi-opt ${cls} ${v === k ? 'is-on' : ''}" data-v="${k}" ${dis}>${l}</button>`;
@@ -7869,7 +7869,7 @@ async function renderFormFill() {
       ${rec.docCtl ? `<p class="small muted">Form ${esc(stampText(rec.docCtl))}</p>` : ''}
       <label class="field"><span>Date</span><input type="date" id="fm-date" value="${esc(rec.date || '')}" ${dis}></label>
       ${T.intro ? `<p class="small muted">${esc(T.intro)}</p>` : ''}
-      ${(T.sections || []).map((s, si) => `<section class="block fm-sec"><div class="block-head"><h3>${esc(s.title || 'Section')}</h3>${!signed && (s.items || []).some((i) => ANS[i.type]) ? `<button type="button" class="btn ghost sm" data-allpass="${si}">All pass</button>` : ''}</div>${(s.items || []).map(itemHtml).join('')}</section>`).join('')}
+      ${(T.sections || []).map((s, si) => `<section class="block fm-sec"><div class="block-head"><h3>${esc(s.title || 'Section')}</h3>${!signed && (s.items || []).some((i) => ANS[i.type]) ? `<button type="button" class="q-all q-all-pass fm-allpass" data-allpass="${si}" title="Answer every item in this section with its pass answer">All pass</button>` : ''}</div>${(s.items || []).map(itemHtml).join('')}</section>`).join('')}
       <div class="row-btns fm-actions">
         ${signed ? `${rec.fileId ? `<button type="button" class="btn primary" id="fm-pdf">${icon('report')} Open PDF</button>` : ''}<button type="button" class="btn" id="fm-reopen">Change and sign again</button>`
     : `<button type="button" class="btn primary" id="fm-sign">${icon('check')} Sign and make the PDF</button>`}
@@ -12449,9 +12449,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.121.7';
+const VERSION_TAG = 'app v0.121.8';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'End of service questions use the same compact buttons: smaller Yes / No / N/A, a pencil on the right for a note, and All questions Pass / Fail at the top.';
+const WHATS_NEW = 'Forms use the same compact answer buttons as the inspection and end of service questions.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

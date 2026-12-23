@@ -2008,3 +2008,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   → `.q-bulk.co-bulk` "All questions" Pass / Fail (same ids co-all-pass / co-all-fail); each question = plain row (no card), Yes / No /
   N/A at 36 px + pencil (.co-note-btn) far right; the note box (input n<i>) is hidden until the pencil is tapped or it has text. Saved
   answers / notes unchanged.
+- v0.121.8 (23 Dec 2026, owner: "do the same compact buttons on the forms"): renderFormFill: Yes / No / N/A and Pass / Fail / N/A items
+  (.fi-ansrow, .fi-q) use 36 px uppercase buttons; section All pass = compact .q-all.q-all-pass.fm-allpass; tablet (≥ 560 px) label left,
+  240 px answer column. Forms have no per-item notes, so no pencil.
