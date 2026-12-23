@@ -31,6 +31,7 @@ import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { TALKS, LETTERS, quizScore, tbtPdf } from './toolbox.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
 import { SEED_TOOLS, TOOL_SEED_SRC } from './tool-seed.js';
+import { TOOL_PRICES, TOOL_PRICE_DATE } from './tool-prices.js';
 import { QM_Q, QM_STOCK, QM_RECODE, QM_SRC } from './qmats.js';
 import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SUP_DETAILS, RT_STOCK, RT_SUPPLIER, RT_ITEMS, RT_PRICES, RT_SRC, STOCK_CATS, guessStockCat, NAME_ORDER } from './stock-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
@@ -545,7 +546,7 @@ async function renderProjects() {
     handTimer = setInterval(() => handCheck().catch(() => {}), 60e3);
     seedLadders().catch((err) => console.error(err));
     setTimeout(() => seedVehicles().catch((err) => console.error(err)), 5000);
-    setTimeout(() => seedTools().then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).then(() => seedQMats()).then(() => ashPrice()).then(() => seedCosting()).catch((err) => console.error(err)), 7000);
+    setTimeout(() => seedTools().then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).then(() => seedQMats()).then(() => ashPrice()).then(() => seedCosting()).then(() => toolPrices()).catch((err) => console.error(err)), 7000);
   }
   const projects = (await db.all('projects')).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt.localeCompare(a.updatedAt));
   const allDoors = await db.all('doors');
@@ -2575,6 +2576,24 @@ async function seedTools() {
   }
   await saveLists({ toolSeed1: true });
   if (added || filled) toast(`Tools from your stock list: ${added} added${filled ? `, ${filled} already on your list filled in` : ''}`);
+  if (state.view === 'tools' && !document.querySelector('.modal-wrap')) renderTools();
+}
+// Guideline replacement costs for the owner's tools (owner, 23 Dec 2026), tool-prices.js. Once per device, owner only,
+// only where Replacement cost (new) is blank; the note says where the figure came from.
+async function toolPrices() {
+  if (lists.toolPrice1 || isOperative()) return;
+  const st = await sync.status().catch(() => ({}));
+  if (st.user && !st.lastSync) return;
+  let n = 0;
+  for (const [id, val, how] of TOOL_PRICES) {
+    const t = await db.get('settings', id);
+    if (!t || t.kind !== 'tool' || (t.newValue !== '' && t.newValue != null)) continue;
+    const note = `Replacement cost (new) €${val} ex VAT = guideline, ${how}, ${TOOL_PRICE_DATE}.`;
+    await db.put('settings', { ...t, newValue: val, valuesAt: today(), notes: [t.notes, note].filter(Boolean).join('\n') });
+    n++;
+  }
+  await saveLists({ toolPrice1: true });
+  if (n) toast(`Guideline replacement costs added to ${n} tools (Tools & stock)`);
   if (state.view === 'tools' && !document.querySelector('.modal-wrap')) renderTools();
 }
 // Roundtower Hardware = third supplier on the intumescent seals and hinge pads (owner, 16 Dec 2026), once per device.
@@ -12277,9 +12296,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.119.2';
+const VERSION_TAG = 'app v0.119.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Van 261-CN-877: insurance due 17/03/2027 added (CVRT 12/03/2027, motor tax to 31/08/2027).';
+const WHATS_NEW = 'Tools: guideline replacement costs (new, ex VAT) added from online shop prices, where none was set.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

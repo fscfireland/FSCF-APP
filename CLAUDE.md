@@ -1924,3 +1924,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   policy PDFs are password-locked) and next service (nothing in Drive, Gmail or Calendar): owner to type them in.
 - v0.119.2 (22 Dec 2026, owner: "insurance due to be paid 17/3/2027"): VAN_DATES.insurance = 2027-03-17; flag now vehDates2 so
   devices that ran v0.119.1 fill the insurance box too (blank boxes only, notes added only for boxes filled).
+- v0.119.3 (23 Dec 2026, owner: "go online and find a guideline replacement cost, average will do, and save it in my tools"):
+  `src/tool-prices.js` TOOL_PRICES [tool id, € ex VAT, how found] for 78 of his tools (ids from his Drive backup 21/12/2026):
+  34 = average of current Irish / EU shop prices found online 23/12/2026 (inc-VAT ÷ 1.23; shops named in each note), 44 plain
+  hand tools = "estimate, typical shop price (not looked up)". `toolPrices` (after seedCosting, flag toolPrice1, owner only,
+  waits for first sync) sets newValue + valuesAt + a note only where Replacement cost (new) is blank (the 6 stock-list tools
+  keep the price he paid). Not priced (no new price found): Hoffmann X-Line 20 (used ~€1,650 Nov 2024), Tregarne wood welder,
+  DeWalt DE7024 stand.
