@@ -2316,3 +2316,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   PDF and the pack PDF, named in the email draft. Alias GLASS SUN → Glass Centre (invoice 342639, emailed 21/08/2026, filed in the
   Sept–Oct folder). Five Google Play €22 invoices (16 Aug–16 Dec 2026) uploaded by the owner, filed in the period Drive folders and
   added to private/vat-drive-2026.json. ui.js icon 'flag'. GUIDE_REV 124. Live version 1798060854-3897 (next base_version).
+- v0.131.5 (23 Dec 2026): owner uploaded Microsoft 365 invoices 15/10, 15/11, 15/12/2026 (€22 each): filed in the Sept–Oct / Nov–Dec
+  Drive VAT folders and added to private/vat-drive-2026.json. Still needed from Microsoft: 16/09/2026 €22 and 17/08/2026 €15 (store),
+  Microsoft Excel €10 on 07/04, 05/05, 03/06. Live version 1798061025-4cec (next base_version).
