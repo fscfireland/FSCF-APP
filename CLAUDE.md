@@ -2195,3 +2195,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   FSCF-QMS-01 comes from setDocExtra with fp of the APPROVED wording only (each re-approval of changed wording = new REV); QMS-02 / 03 in
   STATIC_DOCS. Operatives / customers never see it. GUIDE_REV 115. NEXT ISO PIECES (offered): customer satisfaction feedback, approved
   supplier / subcontractor list with yearly review, training matrix, risks and opportunities register, internal audit, management review.
+  Live version 1798037355-e5a7 (next base_version).
