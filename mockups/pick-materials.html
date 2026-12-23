@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock-up: pick materials on a failed question</title>
+<style>
+:root{--ink:#23282d;--ink2:#5b6570;--line:#d9dee3;--bg:#f3f5f7;--pass:#2e7d32;--fail:#d32f2f;--na:#7d8790;--copper:#c2672c}
+*{box-sizing:border-box}body{margin:0;font-family:Roboto,Helvetica,Arial,sans-serif;background:#e7eaee;color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:14px 16px;border-bottom:3px solid var(--copper)}header b{display:block;font-size:16px}header small{color:#f0c9ad;font-size:12px}
+.wrap{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;padding:18px 10px 40px}
+.col{width:340px}.col h2{font-size:13px;text-transform:uppercase;margin:0 0 4px}.col p.n{font-size:12px;color:var(--ink2);margin:0 0 10px;min-height:46px}
+.phone{width:340px;background:var(--bg);border:8px solid #111;border-radius:26px;overflow:hidden;min-height:560px}
+.card{background:#fff;margin:10px;border-radius:14px;padding:12px;border:1px solid var(--line)}
+.qt{font-size:14px;line-height:1.3;margin:0 0 8px}.qt i{font-style:normal;font-weight:700;color:var(--fail)}
+.ans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 40px;gap:6px}
+.b{min-height:36px;border-radius:9px;border:1.5px solid var(--line);background:#f3f5f7;color:var(--ink2);font-weight:700;font-size:12.5px;text-transform:uppercase}
+.b.fail{background:var(--fail);border-color:var(--fail);color:#fff}
+.mats{margin-top:8px;border:1px solid var(--line);border-radius:10px;background:#faf8f6;padding:8px 10px}
+.mh{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--copper);text-transform:uppercase}
+.mh .ct{background:var(--copper);color:#fff;border-radius:9px;padding:0 6px;font-size:11px}
+.mh small{margin-left:auto;color:var(--ink2);font-weight:600;text-transform:none}
+/* today */
+.t-row{border-top:1px solid var(--line);padding:8px 0}
+.t-row select{width:100%;font-size:12.5px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;text-transform:uppercase}
+.t-q{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
+.st{display:inline-flex;border:1.5px solid var(--copper);border-radius:9px;overflow:hidden}.st button{width:34px;border:0;background:#fff;font-size:16px}.st input{width:42px;border:0;text-align:center;font-size:13px}
+.x{border:0;background:none;font-size:16px;color:var(--ink2);width:28px}
+.t-add{margin-top:8px;border:1.5px dashed var(--copper);border-radius:8px;padding:9px;font-size:12px;color:var(--copper);font-weight:700;text-transform:uppercase}
+/* proposed */
+.pick{list-style:none;margin:6px 0 0;padding:0}
+.pick li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:7px 0;font-size:12.5px;line-height:1.25;cursor:pointer}
+.pick li input{width:20px;height:20px;accent-color:var(--copper);flex:none}
+.pick li .nm{flex:1;min-width:0}.pick li code{display:block;font-size:10.5px;color:var(--ink2);font-family:inherit;font-weight:700}
+.pick li.std .nm::after{content:'USUAL';margin-left:6px;font-size:9.5px;font-weight:800;color:var(--copper);border:1px solid var(--copper);border-radius:6px;padding:0 4px}
+.pick li.sec{cursor:default;font-size:11px;font-weight:800;color:var(--ink2);text-transform:uppercase;padding-top:9px}
+.more{display:block;width:100%;margin-top:4px;border:0;background:none;color:var(--copper);font-weight:700;font-size:12px;text-transform:uppercase;padding:8px 0;text-align:left}
+.go{width:100%;min-height:38px;margin-top:6px;border:0;border-radius:9px;background:var(--ink);color:#fff;font-weight:700;text-transform:uppercase;font-size:12.5px}
+.go:disabled{opacity:.4}
+.qrow{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding:6px 0;font-size:12.5px}
+.qrow .nm{flex:1;min-width:0;line-height:1.2}.qrow code{display:block;font-size:10.5px;color:var(--ink2);font-weight:700;font-family:inherit}
+.sum{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.sum span{background:#fff;border:1px solid var(--line);border-radius:12px;padding:3px 8px;font-size:11.5px;font-weight:700}
+.lk{border:0;background:none;color:var(--copper);font-weight:700;font-size:11.5px;text-transform:uppercase;padding:6px 0}
+.h{font-size:12px;color:var(--ink2);margin-top:8px}
+.steps{max-width:720px;margin:14px auto 0;padding:0 14px;font-size:13px;color:var(--ink2)}
+</style></head><body>
+<header><b>FSCF IRELAND LTD · MOCK-UP</b><small>Pick materials on a failed / action question · not the app</small></header>
+<div class="steps">Tap the buttons in the right-hand phone to try it: tick a few seals, tap <b>Next: quantities</b>, set them, tap <b>Done</b>.</div>
+<div class="wrap">
+  <div class="col"><h2>Today</h2><p class="n">One drop-down per material (every item of the group), its quantity, then a big "Add a material" drop-down for any group.</p>
+    <div class="phone"><div class="card" id="today"></div></div><div class="h" id="th"></div></div>
+  <div class="col"><h2>Proposed</h2><p class="n">Only the items that fit this question, as a tick list (its usual ones first). Tick several, then set the quantities on one short list. No "Add a material" drop-down.</p>
+    <div class="phone"><div class="card" id="prop"></div></div><div class="h" id="ph"></div></div>
+</div>
+<script>
+const SEALS=[["SEA-001","Intumescent 10x4 fire & smoke (black pile), brown, 2.1m – Exitex – CF5607"],["SEA-002","Intumescent 10x4 fire & smoke (black pile), white, 2.1m – Exitex – CF5607"],["SEA-004","Intumescent 10x4 fire only, brown, 2.1m – Exitex – CF5607"],["SEA-006","Intumescent 15x4 fire & smoke (black pile), brown, 2.1m – Exitex – CF5607"],["SEA-008","Intumescent 15x4 fire only, brown, 2.1m – Exitex – CF5607"],["SEA-010","Intumescent 20x4 fire & smoke (black pile), brown, 2.1m – Exitex – CF5607"],["SEA-016","Intumescent 10x4 fire & smoke, brown, 2.1m – Pyroplex"],["SEA-019","Intumescent 15x4 fire & smoke, brown, 2.1m – Pyroplex"],["SEA-021","Intumescent 20x4 fire & smoke, brown, 2.1m – Pyroplex"],["SEA-024","Intumescent 25x4 fire & smoke, brown, 2.1m – Pyroplex"]];
+const EXTRA=[["SEA-014","Batwing seal, brown, 2.1m – Norseal DF1212"],["SEA-015","Triple flipper seal 15x4 fire / smoke / acoustic, brown, 2.1m – Pyroplex"]];
+const STD=new Set(["SEA-001","SEA-014","SEA-015"]);
+const Q=`<p class="qt"><i>10:</i> INTUMESCENT: fire seals fitted (all fire doors, including 20 min) (9.5.2)</p><div class="ans"><button class="b">Pass</button><button class="b fail">Fail</button><button class="b">N/A</button><button class="b">✎</button></div>`;
+const short=(n)=>n.replace(/, 2\.1m/,'').toUpperCase();
+// today
+document.getElementById('today').innerHTML=Q+`<div class="mats"><div class="mh">▾ Materials <span class="ct">3</span></div>
+${[["SEA-001",3],["SEA-014",0],["SEA-015",0]].map(([c,q])=>{const it=[...SEALS,...EXTRA].find(x=>x[0]===c);return `<div class="t-row"><select><option>${c} – ${it[1]}</option></select><div class="t-q"><span class="st"><button>−</button><input value="${q||''}" placeholder="QTY"><button>+</button></span><button class="x">✕</button></div></div>`}).join('')}
+<div class="t-row" style="font-size:12.5px;font-weight:700">→ ROUTING REQUIRED <div class="t-q"><span class="st"><button>−</button><input placeholder="QTY"><button>+</button></span><button class="x">✕</button></div></div>
+<div class="t-add">+ Add a material: pick the group… ▾</div></div>`;
+// proposed
+let step='pick',all=false,qty={};const picked=new Set();let route=false,routeQ=0;
+function draw(){const el=document.getElementById('prop');let h=Q+'<div class="mats">';
+ if(step==='pick'){
+  const items=[...EXTRA,...SEALS].sort((a,b)=>(STD.has(b[0])-STD.has(a[0])));
+  const shown=all?items:items.filter(x=>STD.has(x[0])||picked.has(x[0]));
+  h+=`<div class="mh">▾ Materials <small>tick what's needed</small></div><ul class="pick">`+shown.map(([c,n])=>`<li class="${STD.has(c)?'std':''}" data-c="${c}"><input type="checkbox" ${picked.has(c)?'checked':''}><span class="nm"><code>${c}</code>${short(n)}</span></li>`).join('')+
+  `<li data-c="__route"><input type="checkbox" ${route?'checked':''}><span class="nm"><code>LABOUR</code>ROUTING REQUIRED</span></li></ul>`+
+  (all?'':`<button class="more" id="more">Show all ${items.length} seals for this question ▾</button>`)+
+  `<button class="go" id="next" ${picked.size||route?'':'disabled'}>Next: quantities (${picked.size+(route?1:0)})</button>`;
+ } else if(step==='qty'){
+  h+=`<div class="mh">▾ Materials <span class="ct">${picked.size+(route?1:0)}</span><small>set the quantities</small></div>`+
+  [...picked].map(c=>{const n=[...SEALS,...EXTRA].find(x=>x[0]===c)[1];return `<div class="qrow"><span class="nm"><code>${c}</code>${short(n)}</span><span class="st"><button data-m="${c}">−</button><input value="${qty[c]||''}" placeholder="QTY" data-i="${c}"><button data-p="${c}">+</button></span></div>`}).join('')+
+  (route?`<div class="qrow"><span class="nm"><code>LABOUR</code>ROUTING REQUIRED</span><span class="st"><button data-m="__r">−</button><input value="${routeQ||''}" placeholder="QTY"><button data-p="__r">+</button></span></div>`:'')+
+  `<button class="lk" id="back">‹ Change what's picked</button><button class="go" id="done">Done</button>`;
+ } else {
+  h+=`<div class="mh">▸ Materials <span class="ct">${picked.size+(route?1:0)}</span><small><button class="lk" id="edit" style="padding:0">Change</button></small></div><div class="sum">`+
+  [...picked].map(c=>`<span>${c} × ${qty[c]||'?'}</span>`).join('')+(route?`<span>ROUTING × ${routeQ||'?'}</span>`:'')+`</div>`;
+ }
+ el.innerHTML=h+'</div>';
+ el.querySelectorAll('.pick li').forEach(li=>li.onclick=(e)=>{const c=li.dataset.c;if(c==='__route')route=!route;else picked.has(c)?picked.delete(c):picked.add(c);draw()});
+ const on=(id,f)=>{const b=el.querySelector('#'+id);if(b)b.onclick=f};
+ on('more',()=>{all=true;draw()});on('next',()=>{step='qty';draw()});on('back',()=>{step='pick';draw()});on('done',()=>{step='done';draw()});on('edit',()=>{step='qty';draw()});
+ el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const c=b.dataset.p;if(c==='__r')routeQ++;else qty[c]=(qty[c]||0)+1;draw()});
+ el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const c=b.dataset.m;if(c==='__r')routeQ=Math.max(0,routeQ-1);else qty[c]=Math.max(0,(qty[c]||0)-1);draw()});
+ document.getElementById('ph').textContent=`Height now: ${el.offsetHeight} px`;
+}
+draw();
+document.getElementById('th').textContent=`Height: ${document.getElementById('today').offsetHeight} px`;
+</script></body></html>
