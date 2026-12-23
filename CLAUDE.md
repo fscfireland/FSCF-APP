@@ -2072,3 +2072,21 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   diesel → payeeId 'none' (were filed under MATERIALS & SUPPLIES in his FSCF tab; the tab itself not changed).
 - ROADMAP (owner, 23 Dec 2026: Google Tasks "just on the Schedule tab as a task that I can tick … which is fine"): a TASKS tick
   list on the Schedule tab (add / tick / due date / site), syncs per record; Google Tasks link optional later (web address only).
+- v0.125.0 (23 Dec 2026, owner: "build the calendar and tasks in the Schedule now and make them interact with each other, so if I
+  tick on my app it completes in Google Tasks"): Schedule tab = three tabs (.sch-tabs: Calendar · Tasks · Inspections; last one
+  remembered in lastSchedTab; Home Today strip opens Inspections; the old page = renderScheduleInsp). TASKS (`src/tasks.js`):
+  settings rows kind 'task' {title, notes, due, done, doneAt, doneBy, projectId, site, gid, glist, glistName, gUpd, gDirty, gone}
+  (sync per record). syncGoogleTasks(gTasksApi): every list of his Google Tasks (showCompleted / Hidden / Deleted), new Google tasks
+  come in, a task changed on one side only goes to the other, both changed = newer wins, made in the app = POST into its list or the
+  first (default) list, deleted in the app = `gone` until Google's copy is deleted. google.js: scope https://www.googleapis.com/auth/
+  tasks added (the owner signs in with Google again once and allows Tasks; the GOOGLE TASKS API MUST BE ENABLED in his Cloud project
+  "FSCF Ireland App": the error message says how), gTasksApi, gCalEvents, googleHasScope. Google Tasks only on the web address
+  (Claude has no Tasks connector): ticks made in the Claude app reach Google next time the web address is opened signed in. Sync on
+  opening Calendar / Tasks (once a minute at most), after every tick / add / edit, and Sync now. CALENDAR (renderCalendar): month
+  grid Monday first, dots blue = Google Calendar, black = task, copper = inspection due; day panel: events (time, Open), overdue tasks
+  (today), tasks (tickable), inspections due (Inspect), + Task (due that day). Events: web address = Calendar API (Google sign-in);
+  Claude app = Google Calendar connector list_events (startTime / endTime local, no Z; added to scripts/artifact-capabilities.json,
+  so the publish passed capabilities). His Google tasks already appear in his Google Calendar as focus-time events with taskId /
+  "tasks.google.com/task/<id>" in the description: skipped on the calendar when Google Tasks is linked (shown as tasks), else shown
+  as "(Google task)" with Open. Tab-bar badge = overdue inspections + overdue tasks. Tested with stand-in Google ($S/tk/t.cjs:
+  pull, tick → PATCH completed, add → POST, Google edit → pulled, delete → DELETE). GUIDE_REV 109 (Calendar, Tasks, Inspections).

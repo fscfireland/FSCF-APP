@@ -92,7 +92,8 @@ document.documentElement.style.setProperty('--theme-bg', `url("${THEME_BG}")`);
 import { icon, $, $$, esc, toast, toastAction, dialog, confirmBox, busy, fmtDate, today, makeSortable } from './ui.js';
 import { wireCamera } from './camera.js';
 import { matStandard, matStdText } from './matstd.js';
-import { googleHere, googleState, googleSignIn, googleSignOut } from './google.js';
+import { googleHere, googleState, googleSignIn, googleSignOut, googleHasScope, gTasksApi, gCalEvents } from './google.js';
+import { allTasks, saveTask, tickTask, deleteTask, syncGoogleTasks } from './tasks.js';
 
 const app = document.getElementById('app');
 const sheetRoot = document.getElementById('sheet-root');
@@ -730,8 +731,8 @@ async function renderProjects() {
     if (plan) go({ view: 'plan', projectId: lastSite.projectId, planId: plan.id, ...(lastDoor ? { doorId: lastDoor.id } : {}) });
     else if (lastSite) go({ view: 'project', projectId: lastSite.projectId });
   });
-  $('#td-over')?.addEventListener('click', () => go({ view: 'schedule', schedF: 'over' }));
-  $('#td-week')?.addEventListener('click', () => go({ view: 'schedule', schedF: 'soon' }));
+  $('#td-over')?.addEventListener('click', () => go({ view: 'schedule', schedF: 'over', schedTab: 'insp' }));
+  $('#td-week')?.addEventListener('click', () => go({ view: 'schedule', schedF: 'soon', schedTab: 'insp' }));
   $('#td-rep')?.addEventListener('click', () => go({ view: 'repairsAll' }));
   $('#qk-new')?.addEventListener('click', () => newProjectMenu());
   $('#scan-door')?.addEventListener('click', () => scanDoor());
@@ -1864,7 +1865,8 @@ function updateTabBar() {
 async function refreshTabBadge() {
   try {
     const g = await scheduleGroups();
-    const n = g.filter((x) => x.cat === 'over').length;
+    const tdy = today();
+    const n = g.filter((x) => x.cat === 'over').length + (await allTasks()).filter((x) => !x.done && x.due && x.due < tdy).length;
     const pip = document.querySelector('#tabbar [data-tab="schedule"] .tab-pip');
     if (pip) { pip.hidden = !n; pip.textContent = n > 99 ? '99+' : String(n); }
   } catch { /* the badge is a convenience */ }
@@ -1897,14 +1899,310 @@ async function scheduleGroups() {
 }
 const topBar = (title, sub) => `<header class="bar"><div class="bar-title"><b>${esc(title)}</b><small>${esc(sub)}</small></div></header>`;
 
+// ---- Schedule › Calendar and Tasks (owner, 23 Dec 2026: "build the calendar and tasks in the Schedule now and make them
+// interact with each other, so if I tick on my app it completes in Google Task"). Tasks = src/tasks.js; Google Tasks two-way on
+// the web address (Google sign-in); the calendar shows Google Calendar events (web: Google sign-in; Claude app: the Google
+// Calendar connector, list_events), tasks by due date and inspections due, and a task can be added on any day. ----
+let lastSchedTab = 'cal';
+const SCH_TABS = [['cal', 'Calendar'], ['tasks', 'Tasks'], ['insp', 'Inspections']];
+const ymdOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const isoAdd = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return ymdOf(d); };
+function schedTabsHtml(cur, counts = {}) {
+  return `<div class="sch-tabs" role="tablist">${SCH_TABS.map(([k, l]) => `<button type="button" role="tab" class="sch-tab ${cur === k ? 'on' : ''}" data-st="${k}" aria-selected="${cur === k}">${l}${counts[k] ? ` <span class="sch-tab-n ${k === 'tasks' && counts.tasksOver ? 'is-over' : ''}">${counts[k]}</span>` : ''}</button>`).join('')}</div>`;
+}
+function wireSchedTabs() {
+  $$('.sch-tab').forEach((b) => (b.onclick = () => { state.schedTab = b.dataset.st; mountedKey = null; render(); }));
+}
+async function schedCounts() {
+  const t = today();
+  const tasks = await allTasks();
+  const open = tasks.filter((x) => !x.done);
+  const groups = await scheduleGroups().catch(() => []);
+  return { tasks: open.length, tasksOver: open.filter((x) => x.due && x.due < t).length, insp: groups.filter((g) => g.cat === 'over').length };
+}
 async function renderSchedule() {
+  const tab = state.schedTab || (state.schedF ? 'insp' : lastSchedTab);
+  lastSchedTab = tab;
+  if (tab === 'insp') return renderScheduleInsp();
+  if (tab === 'tasks') return renderTasks();
+  return renderCalendar();
+}
+
+// --- Google Tasks link: state line and sync
+let tkSyncing = null;
+let tkLast = { at: 0, msg: '', err: '' };
+const tasksGoogleOk = () => googleHere() && googleState().signedIn && googleHasScope('/auth/tasks');
+async function syncTasksNow({ quiet = false } = {}) {
+  if (!tasksGoogleOk()) return null;
+  if (tkSyncing) return tkSyncing;
+  tkSyncing = (async () => {
+    try {
+      const r = await syncGoogleTasks(gTasksApi);
+      tkLast = { at: Date.now(), err: '', msg: [r.added && `${r.added} new from Google`, r.pulled && `${r.pulled} changed in Google`, r.pushed && `${r.pushed} sent to Google`, r.removed && `${r.removed} removed`].filter(Boolean).join(' · ') };
+      return r;
+    } catch (e) {
+      tkLast = { at: Date.now(), msg: '', err: e.message || String(e) };
+      if (!quiet) toast(e.message || 'Google Tasks did not answer', 'error');
+      return null;
+    } finally { tkSyncing = null; }
+  })();
+  return tkSyncing;
+}
+function tasksGoogleHtml() {
+  if (!googleHere()) {
+    return `<p class="small muted">${icon('info')} Ticks here go to Google Tasks when the app is opened on its web address and signed in with Google (Claude has no Google Tasks connection). Your Google tasks with a date already show on the Calendar.</p>`;
+  }
+  if (!googleState().signedIn || !googleHasScope('/auth/tasks')) {
+    return `<div class="tk-g"><p class="small">${googleState().signedIn ? 'Google sign-in does not include Google Tasks yet.' : 'Not linked to Google Tasks.'} Sign in to keep these in step with Google Tasks (lasts about an hour each time).</p><button type="button" class="btn sm primary" id="tk-gsign">Sign in with Google</button></div>`;
+  }
+  const when = tkLast.at ? new Date(tkLast.at).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }) : '';
+  return `<div class="tk-g"><p class="small">${tkLast.err ? `<span class="danger-text">${esc(tkLast.err)}</span>` : `${icon('check')} Linked to Google Tasks${googleState().email ? ' (' + esc(googleState().email) + ')' : ''}${when ? ' · synced ' + when : ''}${tkLast.msg ? ' · ' + esc(tkLast.msg) : ''}`}</p><button type="button" class="btn sm" id="tk-gsync">Sync now</button></div>`;
+}
+function wireTasksGoogle(redraw) {
+  $('#tk-gsign')?.addEventListener('click', async () => {
+    try { await googleSignIn(); toast('Signed in with Google'); await syncTasksNow(); } catch (e) { toast(e.message, 'error'); }
+    redraw();
+  });
+  $('#tk-gsync')?.addEventListener('click', async (e) => { e.target.disabled = true; e.target.textContent = 'Syncing…'; await syncTasksNow(); redraw(); });
+}
+// a change was made: send it to Google straight away when linked
+async function taskChanged(redraw) {
+  redraw();
+  if (tasksGoogleOk()) { await syncTasksNow({ quiet: true }); redraw(); }
+}
+
+// --- one task row (used on Tasks and on the Calendar day)
+function taskRowHtml(t, siteName = {}) {
+  const tdy = today();
+  const over = !t.done && t.due && t.due < tdy;
+  const bits = [t.due ? (over ? `<span class="danger-text">${fmtDate(t.due)}</span>` : fmtDate(t.due)) : '', t.projectId && siteName[t.projectId] ? esc(siteName[t.projectId]) : esc(t.site || ''), t.glistName ? esc(t.glistName) : '', t.gid ? '' : (googleHere() ? '' : '')].filter(Boolean);
+  return `<div class="tk-row ${t.done ? 'is-done' : ''}" data-tk="${esc(t.id)}">
+    <label class="tk-tick" aria-label="${t.done ? 'Done: tap to undo' : 'Tick when done'}"><input type="checkbox" ${t.done ? 'checked' : ''}><span></span></label>
+    <button type="button" class="tk-main"><b class="keep-case">${esc(t.title || '(no title)')}</b>${bits.length || t.notes ? `<small>${bits.join(' · ')}${t.notes ? `${bits.length ? ' · ' : ''}<span class="keep-case">${esc(t.notes.split('\n')[0].slice(0, 80))}</span>` : ''}</small>` : ''}</button>
+  </div>`;
+}
+function wireTaskRows(tasks, redraw) {
+  const byId = Object.fromEntries(tasks.map((t) => [t.id, t]));
+  $$('.tk-row').forEach((row) => {
+    const t = byId[row.dataset.tk];
+    if (!t) return;
+    const cb = row.querySelector('input');
+    cb.onchange = async () => {
+      row.classList.toggle('is-done', cb.checked);
+      await tickTask(t, cb.checked, await whoAmINow());
+      if (cb.checked) toast(tasksGoogleOk() ? 'Done · ticked in Google Tasks too' : 'Done');
+      await taskChanged(redraw);
+    };
+    row.querySelector('.tk-main').onclick = async () => { if (await editTask(t)) await taskChanged(redraw); };
+  });
+}
+async function editTask(t0, { due = '' } = {}) {
+  const t = t0 || { due };
+  const projects = (await db.all('projects')).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
+  const r = await dialog({
+    title: t0 ? 'Task' : 'New task',
+    body: `<label class="field"><span>Task</span><input name="title" required value="${esc(t.title || '')}" placeholder="e.g. Collect timber from Inniskeen" autocomplete="off"></label>
+      <label class="field"><span>Due date (optional)</span><input name="due" type="date" value="${esc(t.due || '')}"></label>
+      <label class="field"><span>Site (optional)</span><select name="projectId"><option value="">None</option>${projects.map((p) => `<option value="${esc(p.id)}" ${t.projectId === p.id ? 'selected' : ''}>${esc(p.site || 'Site')}</option>`).join('')}</select></label>
+      <label class="field"><span>Notes (optional)</span><textarea name="notes" rows="3">${esc(t.notes || '')}</textarea></label>
+      ${t0?.done ? `<p class="small muted">Done ${t0.doneAt ? fmtDate(t0.doneAt.slice(0, 10)) : ''}${t0.doneBy ? ' by ' + esc(t0.doneBy) : ''}</p>` : ''}
+      ${t0?.gid ? `<p class="small muted">In Google Tasks${t0.glistName ? ' · list ' + esc(t0.glistName) : ''}.</p>` : ''}`,
+    buttons: [...(t0 ? [{ label: 'Delete', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
+  });
+  if (r.value === 'del') {
+    if (!(await confirmBox('Delete task?', `Delete "${esc(t0.title || '')}"${t0.gid ? ' here and in Google Tasks' : ''}?`, 'Delete', true))) return false;
+    await deleteTask(t0);
+    return true;
+  }
+  if (r.value !== true) return false;
+  const title = String(r.data.title || '').trim();
+  if (!title) { toast('Type the task', 'error'); return false; }
+  const p = projects.find((x) => x.id === r.data.projectId);
+  await saveTask({ ...t, title, due: r.data.due || '', notes: String(r.data.notes || '').trim(), projectId: p?.id || '', site: p?.site || '' });
+  return true;
+}
+
+// --- Tasks tab
+async function renderTasks() {
+  const [tasks, counts, projects] = await Promise.all([allTasks(), schedCounts(), db.all('projects')]);
+  const siteName = Object.fromEntries(projects.map((p) => [p.id, p.site || 'Site']));
+  const t = today();
+  const wk = isoAdd(t, 7);
+  const open = tasks.filter((x) => !x.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (a.title || '').localeCompare(b.title || ''));
+  const done = tasks.filter((x) => x.done).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
+  const SEC = [
+    ['Overdue', open.filter((x) => x.due && x.due < t), 'sch-over'],
+    ['Today', open.filter((x) => x.due === t), 'sch-soon'],
+    ['Next 7 days', open.filter((x) => x.due > t && x.due <= wk), ''],
+    ['Later', open.filter((x) => x.due > wk), ''],
+    ['No date', open.filter((x) => !x.due), ''],
+  ];
+  app.innerHTML = `${topBar('Schedule', 'Calendar, tasks and inspections due')}
+    <main class="page sched">
+      ${schedTabsHtml('tasks', counts)}
+      <section class="panel tk-gpanel" id="tk-gpanel">${tasksGoogleHtml()}</section>
+      <form class="tk-add" id="tk-add"><input id="tk-new" placeholder="Add a task…" autocomplete="off" aria-label="New task"><input id="tk-due" type="date" aria-label="Due date"><button class="btn primary" type="submit">Add</button></form>
+      ${open.length ? SEC.filter(([, l]) => l.length).map(([h, l, cls]) => `<h2 class="sch-h ${cls}">${h} <span class="muted">${l.length}</span></h2><div class="tk-list">${l.map((x) => taskRowHtml(x, siteName)).join('')}</div>`).join('') : `<section class="panel"><p><b>No tasks to do.</b></p><p class="small muted">Add one above${googleHere() && !tasksGoogleOk() ? ', or sign in with Google to bring in your Google Tasks' : ''}. A task with a date also shows on the Calendar.</p></section>`}
+      ${done.length ? `<details class="tk-done"><summary>Done <span class="muted">${done.length}</span></summary><div class="tk-list">${done.slice(0, 40).map((x) => taskRowHtml(x, siteName)).join('')}</div>${done.length > 40 ? `<p class="small muted">Showing the last 40.</p>` : ''}</details>` : ''}
+    </main>`;
+  wireSchedTabs();
+  const redraw = () => { if (state.view === 'schedule' && (state.schedTab || lastSchedTab) === 'tasks') renderTasks(); };
+  wireTasksGoogle(redraw);
+  wireTaskRows(tasks, redraw);
+  $('#tk-add').onsubmit = async (e) => {
+    e.preventDefault();
+    const title = $('#tk-new').value.trim();
+    if (!title) return $('#tk-new').focus();
+    await saveTask({ title, due: $('#tk-due').value || '', notes: '' });
+    await taskChanged(redraw);
+    setTimeout(() => $('#tk-new')?.focus(), 30);
+  };
+  if (tasksGoogleOk() && Date.now() - tkLast.at > 60e3 && !tkSyncing) syncTasksNow({ quiet: true }).then((r) => { if (r) redraw(); else redraw(); });
+}
+
+// --- Calendar tab: Google Calendar events for the month shown (kept for 5 minutes)
+const calCache = new Map();
+function normEvent(e) {
+  const allDay = !!e.start?.date;
+  const st = allDay ? e.start.date : e.start?.dateTime ? ymdOf(new Date(e.start.dateTime)) : '';
+  const en = allDay ? (e.end?.date || isoAdd(st, 1)) : st;
+  const tm = !allDay && e.start?.dateTime ? new Date(e.start.dateTime).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }) : '';
+  const taskM = /tasks\.google\.com\/task\/([\w-]+)/.exec(e.description || '');
+  return { id: e.id, title: e.summary || '(no title)', date: st, end: en, allDay, time: tm, link: safeUrl(e.htmlLink || '') || '', place: e.location || '', taskId: e.taskId || taskM?.[1] || '' };
+}
+async function calEvents(from, to) {
+  const key = from + '|' + to;
+  const c = calCache.get(key);
+  if (c && Date.now() - c.at < 300e3) return c;
+  let out = { at: Date.now(), items: [], note: '' };
+  try {
+    if (googleHere()) {
+      if (!googleState().signedIn) out.note = 'google';
+      else out.items = (await gCalEvents(from, to)).filter((e) => e.status !== 'cancelled').map(normEvent);
+    } else if (window.claude?.use) {
+      const mcp = await window.claude.use('mcp').catch(() => null);
+      if (!mcp) out.note = 'noview';
+      else {
+        let page = '';
+        const all = [];
+        for (let i = 0; i < 4; i++) {
+          const r = await mcp.callTool('Google Calendar', 'list_events', { startTime: from + 'T00:00:00', endTime: to + 'T00:00:00', pageSize: 250, orderBy: 'startTime', ...(page ? { pageToken: page } : {}) });
+          const p = r?.payload ?? r;
+          all.push(...(p?.events || p?.items || []));
+          page = p?.nextPageToken || '';
+          if (!page) break;
+        }
+        out.items = all.filter((e) => e.status !== 'cancelled').map(normEvent);
+      }
+    } else out.note = 'outside';
+  } catch (e) {
+    out.note = 'error';
+    out.err = e?.code === 'google_signin' ? e.message : connectorError(e, 'Google Calendar');
+    out.at = Date.now() - 240e3; // try again in a minute
+  }
+  calCache.set(key, out);
+  return out;
+}
+async function renderCalendar() {
+  const t = today();
+  const month = state.calMonth || t.slice(0, 7);
+  const day = state.calDay && state.calDay.startsWith(month) ? state.calDay : (t.startsWith(month) ? t : month + '-01');
+  const first = new Date(month + '-01T12:00:00');
+  const lead = (first.getDay() + 6) % 7; // Monday first
+  const gridStart = isoAdd(month + '-01', -lead);
+  const gridEnd = isoAdd(gridStart, 42);
+  const [tasks, counts, groups, projects] = await Promise.all([allTasks(), schedCounts(), scheduleGroups().catch(() => []), db.all('projects')]);
+  const siteName = Object.fromEntries(projects.map((p) => [p.id, p.site || 'Site']));
+  // inspections due per day (site · drawing groups)
+  const insp = {};
+  for (const g of groups) for (const d of g.doors) {
+    const k = d.nextDue;
+    const arr = (insp[k] = insp[k] || []);
+    let row = arr.find((x) => x.g === g);
+    if (!row) arr.push((row = { g, n: 0 }));
+    row.n++;
+  }
+  const tByDay = {};
+  for (const x of tasks) if (x.due && !x.done) (tByDay[x.due] = tByDay[x.due] || []).push(x);
+  app.innerHTML = `${topBar('Schedule', 'Calendar, tasks and inspections due')}
+    <main class="page sched">
+      ${schedTabsHtml('cal', counts)}
+      <div class="cal-head"><button type="button" class="icon-btn" id="cal-prev" aria-label="Previous month">‹</button>
+        <b>${first.toLocaleDateString('en-IE', { month: 'long', year: 'numeric' })}</b>
+        <button type="button" class="icon-btn" id="cal-next" aria-label="Next month">›</button>
+        <button type="button" class="btn sm" id="cal-today">Today</button></div>
+      <div class="cal-grid" id="cal-grid"><div class="cal-wd">MON</div><div class="cal-wd">TUE</div><div class="cal-wd">WED</div><div class="cal-wd">THU</div><div class="cal-wd">FRI</div><div class="cal-wd">SAT</div><div class="cal-wd">SUN</div>
+        ${Array.from({ length: 42 }, (_, i) => { const d = isoAdd(gridStart, i); return `<button type="button" class="cal-day ${d.startsWith(month) ? '' : 'is-out'} ${d === t ? 'is-today' : ''} ${d === day ? 'is-sel' : ''}" data-d="${d}"><span class="cal-n">${Number(d.slice(8))}</span><span class="cal-dots" data-dots="${d}">${tByDay[d] ? '<i class="dot-task"></i>' : ''}${insp[d] ? '<i class="dot-insp"></i>' : ''}</span></button>`; }).join('')}
+      </div>
+      <p class="cal-key small muted"><i class="dot-ev"></i> Google Calendar <i class="dot-task"></i> Task <i class="dot-insp"></i> Inspection due</p>
+      <section class="panel cal-dayp" id="cal-dayp"><p class="small muted">Loading…</p></section>
+      <p class="small muted" id="cal-note"></p>
+    </main>`;
+  wireSchedTabs();
+  const redraw = () => { if (state.view === 'schedule' && (state.schedTab || lastSchedTab) === 'cal') renderCalendar(); };
+  const setMonth = (m, d) => { state.calMonth = m; state.calDay = d; mountedKey = null; renderCalendar(); };
+  $('#cal-prev').onclick = () => { const d = new Date(month + '-01T12:00:00'); d.setMonth(d.getMonth() - 1); setMonth(ymdOf(d).slice(0, 7), ''); };
+  $('#cal-next').onclick = () => { const d = new Date(month + '-01T12:00:00'); d.setMonth(d.getMonth() + 1); setMonth(ymdOf(d).slice(0, 7), ''); };
+  $('#cal-today').onclick = () => setMonth(t.slice(0, 7), t);
+  // Google Calendar events (after the page is drawn)
+  const tasksLinked = tasksGoogleOk();
+  const titlesOn = new Set(tasks.filter((x) => x.due).map((x) => x.due + '|' + (x.title || '').trim().toLowerCase()));
+  let ev = { items: [], note: 'loading' };
+  const evByDay = {};
+  const drawDay = (d) => {
+    const dt = new Date(d + 'T12:00:00');
+    const evs = (evByDay[d] || []).slice().sort((a, b) => (a.allDay ? '' : a.time).localeCompare(b.allDay ? '' : b.time));
+    const dayTasks = tByDay[d] || [];
+    const overdueTasks = d === t ? tasks.filter((x) => !x.done && x.due && x.due < t) : [];
+    const doneToday = tasks.filter((x) => x.done && x.due === d);
+    const ins = insp[d] || [];
+    const overIns = d === t ? groups.filter((g) => g.cat === 'over') : [];
+    const evRow = (e) => `<div class="cal-ev"><span class="cal-time">${e.allDay ? 'All day' : esc(e.time)}</span><span class="keep-case">${esc(e.title)}${e.taskId ? ' <small class="muted">(Google task)</small>' : ''}</span>${e.taskId ? `<a class="link-btn" href="https://tasks.google.com/task/${encodeURIComponent(e.taskId)}" target="_blank" rel="noopener">Open</a>` : e.link ? `<a class="link-btn" href="${esc(e.link)}" target="_blank" rel="noopener">Open</a>` : ''}</div>`;
+    const inspRow = (g, n, over) => `<div class="cal-ins" data-key="${esc(g.key)}"><span>${over ? '<b class="danger-text">Overdue</b> · ' : ''}${esc(g.project.site || 'Site')}${g.plan ? ' · ' + esc(g.plan.name || 'Drawing') : ''}<small> · ${n} door${n === 1 ? '' : 's'}</small></span><button type="button" class="btn sm cal-go">Inspect</button></div>`;
+    $('#cal-dayp').innerHTML = `<div class="cal-dayh"><b>${dt.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })}</b><button type="button" class="btn sm primary" id="cal-addtk">+ Task</button></div>
+      ${ev.note === 'loading' ? '<p class="small muted">Getting Google Calendar…</p>' : ''}
+      ${evs.length ? `<div class="cal-evs">${evs.map(evRow).join('')}</div>` : ''}
+      ${overdueTasks.length ? `<h3 class="cal-sub danger-text">Overdue tasks</h3><div class="tk-list">${overdueTasks.map((x) => taskRowHtml(x, siteName)).join('')}</div>` : ''}
+      ${dayTasks.length || doneToday.length ? `<h3 class="cal-sub">Tasks</h3><div class="tk-list">${[...dayTasks, ...doneToday].map((x) => taskRowHtml(x, siteName)).join('')}</div>` : ''}
+      ${ins.length || overIns.length ? `<h3 class="cal-sub">Inspections due</h3>${overIns.map((g) => inspRow(g, g.doors.filter((x) => x.nextDue < t).length, true)).join('')}${ins.map((r) => inspRow(r.g, r.n, false)).join('')}` : ''}
+      ${!evs.length && !dayTasks.length && !overdueTasks.length && !doneToday.length && !ins.length && !overIns.length && ev.note !== 'loading' ? '<p class="small muted">Nothing on this day.</p>' : ''}`;
+    $('#cal-addtk').onclick = async () => { if (await editTask(null, { due: d })) { await taskChanged(redraw); } };
+    wireTaskRows(tasks, redraw);
+    const byKey = Object.fromEntries(groups.map((g) => [g.key, g]));
+    $$('#cal-dayp .cal-go').forEach((b) => (b.onclick = () => { const g = byKey[b.closest('.cal-ins').dataset.key]; go(g.plan ? { view: 'plan', projectId: g.project.id, planId: g.plan.id } : { view: 'project', projectId: g.project.id, tab: 'doors' }); }));
+  };
+  $$('.cal-day').forEach((b) => (b.onclick = () => {
+    const d = b.dataset.d;
+    if (!d.startsWith(month)) return setMonth(d.slice(0, 7), d);
+    state.calDay = d;
+    $$('.cal-day').forEach((x) => x.classList.toggle('is-sel', x === b));
+    drawDay(d);
+  }));
+  drawDay(day);
+  ev = await calEvents(gridStart, gridEnd);
+  if (!$('#cal-grid')) return; // left the page
+  for (const e of ev.items) {
+    if (e.taskId && (tasksLinked || titlesOn.has(e.date + '|' + e.title.trim().toLowerCase()))) continue; // shown as a task already
+    let d = e.date;
+    for (let i = 0; i < 31 && d && (d < e.end || d === e.date); i++, d = isoAdd(d, 1)) (evByDay[d] = evByDay[d] || []).push(e);
+  }
+  for (const [d, list] of Object.entries(evByDay)) { const s = $(`[data-dots="${d}"]`); if (s && list.length) s.insertAdjacentHTML('afterbegin', '<i class="dot-ev"></i>'); }
+  const NOTE = { google: 'Sign in with Google (Settings › Google) to see your Google Calendar here.', noview: 'Google Calendar cannot be reached here. Open the app in the Claude app, or on its web address signed in with Google.', outside: 'Google Calendar cannot be reached from this copy of the app.', error: ev.err || 'Google Calendar did not answer.' };
+  $('#cal-note').textContent = ev.note && NOTE[ev.note] ? NOTE[ev.note] : (tasksLinked ? 'Google tasks with a date show as tasks (tick them here). Tasks with a date also show in your Google Calendar.' : 'Tasks with a date also show in your Google Calendar once they are in Google Tasks.');
+  drawDay(state.calDay && state.calDay.startsWith(month) ? state.calDay : day);
+  if (tasksGoogleOk() && Date.now() - tkLast.at > 60e3 && !tkSyncing) syncTasksNow({ quiet: true }).then((r) => { if (r && (r.added || r.pulled || r.removed)) redraw(); });
+}
+
+async function renderScheduleInsp() {
   const groups = await scheduleGroups();
+  const counts = await schedCounts();
   const f = state.schedF || 'all';
   const n = (c) => groups.filter((g) => g.cat === c).length;
   const fmtDays = (g) => (g.days < 0 ? `${-g.days} day${g.days === -1 ? '' : 's'} overdue` : g.days === 0 ? 'due today' : `in ${g.days} day${g.days === 1 ? '' : 's'}`);
   const SEC = [['over', 'Overdue', 'sch-over'], ['soon', 'Due in the next 30 days', 'sch-soon'], ['later', 'Upcoming', 'sch-later']];
-  app.innerHTML = `${topBar('Inspection schedule', 'Overdue, due soon and upcoming')}
+  app.innerHTML = `${topBar('Schedule', 'Calendar, tasks and inspections due')}
     <main class="page sched">
+      ${schedTabsHtml('insp', counts)}
       <section class="panel cr-panel" id="cr-panel"><p class="small muted">Checking clients to remind…</p></section>
       <div class="chips sch-chips" role="group" aria-label="Show">${[['all', `All ${groups.length}`], ['over', `Overdue ${n('over')}`], ['soon', `Next 30 days ${n('soon')}`], ['later', `Upcoming ${n('later')}`]].map(([k, l]) => `<button class="chip ${f === k ? 'is-on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
       ${groups.length ? SEC.filter(([c]) => f === 'all' || f === c).map(([c, label, cls]) => {
@@ -1922,7 +2220,8 @@ async function renderSchedule() {
       ${groups.length ? `<div class="row-btns"><button class="btn" id="sch-cal">${icon('download')} Calendar file of these</button></div>` : ''}
       <p class="small muted">Dates are each door's "Next inspection due", set on the door or from the site's inspection frequency. Inspect opens that drawing; tap a door to open it.</p>
     </main>`;
-  $$('.sch-chips .chip').forEach((b) => (b.onclick = () => { state.schedF = b.dataset.f; mountedKey = null; render(); }));
+  wireSchedTabs();
+  $$('.sch-chips .chip').forEach((b) => (b.onclick = () => { state.schedF = b.dataset.f; state.schedTab = 'insp'; mountedKey = null; render(); }));
   $$('.sch-toggle').forEach((b) => (b.onclick = () => { const box = b.closest('.sch-row').querySelector('.sch-doors'); box.hidden = !box.hidden; b.textContent = box.hidden ? 'Show doors' : 'Hide doors'; }));
   const byKey = Object.fromEntries(groups.map((g) => [g.key, g]));
   $$('.sch-go').forEach((b) => (b.onclick = () => {
@@ -12648,9 +12947,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.124.2';
+const VERSION_TAG = 'app v0.125.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Suppliers & subcontractors: Thomas Reilly invoices 396–399, Flamewise 3036 and CRE (Roan Byrne) linked; the diesel fills are left out of supplier spend.';
+const WHATS_NEW = 'Schedule now has Calendar, Tasks and Inspections. Tick a task here and, on the web address signed in with Google, it is completed in Google Tasks too.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

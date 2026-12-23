@@ -13,7 +13,8 @@ const SCOPES = [
   'https://www.googleapis.com/auth/gmail.compose', // drafts (the app never sends)
   'https://www.googleapis.com/auth/gmail.readonly', // search and read emails
   'https://www.googleapis.com/auth/drive', // backups into the existing backup folder, files from his Drive
-  'https://www.googleapis.com/auth/calendar.events', // reminders as calendar events
+  'https://www.googleapis.com/auth/calendar.events', // reminders as calendar events, and the Schedule calendar
+  'https://www.googleapis.com/auth/tasks', // Schedule › Tasks, kept in step with Google Tasks (owner, 23 Dec 2026)
 ];
 const KEY = 'fscf-google';
 const redirectUri = () => location.origin + '/';
@@ -221,5 +222,54 @@ export function googleMcp() {
     },
   };
 }
+// ---- Google Tasks and Calendar for the Schedule tab (web address only)
+export const googleHasScope = (part) => (load()?.scope || '').includes(part);
+const TASKS = 'https://tasks.googleapis.com/tasks/v1';
+const tasksErr = (e) => {
+  if (e?.status === 403 && /has not been used|is disabled|accessNotConfigured/i.test(e.message)) {
+    return Object.assign(new Error('Google Tasks is switched off in your Google Cloud project. Go to console.cloud.google.com › project FSCF Ireland App › APIs & Services › Library › Google Tasks API › Enable, wait a minute, then Sync again.'), { code: 'tasks_api' });
+  }
+  if (e?.status === 403) return Object.assign(new Error('Google did not give the app access to your tasks. Tap "Sign in with Google" again and tick Google Tasks.'), { code: 'tasks_scope' });
+  return e;
+};
+export const gTasksApi = {
+  async lists() {
+    try { return (await gjson(`${TASKS}/users/@me/lists?maxResults=100`)).items || []; } catch (e) { throw tasksErr(e); }
+  },
+  async tasks(listId) {
+    const out = [];
+    let page = '';
+    try {
+      do {
+        const r = await gjson(`${TASKS}/lists/${encodeURIComponent(listId)}/tasks?maxResults=100&showCompleted=true&showHidden=true&showDeleted=true${page ? '&pageToken=' + encodeURIComponent(page) : ''}`);
+        out.push(...(r.items || []));
+        page = r.nextPageToken || '';
+      } while (page && out.length < 2000);
+    } catch (e) { throw tasksErr(e); }
+    return out;
+  },
+  async insert(listId, body) {
+    try { return await gjson(`${TASKS}/lists/${encodeURIComponent(listId)}/tasks`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch (e) { throw tasksErr(e); }
+  },
+  async patch(listId, id, body) {
+    try { return await gjson(`${TASKS}/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch (e) { throw tasksErr(e); }
+  },
+  async remove(listId, id) {
+    try { await gfetch(`${TASKS}/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' }); } catch (e) { if (e?.status === 404 || e?.status === 410) return; throw tasksErr(e); }
+  },
+};
+// events of the primary calendar between two dates (YYYY-MM-DD, end exclusive)
+export async function gCalEvents(from, to) {
+  const out = [];
+  let page = '';
+  do {
+    const q = new URLSearchParams({ timeMin: new Date(from + 'T00:00:00').toISOString(), timeMax: new Date(to + 'T00:00:00').toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '250', ...(page ? { pageToken: page } : {}) });
+    const r = await gjson(`https://www.googleapis.com/calendar/v3/calendars/primary/events?${q}`);
+    out.push(...(r.items || []));
+    page = r.nextPageToken || '';
+  } while (page && out.length < 1000);
+  return out;
+}
+
 // the Google route to use on the web address, or null (not signed in / inside Claude)
 export const googleRoute = () => (googleHere() && googleState().signedIn ? googleMcp() : null);

@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '108';
+export const GUIDE_REV = '109';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -134,8 +134,11 @@ export const GUIDE = [
     ['Fail items & materials', 'Door checks: called Other defects, it only holds defects you type in that no question covers (Add defect), each with its remedial and repair technique folded away; a failed question\'s fault and materials are under the question itself, and photos go in Photos & videos. Other checks: one card per failed question or fail item: its question number, the materials drop-downs with quantities (the only place materials are picked), and Photo / Gallery for the fail item. Remedial work and the BM TRADA ART are folded under the card. No prices; with prices unlocked the folded part and the Prices section show the priced products.'],
     ['Prev / Done / Next', 'Moves between pins on the same drawing.'],
   ]],
-  ['Schedule tab', 'Doors due for inspection by site and drawing: overdue, next 30 days, upcoming.', [
-    ['Remind your clients', 'Top of the Schedule: each site with doors due within 30 days (or 14 / 60 / 90, pick it) or overdue, with its customer. Email client makes the reminder (site, due dates, number of doors, the site\'s inspection frequency) to the customer\'s email from the customer list: a Gmail draft inside the Claude app, or a new Gmail message. Nothing is sent by the app: check it and send it yourself. The site then shows Reminder made with the date.'],
+  ['Schedule tab', 'Three tabs: Calendar, Tasks and Inspections. The tab badge counts overdue inspections and overdue tasks.', [
+    ['Calendar', 'A month at a time (‹ › and Today). Dots on each day: blue = your Google Calendar, black = a task, copper = an inspection due. Tap a day to see its events (Open goes to Google Calendar), its tasks (tick them here), the inspections due (Inspect opens the drawing) and, on today, anything overdue. + Task adds a task due that day. Google Calendar shows inside the Claude app (Google Calendar connector) and on the web address once signed in with Google.'],
+    ['Tasks', 'Your to-do list: type a task, pick a date if it has one, Add. Grouped Overdue, Today, Next 7 days, Later, No date; Done folds away at the bottom. Tick the circle when it is done; tap a task to change it, give it a site or notes, or delete it. On the web address, signed in with Google, the list is kept in step with Google Tasks both ways: a tick here completes it in Google Tasks, a new task goes to Google Tasks, and tasks added or ticked in Google Tasks come in here (Sync now does it at once). Inside the Claude app the changes go to Google the next time the app is opened on the web address, as Claude has no Google Tasks connection.'],
+    ['Inspections', 'Doors due for inspection by site and drawing: overdue, next 30 days, upcoming.'],
+    ['Remind your clients', 'Top of the Inspections tab: each site with doors due within 30 days (or 14 / 60 / 90, pick it) or overdue, with its customer. Email client makes the reminder (site, due dates, number of doors, the site\'s inspection frequency) to the customer\'s email from the customer list: a Gmail draft inside the Claude app, or a new Gmail message. Nothing is sent by the app: check it and send it yourself. The site then shows Reminder made with the date.'],
   ]],
   ['Repairs tab', 'All open repair items across your sites; tap one to go to that site\'s Repairs.'],
   ['Business tab', 'Owner PIN. The business side.', [
