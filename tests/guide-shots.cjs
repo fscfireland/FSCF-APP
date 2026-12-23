@@ -130,6 +130,7 @@ const SPEC = [
   ['Schedule tab › Calendar', { go: { view: 'schedule', schedTab: 'cal' }, sel: '#cal-grid' }],
   ['Schedule tab › Tasks', { go: { view: 'schedule', schedTab: 'tasks' }, sel: '#tk-add' }],
   ['Schedule tab › Inspections', { go: { view: 'schedule', schedTab: 'insp' }, sel: '.sch-tabs' }],
+  ['Schedule tab › Book a visit', { go: { view: 'schedule', schedTab: 'insp' }, sel: '.sch-book, .sch-tabs' }],
   ['Schedule tab › Remind your clients', { go: { view: 'schedule', schedTab: 'insp' }, sel: '#cr-panel' }],
   ['Repairs tab', { go: { view: 'repairsAll' } }],
   ['Business tab', { go: { view: 'bizhub' } }],

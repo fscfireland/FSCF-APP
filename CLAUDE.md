@@ -2096,3 +2096,28 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   not linked here (Claude app or not signed in): "Your Google tasks" (#tk-gcal, drawGoogleTasksFromCalendar) = his Google tasks with
   a date read from his Google Calendar (focus-time events with taskId, last 60 days + next 4 months), read only, Open in Google Tasks.
   Tasks with no date can only come in on the web address (Google Tasks sign-in). Tested in a frame with a stand-in Claude ($S/tk/c.cjs).
+- v0.126.0 (23 Dec 2026, owner: "DO 6, 7 AND 9" + Schedule spill + "my tasks seem to be duplicated"): (1) BOOK A VISIT
+  (roadmap 6): Schedule › Inspections rows and calendar days have Book a visit / Change booking (`bookVisit` in main.js):
+  date, start (08:30), how long (2 h), title "Inspection – SITE · DRAWING (n doors)", place = project.address, notes = doors
+  due; settings rows kind 'booking' {projectId, planId, date, start, mins, allDay, title, place, notes, doors, eventId, link,
+  via}. Event into Google Calendar: web address = Calendar API (google.js gCalInsert / gCalPatch / gCalDelete, Europe/Dublin),
+  Claude app = connector create_event / update_event / delete_event (capabilities updated). No guests. No Google = kept in the
+  app + .ics (agenda.js bookingIcs, alarms 1 day and 1 h before). Calendar: green dot + "Booked visits"; its Google event is not
+  shown twice. (2) REFERENCE AUDIT (roadmap 7, rule 1): every built-in checklist question has a HEADING: and a source;
+  fd2016 / fd2026 clauses name the edition "(BS 8214:2016, 9.5.2)"; fd29 = FSBO guide 2023 (Fire Safety Guide for Building Owners
+  and Operators, Aug 2023, Drive 1uJjeR5xpsoZhsUnpdZ9NONOLO2Dya3Y7), Section 8 Table 2, Fire Doors pp. 70–71 (word for word);
+  extinguishers = FSBO 6.7 + Table 2 (I.S. 291 cl. 9 as quoted there); dampers drop test / reset = I.S. EN 15650 8.3 + Annex D as
+  quoted in FSBO Table 2; fire stopping round dampers = Building Regs 1997 B3(2)(b); fdexit law refs from the Gen App Regs ones
+  already used on the EN 1125 / 179 lists; HSE 6 point = "HSE 6 point fire door check, source document to be confirmed" (not
+  found in Drive); the rest "(FSCF practice, source to be confirmed)". Fail item remedials got sources the same way (labels NOT
+  changed: they are keys); "Fire door signage missing" no longer cites I.S. 3217 (emergency lighting). `src/refaudit.js`
+  AUDIT_Q / AUDIT_R = old → new (made by comparing the lists before / after); one-off flag refAudit1 updates saved checklist
+  copies only where the text is still the old built-in wording. Checklist revisions are raised automatically (doccontrol
+  fingerprints). (3) ON-SITE SPEED (roadmap 9): measured a 400-door site at phone speed (CPU × 6): a pin opens / Next in about
+  0.3–0.5 s, no clear gain from caching. Real fix: tapping Next fast could close the pin by itself (an older drawSheet throwing
+  after it was replaced): openSheet now ignores a replaced draw (sheetKey guards) and drawSheet's $ / $$ look only inside its
+  own sheet. (4) Schedule: long site / drawing / task names wrap inside the cards (were spilling off the page on the S9+);
+  screen-check views schedule-tasks / schedule-insp with long names. (5) GOOGLE TASKS DUPLICATES: each device made its own record
+  for the same Google task (random ids). Now a task from Google gets id 'task-g-<google id>' (same on every device, so sync
+  merges them) and `dedupeTasks` (tasks.js, on every list read and sync) keeps the newest record per Google id and deletes the
+  rest; an app-made task already in Google with the same title + date is linked instead of sent again. GUIDE_REV 110.

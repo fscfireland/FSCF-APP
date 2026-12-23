@@ -70,6 +70,7 @@ import { startVoice } from './voice.js';
 import { statementRows, statementPdf } from './statement.js';
 import { writeIntoWorkbook } from './bookwriter.js';
 import { roundLogo } from './logo.js';
+import { AUDIT_Q, AUDIT_R } from './refaudit.js';
 import { buildAgenda, saveIcs, saturdayIcs, connectorStatus, CONNECT_HELP, connectorError, addToCalendar, gmailDraft, chaseEmail, listEmail, TASKS, CONNECTORS, bookingIcs } from './agenda.js';
 import { buildLedger, summarise, years as bizYears, businessXlsx, SOURCES as BIZ_SOURCES, isPaid, isDraftInv, archiveOf, compareBooks } from './business.js';
 // The drawing reader (Claude vision) is a separate file, loaded when first used
@@ -261,6 +262,18 @@ async function loadLists() {
       if (changed) await saveLists({ kits });
     } catch (err) { console.error(err); }
     await saveLists({ isRefs1: true });
+  }
+  if (!lists.refAudit1) {
+    // reference audit (owner, 23 Dec 2026, rule 1): headings and sources on the built-in checklists. Saved copies of the
+    // checklists take the new wording only where a question or remedial is still the old built-in text (own wording is kept)
+    try {
+      const fixQ = (qs) => qs?.map((x) => { const p = AUDIT_Q[x.id]; return p && x.text === p[0] ? { ...x, text: p[1] } : x; });
+      const fixD = (ds) => ds?.map((d) => { const p = (AUDIT_R[d.label] || []).find(([o]) => o === d.remedial); return p ? { ...d, remedial: p[1] } : d; });
+      const kits = {};
+      for (const [k, v] of Object.entries(lists.kits || {})) kits[k] = { ...v, ...(v.questions ? { questions: fixQ(v.questions) } : {}), ...(v.defects ? { defects: fixD(v.defects) } : {}) };
+      await saveLists({ ...(lists.kits ? { kits } : {}), ...(lists.defects ? { defects: fixD(lists.defects) } : {}), ...(lists.questions?.length ? { questions: fixQ(lists.questions) } : {}) });
+    } catch (err) { console.error(err); }
+    await saveLists({ refAudit1: true });
   }
   if (!lists.bannerLtd1) {
     // the built-in banner now reads "FSCF Ireland Ltd" (owner, 13 Dec 2026); swap it only where the old built-in one is saved
@@ -13122,9 +13135,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.125.1';
+const VERSION_TAG = 'app v0.126.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Schedule: your Google Calendar and your Google tasks with a date now come through (tap Show my Google Calendar and choose Allow if asked).';
+const WHATS_NEW = 'Book inspection visits into Google Calendar; checklist questions now show their heading and source; Google tasks no longer doubled; pins can\'t close themselves when you tap Next fast; long names on the Schedule stay inside the page.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
