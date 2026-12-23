@@ -85,3 +85,8 @@ export const TOOL_PRICES = [
   ['tool-f041444e-3a95-4f57-ab1e-d4235d0fc3f2', 8, E],
   ['tool-caf8ff30-1868-4221-9f86-fb564760c8dc', 5, E],
 ];
+// Second batch (owner, 23 Dec 2026: "research the Hoffmann and Tregarne"). GBP at about €1.16, USD at about €0.86.
+export const TOOL_PRICES2 = [
+  ['tool-d85dca14-0995-4d37-ac70-60d5bd73a63f', 1730, 'online average (Hoffmann X-Line 20 new: J. Jackson Tools Ireland €1,883 ex VAT, Lionpic UK £1,310–£1,626 ex VAT, 1a Tools Germany €1,928 inc VAT; used about €1,650, Nov 2024)'],
+  ['tool-5a1102a8-1083-40b5-b600-c82f01f05898', 6100, 'online average (Tregarne Woodwelder new: UK RRP £4,850 + VAT, Wurth Baer USA $7,700, Specialty Tools USA $6,995–$8,000; used in the UK £2,300–£3,240)'],
+];

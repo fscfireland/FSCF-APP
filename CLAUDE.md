@@ -1931,3 +1931,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   waits for first sync) sets newValue + valuesAt + a note only where Replacement cost (new) is blank (the 6 stock-list tools
   keep the price he paid). Not priced (no new price found): Hoffmann X-Line 20 (used ~€1,650 Nov 2024), Tregarne wood welder,
   DeWalt DE7024 stand.
+- v0.119.4 (23 Dec 2026, owner: "research the Hoffmann and Tregarne"): TOOL_PRICES2 (flag toolPrice2, same toolPrices
+  function, blank boxes only): Hoffmann X-Line 20 €1,730 ex VAT (J. Jackson Tools IE €1,883 ex, Lionpic UK £1,310–1,626 ex,
+  1a Tools DE €1,928 inc); Tregarne Woodwelder €6,100 ex VAT (UK RRP £4,850 + VAT, US dealers $6,995–8,000; used UK
+  £2,300–3,240). DeWalt DE7024 stand still unpriced.
