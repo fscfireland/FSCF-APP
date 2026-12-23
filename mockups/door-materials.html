@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock-up: materials kept in one place per door</title>
+<style>
+:root{--ink:#23282d;--ink2:#5b6570;--line:#d9dee3;--bg:#f3f5f7;--pass:#2e7d32;--fail:#d32f2f;--copper:#c2672c}
+*{box-sizing:border-box}body{margin:0;font-family:Roboto,Helvetica,Arial,sans-serif;background:#e7eaee;color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:14px 16px;border-bottom:3px solid var(--copper)}header b{display:block;font-size:16px}header small{color:#f0c9ad;font-size:12px}
+.wrap{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;padding:18px 10px 40px}
+.col{width:340px}.col h2{font-size:13px;text-transform:uppercase;margin:0 0 4px}.col p.n{font-size:12px;color:var(--ink2);margin:0 0 10px;min-height:46px}
+.phone{position:relative;width:340px;background:var(--bg);border:8px solid #111;border-radius:26px;overflow:hidden;min-height:600px}
+.sh{font-size:12px;font-weight:800;text-transform:uppercase;color:var(--ink2);margin:12px 12px 0}
+.card{background:#fff;margin:10px;border-radius:14px;padding:12px;border:1px solid var(--line)}
+.q{border-top:1px solid var(--line);padding:9px 0}.q:first-child{border-top:0;padding-top:0}
+.qt{font-size:13.5px;line-height:1.3;margin:0 0 7px}.qt i{font-style:normal;font-weight:700;color:var(--ink2)}.q.f .qt i{color:var(--fail)}
+.ans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 40px;gap:6px}
+.b{min-height:34px;border-radius:9px;border:1.5px solid var(--line);background:#f3f5f7;color:var(--ink2);font-weight:700;font-size:12px;text-transform:uppercase}
+.b.pass{background:var(--pass);border-color:var(--pass);color:#fff}.b.fail{background:var(--fail);border-color:var(--fail);color:#fff}
+.mbtn{margin-top:7px;display:flex;align-items:center;gap:8px;width:100%;min-height:36px;border:1.5px solid var(--copper);border-radius:9px;background:#fff;color:var(--copper);font-weight:800;font-size:12px;text-transform:uppercase;padding:0 10px;cursor:pointer}
+.mbtn .ct{background:var(--copper);color:#fff;border-radius:9px;padding:0 7px;font-size:11px}.mbtn .go{margin-left:auto;font-size:11.5px}
+.mbtn.none{border-style:dashed}
+/* door materials */
+.dm h3{margin:0 0 2px;font-size:13px;text-transform:uppercase;color:var(--copper)}.dm .sub{font-size:11.5px;color:var(--ink2);margin:0 0 6px}
+.ln{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0;font-size:12.5px;line-height:1.25}
+.ln .nm{flex:1;min-width:0;text-transform:uppercase}.ln code{display:block;font-family:inherit;font-weight:700;font-size:10.5px;color:var(--ink2)}
+.tag{font-size:9.5px;font-weight:800;border:1px solid var(--ink2);color:var(--ink2);border-radius:6px;padding:0 4px;margin-left:4px}
+.tag.qq{border-color:var(--fail);color:var(--fail)}
+.st{display:inline-flex;border:1.5px solid var(--copper);border-radius:9px;overflow:hidden;flex:none}.st button{width:30px;border:0;background:#fff;font-size:16px;cursor:pointer}.st input{width:38px;border:0;text-align:center;font-size:13px}
+.x{border:0;background:none;font-size:16px;color:var(--ink2);width:24px;cursor:pointer}
+.add{display:block;width:100%;margin-top:8px;border:1.5px dashed var(--copper);border-radius:9px;padding:10px;background:#fff;font-size:12px;color:var(--copper);font-weight:800;text-transform:uppercase;cursor:pointer}
+.mt{border-top:1px solid var(--line);padding-top:8px;margin-top:6px;font-size:12px;display:flex;gap:8px;align-items:center}
+.mt input{width:18px;height:18px;accent-color:var(--copper)}
+/* picker sheet */
+.ov{position:absolute;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end}.ov.on{display:flex}
+.sheet{background:#fff;width:100%;border-radius:16px 16px 0 0;padding:12px 12px 14px;max-height:85%;overflow:auto}
+.sheet h4{margin:0;font-size:13px;text-transform:uppercase}.sheet .sq{font-size:11.5px;color:var(--ink2);margin:2px 0 6px}
+.pick{list-style:none;margin:0;padding:0}.pick li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:7px 0;font-size:12.5px;cursor:pointer;text-transform:uppercase}
+.pick li input{width:20px;height:20px;accent-color:var(--copper);flex:none}.pick li .nm{flex:1}.pick li code{display:block;font-size:10.5px;color:var(--ink2);font-family:inherit;font-weight:700}
+.pick li.std .nm::after{content:'USUAL';margin-left:6px;font-size:9.5px;font-weight:800;color:var(--copper);border:1px solid var(--copper);border-radius:6px;padding:0 4px}
+.lnk{display:block;border:0;background:none;color:var(--copper);font-weight:700;font-size:12px;text-transform:uppercase;padding:8px 0;cursor:pointer}
+.done{width:100%;min-height:40px;border:0;border-radius:10px;background:var(--copper);color:#fff;font-weight:800;text-transform:uppercase;cursor:pointer}
+/* report */
+.pdf{background:#fff;margin:10px;border:1px solid var(--line);padding:10px;font-size:10px}
+.pdf .bn{background:var(--ink);color:#fff;padding:6px 8px;font-weight:800;border-bottom:2px solid var(--copper);font-size:11px}
+.pdf h5{margin:9px 0 3px;font-size:10.5px;text-transform:uppercase}
+.pdf table{width:100%;border-collapse:collapse}.pdf th{background:var(--ink);color:#fff;text-align:left;padding:3px 4px;font-size:9px}
+.pdf td{border-bottom:1px solid var(--line);padding:3px 4px;vertical-align:top}
+.pdf .P{color:var(--pass);font-weight:800}.pdf .F{color:var(--fail);font-weight:800}
+.pdf .ref{color:var(--ink2);font-size:8.5px}
+.tip{font-size:11px;color:var(--ink2);margin:6px 12px}
+</style></head><body>
+<header><b>MOCK-UP · MATERIALS KEPT IN ONE PLACE PER DOOR</b><small>Not the app. Tap the copper buttons to try it. Pin 002 · Bedroom 2 · BS 8214 check.</small></header>
+<div class="wrap">
+
+<div class="col"><h2>1 · Under the question: one button</h2>
+<p class="n">A failed question shows only a Materials button with the count. No list here. Tap it to tick items and set quantities (same picker as now), then it closes.</p>
+<div class="phone" id="ph1">
+<div class="sh">Inspection</div>
+<div class="card" id="qs"></div>
+<div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+</div></div>
+
+<div class="col"><h2>2 · Materials for this door</h2>
+<p class="n">Every material for the door in one list, under the questions. Change quantities, take items off, or add more that no question asked for. Each line shows which question it came from.</p>
+<div class="phone"><div class="sh">Materials for this door</div>
+<div class="card dm" id="dm"></div>
+<p class="tip">Changes here and on the question buttons are the same list: change one, the other follows.</p>
+</div></div>
+
+<div class="col"><h2>3 · On the report</h2>
+<p class="n">Questions first (pass / fail), then below them one table: materials needed to bring the door back to its original installed condition. No prices.</p>
+<div class="phone"><div class="pdf" id="pdf"></div></div></div>
+
+</div>
+<script>
+const STOCK={
+ 'SEA-001':'Intumescent 10x4 fire & smoke, brown, 2.1m','SEA-014':'Batwing seal 2.1m','SEA-015':'Twin flipper seal 2.1m',
+ 'SEA-013':'Hinge pads 100x75 graphite','HNG-004':'Fire rated hinges 100x75 grade 13','TIM-003':'Hardwood wedges',
+ 'CLS-001':'Overhead closer EN 1154 size 2-4','SGN-001':'Fire door keep shut sign','TIM-008':'3mm hardwood packing strip','DRPFF830-008':'Drop seal face fixed 830mm'};
+const Q=[
+ {n:5,t:'HINGES: minimum of three hinges, secure, no wear',a:'pass'},
+ {n:10,t:'SEALS: intumescent and smoke seals present, continuous and undamaged',a:'fail',std:[['SEA-001',3],['SEA-014',0],['SEA-015',0]]},
+ {n:12,t:'GAPS: leaf-to-frame gaps 2–4 mm',a:'fail',std:[['TIM-008',1],['SEA-013',3]]},
+ {n:14,t:'CLOSER: closes the door fully from any angle',a:'pass',std:[['CLS-001',1]]},
+ {n:18,t:'SIGNS: correct fire door sign on both faces',a:'fail',std:[['SGN-001',2]]}];
+// door list: {code, qty, q}
+let L=[{c:'SEA-001',q:3,from:10},{c:'TIM-008',q:1,from:12},{c:'SEA-013',q:3,from:12},{c:'SGN-001',q:2,from:18},{c:'DRPFF830-008',q:1,from:null}];
+let maint=true;
+const $=(s)=>document.querySelector(s);
+function draw(){
+ $('#qs').innerHTML=Q.map(q=>{const mine=L.filter(m=>m.from===q.n);const f=q.a==='fail';
+  return `<div class="q ${f?'f':''}"><p class="qt"><i>${q.n}:</i> ${q.t}</p><div class="ans"><button class="b ${q.a==='pass'?'pass':''}">Pass</button><button class="b ${f?'fail':''}">Fail</button><button class="b">N/A</button><button class="b">✎</button></div>
+  ${f?`<button class="mbtn ${mine.length?'':'none'}" data-q="${q.n}">Materials ${mine.length?`<span class="ct">${mine.length}</span>`:''}<span class="go">${mine.length?'Change ›':'Add ›'}</span></button>`:''}</div>`}).join('');
+ document.querySelectorAll('.mbtn').forEach(b=>b.onclick=()=>openPick(+b.dataset.q));
+ $('#dm').innerHTML=`<h3>Materials <span style="color:var(--ink2)">(${L.length})</span></h3><p class="sub">To bring the door back to its original installed condition</p>`+
+  L.map((m,i)=>`<div class="ln"><div class="nm"><code>${m.c}${m.from?`<span class="tag qq">Q${m.from}</span>`:'<span class="tag">Added</span>'}</code>${STOCK[m.c]}</div>
+  <span class="st"><button data-m="${i}" data-d="-1">−</button><input value="${m.q}" readonly><button data-m="${i}" data-d="1">+</button></span><button class="x" data-x="${i}">✕</button></div>`).join('')+
+  `<button class="add" id="addmore">+ Add more materials</button>
+  <label class="mt"><input type="checkbox" id="mt" ${maint?'checked':''}> MAINT · Ironmongery maintenance (clean hinges, oil keeper)</label>`;
+ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const m=L[+b.dataset.m];m.q=Math.max(0,m.q+ +b.dataset.d);draw()});
+ document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{L.splice(+b.dataset.x,1);draw()});
+ $('#addmore').onclick=()=>openPick(null);
+ $('#mt').onchange=(e)=>{maint=e.target.checked;draw()};
+ const rows=[...L.filter(m=>m.q>0).map(m=>[m.c,STOCK[m.c],m.q,m.from?'Q'+m.from:''])];
+ if(maint)rows.push(['MAINT','Ironmongery maintenance',1,'']);
+ $('#pdf').innerHTML=`<div class="bn">FSCF IRELAND LTD · INSPECTION REPORT</div>
+ <h5>002 · Bedroom 2 · E30Sa · SASD RH</h5>
+ <table><tr><th>Q</th><th>Question</th><th>Result</th></tr>${Q.map(q=>`<tr><td>${q.n}</td><td>${q.t}</td><td class="${q.a==='pass'?'P':'F'}">${q.a.toUpperCase()}</td></tr>`).join('')}</table>
+ <h5>Materials needed to return the door to its original installed condition</h5>
+ <table><tr><th>Code</th><th>Material</th><th>Qty</th><th>For</th></tr>${rows.map(r=>`<tr><td><b>${r[0]}</b></td><td style="text-transform:uppercase">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>
+ <p class="ref">Lines with no quantity are left off. No prices on the report.</p>`;
+}
+let pk=null,sel=null;
+function openPick(qn){
+ const q=Q.find(x=>x.n===qn);pk=qn;
+ const std=q?q.std.map(s=>s[0]):[];
+ const codes=q?[...std,...Object.keys(STOCK).filter(c=>!std.includes(c)).slice(0,2)]:Object.keys(STOCK);
+ sel=new Set(L.filter(m=>m.from===qn).map(m=>m.c));
+ $('#sheet').innerHTML=`<h4>${q?'Materials · Q'+q.n:'Add more materials'}</h4><p class="sq">${q?q.t:'Anything else this door needs'}</p>
+ <ul class="pick">${codes.map(c=>`<li class="${std.includes(c)?'std':''}"><input type="checkbox" data-c="${c}" ${sel.has(c)?'checked':''}><span class="nm"><code>${c}</code>${STOCK[c]}</span></li>`).join('')}</ul>
+ <button class="lnk">+ Item not listed</button><button class="done" id="pdone">Next: quantities</button>`;
+ document.querySelectorAll('.pick input').forEach(i=>i.onchange=()=>i.checked?sel.add(i.dataset.c):sel.delete(i.dataset.c));
+ document.querySelectorAll('.pick li').forEach(li=>li.onclick=(e)=>{if(e.target.tagName!=='INPUT'){const i=li.querySelector('input');i.checked=!i.checked;i.onchange()}});
+ $('#pdone').onclick=()=>{
+  const keep=L.filter(m=>m.from!==qn);const old=L.filter(m=>m.from===qn);
+  const add=[...sel].map(c=>old.find(m=>m.c===c)||{c,q:(q&&(q.std.find(s=>s[0]===c)||[])[1])||1,from:qn});
+  L=[...keep,...add];$('#ov').classList.remove('on');draw();
+ };
+ $('#ov').classList.add('on');
+}
+$('#ov').onclick=(e)=>{if(e.target.id==='ov')$('#ov').classList.remove('on')};
+draw();
+</script></body></html>
