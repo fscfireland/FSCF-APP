@@ -1745,6 +1745,15 @@ export const SEED_STOCK3 = [
   ['HDL-008', 'Levers, escutcheons, pull handles & bolts', 'Rubber door stop, black', 'each', false, FRZ, 'RDS', 1.63, '2026-11-11', 'I01605308', ''],
 ];
 
+// Proline items found on the owner's full set of 2026 Proline invoices (Combine.pdf, uploaded 23/12/2026) that were not
+// yet on the stock list. Every other Proline item on those invoices is already on the list at its latest price.
+export const STOCK4_SRC = 'Proline invoices Mar–Dec 2026';
+const PRO = 'Proline Architectural Hardware';
+export const SEED_STOCK4 = [
+  ['DRPFFN1000-010', 'Drop seals, brush strips, threshold & meeting-stile seals', 'Drop down seal retro-fit 1000mm (1000–875mm), satin alu – Norseal NOR820', 'each', false, PRO, '430173', 35.78, '2026-08-24', 'PL75942', 'All 3 bought in Aug were returned on credit note PL1516 (16/09/2026)'],
+  ['HDL-011', 'Levers, escutcheons, pull handles & bolts', 'Blank escutcheon 8mm, stainless (pair) – Proline E-0', 'pair', false, PRO, '429300', 4.13, '2026-08-24', 'PL75941', ''],
+];
+
 // Supplier contact details from the owner's emails (copied from the email signatures, 14/12/2026).
 // Key = first word of the supplier name (as seedStock's key()). Only blank fields are filled.
 export const SUP_DETAILS = {

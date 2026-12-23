@@ -2214,3 +2214,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Sign and PDF reviewPdf FSCF-QMS-09). All clause numbers "to be confirmed against the standard" (no ISO 9001 copy); wording FSCF
   practice. GUIDE_REV 117.
   Live version 1798038187-4980 (next base_version).
+- v0.129.1 (23 Dec 2026, owner uploaded Proline's combined 2026 invoices, 31 pages, PL67358–PL82767 + credit notes PL1276 / PL1516):
+  every Proline product on them was already on the stock list at its latest price except two, added by SEED_STOCK4 (stock-seed.js,
+  flag stockSeed4): DRPFFN1000-010 Norseal NOR820 1000mm retro-fit drop seal (€35.78, returned on PL1516) and HDL-011 Proline E-0
+  blank escutcheon (€4.13 / pair). The invoice PDF was split per VAT period into each period's PROLINE folder in Drive. Owner confirmed
+  (23 Dec 2026) he paid Proline €904.65 twice (02/10 and 29/10/2026): noted for Fiona as a credit with the supplier.
+  YEAR-END VAT (23 Dec 2026): Drive › 04 FINANCE › 2026 ALL VAT RETURN FOLDERS (1quzpz1ryKwWL98UoB1fJyKDechHgcf-L) with 0 READ FIRST
+  (issues for Fiona, invoices + changes PDF, receipts checklist PDF + xlsx, Proline / Inniskeen missing invoices, to-do list, tidy
+  script), 1 JAN-FEB, 7 SALES INVOICES (one PDF per period), 8 AIB BANK STATEMENTS (month folders), 9 PERSONAL. The owner runs
+  docs/tools/drive-tidy-2026.gs (Apps Script, preview then tidy) to move the period folders in. Google Calendar reminder 30/12/2026 09:00.
+
