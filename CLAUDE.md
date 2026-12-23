@@ -2265,4 +2265,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   pcVat / rcCount / owe (= VAT charged − receipt VAT). Tiles: VAT you charged · Principal contractor pays · VAT on receipts read ·
   What you owe (estimate) · Still missing; pack PDF rows the same, RC marked. RC_NOTE cites Revenue VAT on construction services / RCT,
   VATCA 2010 s.16 (to be confirmed). NOT done: FSCF as principal contractor (subcontractor invoices to FSCF under reverse charge: FSCF
-  self-accounts VAT and claims it back, normally net nil) – offered to the owner. GUIDE_REV 119.
+  self-accounts VAT and claims it back, normally net nil) – offered to the owner. GUIDE_REV 119. Live version 1798054702-6f47.
