@@ -43,6 +43,7 @@ export const VAT_STATUS = {
   missing: ['Missing', 'bad'],
   novat: ['No receipt needed', 'grey'],
   personal: ['Personal', 'grey'],
+  noclaim: ['No VAT to claim (food / hotel)', 'grey'],
   in: ['Money in', 'in'],
 };
 
@@ -54,7 +55,7 @@ export const VAT_ALIASES = [
   [/KINGSCOURT FIL/i, 'Diesel (Kingscourt filling station)', '', ''],
   [/PAYZONE/i, 'Payzone parking', '', ''],
   [/D\/D FUEL CARD|RADIUS/i, 'Radius fuel card', '', 'One Radius invoice per month'],
-  [/INSURANCE|\bAXA\b|HISCOX|PREMIUM CREDIT|GOUDSE|QUOTE ?DEVIL|JV HUTTON/i, 'Insurance', 'novat', 'Insurance has no VAT: give the accountant the policy schedule'],
+  [/INSUR(ANCE|NACE)|\bAXA\b|HISCOX|PREMIUM CREDIT|GOUDSE|QUOTE ?DEVIL|JV HUTTON/i, 'Insurance', 'novat', 'Insurance has no VAT: give the accountant the policy schedule'],
   [/MOTOR ?T(AX)?\b|ONLINE MOTOR/i, 'Motor tax', 'novat', 'Motor tax has no VAT'],
   [/REVENUE|RCT PAYMENT|\bROS\b/i, 'Revenue', 'novat', 'Tax payment, not a purchase'],
   [/FIRST CITIZEN|VAN LOAN/i, 'Van finance', 'novat', 'Finance repayment: VAT (if any) is on the finance agreement – give the accountant one copy'],
@@ -141,13 +142,80 @@ export function nameFacts(title) {
   const date = dm ? `${dm[3]}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}` : di ? `${di[1]}-${di[2]}-${di[3]}` : '';
   return { amts, date };
 }
+// Supplier / category words → the Drive files that hold their invoices (file name or folder name), checked
+// against the owner's 2026 VAT folders on 23 Dec 2026: most receipts are filed by supplier or by type
+// (FOOD, FUEL, PARKING TOLLS…) with no amount in the file name. [bank words, file / folder words, label]
+export const FOLDER_RULES = [
+  [/PROLINE|PRO;INE|CHADWICKS/i, /PROLINE|^PL\d{5}|DATA_\d/i, 'Proline invoices'],
+  [/INNISKEEN|\bIJ\b|ASHFIELD/i, /INNISKEEN/i, 'Inniskeen Joinery invoices'],
+  [/EXITEX/i, /EXITEX|F649|S-5\d{5}/i, 'Exitex invoices'],
+  [/FRAZER|\bKCM\b/i, /FRAZER|STATEMENT FSCF|DOCUMENTS FSCF/i, 'Frazers invoices'],
+  [/LAYDEX/i, /LAYDEX|A_R INVOICE/i, 'Laydex invoices'],
+  [/WURTH|WÜRTH/i, /WURTH|WÜRTH/i, 'Würth invoice'],
+  [/\bKCC\b/i, /\bKCC\b/i, 'KCC invoice'],
+  [/IISL|IRISH INTUMESCENT/i, /IISL|ISS SEALS/i, 'IISL Celtic invoice'],
+  [/SAFETYSIGNS/i, /SAFETYSIGNS|SS20-/i, 'SafetySigns invoices'],
+  [/RADIUS|FUEL CARD|CERTAS/i, /RADIUS|FUEL CARD|FCDS|INVOICE_1\d{8}|DCI\b/i, 'Fuel card invoices'],
+  [/FIELDWIRE/i, /FIELDWIRE/i, 'Fieldwire invoices'],
+  [/MICROSOFT/i, /MICROSOFT|9527670231962129/i, 'Microsoft invoices'],
+  [/GOOGLE/i, /GOOGLE PLAY/i, 'Google Play receipts'],
+  [/GLASS ?C|GLASS SUN/i, /GLASS CENTRE/i, 'Glass Centre invoice'],
+  [/FIRE GLASS DIRECT|FIRST GLASS/i, /FIRST GLASS DIRECT/i, 'First Glass Direct invoice'],
+  [/HOMESCAPE/i, /HOMESCAPE/i, 'Homescape invoice'],
+  [/MARCELLO|\bMMC\b|INV159/i, /MARCELL+O/i, 'Marcello Antolovi invoice'],
+  [/TR CARPENTRY|\bTRC\b|THOMAS REILLY/i, /TR CARPENTRY/i, 'TR Carpentry invoices'],
+  [/\bMCD\b|INV263/i, /MCD JOINERY|^2(69|70)\.PDF/i, 'MCD Joinery invoices'],
+  [/CORTUB/i, /CORTUBBER/i, 'Cortubber invoice'],
+  [/\bAON\b/i, /AON FENCING/i, 'AON Fencing invoice'],
+  [/FLAMEWISE|INV ?30[3-7]6\b/i, /FLAMEWISE/i, 'Flamewise invoices'],
+  [/BAMBI|OXIGEN/i, /OXIGEN|SKIP INVOICE|\bBINS\b/i, 'Oxigen skip invoices'],
+  [/ARIEL/i, /ARIEL/i, 'Ariel Door Gears invoice'],
+  [/BELLEW/i, /BELLEW/i, 'Bellew invoice'],
+  [/GILMORE/i, /GILMORES/i, 'Gilmores service invoice'],
+  [/TULLAMORE NISSAN/i, /TULLAMORE NISSAN/i, 'Tullamore Nissan'],
+  [/CABRA CARS/i, /CABRA CARS/i, 'Cabra Cars VAT receipt'],
+  [/MALDRON/i, /MALDRON/i, 'Maldron receipt'],
+  [/AUBURN/i, /AUBURN/i, 'Auburn Lodge receipt'],
+  [/LYNHAMS|LARAGH/i, /LYNHAMS|LARAGH/i, 'Lynhams of Laragh receipt'],
+  [/WILTON/i, /WILTON/i, 'Wilton Hotel receipt'],
+  [/CLARKES/i, /CLARKES/i, 'Clarkes receipt'],
+  [/TABLET|CURRYS/i, /CURRYS|CIR26/i, 'Currys receipt'],
+  [/CAULFIELD/i, /CAULFIELD/i, 'Caulfield packing slip'],
+  [/AMAZON|BOROSCOPE|FEELER/i, /AMAZON/i, 'Amazon invoices'],
+  [/DASH CAM|HALFORDS/i, /HALFORDS/i, 'Halfords receipt'],
+  [/WOODIES/i, /WOODIES|WOODIRS/i, 'Woodies receipts'],
+  [/SCREWFIX/i, /SCREWFIX/i, 'Screwfix receipts'],
+  [/HOPKINS/i, /HOPKINS/i, 'Hopkins receipts'],
+  [/PS SUPPLIES/i, /P\.? ?S\.? SUPPLIES/i, 'P.S. Supplies receipt'],
+  [/6 MONTH TAX|VAN WEIGH/i, /VAN TAX|WEIGH/i, 'Van tax / weigh receipt'],
+  [/NTS TRAIN|NTS TRAN/i, /TRAINING/i, 'Training invoice'],
+  [/POST OFFICE|AN POST/i, /AN POST/i, 'An Post receipt'],
+  [/VODAFONE|THREE IRELAND/i, /PHONE|THREE IRELAND|VODAFONE/i, 'Phone bills'],
+  [/Q-PARK/i, /Q-PARK/i, 'Q-Park receipt'],
+  [/PAYZONE|ROAD TOLL|TOLL BRIDGE/i, /PAYZONE/i, 'Payzone statement (tolls, parking, top-ups)'],
+  [/Mol\*Ink|123INK/i, /123INK/i, '123ink invoice'],
+  [/\bKSA\b/i, /KSA - INVOICE|KSA INVOICE/i, 'KSA invoice'],
+];
+// receipts filed by type: counted against the payments of that type in the period (one file per payment)
+const COUNT_RULES = [
+  [/FUEL|DIESEL|CIRCLE K|MAXOL|APPLEGREEN|TOP OIL|DAYBREAK|CERTA/i, /DIESEL|FUEL/i, 'fuel'],
+  [/PARKING|CAR PARK/i, /PARKING/i, 'parking'],
+  [/TOLL/i, /TOLL/i, 'tolls'],
+  [/FOOD|SUBSISTENCE/i, /FOOD|SCANNED RECEIPTS|OTHER SUPPLIERS/i, 'food'],
+];
+// VAT on food, drink and hotels for the owner and staff can't be claimed (VAT Consolidation Act 2010,
+// s.60(2)(a)(i)): such a payment with no receipt is not "missing" for VAT (keep receipts for income tax).
+const NOCLAIM = /FOOD|SUBSISTENCE|ACCOMMODATION|HOTEL|LUNCH|SUBWAY|MCDONALDS|SUPERMACS|KFC|PIZZA|COSTA|COFFEE/i;
+export const NOCLAIM_REF = 'VAT on food, drink and hotels for yourself or staff cannot be claimed (VAT Consolidation Act 2010, s.60(2)(a)(i), to be confirmed with your accountant). Keep the receipts for income tax.';
+const fileText = (f) => `${f.title || ''} ${f.path || ''}`;
 // work out each line's status. Hand-set statuses (line.hand) are kept.
 export function matchLines(lines, rcpts, driveFiles = [], own = []) {
   const usedR = new Set(); const usedF = new Set();
   const byLine = {};
   for (const r of rcpts) if (r.lineId && !r.deleted) { (byLine[r.lineId] ||= []).push(r); usedR.add(r.id); }
   for (const l of lines) if (l.driveFile?.id) usedF.add(l.driveFile.id);
-  return lines.map((l) => {
+  const pools = {};
+  const out = lines.map((l) => {
     const al = aliasOf(l.desc, own);
     const x = { ...l, alias: al, payee: l.payee || al?.name || '', rcpts: byLine[l.id] || [] };
     if (l.in && !l.out) { x.st = 'in'; return x; }
@@ -160,9 +228,26 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     if (l.driveFile) { x.st = 'have'; return x; }
     const f = driveFiles.find((f) => !usedF.has(f.id) && f.amts.some((a) => Math.abs(a - l.out) < 0.005) && (!f.date || days(f.date, l.date) <= 45));
     if (f) { usedF.add(f.id); x.driveFile = { id: f.id, title: f.title, url: f.url }; x.driveNew = true; x.st = 'have'; return x; }
+    const words = `${l.desc} ${l.tab || ''}`;
+    const rule = al?.status ? null : FOLDER_RULES.find(([re]) => re.test(words));
+    if (rule) {
+      const g = driveFiles.find((f) => rule[1].test(fileText(f)));
+      if (g) { x.driveFile = { id: g.id, title: g.title, url: g.url }; x.driveNew = true; x.byFolder = rule[2]; x.st = 'have'; return x; }
+    }
     x.st = al?.status || 'missing';
     return x;
   });
+  // receipts filed by type (FUEL, PARKING…): one unused file with no amount in its name per payment
+  for (const [re, fre, k] of COUNT_RULES) {
+    const pool = pools[k] ||= driveFiles.filter((f) => !usedF.has(f.id) && !f.amts.length && fre.test(fileText(f)));
+    for (const x of out) {
+      if (x.st !== 'missing' || !re.test(`${x.desc} ${x.tab || ''}`)) continue;
+      const g = pool.shift(); if (!g) break;
+      usedF.add(g.id); x.driveFile = { id: g.id, title: g.title, url: g.url }; x.driveNew = true; x.byCount = k; x.st = 'have';
+    }
+  }
+  for (const x of out) if (x.st === 'missing' && NOCLAIM.test(`${x.desc} ${x.tab || ''}`)) x.st = 'noclaim';
+  return out;
 }
 
 // sales invoices in the period, from the Business ledger (workbook + app invoices); WIP / PROC are not sent yet
@@ -181,7 +266,7 @@ export function periodSums(ms, sales) {
   const noVatRead = out.filter((x) => x.st === 'have' && !x.rcpts.some((r) => Number(r.vat) > 0)).length;
   return {
     lines: out.length, paidOut: sum(out, (x) => x.out), moneyIn: sum(ms.filter((x) => x.in), (x) => x.in),
-    have: c('have').length, rcpt: c('rcpt').length, missing: c('missing').length, novat: c('novat').length, personal: c('personal').length,
+    have: c('have').length, rcpt: c('rcpt').length, missing: c('missing').length, novat: c('novat').length + c('noclaim').length, personal: c('personal').length,
     missingEur: sum(c('missing'), (x) => x.out), rcptEur: sum(c('rcpt'), (x) => x.out),
     salesNet: sum(sales, (s) => s.net), salesVat: sum(sales, (s) => s.vat), purchVat: vatKnown, noVatRead,
     rcNet: sum(sales.filter((x) => x.rc), (x) => x.net), pcVat: sum(sales, (x) => x.pcVat), rcCount: sales.filter((x) => x.rc).length,

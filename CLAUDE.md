@@ -2285,3 +2285,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   your workbook tab …", warns when the register total differs), Add your own copy / Photo of it (My files › Sales invoices,
   file.salesRef, used first), Open your copy. "All sales invoices (one PDF)" (vat.js mergePdfs, pdf-lib) and Send to the accountant
   tick adds it to Drive + the email. readWorkbook register now keeps preLims / fuel (next import). GUIDE_REV 121. Live version 1798058233-2598 (next base_version).
+- v0.131.1 (23 Dec 2026, owner: "wages or drawings should not appear in VAT returns … Payzone showing as missing … go through every VAT return in Drive"):
+  vatData splits off `draws` (isDrawing: FSCF tab cat EQUITY / CAPITAL/DRAWINGS, or WAGES / DRAWINGS / capital words on the line;
+  a line put back by the owner has vatKeep) → view `drawings` (renderDrawings: by month, totals, "Put back in VAT"), card #vat-draws
+  on the VAT page; FSCF rows dated before 2000 dropped. vatDriveFiles walks sub-folders 3 deep, every page, each file keeps `path`
+  (folder names). vat.js matchLines: after amount match, FOLDER_RULES (bank words → supplier files / folders, from the 23 Dec 2026
+  check of all 2026 Drive VAT folders) and COUNT_RULES (fuel, parking, tolls, food: one unnumbered receipt in that folder per
+  payment); food / hotel with no receipt = status 'noclaim' (NOCLAIM_REF: VATCA 2010 s.60(2)(a)(i), to be confirmed with the
+  accountant), counted with "no receipt needed". Matches saved with byFolder / byCount when Check the Drive folder runs (owner must
+  tap it per period). GUIDE_REV 122. Report for the owner in Drive › 0 READ FIRST "WHAT IS REALLY MISSING - 2026 (CHECKED 23-12-2026)".
+  Live version 1798059220-2711 (next base_version).
