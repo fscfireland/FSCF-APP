@@ -2271,4 +2271,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   one (editReceipt for each in turn) / Read all with Claude (aiKey only; readReceipt per receipt, fills blanks, cost note, then offers
   to check each). GUIDE_REV 120. Live version 1798054889-c344 (next base_version).
 - v0.130.3 (23 Dec 2026, owner: "I prefer the layout the way it was, it's all bunched to the left now"): VAT period cards back to the
-  v0.130.0 layout (title "Jan–Feb 2026", status chip on the RIGHT), month lines kept but short ("Jan 3 payments · € · 1 missing").
+  v0.130.0 layout (title "Jan–Feb 2026", status chip on the RIGHT), month lines kept but short ("Jan 3 payments · € · 1 missing"). Live version 1798054981-2ff8 (next base_version).
