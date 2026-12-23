@@ -74,3 +74,45 @@ export const FAEM_STOCK = [
   ['EML-006', 'Emergency lighting logbook', 'Emergency lighting', 'each', ''],
   ['EML-007', 'Exit sign legend / pictogram (ISO 7010), to suit the luminaire', 'Emergency lighting', 'each', ''],
 ];
+
+// FIRE EXTINGUISHERS and FIRE STOPPING (owner, 23 Dec 2026: "do the same for extinguishers and fire stopping"). Items and outcomes
+// come from each check's own fail items and remedials (src/defaults.js DEFAULT_KITS.ext, FSBO guide 2023 6.7 / Table 2, I.S. 291;
+// src/fstop.js, I.S. EN 1366-3 / -4, I.S. EN 13501-2, Building Regs B3). Fire stopping uses the Nullifire codes already in stock.
+export const EXFS_SRC = 'fire extinguisher and fire stopping check fail items';
+export const EXFS_Q = {
+  'ex-1': [['EXT-001', 'extinguisher, type for the risk', 0], ['EXT-002', 'extinguisher, type for the risk', 0], ['EXT-003', 'extinguisher, type for the risk', 0], ['EXT-004', 'extinguisher, type for the risk', 0], ['EXT-005', 'extinguisher, type for the risk', 0], ['EXT-006', 'fire blanket', 0]],
+  'ex-2': [['EXT-007', 'wall bracket', 0], ['EXT-008', 'extinguisher stand', 0]],
+  'ex-3': [[null, 'Recharge or replace the extinguisher', 0], ['EXT-001', 'replacement extinguisher', 0], ['EXT-002', 'replacement extinguisher', 0], ['EXT-003', 'replacement extinguisher', 0], ['EXT-004', 'replacement extinguisher', 0], ['EXT-005', 'replacement extinguisher', 0]],
+  'ex-4': [['EXT-009', 'safety pin and tamper seal', 1]],
+  'ex-5': [['EXT-010', 'replacement hose / horn', 0]],
+  'ex-6': [[null, 'Service the extinguisher and fit a new service label', 0], ['EXT-012', 'service label', 1]],
+  'ex-7': [['EXT-001', 'correct type for the risk', 0], ['EXT-002', 'correct type for the risk', 0], ['EXT-003', 'correct type for the risk', 0], ['EXT-004', 'correct type for the risk', 0], ['EXT-005', 'correct type for the risk', 0], ['EXT-006', 'fire blanket', 0]],
+  'ex-8': [['EXT-011', 'extinguisher ID sign', 1]],
+  'ex-9': [[null, 'Carry out the extended service / discharge test', 0]],
+  'fs-1': [['FST-002', 'seal the opening with a tested system', 0], ['FST-003', 'seal the opening with a tested system', 0], ['FST-001', 'batt for a larger opening', 0], ['FST-004', 'pipe wrap for a plastic pipe', 0], ['FST-005', 'pipe wrap for a plastic pipe', 0]],
+  'fs-2': [[null, 'Replace with a system tested for the service, size and wall / floor', 0], ['FST-002', 'tested sealant', 0], ['FST-001', 'tested batt', 0]],
+  'fs-3': [[null, 'Replace with a system classified at least to the wall / floor rating', 0], ['FST-003', 'higher performance sealant', 0], ['FST-001', 'tested batt', 0]],
+  'fs-4': [[null, 'Re-install to the manufacturer\'s instructions and test evidence', 0], ['FST-002', 'sealant', 0], ['FST-004', 'pipe wrap', 0], ['FST-005', 'pipe wrap', 0], ['BLD-006', 'mineral wool backing, where the tested detail uses it', 0]],
+  'fs-5': [['FST-002', 'make good with the same tested system', 0], ['FST-001', 'make good with the same tested system', 0]],
+  'fs-6': [['FST-002', 're-seal round all the services', 0], ['FST-001', 're-seal round all the services', 0]],
+  'fs-7': [['FST-006', 'tested cavity barrier', 0], ['FST-001', 'batt, where the tested detail uses one', 0]],
+  'fs-8': [['FST-007', 'identification label with the seal number', 1]],
+  'fs-9': [[null, 'Obtain the data sheet, Declaration of Performance and test / ETA reference', 0]],
+};
+// [code, item, category, unit, note]
+export const EXFS_STOCK = [
+  ['EXT-001', 'Fire extinguisher, 6 kg ABC powder', 'Fire extinguishers', 'each', ''],
+  ['EXT-002', 'Fire extinguisher, 2 kg CO2', 'Fire extinguishers', 'each', ''],
+  ['EXT-003', 'Fire extinguisher, 5 kg CO2', 'Fire extinguishers', 'each', ''],
+  ['EXT-004', 'Fire extinguisher, 6 L foam', 'Fire extinguishers', 'each', ''],
+  ['EXT-005', 'Fire extinguisher, 9 L water', 'Fire extinguishers', 'each', ''],
+  ['EXT-006', 'Fire blanket', 'Fire extinguishers', 'each', ''],
+  ['EXT-007', 'Extinguisher wall bracket', 'Fire extinguishers', 'each', ''],
+  ['EXT-008', 'Extinguisher stand', 'Fire extinguishers', 'each', ''],
+  ['EXT-009', 'Extinguisher safety pin and tamper seal', 'Fire extinguishers', 'each', ''],
+  ['EXT-010', 'Extinguisher hose / horn, to match the make and model', 'Fire extinguishers', 'each', ''],
+  ['EXT-011', 'Extinguisher ID sign', 'Fire extinguishers', 'each', ''],
+  ['EXT-012', 'Extinguisher service label', 'Fire extinguishers', 'each', ''],
+  ['FST-006', 'Cavity barrier, tested, to suit the void', 'Fire stopping', 'each', 'Type and size to the manufacturer\'s test evidence.'],
+  ['FST-007', 'Fire stopping identification label (numbered)', 'Fire stopping', 'each', ''],
+];

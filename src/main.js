@@ -33,8 +33,8 @@ import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from '
 import { SEED_TOOLS, TOOL_SEED_SRC } from './tool-seed.js';
 import { TOOL_PRICES, TOOL_PRICES2, TOOL_PRICES3, TOOL_ADDS, TOOL_PRICE_DATE, JOBOX, USED_PCT, USED_SEEN } from './tool-prices.js';
 import { QM_Q, QM_STOCK, QM_RECODE, QM_SRC } from './qmats.js';
-import { DMP_Q, DMP_STOCK, DMP_SRC, FAEM_Q, FAEM_STOCK, FAEM_SRC } from './qmats-dmp.js';
-Object.assign(QM_Q, DMP_Q, FAEM_Q); // damper check materials per question (owner, 23 Dec 2026)
+import { DMP_Q, DMP_STOCK, DMP_SRC, FAEM_Q, FAEM_STOCK, FAEM_SRC, EXFS_Q, EXFS_STOCK, EXFS_SRC } from './qmats-dmp.js';
+Object.assign(QM_Q, DMP_Q, FAEM_Q, EXFS_Q); // damper check materials per question (owner, 23 Dec 2026)
 import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SUP_DETAILS, RT_STOCK, RT_SUPPLIER, RT_ITEMS, RT_PRICES, RT_SRC, STOCK_CATS, guessStockCat, NAME_ORDER } from './stock-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
@@ -3328,13 +3328,13 @@ async function seedQMats() {
 }
 // damper stock codes (owner, 23 Dec 2026: materials under the damper questions): added once at 0, fixed ids so devices never double them
 async function seedDmpStock() {
-  if ((lists.dmpStock1 && lists.faemStock1) || isOperative() || !lists.stockSeed1) return;
+  if ((lists.dmpStock1 && lists.faemStock1 && lists.exfsStock1) || isOperative() || !lists.stockSeed1) return;
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
   const items = (await db.all('settings')).filter((x) => x.kind === 'stock');
   const have = new Set(items.map((x) => String(x.code || '').trim().toUpperCase()));
   let added = 0;
-  const rows = [...(lists.dmpStock1 ? [] : DMP_STOCK.map((r) => [...r, DMP_SRC])), ...(lists.faemStock1 ? [] : FAEM_STOCK.map((r) => [...r, FAEM_SRC]))];
+  const rows = [...(lists.dmpStock1 ? [] : DMP_STOCK.map((r) => [...r, DMP_SRC])), ...(lists.faemStock1 ? [] : FAEM_STOCK.map((r) => [...r, FAEM_SRC])), ...(lists.exfsStock1 ? [] : EXFS_STOCK.map((r) => [...r, EXFS_SRC]))];
   for (const [code, name, cat, unit, note, src] of rows) {
     if (have.has(code)) continue;
     const id = 'stock-seed-' + code.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -3343,8 +3343,8 @@ async function seedDmpStock() {
       supplierId: '', supplier2Id: '', supplier3Id: '', supPrices: {}, notes: [note, `Supplier and price to set. (From ${src}.)`].filter(Boolean).join(' ') });
     added++;
   }
-  await saveLists({ dmpStock1: true, faemStock1: true });
-  if (added) toast(`Stock list: ${added} new codes added at 0 (fire dampers / fire alarm / emergency lighting)`);
+  await saveLists({ dmpStock1: true, faemStock1: true, exfsStock1: true });
+  if (added) toast(`Stock list: ${added} new codes added at 0 (fire dampers / fire alarm / emergency lighting / extinguishers / fire stopping)`);
   if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
 }
 async function seedRoundtower() {
@@ -4592,7 +4592,7 @@ const qmCodeMap = (items) => new Map(items.filter((x) => x.code).map((x) => [Str
 const qmDefault = (qid, byCode) => (QM_Q[qid] || []).filter(([code]) => !/^FIX-/i.test(code || '') || /^FIX-018$/i.test(code)).map(([code, w, qty]) => (code ? { sid: byCode.get(code.toUpperCase())?.id || '', code, qty: Number(qty) || 0, w } : /rout/i.test(w) ? { out: 'Routing required', route: true, qty: 0 } : { out: String(w).replace(/:.*$/, '') }));
 const qmFor = (door, qid, byCode) => { const own = door?.stockNeed?.['q:' + qid]; return Array.isArray(own) ? own : qmDefault(qid, byCode); };
 // trades whose failed questions take materials like the door checks (owner, 23 Dec 2026)
-const QM_TRADES = ['dampers', 'alarm', 'emlight'];
+const QM_TRADES = ['dampers', 'alarm', 'emlight', 'ext', 'fstop'];
 const qmHas = (door, qid) => Array.isArray(door?.stockNeed?.['q:' + qid]) || !!QM_Q[qid];
 // Ironmongery maintenance price per doorset, ex VAT (owner, 21 Dec 2026: €8.50, double doors the same)
 const IRON_PRICE = 8.5;
@@ -13169,6 +13169,13 @@ function wireSheetJump(el) {
   }
 }
 
+// laptop (owner, 23 Dec 2026: "the drawing should be the size the questions are now and the questions larger"): on wide screens the
+// pin panel takes most of the width and the drawing sits in the narrow part left of it, re-fitted when the panel opens / closes
+function sheetClass(on) {
+  const was = document.body.classList.contains('sheet-open');
+  document.body.classList.toggle('sheet-open', on);
+  if (was !== on && window.innerWidth >= 900 && state.view === 'plan') requestAnimationFrame(() => { try { viewer?.fit?.(); } catch (e) { /* drawing not ready */ } });
+}
 async function renderSheet() {
   if (!state.doorId) {
     openedAt.clear();
@@ -13176,7 +13183,7 @@ async function renderSheet() {
       await flushSave();
       sheetDoorId = null;
       sheetRoot.innerHTML = '';
-      document.body.classList.remove('sheet-open');
+      sheetClass(false);
       if (state.view === 'project') renderProject();
       else refreshPins();
     }
@@ -13191,7 +13198,7 @@ async function renderSheet() {
     sheetDoorId = null;
     return back();
   }
-  document.body.classList.add('sheet-open');
+  sheetClass(true);
   sheetRoot.innerHTML = `<div class="sheet-backdrop" id="sheet-bd"></div><section class="sheet ${state.repair ? 'is-repair' : ''}" role="dialog" aria-label="${state.repair ? 'Repairs' : 'Door record'}" id="sheet"></section>`;
   $('#sheet-bd').onclick = () => back();
   try {
@@ -13207,7 +13214,7 @@ async function renderSheet() {
     console.error(err);
     sheetDoorId = null;
     sheetRoot.innerHTML = '';
-    document.body.classList.remove('sheet-open');
+    sheetClass(false);
     state = { ...state, doorId: null, repair: false };
     showAppError(err, `opening pin ${door.pinNo || ''}`);
     return;
@@ -13229,9 +13236,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.126.5';
+const VERSION_TAG = 'app v0.126.6';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Fire alarm and emergency lighting checks: a failed question now has a Materials button under it, like doors and dampers, with a usual list per question. New stock codes FA-001 to FA-010 and EML-001 to EML-007 are in your stock list at 0 (supplier and price to set).';
+const WHATS_NEW = 'Laptop: an open pin now takes most of the screen and the drawing sits in the narrow part on the left. Extinguisher and fire stopping checks get the Materials button under a failed question.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

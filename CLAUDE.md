@@ -2167,3 +2167,15 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   -003 luminaire, -004 exit sign luminaire, -005 test key switch, -006 logbook, -007 exit sign legend. Only em-7 key switch and
   em-8 logbook start ticked (×1); everything else is offered (the right part depends on the device). Seeded at 0 by seedDmpStock
   (flag faemStock1). Extinguishers and fire stopping still use the fail item card. GUIDE_REV 113 (text only). Live version 1798033978-50c8 (next base_version).
+- v0.126.6 (23 Dec 2026, owner: "do the same for extinguishers and fire stopping"): QM_TRADES adds 'ext' and 'fstop' (materials
+  button under a failed question, bottom-sheet picker, "Materials for this extinguisher / penetration", "Other defects").
+  qmats-dmp.js EXFS_Q (ex-1…9, fs-1…9, from the checks' own fail items / remedials) + EXFS_STOCK: EXT-001…012 (6 kg ABC powder,
+  2 / 5 kg CO2, 6 L foam, 9 L water, fire blanket, wall bracket, stand, pin + tamper seal, hose / horn, ID sign, service label;
+  cat Fire extinguishers) and FST-006 cavity barrier, FST-007 numbered fire stopping label; fire stopping otherwise reuses
+  FST-001…005 + BLD-006. Starts ticked: ex-4 pin / seal, ex-6 service label, ex-8 ID sign, fs-8 label (×1). Seeded at 0 by
+  seedDmpStock (flag exfsStock1). GUIDE_REV 114 (text only).
+  SAME RELEASE, LAPTOP PIN LAYOUT (owner: "on the laptop when I open a pin it's all pushed to one side … the drawing should be
+  the size the questions are now and the questions larger"): ≥ 900 px the pin panel (.sheet) is clamp(460px, 62vw, 100vw − 320px)
+  and body.sheet-open .plan-screen gets the same `right`, so the drawing, its top bar and floating buttons sit in the narrow part
+  on the left; `sheetClass(on)` in main.js toggles body.sheet-open and re-fits the drawing (viewer.fit) when it changes on wide
+  screens; the drawing toolbar shows icons only there (.tb-txt / .tb-item hidden). Phones / Tab S4 portrait unchanged.

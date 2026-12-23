@@ -2930,3 +2930,15 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .qp-it[hidden] { display: none !important; }
 .pp-tools { display: grid; grid-template-columns: 1fr; gap: 0 8px; }
 @media (min-width: 560px) { .pp-tools { grid-template-columns: 1fr 1.4fr; } }
+
+/* v0.126.6 laptop pin layout (owner, 23 Dec 2026): pin panel wide, drawing narrow on the left */
+@media (min-width: 900px) {
+  .sheet { width: clamp(460px, 62vw, calc(100vw - 320px)); }
+  body.sheet-open .plan-screen { right: clamp(460px, 62vw, calc(100vw - 320px)); }
+}
+@media (min-width: 900px) {
+  body.sheet-open .plan-toolbar { overflow-x: auto; scrollbar-width: none; gap: 6px; }
+  body.sheet-open .plan-toolbar .tb-item, body.sheet-open .plan-toolbar .tb-txt { display: none; }
+  body.sheet-open .plan-toolbar .btn.big:not(.primary) { min-width: 44px; padding: 0 10px; }
+  body.sheet-open .plan-toolbar > * { flex-shrink: 0; }
+}
