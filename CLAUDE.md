@@ -1992,3 +1992,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.121.3 (23 Dec 2026, owner: symbols "good size, couldn't move them"): the half-size symbols were too small a target for a finger
   (the press had to land on the SVG shape). markupHandler.down now picks the nearest symbol within 28 px on screen (Symbols or Select
   tool); Symbols panel line says "tap to place, press one and drag to move". Tested with CDP touch events (finger 15 px off the symbol).
+- v0.121.4 (23 Dec 2026, owner: "condense the all action / rest action buttons at the top of a service questions list but still make it
+  clear what they do"): pin Inspection: the 5 buttons in the block head are now one panel `#q-bulk` (.q-bulk grid, 84 px label column):
+  "All questions" Pass / Fail, "Unanswered only" Pass / Fail / N/A, note "Tap a lit button again to undo". Same ids (q-all-pass,
+  q-all-fail, q-rest-pass / fail / na) and toggle logic; the whole panel hides with no questions or while arranging. GUIDE_REV 102 (text).

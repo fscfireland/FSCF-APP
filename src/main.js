@@ -12447,9 +12447,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.121.3';
+const VERSION_TAG = 'app v0.121.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Symbols: easier to move with a finger. With Markup › Symbols on, press on or next to a symbol and drag it.';
+const WHATS_NEW = 'Inspection questions: the All / Rest buttons are now one small panel: All questions Pass / Fail, Unanswered only Pass / Fail / N/A.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -12561,14 +12561,20 @@ async function drawSheet(door) {
       <section class="block" id="sj-insp" ${K.callout ? 'hidden' : ''}>
         <div class="block-head"><h3>Inspection questions <span class="muted" id="q-n"></span></h3>
           <span class="row-btns">
-            <button type="button" class="btn sm q-all q-all-pass" id="q-all-pass" aria-pressed="false" title="Set every question to ${esc(ANSWERS[0].label)}; tap again to undo">${icon('check')} All ${esc(ANSWERS[0].label)}</button>
-            <button type="button" class="btn sm q-all q-all-fail" id="q-all-fail" aria-pressed="false" title="Set every question to ${esc(ANSWERS[1].label)}; tap again to undo">${icon('close')} All ${esc(ANSWERS[1].label)}</button>
-            <button type="button" class="btn sm q-all q-rest-pass" id="q-rest-pass" aria-pressed="false" title="Answer only the unanswered questions ${esc(ANSWERS[0].label)}; tap again to undo">Rest ${esc(ANSWERS[0].label)}</button>
-            <button type="button" class="btn sm q-all q-rest-fail" id="q-rest-fail" aria-pressed="false" title="Answer only the unanswered questions ${esc(ANSWERS[1].label)}; tap again to undo">Rest ${esc(ANSWERS[1].label)}</button>
-            <button type="button" class="btn sm q-all q-rest-na" id="q-rest-na" aria-pressed="false" title="Answer only the unanswered questions ${esc(ANSWERS[2].label)}; tap again to undo">Rest ${esc(ANSWERS[2].label)}</button>
             <button type="button" class="btn ghost sm" id="q-arrange" aria-pressed="false">${icon('grip')} Arrange</button>
             <button class="btn ghost sm" id="q-edit" hidden>${icon('plus')} Set up</button>
           </span>
+        </div>
+        <div class="q-bulk" id="q-bulk" role="group" aria-label="Answer many questions at once">
+          <span class="qb-l">All questions</span>
+          <button type="button" class="q-all q-all-pass" id="q-all-pass" aria-pressed="false" title="Set every question to ${esc(ANSWERS[0].label)}; tap again to undo">${esc(ANSWERS[0].label)}</button>
+          <button type="button" class="q-all q-all-fail" id="q-all-fail" aria-pressed="false" title="Set every question to ${esc(ANSWERS[1].label)}; tap again to undo">${esc(ANSWERS[1].label)}</button>
+          <span class="qb-gap"></span>
+          <span class="qb-l">Unanswered only</span>
+          <button type="button" class="q-all q-rest-pass" id="q-rest-pass" aria-pressed="false" title="Answer only the unanswered questions ${esc(ANSWERS[0].label)}; tap again to undo">${esc(ANSWERS[0].label)}</button>
+          <button type="button" class="q-all q-rest-fail" id="q-rest-fail" aria-pressed="false" title="Answer only the unanswered questions ${esc(ANSWERS[1].label)}; tap again to undo">${esc(ANSWERS[1].label)}</button>
+          <button type="button" class="q-all q-rest-na" id="q-rest-na" aria-pressed="false" title="Answer only the unanswered questions ${esc(ANSWERS[2].label)}; tap again to undo">${esc(ANSWERS[2].label)}</button>
+          <small class="qb-note">Tap a lit button again to undo.</small>
         </div>
         ${door.planId ? '' : `<div class="q-kind"><span>Check: <b>${esc(K.name)}</b></span><button type="button" class="btn sm" id="q-kind">${icon('list')} Change check</button></div>`}
         <div class="q-list" id="questions"></div>
@@ -13508,9 +13514,9 @@ async function drawSheet(door) {
     const allAre = (a) => qs.some((q) => !skipQ(q)) && qs.every((q) => skipQ(q) || checks[q.id]?.answer === a);
     const memo = restMemo.get(door.id);
     for (const [id, on] of [['#q-all-pass', allAre('pass')], ['#q-all-fail', allAre('fail')], ['#q-rest-pass', !!(memo && memo.answer === 'pass' && restStillSet(memo))], ['#q-rest-fail', !!(memo && memo.answer === 'fail' && restStillSet(memo))], ['#q-rest-na', !!(memo && memo.answer === 'na' && restStillSet(memo))]]) {
-      $(id).hidden = !qs.length || arranging;
       $(id).setAttribute('aria-pressed', String(on));
     }
+    $('#q-bulk').hidden = !qs.length || arranging;
     $('#q-arrange').hidden = !arranging; // Arrange lives in Settings › Inspection checks (owner, 22 Dec 2026)
     $('#q-arrange').setAttribute('aria-pressed', String(arranging));
     $('#q-arrange').innerHTML = arranging ? `${icon('check')} Done arranging` : `${icon('grip')} Arrange`;
