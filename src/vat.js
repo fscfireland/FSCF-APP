@@ -169,7 +169,7 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
 export function salesIn(ledger, key) {
   const [a, b] = periodRange(key);
   return (ledger || []).filter((e) => e.kind === 'INV' && e.date >= a && e.date <= b && !['WIP', 'PROC'].includes(e.status))
-    .map((e) => ({ ref: e.ref, date: e.date, cust: e.cust, site: e.site, net: r2(e.subtotal), vat: e.rc ? 0 : r2((e.total || 0) - (e.subtotal || 0)), total: r2(e.total), rc: !!e.rc, rcRate: e.rcRate || 0.135, pcVat: e.rc ? r2((e.subtotal || 0) * (e.rcRate || 0.135)) : 0 }))
+    .map((e) => ({ src: e.src, id: e.id, ref: e.ref, date: e.date, cust: e.cust, site: e.site, net: r2(e.subtotal), vat: e.rc ? 0 : r2((e.total || 0) - (e.subtotal || 0)), total: r2(e.total), rc: !!e.rc, rcRate: e.rcRate || 0.135, pcVat: e.rc ? r2((e.subtotal || 0) * (e.rcRate || 0.135)) : 0 }))
     .sort((x, y) => x.date.localeCompare(y.date));
 }
 
@@ -187,6 +187,31 @@ export function periodSums(ms, sales) {
     rcNet: sum(sales.filter((x) => x.rc), (x) => x.net), pcVat: sum(sales, (x) => x.pcVat), rcCount: sales.filter((x) => x.rc).length,
     owe: r2(sum(sales, (x) => x.vat) - vatKnown),
   };
+}
+
+// Several PDFs and photos joined into one PDF (photos placed on A4 pages)
+const PDFLIB = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
+export async function mergePdfs(blobs) {
+  if (!window.PDFLib) { const { loadScript } = await import('./files.js'); await loadScript(PDFLIB); }
+  const { PDFDocument } = window.PDFLib;
+  const out = await PDFDocument.create();
+  for (const b of blobs) {
+    if (!b) continue;
+    const bytes = new Uint8Array(await b.arrayBuffer());
+    try {
+      if (/pdf/.test(b.type) || (bytes[0] === 0x25 && bytes[1] === 0x50)) {
+        const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+        for (const pg of await out.copyPages(src, src.getPageIndices())) out.addPage(pg);
+      } else {
+        const img = /png/.test(b.type) ? await out.embedPng(bytes) : await out.embedJpg(bytes);
+        const W = 595.28, H = 841.89, m = 28;
+        const k = Math.min((W - 2 * m) / img.width, (H - 2 * m) / img.height);
+        const pg = out.addPage([W, H]);
+        pg.drawImage(img, { x: (W - img.width * k) / 2, y: (H - img.height * k) / 2, width: img.width * k, height: img.height * k });
+      }
+    } catch { /* unreadable file: left out */ }
+  }
+  return new Blob([await out.save()], { type: 'application/pdf' });
 }
 
 // ---- PDFs ----

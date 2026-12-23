@@ -64,7 +64,7 @@ import {
   splitColl, joinColl, isFolderPick, inColl, listFolders, sectionLabel, renameFolder,
 } from './collections.js';
 import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, fileToDrive, driveDownload, driveError, DRIVE_REASONS, driveStatus } from './backup.js';
-import { VAT_REF, RC_NOTE, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf } from './vat.js';
+import { VAT_REF, RC_NOTE, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf, mergePdfs } from './vat.js';
 import { COMPANY as CO_INFO } from './compdocs.js';
 import { readChecklistFile, guessDefect, downloadChecklist } from './checkimport.js';
 import { readFieldwire, ratingToType } from './fieldwire.js';
@@ -7801,7 +7801,28 @@ async function renderCustomers() {
 // needed. Rules and sources in vat.js. Owner only (priced()).
 async function vatData() {
   const all = await db.all('settings');
-  return { lines: all.filter((x) => x.kind === 'vatLine' && !x.deleted), rcpts: all.filter((x) => x.kind === 'vatRcpt' && !x.deleted) };
+  const stored = all.filter((x) => x.kind === 'vatLine' && !x.deleted);
+  // the FSCF tab of the imported workbook (his bank ledger) fills in the bank lines: read fresh on every
+  // import, never stored, so a new workbook updates them. A statement line (CSV) for the same day ± 3 and
+  // the same amount wins; a workbook line he has edited (status, note) is stored under the same id.
+  let wb = [];
+  try {
+    const book = await quoteBook();
+    wb = keyLines((book?.ledgerRows || []).map((r) => ({ date: r.date, desc: r.desc, out: Math.round((r.paid || 0) * 100) / 100, in: Math.round((r.credit || 0) * 100) / 100, tab: [r.sub || r.cat, r.ref, r.note].filter(Boolean).join(' · '), row: r.row })))
+      .map((l) => ({ ...l, id: l.id.replace(/^vatln-/, 'vatwb-'), kind: 'vatLine', src: 'wb', file: book.sourceName || 'workbook', period: periodOf(l.date) }));
+  } catch { /* no workbook */ }
+  const byId = new Map(stored.map((x) => [x.id, x]));
+  const csv = stored.filter((x) => x.src !== 'wb');
+  const near = (a, b) => Math.abs(Date.parse(a + 'T12:00:00') - Date.parse(b + 'T12:00:00')) <= 3 * 864e5;
+  const used = new Set();
+  const extra = [];
+  for (const l of wb) {
+    if (byId.has(l.id)) { if (byId.get(l.id).deleted) continue; Object.assign(byId.get(l.id), { tab: l.tab, row: l.row }); continue; }
+    const twin = csv.find((c) => !used.has(c.id) && Math.abs((c.out || 0) - l.out) < 0.011 && Math.abs((c.in || 0) - l.in) < 0.011 && near(c.date, l.date));
+    if (twin) { used.add(twin.id); if (!twin.tab) twin.tab = l.tab; continue; }
+    extra.push(l);
+  }
+  return { lines: [...stored, ...extra], rcpts: all.filter((x) => x.kind === 'vatRcpt' && !x.deleted), wbCount: wb.length };
 }
 const vatDrive = () => lists.vatDrive || {};
 const vatFolderId = (key) => vatDrive()[key] || VAT_FOLDERS_2026[key] || '';
@@ -8027,7 +8048,7 @@ async function renderVatPeriod() {
   const shown = ms.filter(inF);
   const pRcpts = rcpts.filter((r) => !r.lineId && r.date && r.date >= a && r.date <= b && !ms.some((x) => x.rcpts.includes(r)));
   const chip = (x) => { const [t, c] = VAT_STATUS[x.st] || [x.st, 'grey']; return `<span class="vat-chip ${c}">${esc(t)}</span>`; };
-  const row = (x) => `<button type="button" class="doc-row vat-lrow" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.payee || cleanDesc(x.desc))}</b><small><span class="keep-case">${esc(fmtDate(x.date))} · ${esc(x.desc)}</span>${x.rcpts.length ? ` · ${x.rcpts.length} receipt${x.rcpts.length === 1 ? '' : 's'}${x.auto ? ' (matched by amount)' : ''}` : ''}${x.driveFile ? ` · in Drive: <span class="keep-case">${esc(x.driveFile.title)}</span>` : ''}${x.note ? ` · ${esc(x.note)}` : ''}</small></span><span class="q-amt"><b>${esc(euro(x.out || x.in))}</b>${chip(x)}</span></button>`;
+  const row = (x) => `<button type="button" class="doc-row vat-lrow" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.payee || cleanDesc(x.desc))}</b><small><span class="keep-case">${esc(fmtDate(x.date))} · ${esc(x.desc)}</span>${x.rcpts.length ? ` · ${x.rcpts.length} receipt${x.rcpts.length === 1 ? '' : 's'}${x.auto ? ' (matched by amount)' : ''}` : ''}${x.driveFile ? ` · in Drive: <span class="keep-case">${esc(x.driveFile.title)}</span>` : ''}${x.note ? ` · ${esc(x.note)}` : ''}${x.tab ? ` · FSCF tab: <span class="keep-case">${esc(x.tab)}</span>` : x.src === 'wb' ? ' · from your FSCF tab' : ''}</small></span><span class="q-amt"><b>${esc(euro(x.out || x.in))}</b>${chip(x)}</span></button>`;
   const segs = [['missing', 'Missing', s.missing], ['rcpt', 'Receipt only', s.rcpt], ['have', 'Matched', s.have], ['novat', 'No receipt', s.novat + s.personal], ['in', 'Money in', ms.filter((x) => x.st === 'in').length], ['all', 'All', ms.length]];
   app.innerHTML = `
     <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>VAT ${esc(periodLabel(key))}</b><small>Return due ${esc(fmtDate(periodDue(key)))} (check the date with your accountant)</small></div></header>
@@ -8041,6 +8062,7 @@ async function renderVatPeriod() {
           <div class="owe"><small>What you owe (estimate)</small><b>${esc(euro(s.owe))}</b><small>${s.owe < 0 ? 'a refund due to you' : 'charged less receipts'}</small></div>
           <div class="${s.missing ? 'bad' : ''}"><small>Still missing</small><b>${s.missing}</b><small>${esc(euro(s.missingEur))}</small></div>
         </div>
+        ${ls.length ? `<p class="small muted">Bank lines: ${ls.filter((x) => x.src === 'wb').length} from your FSCF tab, ${ls.filter((x) => x.src !== 'wb').length} from bank statements (CSV). A statement line and the same payment in the FSCF tab are shown once. Re-import the workbook and this page updates.</p>` : ''}
         <p class="small muted">${s.lines} payments out (${esc(euro(s.paidOut))}): ${s.have} matched · ${s.rcpt} payment receipt only · ${s.missing} missing · ${s.novat} no receipt needed${s.personal ? ` · ${s.personal} personal` : ''}.</p>
       </section>
       <div class="row-btns"><button type="button" class="btn primary" id="vp-photo">${icon('camera')} Receipt photo</button>
@@ -8050,9 +8072,9 @@ async function renderVatPeriod() {
         <button type="button" class="btn" id="vp-miss">${icon('file')} Missing list PDF</button>
         <button type="button" class="btn" id="vp-pack">${icon('mail')} Send to the accountant</button></div>
       ${ls.length ? `<div class="seg vat-seg">${segs.filter(([k, , n]) => n || k === 'all' || k === f).map(([k, t, n]) => `<button type="button" class="${k === f ? 'on' : ''}" data-f="${k}">${t} ${n}</button>`).join('')}</div>
-        ${shown.length ? [a.slice(0, 7), b.slice(0, 7)].map((mm) => { const xs = shown.filter((x) => x.date.startsWith(mm)); return `<h3 class="sec-h vat-mh">${esc(new Date(mm + '-15T12:00:00').toLocaleDateString('en-IE', { month: 'long', year: 'numeric' }))} <small>${xs.length}</small></h3><div class="doc-list">${xs.map(row).join('') || '<p class="small muted">Nothing here for this month.</p>'}</div>`; }).join('') : '<p class="small muted">Nothing here.</p>'}` : `<section class="panel"><p><b>No bank lines for ${esc(periodLabel(key))} yet.</b></p><p class="small muted">In AIB online banking open the account, pick the dates ${esc(fmtDate(a))} to ${esc(fmtDate(b))} and export the transactions as CSV, then tap Bank statement (CSV) here.</p></section>`}
+        ${shown.length ? [a.slice(0, 7), b.slice(0, 7)].map((mm) => { const xs = shown.filter((x) => x.date.startsWith(mm)); return `<h3 class="sec-h vat-mh">${esc(new Date(mm + '-15T12:00:00').toLocaleDateString('en-IE', { month: 'long', year: 'numeric' }))} <small>${xs.length}</small></h3><div class="doc-list">${xs.map(row).join('') || '<p class="small muted">Nothing here for this month.</p>'}</div>`; }).join('') : '<p class="small muted">Nothing here.</p>'}` : `<section class="panel"><p><b>No bank lines for ${esc(periodLabel(key))} yet.</b></p><p class="small muted">In AIB online banking open the account, pick the dates ${esc(fmtDate(a))} to ${esc(fmtDate(b))} and export the transactions as CSV, then tap Bank statement (CSV) here. Or keep your FSCF tab up to date in the invoices and quotes workbook and import it (Quotes & invoices › Import the workbook): its lines show here by themselves.</p></section>`}
       ${pRcpts.length ? `<h3 class="sec-h">Receipts dated in this period with no payment (${pRcpts.length})</h3><div class="doc-list">${pRcpts.map((r) => `<button type="button" class="doc-row vat-rrow" data-id="${esc(r.id)}"><span class="q-main"><b class="keep-case">${esc(r.supplier || 'Receipt')}</b><small>${esc([fmtDate(r.date), r.invNo, r.vat ? 'VAT ' + euro(r.vat) : ''].filter(Boolean).join(' · '))}</small></span><span class="q-amt"><b>${r.total ? esc(euro(r.total)) : ''}</b></span></button>`).join('')}</div><p class="small muted">Paid by cash or another card, or the amount differs from the bank line: open it and pick the payment.</p>` : ''}
-      ${sales.length ? `<details class="vat-sales"><summary>Sales invoices (${sales.length}) · net ${esc(euro(s.salesNet))} · VAT charged ${esc(euro(s.salesVat))}${s.rcCount ? ` · principal contractor ${esc(euro(s.pcVat))}` : ''}</summary><div class="doc-list">${sales.map((x) => `<div class="doc-row"><span class="q-main"><b>${esc(x.ref)}</b><small>${esc([fmtDate(x.date), x.cust, x.site].filter(Boolean).join(' · '))}</small></span><span class="q-amt"><b>${esc(euro(x.total))}</b><small>${x.rc ? `Principal contractor pays ${esc(euro(x.pcVat))}` : 'VAT ' + esc(euro(x.vat))}</small></span></div>`).join('')}</div><p class="small muted">From your invoices (workbook and app). Invoices not sent yet (WIP) are left out.</p><p class="small muted">${esc(RC_NOTE)}</p></details>` : ''}
+      ${sales.length ? `<details class="vat-sales"><summary>Sales invoices (${sales.length}) · net ${esc(euro(s.salesNet))} · VAT charged ${esc(euro(s.salesVat))}${s.rcCount ? ` · principal contractor ${esc(euro(s.pcVat))}` : ''}</summary><div class="doc-list">${sales.map((x, i) => `<button type="button" class="doc-row vat-srow" data-i="${i}"><span class="q-main"><b>${esc(x.ref)}</b><small>${esc([fmtDate(x.date), x.cust, x.site].filter(Boolean).join(' · '))}</small></span><span class="q-amt"><b>${esc(euro(x.total))}</b><small>${x.rc ? `Principal contractor pays ${esc(euro(x.pcVat))}` : 'VAT ' + esc(euro(x.vat))}</small></span></button>`).join('')}</div><div class="row-btns"><button type="button" class="btn sm" id="vp-spdf">${icon('file')} All sales invoices (one PDF)</button></div><p class="small muted">Tap an invoice for a PDF copy, or to add your own copy (photo or PDF). From your invoices (workbook and app): re-import the workbook and this list updates. Invoices not sent yet (WIP) are left out.</p><p class="small muted">${esc(RC_NOTE)}</p></details>` : ''}
     </main>`;
   $('#back').onclick = back;
   // same view, so render() would not redraw it: move the period here (owner, 23 Dec 2026: the arrows went nowhere)
@@ -8088,6 +8110,80 @@ async function renderVatPeriod() {
     toastAction('Missing list made (My files › Receipts)', 'Open', () => openFile(rec));
   };
   $('#vp-pack').onclick = () => sendVatPack(key, ms, sales, s);
+  $$('.vat-srow').forEach((b) => (b.onclick = async () => { if (await salesRowDialog(sales[+b.dataset.i])) renderVatPeriod(); }));
+  const sp = $('#vp-spdf');
+  if (sp) sp.onclick = async () => {
+    const bz = busy('Making the sales invoices PDF…');
+    try { const { blob, left } = await salesAllPdf(sales); const rec = await addBlob(LIB, blob, `VAT ${periodShort(key)} - SALES INVOICES ${today()}.pdf`, VAT_FOLDER, { vatKey: key }); bz.done(); toastAction(`Sales invoices PDF made (My files › Receipts)${left.length ? `; ${left.length} could not be made: ${left.join(', ')}` : ''}`, 'Open', () => openFile(rec)); } catch (e) { bz.done(); toast('Could not make it: ' + e.message, 'error'); }
+  };
+}
+// ---- sales invoices: a PDF copy of each (app invoice as made; workbook invoice laid out again from its tab),
+// or the owner's own copy (photo / PDF, My files › Sales invoices, file.salesRef)
+const SALES_FOLDER = 'Sales invoices';
+async function salesOwnCopy(ref) {
+  return (await db.all('files')).filter((f) => f.projectId === LIB && f.salesRef === ref && !f.deleted).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0] || null;
+}
+async function salesDocOf(x) {
+  const book = await quoteBook();
+  if (x.src === 'app') return { doc: await db.get('quotes', x.id), book };
+  const w = book?.register?.find((r) => r.sheet === x.id);
+  if (!w) return { book };
+  const c = book.customers.find((k) => k.id === w.cust);
+  const days = w.due && w.date ? Math.max(0, Math.round((Date.parse(w.due) - Date.parse(w.date)) / 864e5)) : 30;
+  const doc = { kind: 'INV', inv: w.inv, quote: w.quote, date: w.date, days, cust: { id: w.cust, lines: w.custLines?.length ? w.custLines : c?.lines || [] }, site: { lines: w.siteLines || [] }, po: w.po || '', workType: w.workType || 'FDREM', vatRate: w.vatRate ?? 0.135, vatMode: w.vatRate === 0 ? 'rct' : 'normal', items: w.items || [], notes: [...(w.notes || [])], preLims: w.preLims || 0, fuel: w.fuel || 0 };
+  const t = totals(doc);
+  doc.notes.push(`Copy made by the app from your workbook tab "${w.sheet}".`);
+  if (w.total != null && Math.abs(t.total - w.total) > 0.01) doc.notes.push(`Your workbook register gives the total as ${euro(w.total)}: check this copy against the tab.`);
+  return { doc, book };
+}
+async function salesPdf(x) {
+  const { doc, book } = await salesDocOf(x);
+  if (!doc) throw new Error(`${x.ref} is not in the imported workbook any more`);
+  return quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book });
+}
+async function salesAllPdf(sales) {
+  const blobs = []; const left = [];
+  for (const x of sales) {
+    const own = await salesOwnCopy(x.ref);
+    if (own?.blob) { blobs.push(own.blob); continue; }
+    try { blobs.push(await salesPdf(x)); } catch { left.push(x.ref); }
+  }
+  if (!blobs.length) throw new Error('no invoice could be made');
+  return { blob: await mergePdfs(blobs), left };
+}
+async function salesRowDialog(x) {
+  if (!x) return false;
+  const own = await salesOwnCopy(x.ref);
+  let changed = false;
+  const r = await dialog({
+    title: `Invoice ${x.ref}`,
+    body: `<p class="small">${esc([fmtDate(x.date), x.cust, x.site].filter(Boolean).join(' · '))}</p>
+      <p class="small"><b>${esc(euro(x.total))}</b> · ${x.rc ? `principal contractor pays ${esc(euro(x.pcVat))}` : 'VAT ' + esc(euro(x.vat))}</p>
+      <p class="small muted">${x.src === 'app' ? 'Made in the app: the PDF copy is the invoice as made.' : 'From your workbook: the PDF copy is laid out again from its tab, in the app\'s invoice layout. For the exact one you sent, add your own copy.'}</p>
+      ${own ? `<p class="small">Your copy: <b class="keep-case">${esc(own.name)}</b></p>` : ''}
+      <div class="row-btns"><label class="btn sm">${icon('upload')} ${own ? 'Replace your copy' : 'Add your own copy'}<input type="file" id="sr-add" accept="image/*,application/pdf" hidden></label>
+        <button type="button" class="btn sm" id="sr-cam">${icon('camera')} Photo of it</button></div>`,
+    buttons: [{ label: 'Close', value: false }, ...(own ? [{ label: 'Open your copy', value: 'own' }] : []), { label: 'PDF copy', value: 'pdf', kind: 'primary' }],
+    onOpen: (f) => {
+      const close = () => f.closest('.modal-wrap')?.remove();
+      const keep = async (file) => {
+        if (!file) return;
+        let blob = file;
+        if (/^image\//.test(file.type)) { try { blob = (await compressImage(file, 1800, 0.85)).blob || file; } catch { /* keep the original */ } }
+        if (own) await db.remove('files', own.id).catch(() => {});
+        await addBlob(LIB, blob, `${safeName(x.ref)} ${safeName(x.cust || '')} ${x.date}${/pdf/.test(blob.type) ? '.pdf' : '.jpg'}`, SALES_FOLDER, { salesRef: x.ref, vatKey: periodOf(x.date) });
+        changed = true; close(); toast(`Copy of ${x.ref} kept in My files › ${SALES_FOLDER}`, 'ok');
+      };
+      $('#sr-add', f).onchange = (e) => keep(e.target.files[0]);
+      $('#sr-cam', f).onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.capture = 'environment'; i.onchange = () => keep(i.files[0]); i.click(); };
+    },
+  });
+  if (r.value === 'own' && own) { openFile(own).catch(() => {}); return changed; }
+  if (r.value === 'pdf') {
+    const bz = busy('Making the PDF…');
+    try { const blob = await salesPdf(x); bz.done(); await openFile({ blob, name: `${safeName(x.ref)} ${safeName(x.cust || '')}.pdf`, type: 'application/pdf' }); } catch (e) { bz.done(); toast('Could not make it: ' + e.message, 'error'); }
+  }
+  return changed;
 }
 async function editVatLine(x, allLines) {
   if (!x) return false;
@@ -8131,7 +8227,8 @@ async function sendVatPack(key, ms, sales, sums) {
       ${sums.missing ? `<p class="small"><b>${sums.missing} payments still have no receipt</b> (${esc(euro(sums.missingEur))}). You can still send it: they are listed for the accountant.</p>` : ''}
       <label class="field"><span>Accountant's email</span><input name="to" type="email" class="keep-case" value="${esc(lists.vatTo || '')}" autocomplete="off"></label>
       <label class="field"><span>Notes for the accountant</span><textarea name="notes" rows="3">${esc((lists.vatNotes || {})[key] || '')}</textarea></label>
-      <label class="check-line"><input type="checkbox" name="photos" value="1" checked> Attach the receipt photos to the email</label>`,
+      <label class="check-line"><input type="checkbox" name="photos" value="1" checked> Attach the receipt photos to the email</label>
+      ${sales.length ? `<label class="check-line"><input type="checkbox" name="sales" value="1" checked> Add the sales invoices (one PDF) to Drive and the email</label>` : ''}`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Make it', value: true, kind: 'primary' }],
   });
   if (r.value !== true) return;
@@ -8145,8 +8242,18 @@ async function sendVatPack(key, ms, sales, sums) {
     const fid = vatFolderId(key);
     if (fid) { try { const d = await fileToDrive(blob, name, fid); inDrive = !!d.id; } catch { /* below */ } }
     const files = [{ blob, name, type: 'application/pdf' }];
+    if (r.data.sales && sales.length) {
+      bz.update?.('Making the sales invoices PDF…');
+      try {
+        const sb = (await salesAllPdf(sales)).blob;
+        const sn = `VAT ${periodShort(key)} - SALES INVOICES ${today()}.pdf`;
+        await addBlob(LIB, sb, sn, VAT_FOLDER, { vatKey: key });
+        if (fid) { try { await fileToDrive(sb, sn, fid); } catch { /* pack still goes */ } }
+        files.push({ blob: sb, name: sn, type: 'application/pdf' });
+      } catch { /* pack still goes */ }
+    }
     if (r.data.photos) {
-      let size = blob.size;
+      let size = files.reduce((t, f) => t + f.blob.size, 0);
       for (const x of ms) for (const rc of x.rcpts) for (const id of rc.fileIds || []) {
         const fr = await db.get('files', id); if (!fr?.blob || size + fr.blob.size > 18e6) continue;
         size += fr.blob.size;
@@ -14374,9 +14481,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.130.4';
+const VERSION_TAG = 'app v0.131.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns: the arrows at the top of a period now move to the period before / after.';
+const WHATS_NEW = 'VAT returns: bank lines come from your FSCF tab when you import the workbook, and each sales invoice has a PDF copy (or add your own copy).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

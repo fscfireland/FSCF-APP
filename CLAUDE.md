@@ -2276,3 +2276,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (same key → render() does not redraw). They now set state.vatP and call renderVatPeriod directly. RULE: moving between two pages of
   the SAME view with a key that viewKey doesn't include needs a direct re-render (or add the key to viewKey).
   Live version 1798055131-2245 (next base_version).
+- v0.131.0 (23 Dec 2026, owner: "does the vat section update when I upload my invoices and excel … the FSCF tab should fill in a lot
+  of the bank lines … a physical copy of the invoices"): (1) vatData adds the FSCF tab of the imported workbook (book.ledgerRows) as
+  bank lines (id 'vatwb-…', src 'wb', never stored, so each re-import updates them; `tab` = sub-category · ref · note shown on the
+  row). A stored CSV line with the same amount within 3 days wins (shown once); a workbook line the owner edits is stored under its
+  id. Sales side already came from the ledger (updates on import). (2) Sales invoices: tap a row → salesRowDialog: PDF copy
+  (salesPdf: app invoice = quotePdf of the doc; workbook invoice = rebuilt from its register entry, note "Copy made by the app from
+  your workbook tab …", warns when the register total differs), Add your own copy / Photo of it (My files › Sales invoices,
+  file.salesRef, used first), Open your copy. "All sales invoices (one PDF)" (vat.js mergePdfs, pdf-lib) and Send to the accountant
+  tick adds it to Drive + the email. readWorkbook register now keeps preLims / fuel (next import). GUIDE_REV 121.

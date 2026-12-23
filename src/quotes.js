@@ -158,7 +158,7 @@ export async function readWorkbook(file, onProgress = () => {}) {
     try { x = readDocSheet(XLSX, ws); } catch { continue; }
     const rg = reg[d.name] || reg[d.name.replace(/\s+/g, ' ')] || {};
     const workType = rg.workType || '';
-    register.push({ sheet: d.name, tab: d.tab, kind: d.kind, part: d.part, cust: d.cust, quote: d.quote, inv: d.inv, date: rg.date || x.date, due: x.due || '', paidOn: rg.paidOn || '', subtotal: rg.subtotal ?? x.sum.subtotal ?? null, total: rg.total ?? x.sum.total ?? null, custLines: x.custLines, status: rg.status || '', workType, location: rg.location || x.siteLines[0] || '', po: x.po, items: x.items, notes: x.notes, vatRate: x.sum.vatRate ?? null, siteLines: x.siteLines });
+    register.push({ sheet: d.name, tab: d.tab, kind: d.kind, part: d.part, cust: d.cust, quote: d.quote, inv: d.inv, date: rg.date || x.date, due: x.due || '', paidOn: rg.paidOn || '', subtotal: rg.subtotal ?? x.sum.subtotal ?? null, total: rg.total ?? x.sum.total ?? null, custLines: x.custLines, status: rg.status || '', workType, location: rg.location || x.siteLines[0] || '', po: x.po, items: x.items, notes: x.notes, vatRate: x.sum.vatRate ?? null, siteLines: x.siteLines, preLims: x.sum.preLims ?? null, fuel: x.sum.fuel ?? null });
     const c = (customers[d.cust] ||= { id: d.cust, lines: [], sites: {}, vatRate: null, last: '' });
     if (x.custLines.length && (x.date || '') >= (c.last || '')) { c.lines = x.custLines; c.last = x.date || c.last; }
     if (x.sum.vatRate != null && (x.date || '') >= (c.vatDate || '')) { c.vatRate = x.sum.vatRate; c.vatDate = x.date; }
