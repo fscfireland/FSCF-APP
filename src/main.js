@@ -81,7 +81,7 @@ import { notePdf } from './notes.js';
 import { guidePdf, GUIDE, GUIDE_REV, GUIDE_DATE, AUDIENCES } from './guide.js';
 import { BRAND_BANNER, BRAND_ROUND, OLD_BANNER_TAIL } from './brandlogo.js';
 import { LABEL_KINDS, labelsPdf, monoLogo, tagNo, tagLink, tagFrom, doorIdFrom, startCamera, decodePhoto, doorLink, nfcSupported, nfcWrite, nfcRead, NFC_HELP } from './labels.js';
-import { LIB, DEFAULT_LIB_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
+import { LIB, DEFAULT_LIB_FOLDERS, DEFAULT_FILE_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
 import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
 import { fmtSize as fmtBytes } from './media.js';
 import { newSketch, renderSketch, openSketchEditor, roomsFromReader } from './sketch.js';
@@ -6021,6 +6021,30 @@ async function newPassword() {
   }
 }
 let pendingPortalDoor = ''; // a #door= link opened by a customer: shown on the portal, not in the app
+let pendingPortalTag = ''; // a numbered label (#tag=000123) scanned by a customer: its door on the portal
+// Portal charts (owner roadmap: "customer portal home with pie / bar charts", built 23 Dec 2026): one stacked bar of the
+// doors by result (latest service of each door), in the app's status colours, with the name and count of every part beside
+// it (never colour alone) and a hover / long-press title per part.
+const PT_ORDER = ['pass', 'fail', 'repaired', 'no_access', 'na', 'not_inspected'];
+function ptBar(doors, { big = false } = {}) {
+  const n = doors.length;
+  if (!n) return '';
+  const parts = PT_ORDER.map((k) => [k, doors.filter((d) => (d.status || 'not_inspected') === k).length]).filter(([, c]) => c);
+  const lab = (k) => STATUSES.find((s) => s.id === k)?.label || k;
+  const pc = (c) => Math.round((c / n) * 100);
+  return `<div class="pt-chart ${big ? 'is-big' : ''}" role="img" aria-label="${esc(parts.map(([k, c]) => `${lab(k)} ${c}`).join(', '))}">
+    <div class="pt-bar">${parts.map(([k, c]) => `<span class="pt-seg st-${esc(k)}" style="flex-grow:${c}" title="${esc(`${lab(k)}: ${c} door${c === 1 ? '' : 's'} (${pc(c)}%)`)}"></span>`).join('')}</div>
+    <div class="pt-key">${parts.map(([k, c]) => `<span><i class="st-${esc(k)}"></i>${esc(lab(k))} <b>${c}</b>${big ? ` <small>${pc(c)}%</small>` : ''}</span>`).join('')}</div></div>`;
+}
+// most common defects on a site's doors (latest service of each door): one neutral bar per defect, count beside it
+function ptDefects(doors) {
+  const m = new Map();
+  for (const d of doors) for (const f of d.defects || []) { const k = String(f.label || '').trim(); if (k) m.set(k, (m.get(k) || 0) + 1); }
+  const rows = [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  if (!rows.length) return '';
+  const top = rows[0][1];
+  return `<h2 class="h2">Most common defects</h2><div class="pt-defs">${rows.map(([k, c]) => `<div class="pt-def" title="${esc(`${k}: ${c} door${c === 1 ? '' : 's'}`)}"><span class="pt-dl hc">${esc(k)}</span><span class="pt-dt"><span class="pt-db" style="width:${Math.max(4, Math.round((c / top) * 100))}%"></span><b>${c}</b></span></div>`).join('')}</div>`;
+}
 async function renderPortal() {
   const st = await sync.status();
   app.innerHTML = `<header class="bar themed"><div class="brand"><span class="brand-mark">${icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland Ltd</b><small>Customer portal · ${esc(st.user?.email || '')}</small></div></div><span class="bar-btns"><button class="icon-btn" id="pt-out" aria-label="Sign out">${icon('close')}</button></span></header><main class="page" id="pt-main"><p class="muted">Loading your sites…</p></main>`;
@@ -6039,6 +6063,13 @@ async function renderPortal() {
     const s0 = sites.find((x) => x.doors.some((d) => d.id === id));
     if (s0) { state.ptSite = s0.id; state.ptDoor = id; state.ptAsk = true; }
   }
+  if (pendingPortalTag) {
+    const no = pendingPortalTag;
+    pendingPortalTag = '';
+    const hit = sites.flatMap((x) => x.doors.map((d) => [x, d])).filter(([, d]) => d.tagNo === no).sort((a, b) => String(b[1].createdAt || '').localeCompare(String(a[1].createdAt || '')))[0];
+    if (hit) { state.ptSite = hit[0].id; state.ptDoor = hit[1].id; state.ptAsk = true; }
+    else setTimeout(() => toast(`Label ${no} is not on one of your shared sites yet. Ask FSCF Ireland Ltd if you think it should be.`, 'error'), 300);
+  }
   const site = sites.find((x) => x.id === state.ptSite);
   const main = $('#pt-main');
   const statusOf = (d) => (STATUSES.find((s) => s.id === (d.status || 'not_inspected')) || STATUSES[0]);
@@ -6050,8 +6081,10 @@ async function renderPortal() {
   const svcName = (d) => [d.collection, d.plan].filter(Boolean).join(' · ') || 'Service';
   const reqLine = (r) => `<div class="doc-row pt-req"><span class="q-main"><b>${r.kind === 'fault' ? 'Fault reported' : r.decision === 'accept' ? 'Quote accepted' : 'Quote declined'}${r.quote_ref ? ' · ' + esc(r.quote_ref) : ''}</b><small>${esc(fmtDate(String(r.created_at).slice(0, 10)))} · ${r.status === 'new' ? 'Sent to FSCF Ireland Ltd' : r.status === 'seen' ? 'Seen by FSCF Ireland Ltd' : 'Done'}</small>${r.text ? `<small class="muted keep-case">${esc(r.text)}</small>` : ''}${r.reply ? `<small class="keep-case"><b>FSCF Ireland Ltd:</b> ${esc(r.reply)}</small>` : ''}</span></div>`;
   if (!site) {
+    const allLatest = sites.flatMap((x) => families(x.doors).map((l) => l[0]));
     main.innerHTML = `<h1 class="h1">Your sites <span class="muted">${sites.length}</span></h1>
-      <div class="doc-list">${sites.map((x) => { const fams = families(x.doors).map((l) => l[0]); const n = (k) => fams.filter((d) => (d.status || 'not_inspected') === k).length; const due = nextDueOf(x); return `<button type="button" class="doc-row pt-site" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.site || 'Site')}</b><small>${fams.length} doors · ${n('pass')} pass · ${n('fail')} fail${due ? ` · next inspection due ${esc(fmtDate(due))}${due < t0 ? ' (overdue)' : ''}` : ''}</small></span>${icon('down')}</button>`; }).join('') || '<p class="muted">No sites have been shared with you yet. FSCF Ireland Ltd will let you know when they are.</p>'}</div>
+      ${allLatest.length ? `<div class="pt-sum"><b>All your doors · ${allLatest.length}</b><small class="muted">Result of each door's latest inspection</small>${ptBar(allLatest, { big: true })}</div>` : ''}
+      <div class="doc-list">${sites.map((x) => { const fams = families(x.doors).map((l) => l[0]); const n = (k) => fams.filter((d) => (d.status || 'not_inspected') === k).length; const due = nextDueOf(x); return `<button type="button" class="doc-row pt-site" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.site || 'Site')}</b><small>${fams.length} doors · ${n('pass')} pass · ${n('fail')} fail${due ? ` · next inspection due ${esc(fmtDate(due))}${due < t0 ? ' (overdue)' : ''}` : ''}</small>${ptBar(fams)}</span>${icon('down')}</button>`; }).join('') || '<p class="muted">No sites have been shared with you yet. FSCF Ireland Ltd will let you know when they are.</p>'}</div>
       ${reqs.length ? `<h2 class="h2">Your messages <span class="muted">${reqs.length}</span></h2><div class="doc-list">${reqs.slice(0, 20).map(reqLine).join('')}</div>` : ''}`;
     $$('.pt-site', main).forEach((b) => (b.onclick = () => go({ ...state, ptSite: b.dataset.id })));
     return;
@@ -6072,6 +6105,8 @@ async function renderPortal() {
       <div class="doc-list">${quotes.map((q) => { const a = answerOf(q); return `<div class="doc-row pt-quote"><span class="q-main"><b>${esc(q.quoteRef || q.name || 'Quote')}</b><small>${q.quoteTotal ? esc(`€${Number(q.quoteTotal).toLocaleString('en-IE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} incl. VAT · `) : ''}${a ? (a.decision === 'accept' ? `Accepted by ${esc(a.name || '')} on ${esc(fmtDate(String(a.created_at).slice(0, 10)))}` : `Declined on ${esc(fmtDate(String(a.created_at).slice(0, 10)))}`) : 'Waiting for your answer'}</small></span><span class="row-btns"><button type="button" class="btn sm pt-file" data-path="${esc(q.path || '')}" data-name="${esc(q.name || 'quote.pdf')}">Open</button>${a ? '' : `<button type="button" class="btn sm primary pt-answer" data-id="${esc(q.id)}">Accept or decline</button>`}</span></div>`; }).join('')}</div>` : ''}
     <h2 class="h2">Reports, certificates &amp; logbooks <span class="muted">${reports.length}</span></h2>
     <div class="doc-list">${reports.map((f) => `<button type="button" class="doc-row pt-file" data-path="${esc(f.path || '')}" data-name="${esc(f.name || 'file')}" data-type="${esc(f.type || '')}"><span class="q-main"><b>${esc(f.name || 'File')}</b><small>${esc(f.folder || '')}${f.date ? ' · ' + esc(fmtDate(String(f.date).slice(0, 10))) : ''}</small></span>${icon('down')}</button>`).join('') || '<p class="muted small">No reports yet.</p>'}</div>
+    ${ptBar(fams.map((l) => l[0]), { big: true })}
+    ${ptDefects(fams.map((l) => l[0]))}
     <h2 class="h2">Doors <span class="muted">${fams.length}</span></h2>
     <div class="doc-list">${fams.map((l) => { const d = l[0]; return `<div class="doc-row pt-door" id="ptd-${esc(d.id)}"><span class="q-main"><b>${esc(d.ref || '')}${d.location ? ' · ' + esc(d.location) : ''}</b><small>${esc(d.doorType || '')}${d.inspectedOn ? ' · inspected ' + esc(fmtDate(d.inspectedOn)) : ''} · <b>${esc(statusOf(d).label)}</b>${d.nextDue ? ' · next due ' + esc(fmtDate(d.nextDue)) : ''}</small>${l.length > 1 ? `<small class="muted">${esc(svcName(d))} · also on ${l.length - 1} earlier service${l.length > 2 ? 's' : ''} <button type="button" class="link-btn pt-svc" data-root="${esc(d.id)}">Choose service</button></small>` : ''}${(d.defects || []).map((x) => `<small class="pt-def"><span class="hc">${esc(x.label || '')}</span>${x.remedial ? ` → <span class="hc">${esc(x.remedial)}</span>` : ''}</small>`).join('')}<small><button type="button" class="link-btn pt-dfault" data-id="${esc(d.id)}">Report a fault on this door</button></small></span></div>`; }).join('')}</div>
     ${siteReqs.length ? `<h2 class="h2">Your messages <span class="muted">${siteReqs.length}</span></h2><div class="doc-list">${siteReqs.map(reqLine).join('')}</div>` : ''}
@@ -8832,6 +8867,14 @@ function tgdGuess(name) {
   if (/\bfscf\s+tn\s+\d|technical\s+note/i.test(n)) return 'TN';
   if (/q\s*mark|\b(?:suin|trco|pap|dcs|spa|rma|mfss)\s*058|\bcb\s*058|accepted\s+repair\s+tech|\bart\s+(?:for|index|combined)/i.test(n)) return 'QM';
   if (/state\s+claims/i.test(n)) return 'SCA';
+  // trades (owner, 23 Dec 2026): manufacturers' documents
+  if (/damper|\bdw\s*145\b/i.test(n)) return 'DMP';
+  if (/fire\s+(?:safety\s+)?register|checklist|logbook/i.test(n)) return 'REG';
+  if (/nullifire|laydex|fire\s*stop|penetration|linear\s+gap|backer\s+rod|intuspan|stopseal|flamebreak|\bfs70\d|\bfb7\d\d|\bfp1\d\d|collar|\beta\s*\d/i.test(n)) return 'FST';
+  if (/pilkington|pyrostop|pyrobel|fire\s*glass|glazed\s+fire\s*screen/i.test(n)) return 'GLZ';
+  if (/gyproc|gypsum|plasterboard|white\s+book|promat|supalux|fireline|soundbloc|casoline/i.test(n)) return 'BRD';
+  if (/exitex|pyroplex|seals?\b|abloy|geze|agrippa|fireco|freedor|closer|hinge|lock|edge\s+guard|ironmongery|\bdrop\s+seal/i.test(n)) return 'FDH';
+  if (/halspan|stredor|vicaima|flaxboard|doorset|fire\s+cert|\bfd\s*\d\d|certifire|\bcf\s*\d{3,4}\b|global\s+assessment/i.test(n)) return 'FDC';
   if (/\bbdm\s*\d|riscauthority|\brisc\b|insurers?'?\s|\binsurance\b|\bcfpa|\bfpa\s+design|\blpc\b/i.test(n)) return 'INS';
   if (/safety,?\s+health\s+and\s+welfare|general\s+application\s+reg|\bhsa\b/i.test(n)) return 'HSW';
   if (/code\s+of\s+practice.*fire\s+safety|guide\s+to\s+fire\s+safety|fire\s+safety\s+(?:in\s+(?:existing|hostels|pre|ireland|the\s+workplace|new)|guide\s+for\s+building)|fire\s+doors?\s+and\s+the\s+law|responsibilit/i.test(n)) return 'LAW';
@@ -8851,9 +8894,67 @@ function tgdSections(list, rowHtml, folder, prefix, saved) {
   // web-only documents (owner saved just the link to Drive): open the website, download, then Add files here
   const wRow = ([, t, note, url]) => `<div class="doc-row trn-row lib-doc"><span class="q-main"><b>${esc(t)}</b><small class="muted">${note ? esc(note) + ' · ' : ''}on the website only: open it, download the PDF, then Add files</small></span><a class="btn ghost sm" href="${esc(url)}" target="_blank" rel="noopener">${icon('link')} Website</a></div>`;
   const dRow = ([, t, note, id]) => `<div class="doc-row trn-row lib-doc"><span class="q-main"><b>${esc(t)}</b><small class="muted">${note ? esc(note) + ' · ' : ''}in your Google Drive</small></span><button type="button" class="btn sm lib-get" data-lib="${esc(id)}">${icon('download')} Save to app</button><a class="btn ghost sm" href="${esc(fileUrl(id))}" target="_blank" rel="noopener">Open</a></div>`;
-  return `<div class="tgd-list">${drive && todo.length ? `<div class="lib-getall"><button type="button" class="btn primary sm" id="lib-getall">${icon('download')} Get all ${todo.length} from Google Drive</button><p class="muted small">Your TGDs, the DHF, GGF, ASDMA and GAI guides, the State Claims Agency and insurers' fire guides are in your Google Drive. Save them into the app (each one files itself in its section) so they open on this device with no signal. Works in the app inside Claude.</p></div>` : ''}${groups.map(([l, xs, ds, ws, os]) => `<details class="ffold tgd-sec" data-f="${esc(folder + '§' + l)}" ${openFileFolders.has(prefix + folder + '§' + l) ? 'open' : ''}>
+  return `<div class="tgd-list">${drive && todo.length ? `<div class="lib-getall"><button type="button" class="btn primary sm" id="lib-getall">${icon('download')} Get all ${todo.length} from Google Drive</button><p class="muted small">Your TGDs, the DHF, GGF, ASDMA and GAI guides, the State Claims Agency and insurers' fire guides are in your Google Drive. Save them into the app (each one files itself in its section) so they open on this device with no signal. Works in the app inside Claude. Big files (photos of whole books) are left in Drive with an Open link.</p></div>` : ''}<label class="field lib-findbox"><input type="search" class="lib-find" placeholder="Search the library (e.g. Nullifire, CF5607, closer)" aria-label="Search the technical library"></label><p class="muted small lib-none" hidden>Nothing found.</p>${groups.map(([l, xs, ds, ws, os]) => `<details class="ffold tgd-sec" data-f="${esc(folder + '§' + l)}" ${openFileFolders.has(prefix + folder + '§' + l) ? 'open' : ''}>
     <summary>${icon('folder')}<b>${esc(tgdName(l))}</b><span class="muted">${xs.length}${ds.length ? ` + ${ds.length} in Drive` : ''}${ws.length ? ` + ${ws.length} web` : ''}</span></summary>
-    <div class="ffold-body"><div class="file-list">${xs.map(rowHtml).join('')}</div>${ds.length || ws.length ? `<div class="doc-list trn-box">${ds.map(dRow).join('')}${ws.map(wRow).join('')}</div>` : ''}${os.length ? `<details class="ffold lib-old"><summary>${icon('folder')}<b>Older editions</b><span class="muted">${os.length} in Drive · superseded</span></summary><div class="ffold-body"><div class="doc-list trn-box">${os.map(dRow).join('')}</div></div></details>` : ''}${xs.length || ds.length || ws.length || os.length ? '' : '<p class="muted small pad">Nothing filed here yet.</p>'}</div></details>`).join('')}</div>`;
+    <div class="ffold-body"><div class="file-list">${xs.map(rowHtml).join('')}</div>${ds.length > 1 ? `<button type="button" class="btn ghost sm lib-getsec" data-sec="${esc(l)}">${icon('download')} Get these ${ds.length} from Google Drive</button>` : ''}${ds.length || ws.length ? `<div class="doc-list trn-box">${ds.map(dRow).join('')}${ws.map(wRow).join('')}</div>` : ''}${os.length ? `<details class="ffold lib-old"><summary>${icon('folder')}<b>Older editions</b><span class="muted">${os.length} in Drive · superseded</span></summary><div class="ffold-body"><div class="doc-list trn-box">${os.map(dRow).join('')}</div></div></details>` : ''}${xs.length || ds.length || ws.length || os.length ? '' : '<p class="muted small pad">Nothing filed here yet.</p>'}</div></details>`).join('')}</div>`;
+}
+// Share into the app (owner, 1 Dec 2026 roadmap, built 23 Dec 2026): files shared from another app (a downloaded PDF, a data
+// sheet from a website, a photo) to the installed web-address app wait in the service worker's 'fscf-share' cache; here the
+// person picks where they go: My files › Technical guidance (section guessed from the name) or another My files folder (owner
+// only), or a site's Files folder. Works on the installed app on the web address (Chrome on Android), not inside Claude.
+const projectName = (p) => String(p?.site || p?.client || 'Site');
+async function takeShared(stamp) {
+  if (!('caches' in window)) return;
+  const c = await caches.open('fscf-share');
+  const keys = (await c.keys()).filter((k) => new URL(k.url).pathname.includes(`/__share/${stamp}/`));
+  const files = [];
+  let info = {};
+  for (const k of keys) {
+    const r = await c.match(k);
+    if (!r) continue;
+    if (k.url.endsWith('/info')) info = await r.json().catch(() => ({}));
+    else files.push({ blob: await r.blob(), name: decodeURIComponent(r.headers.get('x-name') || 'Shared file') });
+  }
+  const clear = () => Promise.all(keys.map((k) => c.delete(k)));
+  if (!files.length) {
+    await clear();
+    return toast(info.url ? 'Only files can be filed. Download the PDF first, then share the file to FSCF Ireland Ltd.' : 'Nothing came through to file. Share the file itself (not a link).', 'error');
+  }
+  const owner = !isOperative();
+  const projects = (await db.all('projects')).filter((p) => !p.deleted).sort((a, b) => projectName(a).localeCompare(projectName(b)));
+  const secOpts = [...SEC_KEYS, ''].map((l) => `<option value="${esc(l)}">${esc(tgdName(l))}</option>`).join('');
+  const libFolders = DEFAULT_LIB_FOLDERS.filter((f) => f !== 'Technical guidance');
+  const r = await dialog({
+    title: `File ${files.length === 1 ? 'the shared file' : files.length + ' shared files'}`,
+    body: `<div class="doc-list">${files.map((f, i) => `<label class="field"><span>Name ${files.length > 1 ? i + 1 : ''}</span><input name="n${i}" value="${esc(f.name.replace(/\.[a-z0-9]{2,4}$/i, ''))}"></label><input type="hidden" name="x${i}" value="${esc((f.name.match(/\.[a-z0-9]{2,4}$/i) || [''])[0])}">`).join('')}</div>
+      <label class="field"><span>Where to</span><select name="where" id="sh-where">
+        ${owner ? `<option value="tgd">My files › Technical guidance</option><option value="lib">My files › another folder</option>` : ''}
+        ${projects.length ? '<option value="site">A site\'s Files</option>' : ''}</select></label>
+      ${owner ? `<label class="field sh-tgd"><span>Section</span><select name="sec">${secOpts}</select></label>
+      <label class="field sh-lib" hidden><span>Folder</span><select name="lfolder">${libFolders.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>` : ''}
+      <label class="field sh-site" ${owner ? 'hidden' : ''}><span>Site</span><select name="pid">${projects.map((p) => `<option value="${esc(p.id)}" ${p.id === state.projectId ? 'selected' : ''}>${esc(projectName(p))}</option>`).join('')}</select></label>
+      <label class="field sh-site" ${owner ? 'hidden' : ''}><span>Folder</span><select name="sfolder">${DEFAULT_FILE_FOLDERS.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
+    onOpen: (form) => {
+      const g = files.map((f) => tgdGuess(f.name)).find(Boolean) || '';
+      const sec = $('[name=sec]', form); if (sec) sec.value = g;
+      const sf = $('[name=sfolder]', form); if (sf) sf.value = guessFolder(files[0].name, files[0].blob.type || '', DEFAULT_FILE_FOLDERS) || 'Other';
+      const show = () => { const w = $('#sh-where', form).value; $$('.sh-tgd', form).forEach((x) => (x.hidden = w !== 'tgd')); $$('.sh-lib', form).forEach((x) => (x.hidden = w !== 'lib')); $$('.sh-site', form).forEach((x) => (x.hidden = w !== 'site')); };
+      $('#sh-where', form).onchange = show; show();
+    },
+  });
+  if (!r.value) { await clear(); return toast('Not filed'); }
+  const d = r.data;
+  for (const [i, f] of files.entries()) {
+    const name = (String(d['n' + i] || '').trim() || 'Shared file') + (d['x' + i] || '');
+    if (d.where === 'tgd') await addBlob(LIB, f.blob, name, 'Technical guidance', { tgd: d.sec || '', notes: 'Shared into the app' });
+    else if (d.where === 'lib') await addBlob(LIB, f.blob, name, d.lfolder || 'General', { notes: 'Shared into the app' });
+    else await addBlob(d.pid, f.blob, name, d.sfolder || 'Other', { notes: 'Shared into the app' });
+  }
+  await clear();
+  const where = d.where === 'site' ? `${projectName(projects.find((p) => p.id === d.pid) || {})} › Files › ${d.sfolder}` : d.where === 'tgd' ? `My files › Technical guidance › ${tgdName(d.sec || '')}` : `My files › ${d.lfolder}`;
+  toast(`${files.length === 1 ? 'Saved' : files.length + ' files saved'} in ${where}`);
+  if (state.view === 'library' || state.view === 'project') render();
 }
 // Save Drive documents (techlib.js) into My files › Technical guidance, each in its section. One at a time; the ones Drive
 // can't send are listed with an Open in Drive link.
@@ -8886,6 +8987,27 @@ function wireTechLib(body, rerender) {
   $$('.lib-get', body).forEach((b) => (b.onclick = () => saveLibDocs([b.dataset.lib], rerender).catch((e) => toast(e.message, 'error'))));
   const all = $('#lib-getall', body);
   if (all) all.onclick = () => saveLibDocs(LIB_DOCS.map((d) => d[3]), rerender).catch((e) => toast(e.message, 'error'));
+  $$('.lib-getsec', body).forEach((b) => (b.onclick = () => saveLibDocs(LIB_DOCS.filter((d) => d[0] === b.dataset.sec).map((d) => d[3]), rerender).catch((e) => toast(e.message, 'error'))));
+  // search across every section: files saved in the app and documents still in Drive (owner, 23 Dec 2026)
+  $$('.lib-find', body).forEach((inp) => {
+    const box = inp.closest('.tgd-list');
+    const secs = $$('.tgd-sec', box);
+    inp.oninput = () => {
+      const t = inp.value.trim().toLowerCase();
+      let any = false;
+      for (const sec of secs) {
+        const rows = $$('.ffold-body > .file-list > *, .doc-row', sec);
+        let hit = 0;
+        for (const r of rows) { const on = !t || r.textContent.toLowerCase().includes(t); r.hidden = !on; if (on) hit++; }
+        const nameHit = t && $('summary b', sec).textContent.toLowerCase().includes(t);
+        if (nameHit) rows.forEach((r) => (r.hidden = false));
+        sec.hidden = !!t && !hit && !nameHit;
+        if (t && (hit || nameHit)) { sec.open = true; any = true; }
+        const lo = $('.lib-old', sec); if (lo && t) lo.open = $$('.doc-row', lo).some((r) => !r.hidden);
+      }
+      const none = $('.lib-none', box); if (none) none.hidden = !t || any;
+    };
+  });
 }
 
 // folders opened on the Files tab / My files (kept while the app is open)
@@ -9471,7 +9593,8 @@ async function drawRepairSheet(door) {
       remedials[cb.dataset.key] = cb.checked ? { done: true, by: lists.inspector || project.remedialAck?.by || '', at: new Date().toISOString() } : { done: false, verified: false };
       await save({ remedials });
       draw();
-      if (cb.checked) offerStockOff(d.id).then(async () => { d = await db.get('doors', d.id); draw(); });
+      // only once the door's LAST repair is ticked (owner, 23 Dec 2026: one action at the end, not on the first tick)
+      if (cb.checked && remedialProgress(await db.get('doors', d.id)).complete) offerStockOff(d.id).then(async () => { d = await db.get('doors', d.id); draw(); });
     }));
     const verify = async (keys, on) => {
       const remedials = { ...((await db.get('doors', d.id)).remedials || {}) };
@@ -9681,7 +9804,7 @@ function renderRepairsTab(body, project, plans, doors) {
       const saved = await saveDoor({ ...d, remedials });
       Object.assign(doors.find((x) => x.id === id), saved);
       renderRepairsTab(body, project, plans, doors);
-      if (cb.checked) offerStockOff(id).then(async () => { Object.assign(doors.find((x) => x.id === id), await db.get('doors', id)); });
+      if (cb.checked && remedialProgress(saved).complete) offerStockOff(id).then(async () => { Object.assign(doors.find((x) => x.id === id), await db.get('doors', id)); });
     }));
     const verify = async (keys, on) => {
       const d = await db.get('doors', id);
@@ -12478,9 +12601,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.123.0';
+const VERSION_TAG = 'app v0.124.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'A failed question now shows just a Materials button. The full list is in Materials for this door, where you can change quantities, take items off or add more.';
+const WHATS_NEW = 'Over 100 more technical documents from your Drive, sorted by trade, with a search. Share a PDF from your phone into the app. Charts and numbered label scans on the customer portal. Repairs: take materials off stock once, when the last repair on a door is ticked.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -15890,8 +16013,10 @@ async function start() {
   render();
   if (authLink?.error) setTimeout(() => toast('The email link did not work (' + authLink.error + '). Ask for a new one: Forgot password.', 'error'), 600);
   else if (authLink?.type === 'recovery') setTimeout(() => newPassword().catch((err) => console.error(err)), 700);
+  // a document shared to the installed app from another app (Android share sheet): file it
+  { const sh = new URLSearchParams(location.search).get('share'); if (sh) { history.replaceState(history.state, '', location.pathname); setTimeout(() => takeShared(sh).catch((e) => toast(e.message, 'error')), 1500); } }
   // a door label scanned with the phone's own camera opens the app at <web address>#door=<id>
-  { const tg = tagFrom(location.hash); if (tg) { history.replaceState(history.state, '', location.pathname + location.search); setTimeout(() => { if (myRole !== 'customer') openTag(tg); }, 1200); } }
+  { const tg = tagFrom(location.hash); if (tg) { history.replaceState(history.state, '', location.pathname + location.search); pendingPortalTag = tg; setTimeout(() => { if (myRole !== 'customer') { pendingPortalTag = ''; openTag(tg); } }, 1200); } }
   { const id = doorIdFrom(location.hash); if (id) { history.replaceState(history.state, '', location.pathname + location.search); pendingPortalDoor = id; setTimeout(() => { if (myRole !== 'customer') { pendingPortalDoor = ''; openDoorById(id); } }, 1200); } }
   window.addEventListener('fscf-toast', (e) => toast(e.detail));
   startVoice(); // voice notes, where Claude offers dictation

@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '106';
+export const GUIDE_REV = '107';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -71,7 +71,7 @@ export const GUIDE = [
       ['Useful links', 'Websites by group: trade bodies (BWF, ASDMA, DHF, GGF, GAI, ASFP), certification and testing, manufacturers (e.g. Nullifire, Halspan, Gyproc) and regulations (TGDs, HSA). Search; tap a link to open it. The owner adds, edits (pencil) and deletes links; operatives can only open them.'],
       ['My files', 'Owner PIN. Your own private files in folders.', [
         ['Training', 'Your 37 training modules, one PDF each (Rev 142), plus Update training modules for a new revision of the manual.'],
-        ['Technical guidance', 'Also Irish fire safety law & guidance (codes of practice, the fire safety guides, Fire Doors and the Law), Health & safety law (the 2005 Act, General Application Regulations), Q-Mark fire door maintenance scheme (survey and maintenance process SUIN 058, ART index and ART sheets, training and competency, pre-audit plans, scheme bulletins), State Claims Agency (fire register and fire risk assessment guidance) and Insurers\' fire guidance (RISCAuthority / FPA BDM guides, Approved Document B with insurers\' requirements). Documents you only have as a web link show a Website button. A section for each Technical Guidance Document, TGD A to TGD M, then DHF (Door & Hardware Federation), GGF (Glass and Glazing Federation), ASDMA and GAI, plus Not sorted yet. Each section lists the files you added, then the documents still in your Google Drive: Save to app (one) or Get all from Google Drive puts them into the app as files, each in its section, so they open with no signal (in the app inside Claude). A file named like "TGD B…", "technical-guidance-document-b…", "Part M…", "GGF…" or "ASDMA…" files itself; change it in the file\'s Section box or with Move.'],
+        ['Technical guidance', 'Also Irish fire safety law & guidance (codes of practice, the fire safety guides, Fire Doors and the Law), Health & safety law (the 2005 Act, General Application Regulations), Q-Mark fire door maintenance scheme (survey and maintenance process SUIN 058, ART index and ART sheets, training and competency, pre-audit plans, scheme bulletins), State Claims Agency (fire register and fire risk assessment guidance) and Insurers\' fire guidance (RISCAuthority / FPA BDM guides, Approved Document B with insurers\' requirements). Documents you only have as a web link show a Website button. A section for each Technical Guidance Document, TGD A to TGD M, then DHF (Door & Hardware Federation), GGF (Glass and Glazing Federation), ASDMA and GAI, plus Not sorted yet. Each section lists the files you added, then the documents still in your Google Drive: Save to app (one) or Get all from Google Drive puts them into the app as files, each in its section, so they open with no signal (in the app inside Claude). A file named like "TGD B…", "technical-guidance-document-b…", "Part M…", "GGF…" or "ASDMA…" files itself; change it in the file\'s Section box or with Move. Also sections by trade from 07 TECHNICAL REFERENCE: fire door certificates, seals & ironmongery, fire door guidance, fire stopping, boards & drylining, fire-rated glass, dampers, registers & checklists; Get these n from Google Drive saves one section. Search the library finds a document in any section. Share into the app: on the app added to your phone\'s Home screen (web address), share a PDF or photo from another app to FSCF Ireland Ltd and pick where it goes (a Technical guidance section, another My files folder, or a site\'s Files).'],
         ['Other folders', 'Ladder checks, Vehicle checks, Timesheets, Tool photos, Notes, RAMS and your own folders. Add files, New folder, Rename / order. Tap a file › Move to another folder (or Send to a project).'],
       ]],
     ]],
@@ -103,7 +103,7 @@ export const GUIDE = [
       ['Forms', 'The Forms page for this site: its forms in progress and signed, and Fill in a form with the site filled in.'],
       ['Fire stopping register', 'Shows when the site has fire stopping pins. One register of every penetration: number, location, service, wall / floor, required rating, size, product, tested system / ETA, label, work done, result, fail items and data sheet, as a PDF (with the before / during / after photos) or Excel. No prices. Saved in the site\'s Files › Reports; Save or Share.'],
     ]],
-    ['Repairs tab', 'Remedial and replacement work, kept separate from inspections, with its own photos and sheet. The first time a repair on a door is ticked done, the app asks "Take materials off stock?": the door\'s materials are listed ticked with their quantities; change them, untick what wasn\'t used, add another item, or Skip. Nothing comes off stock by itself. Materials off stock on the door\'s repair sheet does it again at any time; Tools & stock › Used on jobs shows each one with the door number and Undo.'],
+    ['Repairs tab', 'Remedial and replacement work, kept separate from inspections, with its own photos and sheet. When the last repair on a door is ticked done (the door is complete), the app asks once "Take materials off stock?": the door\'s materials are listed ticked with their quantities; change them, untick what wasn\'t used, add another item, or Skip. Nothing comes off stock by itself. Materials off stock on the door\'s repair sheet does it again at any time; Tools & stock › Used on jobs shows each one with the door number and Undo.'],
     ['Files tab', 'The site\'s documents in folders: Reports, Certificates, RAMS, Notes and more. Tap a file › Move to another folder or site moves it to another folder, or to another site.'],
     ['Export tab', 'The inspection report PDF, Excel, production list for the joinery and other exports.'],
   ]],
@@ -210,14 +210,15 @@ export const CLIENT_GUIDE = [
     ['Sign in', 'Your email and password. Use the same email FSCF Ireland Ltd has for you: they give that email access to your sites.'],
     ['Your account is not set up yet', 'Shown until FSCF Ireland Ltd has shared your sites with you. Tap Check again later, or ask FSCF Ireland Ltd.'],
   ]],
-  ['Your sites', 'Every site FSCF Ireland Ltd has shared with you, with how many doors passed, failed or are not inspected yet. Tap a site to open it.'],
+  ['Your sites', 'Every site FSCF Ireland Ltd has shared with you. At the top, a bar chart of all your doors by result at their latest inspection (pass, fail, not inspected…) with the number and percentage of each; each site has its own bar. Tap a site to open it.'],
   ['A site', 'The site\'s address and its doors at a glance.', [
     ['Next inspection due', 'The date the next inspection of the site falls due (red when overdue).'],
-    ['Pass / Fail / Not inspected', 'How many doors are in each result at the last inspection.'],
+    ['Pass / Fail / Not inspected', 'How many doors are in each result at the last inspection, with a bar chart of the same.'],
+    ['Most common defects', 'The defects found most often on the site\'s doors, longest bar first, with the number of doors for each.'],
     ['Report a fault', 'Tell FSCF Ireland Ltd about a problem on the site, or on one door (Report a fault on this door), with words and a photo if you like. It shows under Your messages with Sent / Seen / Done and any reply.'],
     ['Quotes', 'Quotes FSCF Ireland Ltd has sent you for the site: Open to read it, Accept or decline with your name and signature.'],
     ['Reports, certificates & logbooks', 'The inspection reports, certificates, RAMS and door logbooks for the site. Tap one to save or open it.'],
-    ['Doors', 'Each door with its number, location, door type, inspection date and result. A failed door lists its defects with the remedial work recommended in the inspection report and the reference it comes from. A door inspected on more than one service (e.g. monthly) shows its latest; Choose service shows another. Scanning a door label opens that door and asks which service.'],
+    ['Doors', 'Each door with its number, location, door type, inspection date and result. A failed door lists its defects with the remedial work recommended in the inspection report and the reference it comes from. A door inspected on more than one service (e.g. monthly) shows its latest; Choose service shows another. Scanning a door label (or a numbered label fitted to a door) opens that door and asks which service.'],
     ['All sites', 'Back to your list of sites.'],
   ]],
   ['Sign out', 'The button at the top right. You can sign in again any time.'],

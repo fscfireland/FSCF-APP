@@ -2817,3 +2817,27 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .dm-ed .dm-pr:empty { display: none; }
 .door-mats .dm-add { width: 100%; margin-top: 8px; border: 1.5px dashed var(--accent); color: var(--accent); justify-content: center; }
 .door-mats .iron-maint { margin: 12px 0 0; flex-wrap: wrap; }
+
+/* v0.124.0 technical library search + per-section get (owner, 23 Dec 2026) */
+.lib-findbox { margin: 6px 0 10px; }
+.lib-findbox input { width: 100%; }
+.tgd-sec .lib-getsec { margin: 6px 0; width: 100%; justify-content: center; }
+
+/* v0.124.0 customer portal charts: doors by result (status colours + names and counts), most common defects */
+.pt-sum { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin: 0 0 12px; display: flex; flex-direction: column; gap: 2px; }
+.pt-chart { margin-top: 8px; width: 100%; }
+.pt-bar { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; background: var(--surface); }
+.pt-chart.is-big .pt-bar { height: 16px; }
+.pt-seg { min-width: 4px; }
+.pt-seg:first-child { border-radius: 4px 0 0 4px; } .pt-seg:last-child { border-radius: 0 4px 4px 0; }
+.pt-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--ink-2); }
+.pt-key span { display: inline-flex; align-items: center; gap: 5px; } .pt-key b { color: var(--ink); }
+.pt-key i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.st-pass { background: var(--st-pass); } .st-fail { background: var(--st-fail); } .st-repaired { background: var(--st-repaired); }
+.st-no_access { background: var(--st-noaccess); } .st-na { background: var(--st-na); } .st-not_inspected { background: var(--st-todo); }
+.pt-site .q-main { min-width: 0; flex: 1; }
+.pt-defs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.pt-def { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.pt-dl { color: var(--ink); overflow-wrap: anywhere; }
+.pt-dt { display: flex; align-items: center; gap: 8px; } .pt-dt b { font-size: 12px; color: var(--ink); }
+.pt-db { height: 8px; border-radius: 0 4px 4px 0; background: var(--ink-2); }

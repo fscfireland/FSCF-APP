@@ -2035,3 +2035,20 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   siteMaterialRows (Materials needed) and pdExtra (pricing doc). Report: heading "Materials needed to return the door to its
   original installed condition", columns Code / Material / Qty / For (Q numbers or Added) / Note; FSCF-REP-01 REV 3. Other
   trades unchanged (picker on the fail item card). GUIDE_REV 106 (text only).
+- v0.124.0 (23 Dec 2026, owner: "do 4 … and do 6" + "on the repairs tab the option to remove materials from stock should be at the end
+  when completing the door so it's only 1 action"): (1) TECHNICAL LIBRARY BY TRADE: techlib.js OTHER_SECS FDC fire door certificates,
+  FDH seals & ironmongery, FDG fire door guidance, FST fire stopping, BRD boards & drylining, GLZ fire-rated glass, DMP dampers, REG
+  registers & checklists; 120 LIB_DOCS rows from Drive › 07 TECHNICAL REFERENCE and its subfolders (titles tidied from the file names).
+  Left out (54): job compartment drawings, an estimate, FSCF's own customer certificates / job packs (CERT-001 Lakeland, IBTS grant,
+  Corlurgan pack), Formica marketing / privacy / warranty, marine IMO certs, German-only GEZE duplicates, hash-named files and
+  "(NEEDS REVIEW)" files, Knowledge Academy course outline, duplicates of docs already listed. tgdGuess knows the trade words. Technical
+  guidance folder: search box (.lib-find, rows + section names, opens matching sections) and "Get these n from Google Drive" per
+  section (.lib-getsec). (2) SHARE INTO THE APP: manifest share_target POST ./share-target (files: PDF, images, Word, Excel); sw.js
+  keeps the files in cache 'fscf-share' (__share/<stamp>/<i> + info) and redirects to ./?share=<stamp>; main.js takeShared: dialog
+  name + where (owner: My files › Technical guidance + section guessed by tgdGuess / another My files folder; anyone: a site's Files
+  folder) → addBlob, cache cleared. Installed web-address app only (Chrome on Android). (3) PORTAL: ptBar = stacked bar by result
+  (latest service per door, status colours var(--st-*), names + counts beside, % on the big one), on the portal home (All your doors
+  + per site) and the site page; ptDefects = most common defects (top 6, neutral bars + counts). A customer scanning a numbered label
+  (#tag=) goes to that door (pendingPortalTag) — needs supabase/portal3.sql (portal_data v3 adds tagNo): OWNER MUST RUN IT.
+  (4) Repairs: offerStockOff now only when the door's LAST repair is ticked (remedialProgress complete), repair sheet + Repairs tab;
+  "Materials off stock" button on the repair sheet still opens it any time. GUIDE_REV 107.

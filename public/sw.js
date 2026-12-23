@@ -1,6 +1,6 @@
 // Service worker: keeps the app (and the PDF/Excel libraries) on the phone
 // so it opens and works with no signal. Your data is in IndexedDB, not here.
-const VERSION = 'fscf-doors-v0.123.0';
+const VERSION = 'fscf-doors-v0.124.0';
 const SHELL = ['./', 'index.html', 'app.js', 'styles.css', 'manifest.webmanifest', 'icon.svg', 'favicon.png', 'apple-touch-icon.png', 'fscf-icon-192.png', 'fscf-icon-512.png', 'fscf-maskable-192.png', 'fscf-maskable-512.png'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
@@ -22,14 +22,35 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== SHARE).map((k) => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
 
+// Share into the app (owner, 23 Dec 2026): a PDF / photo / document shared from another app to the installed FSCF Ireland Ltd
+// app arrives here as a POST; the files are kept in the 'fscf-share' cache and the app opens with ?share=<stamp> to file them.
+const SHARE = 'fscf-share';
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (req.method === 'POST' && url.pathname.endsWith('/share-target')) {
+    e.respondWith((async () => {
+      const stamp = String(Date.now());
+      try {
+        const fd = await req.formData();
+        const c = await caches.open(SHARE);
+        let i = 0;
+        for (const f of fd.getAll('files')) {
+          if (!f || typeof f === 'string' || !f.size) continue;
+          await c.put(new Request(`./__share/${stamp}/${i++}`), new Response(f, { headers: { 'content-type': f.type || 'application/octet-stream', 'x-name': encodeURIComponent(f.name || 'Shared file') } }));
+        }
+        const info = { title: fd.get('title') || '', text: fd.get('text') || '', url: fd.get('url') || '', n: i };
+        await c.put(new Request(`./__share/${stamp}/info`), new Response(JSON.stringify(info), { headers: { 'content-type': 'application/json' } }));
+      } catch { /* nothing kept: the app says so */ }
+      return Response.redirect(new URL('./?share=' + stamp, self.registration.scope).href, 303);
+    })());
+    return;
+  }
+  if (req.method !== 'GET') return;
   const cacheable = url.origin === location.origin || url.host === 'cdnjs.cloudflare.com' || url.host.endsWith('fonts.googleapis.com') || url.host.endsWith('fonts.gstatic.com');
   if (!cacheable) return;
   // Stale-while-revalidate: answer from cache instantly, refresh in background
