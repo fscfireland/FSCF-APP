@@ -1968,3 +1968,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (CVRT / NCT, tax, insurance, next service) overdue or within 30 days (vehicleDates, so a service date typed in shows by itself);
   each ladder overdue / due / out of service / not checked yet. Red first, first 3 shown + "Show n more" (hsTile.all); tap a line =
   vehiclePanel / ladderPanel, then the card refreshes; "Health & safety" link. Hidden when nothing is due. GUIDE_REV 98 (text only).
+- v0.120.1 (23 Dec 2026, owner: "glazing per m² doesn't give me an option to go less than 1 m², panes are small; question 14 on 29 point
+  should only be beads and tape and pins, no glass, same with 15"): (1) materials qty box (fillQMats qtyBox / unitOf): items whose
+  stock unit is m² / m step by 0.1 on − / + (others by 1), placeholder shows the unit; typed decimals were already kept (2 places).
+  (2) QM_Q fd29-14 / fd29-15 = TIM-016 beads, SEA-030 tape, FIX-018 pins (no glass, no liner); docs/tools/qmats-build.py applies
+  the same override after reading the Excel so a rebuild keeps it. qmDefault no longer drops FIX-018 (pins are a material; other
+  FIX- screws still left off). Doors whose Q14 / Q15 list was changed by hand keep their own list (Standard list button resets).

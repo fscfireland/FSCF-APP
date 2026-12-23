@@ -3975,7 +3975,7 @@ const doorStockFor = (door, kindId, label) => { const own = door?.stockNeed?.['d
 // (sid '' = the code is not in this device's stock list yet; qty 0 = to be set) and outcomes { out }. A door's own list
 // once changed: door.stockNeed['q:<question id>'].
 const qmCodeMap = (items) => new Map(items.filter((x) => x.code).map((x) => [String(x.code).trim().toUpperCase(), x]));
-const qmDefault = (qid, byCode) => (QM_Q[qid] || []).filter(([code]) => !/^FIX-/i.test(code || '')).map(([code, w, qty]) => (code ? { sid: byCode.get(code.toUpperCase())?.id || '', code, qty: Number(qty) || 0, w } : /rout/i.test(w) ? { out: 'Routing required', route: true, qty: 0 } : { out: String(w).replace(/:.*$/, '') }));
+const qmDefault = (qid, byCode) => (QM_Q[qid] || []).filter(([code]) => !/^FIX-/i.test(code || '') || /^FIX-018$/i.test(code)).map(([code, w, qty]) => (code ? { sid: byCode.get(code.toUpperCase())?.id || '', code, qty: Number(qty) || 0, w } : /rout/i.test(w) ? { out: 'Routing required', route: true, qty: 0 } : { out: String(w).replace(/:.*$/, '') }));
 const qmFor = (door, qid, byCode) => { const own = door?.stockNeed?.['q:' + qid]; return Array.isArray(own) ? own : qmDefault(qid, byCode); };
 const qmHas = (door, qid) => Array.isArray(door?.stockNeed?.['q:' + qid]) || !!QM_Q[qid];
 // Ironmongery maintenance price per doorset, ex VAT (owner, 21 Dec 2026: €8.50, double doors the same)
@@ -12397,9 +12397,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.120.0';
+const VERSION_TAG = 'app v0.120.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Home: a Checks due card under Sign in / Timesheet lists ladder and van checks due or overdue and van dates (CVRT, tax, insurance, service) due within 30 days. Tap a line to open it.';
+const WHATS_NEW = 'Glass (and other m² / metre items) now goes up and down by 0.1 m², and any amount can be typed. 29 point check Q14 and Q15 list only beads, tape and pins.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -13361,7 +13361,9 @@ async function drawSheet(door) {
       const others = signsOnly ? [] : cats.filter((c) => !stdGroups.includes(c));
       const count = list.filter((m) => !m.out || m.route).length;
       const zero = list.some((m) => (!m.out || m.route) && !(Number(m.qty) > 0));
-      const qtyBox = (m) => `<span class="stepper qm-step ${Number(m.qty) > 0 ? '' : 'qm-zero'}"><button type="button" class="qm-minus" aria-label="One fewer">−</button><input class="qm-qty" type="number" inputmode="decimal" min="0" step="any" value="${Number(m.qty) > 0 ? esc(m.qty) : ''}" placeholder="Qty" aria-label="Quantity"><button type="button" class="qm-plus" aria-label="One more">+</button></span><button type="button" class="icon-btn sm qm-del" aria-label="Remove">${icon('close')}</button>`;
+      // glass and other items sold by the m² / metre go up and down by 0.1 (owner, 23 Dec 2026: small panes are under 1 m²)
+      const unitOf = (m) => { const u = String(byId.get(m.sid)?.unit || '').trim(); return /^(m²|m2|sq ?m|m)$/i.test(u) ? u.replace(/m2|sq ?m/i, 'm²') : ''; };
+      const qtyBox = (m) => `<span class="stepper qm-step ${Number(m.qty) > 0 ? '' : 'qm-zero'}"><button type="button" class="qm-minus" aria-label="Less">−</button><input class="qm-qty" type="number" inputmode="decimal" min="0" step="any" value="${Number(m.qty) > 0 ? esc(m.qty) : ''}" placeholder="${unitOf(m) ? esc(unitOf(m)) : 'Qty'}" aria-label="Quantity${unitOf(m) ? ` in ${esc(unitOf(m))}` : ''}"><button type="button" class="qm-plus" aria-label="One more">+</button></span><button type="button" class="icon-btn sm qm-del" aria-label="Remove">${icon('close')}</button>`;
       const glaz = list.some((m) => /^GLAZ/i.test(byId.get(m.sid)?.code || m.code || ''));
       box.innerHTML = `${inl ? `<button type="button" class="qm-head" aria-expanded="${!shut}"><span class="qm-ar">▾</span> Materials <span class="qm-ct">${count}</span>${own ? '<small>changed on this door</small>' : ''}</button>` : `<span class="def-prods-h">Materials${own ? ' · changed on this door' : ''}</span>`}
         <div class="qm-body" ${shut ? 'hidden' : ''}>
@@ -13397,8 +13399,9 @@ async function drawSheet(door) {
         const qi = $('.qm-qty', row);
         const setQ = (v) => { const l = cur(); l[i] = { ...l[i], qty: Math.max(0, Math.round((Number(v) || 0) * 100) / 100) }; save(l); fillQMats(); };
         if (qi) qi.onchange = (e) => setQ(e.target.value);
-        const mi = $('.qm-minus', row); if (mi) mi.onclick = () => setQ((Number(cur()[i].qty) || 0) - 1);
-        const pl = $('.qm-plus', row); if (pl) pl.onclick = () => setQ((Number(cur()[i].qty) || 0) + 1);
+        const stp = unitOf(listOf(key)[i] || {}) ? 0.1 : 1;
+        const mi = $('.qm-minus', row); if (mi) mi.onclick = () => setQ((Number(cur()[i].qty) || 0) - stp);
+        const pl = $('.qm-plus', row); if (pl) pl.onclick = () => setQ((Number(cur()[i].qty) || 0) + stp);
         $('.qm-del', row).onclick = () => { const l = cur(); l.splice(i, 1); save(l); fillQMats(); };
       });
       const addFree = () => { const l = cur(); l.push({ free: '', qty: 1 }); qmGrp.delete(key); save(l); fillQMats().then(() => { const f = $$(`.q-mats[data-key="${CSS.escape(key)}"] .qm-free`, el); f[f.length - 1]?.focus(); }); };

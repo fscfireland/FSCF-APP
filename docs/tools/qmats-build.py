@@ -43,6 +43,11 @@ for r in q.iter_rows(min_row=2, values_only=True):
         else:
             items.append([None, v, 0])
     if items: qm[qid] = items
+# owner's changes made in the app after rev 5 (23 Dec 2026: 29 point Q14 / Q15 = beads, tape and pins only, no glass)
+GLZ = [["TIM-016", "glazing beads: hardwood, density over 640 kg/m³, choose timber and quantity", 0],
+       ["SEA-030", "glazing tape / intumescent glazing system to suit the rating (30 or 60 min)", 0],
+       ["FIX-018", "pins", 0]]
+qm['fd29-14'] = GLZ; qm['fd29-15'] = GLZ
 out = ['// Materials per inspection question, from the owner\'s Excel "FSCF SERVICE QUESTIONS AND MATERIALS rev 5" (21/12/2026).',
        '// Built by docs/tools/qmats-build.py: do not edit by hand. Codes are FSCF stock codes; null code = an outcome / note',
        '// (e.g. "Flag for discussion with client"), not a material. qty 0 = the operative sets the quantity.',
