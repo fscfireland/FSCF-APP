@@ -12367,9 +12367,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.119.8';
+const VERSION_TAG = 'app v0.119.9';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Tools & stock: Tools list & value PDF, with replace-new and second-hand totals and value by category, like the stock PDF.';
+const WHATS_NEW = 'Settings › Defect list tidied: one line per fail item with its cost, tap to open and edit, search box.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -15091,25 +15091,47 @@ async function renderSettings() {
     toast(r.value === 'clear' ? 'Cost cleared' : `Cost saved for "${d.label}"`);
   };
   const drawDefs = () => {
+    // Defect list (owner, 23 Dec 2026: "looks terrible"): a short list, one line per fail item with its cost and materials,
+    // tap to open and edit; search box; open items stay open while the page is up.
     const defs = kd() || [];
+    const openDefs = (drawDefs.open ||= new Set());
     const sums = priced() ? defs.map((d) => costText(d)) : [];
     const none = sums.filter((x) => !x.c.lines.length).length;
     const guess = sums.filter((x) => x.c.lines.length && !x.c.own).length;
-    $('#s-defs').innerHTML = (priced() ? `<p class="small def-cost-sum">${defs.length - none - guess} of ${defs.length} fail items have your own cost.${guess ? ` ${guess} use a guess from their wording.` : ''}${none ? ` <span class="ps-warn">${none} have no cost at all.</span>` : ''}</p>` : '<p class="small muted">Unlock with your owner PIN to see and set what each fail item costs.</p>') + defs.map((d, i) => `
-      <div class="def-edit" data-i="${i}">
-        <input class="de-label" id="de-label-${i}" value="${esc(d.label)}" aria-label="Defect">
-        <textarea class="de-rem" id="de-rem-${i}" rows="2" aria-label="Remedial work">${esc(d.remedial)}</textarea>
-        <button class="icon-btn sm de-del" aria-label="Remove">${icon('trash')}</button>
-        ${priced() ? `<div class="de-cost"><span>${sums[i].html}</span><button type="button" class="btn sm de-setcost">${icon('list')} Set cost</button></div>` : ''}
-        <div class="de-stock"><span class="de-stock-t small"></span><button type="button" class="btn sm de-mats">${icon('list')} Materials</button></div>
-      </div>`).join('');
-    stockRowsAll().then((rows) => {
-      const byId = new Map(rows.map((x) => [x.id, x]));
-      $$('.def-edit').forEach((row) => {
-        const d = kd()[Number(row.dataset.i)]; const t = $('.de-stock-t', row);
-        if (!d || !t) return;
+    const nRows = (t) => Math.min(8, Math.max(2, Math.ceil(String(t || '').length / 34) + 1));
+    const tag = (i) => {
+      if (!priced()) return '';
+      const c = sums[i].c;
+      return !c.lines.length ? '<span class="dr-tag dr-none">No cost</span>' : `<span class="dr-tag ${c.own ? 'dr-own' : 'dr-guess'}">${euro(c.total)}${c.own ? '' : ' guess'}</span>`;
+    };
+    $('#s-defs').innerHTML = (priced() ? `<p class="small def-cost-sum">${defs.length - none - guess} of ${defs.length} fail items have your own cost.${guess ? ` ${guess} use a guess from their wording.` : ''}${none ? ` <span class="ps-warn">${none} have no cost at all.</span>` : ''}</p>` : '<p class="small muted">Unlock with your owner PIN to see and set what each fail item costs.</p>')
+      + (defs.length > 8 ? `<label class="field def-q"><span>Search fail items</span><input id="de-q" value="${esc(drawDefs.q || '')}" placeholder="e.g. closer, seal, gap" autocomplete="off"></label>` : '')
+      + `<div class="def-list">${defs.map((d, i) => `
+      <details class="def-row" data-i="${i}" ${openDefs.has(d.label) ? 'open' : ''}>
+        <summary><span class="dr-main"><b>${esc(d.label)}</b><small class="dr-sub de-stock-n"></small></span>${tag(i)}<span class="dr-chev">${icon('down')}</span></summary>
+        <div class="def-edit" data-i="${i}">
+          <label class="field"><span>Fail item</span><textarea class="de-label" id="de-label-${i}" rows="${nRows(d.label)}">${esc(d.label)}</textarea></label>
+          <label class="field"><span>Remedial work</span><textarea class="de-rem" id="de-rem-${i}" rows="${nRows(d.remedial)}">${esc(d.remedial)}</textarea></label>
+          ${priced() ? `<p class="de-cost small">${sums[i].html}</p>` : ''}
+          <p class="de-stock-t small"></p>
+          <div class="row-btns de-btns">${priced() ? `<button type="button" class="btn sm de-setcost">Set cost</button>` : ''}<button type="button" class="btn sm de-mats">Materials</button><button type="button" class="btn sm ghost danger-text de-del">${icon('trash')} Remove</button></div>
+        </div>
+      </details>`).join('')}</div>`;
+    const filt = () => {
+      const q = (drawDefs.q || '').trim().toLowerCase();
+      $$('.def-row').forEach((r) => { const d = defs[Number(r.dataset.i)]; r.hidden = !!q && !`${d.label} ${d.remedial}`.toLowerCase().includes(q); });
+    };
+    $('#de-q')?.addEventListener('input', (e) => { drawDefs.q = e.target.value; filt(); });
+    filt();
+    $$('.def-row').forEach((r) => r.addEventListener('toggle', () => { const l = defs[Number(r.dataset.i)]?.label; if (r.open) openDefs.add(l); else openDefs.delete(l); }));
+    stockRowsAll().then((all) => {
+      const byId = new Map(all.map((x) => [x.id, x]));
+      $$('.def-row').forEach((row) => {
+        const d = kd()[Number(row.dataset.i)]; if (!d) return;
         const st = (d.stock || []).filter((m) => m && m.sid);
-        t.innerHTML = st.length ? `<b>Materials:</b> ${esc(st.map((m) => stockLine(byId.get(m.sid), m.qty)).join(' · '))}` : '<span class="muted">No stock materials linked</span>';
+        const t = $('.de-stock-t', row), n = $('.de-stock-n', row);
+        if (t) t.innerHTML = st.length ? `<b>Materials:</b> ${esc(st.map((m) => stockLine(byId.get(m.sid), m.qty)).join(' · '))}` : '<span class="muted">No stock materials linked</span>';
+        if (n) n.textContent = st.length ? `${st.length} material${st.length === 1 ? '' : 's'}` : '';
       });
     }).catch(() => {});
     $$('.def-edit').forEach((row) => {
@@ -15117,6 +15139,7 @@ async function renderSettings() {
       const upd = () => {
         const defects = kd().map((d, j) => (j === i ? { ...d, label: $('.de-label', row).value, remedial: $('.de-rem', row).value } : d));
         saveKit({ defects });
+        const sb = row.closest(".def-row")?.querySelector("summary b"); if (sb) sb.textContent = $(".de-label", row).value;
       };
       $('.de-label', row).onchange = upd;
       $('.de-rem', row).onchange = upd;
@@ -15130,6 +15153,7 @@ async function renderSettings() {
         toast(next.length ? `${next.length} material${next.length === 1 ? '' : 's'} linked to "${d.label}"` : `Materials cleared for "${d.label}"`);
       });
       $('.de-del', row).onclick = async () => {
+        if (!(await confirmBox('Remove this fail item?', `"${kd()[i]?.label || ''}" comes off this checklist's defect list. Doors already recorded keep it.`, 'Remove', true))) return;
         await saveKit({ defects: kd().filter((_, j) => j !== i) });
         drawDefs();
       };
@@ -15138,6 +15162,7 @@ async function renderSettings() {
   drawDefs();
   $('#s-add-def').onclick = async () => {
     await saveKit({ defects: [{ label: 'New defect', remedial: '' }, ...kd()] });
+    drawDefs.q = ''; (drawDefs.open ||= new Set()).add('New defect');
     drawDefs();
     $('.de-label')?.select();
   };

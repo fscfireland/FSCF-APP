@@ -1953,3 +1953,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   "Tools list & value PDF"; a locked owner device asks Without values / With values (PIN), like the stock PDF; listpdf toolsPdf
   priced = "TOOLS LIST AND VALUE": totals in the subtitle, bold total row, Value by category table (tools, replace new,
   second-hand), footnote says values are guidelines (how each was found is in the tool's notes). FSCF-LST-02 REV 3. GUIDE_REV 96.
+- v0.119.9 (23 Dec 2026, owner: "the defects list looks terrible in settings"): Settings › Defect list (drawDefs) = one
+  <details class="def-row"> per fail item: full name (wraps, never cut), cost tag (€ own / € guess / No cost, priced() only),
+  materials count; tap to open: Fail item + Remedial work textareas sized to the text, cost line, materials line, Set cost /
+  Materials / Remove (Remove now asks first). Search box when more than 8 items (drawDefs.q); open items remembered while the
+  page is up (drawDefs.open, by label); Add opens the new item. 31-item list on the S9+: about 10,600 px → 2,400 px. CSS block
+  "v0.119.9" at the end of styles.css. GUIDE_REV 97 (text only).

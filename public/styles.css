@@ -2657,3 +2657,30 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
   .tabs, .biz-jump { max-width: 1280px; }
   .tabbar { width: min(1280px, 100%); }
 }
+
+/* v0.119.9 Settings › Defect list (owner, 23 Dec 2026: "looks terrible"): one line per fail item, tap to open */
+.def-q { margin: 6px 0 10px; }
+.def-list { border-top: 1px solid var(--line); }
+.def-row { border-bottom: 1px solid var(--line); }
+.def-row > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 11px 2px; cursor: pointer; min-height: 48px; }
+.def-row > summary::-webkit-details-marker { display: none; }
+.def-row .dr-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.def-row .dr-main b { font-size: 14.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.def-row .dr-sub { color: var(--ink-2); font-size: 12px; }
+.def-row .dr-sub:empty { display: none; }
+.def-row .dr-tag { flex: none; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: var(--chip, rgba(0,0,0,.06)); white-space: nowrap; }
+.def-row .dr-own { color: #1f7a3d; }
+.def-row .dr-guess { color: var(--ink-2); }
+.def-row .dr-none { color: var(--st-fail); }
+.def-row .dr-chev { flex: none; display: inline-flex; transition: transform .15s; color: var(--ink-2); }
+.def-row[open] .dr-chev { transform: rotate(180deg); }
+.def-row .def-edit { display: block; padding: 0 2px 12px; border-bottom: 0; }
+.def-row .def-edit .field { margin-bottom: 10px; }
+.def-row .de-label { font-weight: 600; }
+.def-row .de-cost, .def-row .de-stock-t { margin: 4px 0 8px; color: var(--ink-2); overflow-wrap: anywhere; }
+.def-row .de-btns { margin: 8px 0 0; }
+@media (prefers-reduced-motion: reduce) { .def-row .dr-chev { transition: none; } }
+.def-row > summary .dr-main b { white-space: normal; overflow: visible; text-overflow: clip; display: block; }
+.def-row .def-edit .de-cost { display: block; padding: 0; }
+.def-row .de-btns { display: flex; flex-wrap: wrap; gap: 8px; flex-direction: row; }
+.def-row .de-btns .btn { width: auto; flex: 0 0 auto; margin: 0; }
