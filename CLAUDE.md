@@ -2196,3 +2196,20 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   STATIC_DOCS. Operatives / customers never see it. GUIDE_REV 115. NEXT ISO PIECES (offered): customer satisfaction feedback, approved
   supplier / subcontractor list with yearly review, training matrix, risks and opportunities register, internal audit, management review.
   Live version 1798037355-e5a7 (next base_version).
+- v0.128.0 (23 Dec 2026, owner: "do the customer feedback and approved supplier list next"): quality.js FB_* (7 questions 1–5 + would
+  recommend; settings kind 'feedback' FB-YYYY-NNN; any score ≤ 2 offers a complaint NCR prefilled, ncrId kept), fbEmail = Gmail compose
+  to the customer (never sends), feedbackPdf FSCF-QMS-04; APV_* approved suppliers & subcontractors (settings kind 'approval' id
+  'apv-<supplier / payee id>' or apv-own-<uid>; list = payees + stock suppliers + own, joined by name; checks per type, status pending /
+  approved / conditional / removed, yearly review with 1–4 scores → reviews[], NCR count from the last 12 months), approvedListPdf
+  FSCF-QMS-05. Views qfeedback, qsuppliers (Quality page cards #q-fb, #q-apv). GUIDE_REV 116.
+- v0.129.0 (23 Dec 2026, owner: "DO EVERYTHING ON ISO LIST"): the rest of the quality system, all on the Quality page (owner, PIN):
+  TRAINING MATRIX (view qtrain; settings kind 'trainRec' {person, skill TRAIN_SKILLS, own, date, expiry, cert, note}; toolbox talks
+  passed + onboarding done added automatically; orange within 60 days / red expired; trainingPdf FSCF-QMS-06 landscape grid);
+  RISKS & OPPORTUNITIES (qrisk; kind 'qrisk' RO-nnn, likelihood × impact 1–5, 15+ high, 8–14 medium; "Add a starting list" =
+  RISK_STARTERS 8 rows for the owner to review; Reviewed today; riskPdf FSCF-QMS-07); INTERNAL AUDIT (qaudit; kind 'qaudit'
+  IA-YYYY-nn, 13 AUDIT_ITEMS with ISO clause numbers, results Conforms / Observation / Minor / Major / N/A; minor / major raise
+  NCRs (type audit) on save; Sign and PDF auditPdf FSCF-QMS-08; note on auditor impartiality for a sole director, to be
+  confirmed); MANAGEMENT REVIEW (qmr; kind 'qmr' MR-YYYY-nn; mrAuto fills "from the records" per MR_INPUTS from feedback, NCRs,
+  objectives, last audit, suppliers, training, risks, last review's actions; outputs + actions "what ; who ; date ; done date";
+  Sign and PDF reviewPdf FSCF-QMS-09). All clause numbers "to be confirmed against the standard" (no ISO 9001 copy); wording FSCF
+  practice. GUIDE_REV 117.

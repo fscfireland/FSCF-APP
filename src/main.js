@@ -97,7 +97,7 @@ import { wireCamera } from './camera.js';
 import { matStandard, matStdText } from './matstd.js';
 import { googleHere, googleState, googleSignIn, googleSignOut, googleHasScope, gTasksApi, gCalEvents, gCalInsert, gCalPatch, gCalDelete } from './google.js';
 import { allTasks, saveTask, tickTask, deleteTask, syncGoogleTasks } from './tasks.js';
-import { QMS_FOLDER, QREF, QMS_PRACTICE, QMS_DRAFT, OBJ_STATUS, NCR_TYPES, NCR_STATUS, NCR_SEV, ncrType, ncrStatusName, nextNcrRef, ncrLate, ncrStats, objAuto, qmsSnap, qmsPdf, ncrPdf, ncrRegisterPdf, TBC, FB_QS, FB_SCALE, FB_VIA, FB_PRACTICE, nextFbRef, fbAvg, fbLow, fbStats, fbEmail, feedbackPdf, APV_STATUS, apvStatusName, APV_CHECKS, APV_SCORES, APV_PRACTICE, apvLastReview, apvDue, apvNextDue, approvedListPdf } from './quality.js';
+import { QMS_FOLDER, QREF, QMS_PRACTICE, QMS_DRAFT, OBJ_STATUS, NCR_TYPES, NCR_STATUS, NCR_SEV, ncrType, ncrStatusName, nextNcrRef, ncrLate, ncrStats, objAuto, qmsSnap, qmsPdf, ncrPdf, ncrRegisterPdf, TBC, FB_QS, FB_SCALE, FB_VIA, FB_PRACTICE, nextFbRef, fbAvg, fbLow, fbStats, fbEmail, feedbackPdf, APV_STATUS, apvStatusName, APV_CHECKS, APV_SCORES, APV_PRACTICE, apvLastReview, apvDue, apvNextDue, approvedListPdf, TRAIN_SKILLS, skillName, TRAIN_WARN, TRAIN_PRACTICE, trainStatus, trainingPdf, RISK_PRACTICE, RISK_STARTERS, riskScore, riskBand, riskPdf, AUDIT_ITEMS, AUDIT_RES, AUDIT_PRACTICE, auditPdf, MR_INPUTS, MR_PRACTICE, reviewPdf } from './quality.js';
 
 const app = document.getElementById('app');
 const sheetRoot = document.getElementById('sheet-root');
@@ -544,7 +544,7 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers'].includes(state.view)) {
+    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr'].includes(state.view)) {
       // the business side is the owner's only (roadmap 3)
       app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
       $('#back').onclick = back;
@@ -580,6 +580,10 @@ async function render() {
     else if (state.view === 'qpolicy') await renderQPolicy();
     else if (state.view === 'qfeedback') await renderQFeedback();
     else if (state.view === 'qsuppliers') await renderQSuppliers();
+    else if (state.view === 'qtrain') await renderQTrain();
+    else if (state.view === 'qrisk') await renderQRisk();
+    else if (state.view === 'qaudit') await renderQAudit();
+    else if (state.view === 'qmr') await renderQMr();
     else if (state.view === 'notes') await renderNotes();
     else if (state.view === 'sitemap') await renderSiteMap();
     else if (state.view === 'note') await renderNote();
@@ -2836,6 +2840,10 @@ async function renderQuality() {
       <button type="button" class="lib-card" id="q-policy">${icon('shield')}<span><b>Quality policy, scope &amp; objectives</b><small class="${q0?.approved && !changed ? 'muted' : 'onb-late'}">${esc(pol)}</small></span>${icon('more')}</button>
       <button type="button" class="lib-card" id="q-fb">${icon('mail')}<span><b>Customer feedback</b><small id="q-fb-sub">Ask customers how we did · scores by year</small></span>${icon('more')}</button>
       <button type="button" class="lib-card" id="q-apv">${icon('box')}<span><b>Approved suppliers &amp; subcontractors</b><small id="q-apv-sub">Approve each one · yearly review</small></span>${icon('more')}</button>
+      <button type="button" class="lib-card" id="q-train">${icon('list')}<span><b>Training matrix</b><small>Who holds which cards and courses · expiry warnings</small></span>${icon('more')}</button>
+      <button type="button" class="lib-card" id="q-risk">${icon('info')}<span><b>Risks &amp; opportunities</b><small>What could go wrong or better · actions · yearly review</small></span>${icon('more')}</button>
+      <button type="button" class="lib-card" id="q-audit">${icon('check')}<span><b>Internal audit</b><small>Yearly check that the system works · findings become NCRs</small></span>${icon('more')}</button>
+      <button type="button" class="lib-card" id="q-mr">${icon('report')}<span><b>Management review</b><small>Yearly review of all the figures · actions</small></span>${icon('more')}</button>
       <section class="panel"><p><b>${yr} so far</b></p>
         <p class="small">${st.total} recorded · ${st.open} open${st.late ? ` · <span class="onb-late">${st.late} action${st.late === 1 ? '' : 's'} overdue</span>` : ''} · ${st.complaints} complaint${st.complaints === 1 ? '' : 's'} · ${st.closed} closed (${st.verified} checked as worked)</p>
         <div class="row-btns q-new"><button type="button" class="btn primary" id="q-ncr">${icon('plus')} Nonconformity</button><button type="button" class="btn primary" id="q-comp">${icon('plus')} Complaint</button></div>
@@ -2849,6 +2857,10 @@ async function renderQuality() {
   $('#q-policy').onclick = () => go({ view: 'qpolicy' });
   $('#q-fb').onclick = () => go({ view: 'qfeedback' });
   $('#q-apv').onclick = () => go({ view: 'qsuppliers' });
+  $('#q-train').onclick = () => go({ view: 'qtrain' });
+  $('#q-risk').onclick = () => go({ view: 'qrisk' });
+  $('#q-audit').onclick = () => go({ view: 'qaudit' });
+  $('#q-mr').onclick = () => go({ view: 'qmr' });
   fbList().then((xs) => { const f = fbStats(xs); const el = $('#q-fb-sub'); if (el && f.n) el.textContent = `${f.year}: ${f.n} answer${f.n === 1 ? '' : 's'} · overall ${f.overall ? f.overall.toFixed(1) : '–'} of 5${f.low ? ` · ${f.low} low` : ''}`; }).catch(() => {});
   apvRows().then((rs) => { const t = today(); const due = rs.filter(({ a }) => apvDue(a) && apvDue(a) <= t).length; const ok = rs.filter(({ a }) => ['approved', 'conditional'].includes(a.status)).length; const el = $('#q-apv-sub'); if (el) { el.textContent = `${ok} approved · ${rs.length - ok} not approved yet${due ? ` · ${due} review${due === 1 ? '' : 's'} due` : ''}`; if (due) el.classList.add('onb-late'); } }).catch(() => {});
   $('#q-ncr').onclick = async () => { if (await editNcr(null, 'internal')) renderQuality(); };
@@ -3257,6 +3269,282 @@ async function reviewApproval(a, ncrs) {
   const status = d.result === 'remove' ? 'removed' : d.result === 'conditions' ? 'conditional' : 'approved';
   await db.put('settings', { ...a, status, reviews: [...(a.reviews || []), rv], reviewDue: '' });
   toast(`Review saved · next review ${fmtDate(apvNextDue(rv.at))}`);
+}
+
+
+// ---------- Training matrix (quality.js TRAIN_*; settings rows kind 'trainRec') ----------
+const setOf = async (kind) => (await db.all('settings')).filter((x) => x.kind === kind && !x.deleted);
+async function trainData() {
+  const all = (await db.all('settings')).filter((x) => !x.deleted);
+  const recs = all.filter((x) => x.kind === 'trainRec').map((r) => ({ ...r, src: 'own' }));
+  // from the app's own records: toolbox talks passed, onboarding completed
+  for (const t of all.filter((x) => x.kind === 'tbtSession' && x.status === 'signed')) for (const a of t.attendees || []) if (a.pass && a.name) recs.push({ id: '', person: a.name.trim(), skill: 'asp', date: t.date, cert: t.ref, src: 'tbt' });
+  for (const o of all.filter((x) => x.kind === 'onboard' && x.status === 'done' && x.name)) recs.push({ id: '', person: o.name.trim(), skill: 'onb', date: (o.sigs?.m6?.trainer?.at || o.start || '').slice(0, 10), cert: 'FSCF-HR-01', src: 'onb' });
+  const norm = (s) => String(s || '').trim().toLowerCase();
+  const people = [...new Map([lists.inspector, ...all.filter((x) => x.kind === 'onboard' && x.status !== 'left').map((o) => o.name), ...recs.map((r) => r.person)].filter((n) => n && n.trim()).map((n) => [norm(n), n.trim()])).values()];
+  const cell = (p, k) => recs.filter((r) => norm(r.person) === norm(p) && r.skill === k).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] || null;
+  return { recs, people, cell, norm };
+}
+async function renderQTrain() {
+  if (!priced()) return qLocked('Training matrix');
+  const { recs, people, cell, norm } = await trainData();
+  const tdy = today();
+  const used = TRAIN_SKILLS.filter(([k]) => k !== 'other' && recs.some((r) => r.skill === k));
+  const bad = recs.filter((r) => trainStatus(r, tdy) !== 'ok' && cell(r.person, r.skill) === r);
+  const open = state.trOpen || (state.trOpen = new Set());
+  const pcard = (p) => { const mine = recs.filter((r) => norm(r.person) === norm(p)); const latest = [...new Map(mine.map((r) => [r.skill + '|' + (r.own || ''), cell(p, r.skill)])).values()].filter(Boolean);
+    const nb = latest.filter((r) => trainStatus(r, tdy) !== 'ok').length;
+    return `<details class="ffold tr-p" data-p="${esc(p)}" ${open.has(p) ? 'open' : ''}><summary>${icon('list')}<b>${esc(p)}</b><span class="${nb ? 'onb-late' : 'muted'}">${latest.length}${nb ? ` · ${nb} to renew` : ''}</span></summary><div class="ffold-body">
+      ${latest.map((r) => { const s = trainStatus(r, tdy); return `<button type="button" class="doc-row tr-row tr-${s}" data-id="${esc(r.id)}" data-p="${esc(p)}" data-k="${esc(r.skill)}"><span class="q-main"><b>${esc(skillName(r.skill, r.own))}</b><small>${esc(fmtDate(r.date))}${r.expiry ? ' · expires ' + esc(fmtDate(r.expiry)) : ''}${r.cert ? ' · ' + esc(r.cert) : ''}${r.src !== 'own' ? ' · from the app\'s records' : ''}</small></span><span class="tr-dot"></span></button>`; }).join('') || '<p class="small muted">Nothing recorded yet.</p>'}
+      <div class="row-btns"><button type="button" class="btn sm tr-add" data-p="${esc(p)}">${icon('plus')} Add training / card</button></div></div></details>`; };
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>Training matrix</b><small>FSCF-QMS-06 · who is trained for what</small></div></header>
+    <main class="page">
+      <section class="panel"><p class="small"><b>${people.length} ${people.length === 1 ? 'person' : 'people'}</b> · ${used.length} kinds of training held${bad.length ? ` · <span class="onb-late">${bad.length} expired or expiring within ${TRAIN_WARN} days</span>` : ''}</p>
+        <p class="small muted">Toolbox talks passed and onboarding finished are added by themselves. Add each person's cards and courses with the dates (and the copy in Company documents or My files).</p>
+        <div class="row-btns q-new"><button type="button" class="btn primary" id="tr-new">${icon('plus')} Person / training</button><button type="button" class="btn" id="tr-pdf">${icon('report')} Matrix (PDF)</button></div></section>
+      ${people.map(pcard).join('')}
+      <p class="small muted keep-case">Ref: ISO 9001:2015, 7.2 Competence${esc(TBC)}. ${esc(TRAIN_PRACTICE)}.</p>
+    </main>`;
+  $('#back').onclick = back;
+  $$('.tr-p').forEach((d) => d.addEventListener('toggle', () => (d.open ? open.add(d.dataset.p) : open.delete(d.dataset.p))));
+  const ed = async (x) => { if (await editTrain(x)) { if (x.person) open.add(x.person); renderQTrain(); } };
+  $('#tr-new').onclick = () => ed({ person: '' });
+  $$('.tr-add').forEach((b) => (b.onclick = () => ed({ person: b.dataset.p })));
+  $$('.tr-row').forEach((b) => (b.onclick = async () => { if (!b.dataset.id) return toast('From the app\'s own records (toolbox talk or onboarding): change it there'); ed(await db.get('settings', b.dataset.id)); }));
+  $('#tr-pdf').onclick = async () => {
+    const bz = busy('Making the matrix…');
+    try {
+      const sk = [...TRAIN_SKILLS.filter(([k]) => k !== 'other' && recs.some((r) => r.skill === k))];
+      const blob = await trainingPdf(people, sk.length ? sk : TRAIN_SKILLS.slice(0, 6), cell);
+      for (const f of (await projectFiles(LIB)).filter((f) => f.trainMatrix)) await db.remove('files', f.id);
+      const file = await addBlob(LIB, blob, `FSCF-QMS-06 Training matrix ${today()}.pdf`, QMS_FOLDER, { trainMatrix: true });
+      bz.done(); toastAction('Matrix saved in My files › Quality', 'Open', () => openFile(file).catch(() => {}));
+    } catch (e) { bz.done(); toast(e.message, 'error'); }
+  };
+}
+async function editTrain(x) {
+  const r = await dialog({
+    title: x.id ? skillName(x.skill, x.own) : 'Add training / card',
+    body: `${inpTxt('person', 'Person', x.person)}
+      <label class="field"><span>Training / card</span><select name="skill" id="tr-skill">${TRAIN_SKILLS.map(([k, l]) => `<option value="${k}" ${k === x.skill ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+      <div id="tr-own" ${x.skill === 'other' ? '' : 'hidden'}>${inpTxt('own', 'Name of the training', x.own)}</div>
+      <div class="info-grid cdoc-dates"><label class="field"><span>Date done / issued</span><input type="date" name="date" value="${esc(x.date || '')}"></label><label class="field"><span>Expires (blank = no expiry)</span><input type="date" name="expiry" value="${esc(x.expiry || '')}"></label></div>
+      ${inpTxt('cert', 'Card / certificate no., provider', x.cert)}
+      <label class="field"><span>Note</span><textarea name="note" rows="2">${esc(x.note || '')}</textarea></label>`,
+    onOpen: (f) => { f.querySelector('#tr-skill').onchange = (e) => { f.querySelector('#tr-own').hidden = e.target.value !== 'other'; }; },
+    buttons: [...(x.id ? [{ label: 'Delete', value: 'del', kind: 'danger' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: 'save', kind: 'primary' }],
+  });
+  if (!r?.value) return null;
+  if (r.value === 'del') { if (!(await confirmBox('Delete this training record?', '', 'Delete', true))) return null; await db.remove('settings', x.id); return { deleted: true }; }
+  const d = r.data;
+  if (!d.person.trim()) { toast('Give the person\'s name', 'error'); return null; }
+  const rec = { ...x, id: x.id || 'tr-' + db.uid(), kind: 'trainRec', person: d.person.trim(), skill: d.skill, own: d.skill === 'other' ? d.own.trim() : '', date: d.date, expiry: d.expiry, cert: d.cert.trim(), note: d.note.trim(), at: x.at || new Date().toISOString() };
+  delete rec.src;
+  await db.put('settings', rec); toast('Saved');
+  return rec;
+}
+
+// ---------- Risks and opportunities (quality.js RISK_*; settings rows kind 'qrisk') ----------
+const nextRef = (list, pre) => { const re = new RegExp(`^${pre}(\\d+)$`); return pre + String(Math.max(0, ...list.map((x) => Number(re.exec(x.ref || '')?.[1]) || 0)) + 1).padStart(3, '0'); };
+async function renderQRisk() {
+  if (!priced()) return qLocked('Risks and opportunities');
+  const list = (await setOf('qrisk')).sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || riskScore(b) - riskScore(a));
+  const old = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+  const stale = list.filter((x) => x.status === 'open' && (x.reviewedAt || x.at || '').slice(0, 10) < old).length;
+  const card = (x) => { const s = riskScore(x); return `<button type="button" class="lib-card rk-card" data-id="${esc(x.id)}"><span class="rk-score rk-${riskBand(s)}">${s || '–'}</span><span><b>${esc(x.ref)} · ${x.type === 'opp' ? 'Opportunity' : 'Risk'}${x.area ? ' · ' + esc(x.area) : ''}</b>
+    <small>${esc(x.text || '')}</small><small class="muted">${x.status === 'open' ? 'Open' : 'Done'}${x.who ? ' · ' + esc(x.who) : ''}${x.due ? ' · by ' + esc(fmtDate(x.due)) : ''}${x.reviewedAt ? ' · reviewed ' + esc(fmtDate(x.reviewedAt)) : ''}</small></span>${icon('more')}</button>`; };
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>Risks &amp; opportunities</b><small>FSCF-QMS-07 · what could go wrong, what could go better</small></div></header>
+    <main class="page">
+      <section class="panel"><p class="small"><b>${list.filter((x) => x.status === 'open').length} open</b> · ${list.filter((x) => x.status === 'open' && riskBand(riskScore(x)) === 'high').length} high${stale ? ` · <span class="onb-late">${stale} not reviewed for a year</span>` : ''}</p>
+        <p class="small muted">Score = how likely (1–5) × how bad / how good (1–5). Review the list at least once a year (management review).</p>
+        <div class="row-btns q-new"><button type="button" class="btn primary" id="rk-new">${icon('plus')} Risk / opportunity</button><button type="button" class="btn" id="rk-pdf">${icon('report')} Register (PDF)</button></div>
+        ${list.length ? '' : '<div class="row-btns"><button type="button" class="btn" id="rk-seed">Add a starting list to review</button></div>'}</section>
+      ${list.map(card).join('')}
+      <p class="small muted keep-case">Ref: ISO 9001:2015, 4.1, 4.2 and 6.1${esc(TBC)}. ${esc(RISK_PRACTICE)}.</p>
+    </main>`;
+  $('#back').onclick = back;
+  $('#rk-new').onclick = async () => { if (await editRisk({ type: 'risk', status: 'open', like: 3, impact: 3 }, list)) renderQRisk(); };
+  $$('.rk-card').forEach((b) => (b.onclick = async () => { const x = await db.get('settings', b.dataset.id); if (x && (await editRisk(x, list))) renderQRisk(); }));
+  $('#rk-seed')?.addEventListener('click', async () => {
+    let n = 0; const at = new Date().toISOString();
+    for (const [type, area, text, like, impact, action] of RISK_STARTERS) await db.put('settings', { id: 'qrisk-' + db.uid(), kind: 'qrisk', ref: 'RO-' + String(++n).padStart(3, '0'), type, area, text, like, impact, action, status: 'open', who: lists.inspector || '', at, note: 'Starting list from the app: review it' });
+    toast(`${n} added: change or delete what does not apply`); renderQRisk();
+  });
+  $('#rk-pdf').onclick = async () => {
+    const bz = busy('Making the register…');
+    try {
+      const blob = await riskPdf(list);
+      for (const f of (await projectFiles(LIB)).filter((f) => f.riskReg)) await db.remove('files', f.id);
+      const file = await addBlob(LIB, blob, `FSCF-QMS-07 Risks and opportunities ${today()}.pdf`, QMS_FOLDER, { riskReg: true });
+      bz.done(); toastAction('Register saved in My files › Quality', 'Open', () => openFile(file).catch(() => {}));
+    } catch (e) { bz.done(); toast(e.message, 'error'); }
+  };
+}
+async function editRisk(x, list) {
+  const sc = (n, v) => `<select name="${n}">${[1, 2, 3, 4, 5].map((i) => `<option ${Number(v) === i ? 'selected' : ''}>${i}</option>`).join('')}</select>`;
+  const r = await dialog({
+    title: x.id ? x.ref : 'Risk or opportunity',
+    body: `<div class="info-grid cdoc-dates"><label class="field"><span>Kind</span><select name="type"><option value="risk" ${x.type !== 'opp' ? 'selected' : ''}>Risk</option><option value="opp" ${x.type === 'opp' ? 'selected' : ''}>Opportunity</option></select></label>${inpTxt('area', 'Area', x.area)}</div>
+      <label class="field"><span>Description</span><textarea name="text" rows="3">${esc(x.text || '')}</textarea></label>
+      <div class="info-grid cdoc-dates"><label class="field"><span>How likely (1–5)</span>${sc('like', x.like)}</label><label class="field"><span>How bad / good (1–5)</span>${sc('impact', x.impact)}</label></div>
+      <label class="field"><span>Action</span><textarea name="action" rows="2">${esc(x.action || '')}</textarea></label>
+      <div class="info-grid cdoc-dates">${inpTxt('who', 'Who', x.who)}<label class="field"><span>By when</span><input type="date" name="due" value="${esc(x.due || '')}"></label></div>
+      <div class="info-grid cdoc-dates"><label class="field"><span>Status</span><select name="status"><option value="open" ${x.status !== 'done' ? 'selected' : ''}>Open</option><option value="done" ${x.status === 'done' ? 'selected' : ''}>Action done</option></select></label><label class="field"><span>Last reviewed</span><input type="date" name="reviewedAt" value="${esc(x.reviewedAt || '')}"></label></div>`,
+    buttons: [...(x.id ? [{ label: 'Delete', value: 'del', kind: 'danger' }, { label: 'Reviewed today', value: 'rev' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: 'save', kind: 'primary' }],
+  });
+  if (!r?.value) return null;
+  if (r.value === 'del') { if (!(await confirmBox('Delete?', `${x.ref} will be removed.`, 'Delete', true))) return null; await db.remove('settings', x.id); return { deleted: true }; }
+  const d = r.data;
+  if (!d.text.trim()) { toast('Describe it first', 'error'); return null; }
+  const rec = { ...x, id: x.id || 'qrisk-' + db.uid(), kind: 'qrisk', ref: x.ref || nextRef(list, 'RO-'), type: d.type, area: d.area.trim(), text: d.text.trim(), like: Number(d.like), impact: Number(d.impact), action: d.action.trim(), who: d.who.trim(), due: d.due, status: d.status, reviewedAt: r.value === 'rev' ? today() : d.reviewedAt, at: x.at || new Date().toISOString() };
+  await db.put('settings', rec); toast('Saved');
+  return rec;
+}
+
+// ---------- Internal audit (quality.js AUDIT_*; settings rows kind 'qaudit') ----------
+async function renderQAudit() {
+  if (!priced()) return qLocked('Internal audit');
+  const list = (await setOf('qaudit')).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const last = list[0];
+  const dueOn = last ? (() => { const t = new Date(last.date + 'T12:00:00'); t.setFullYear(t.getFullYear() + 1); return t.toISOString().slice(0, 10); })() : '';
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>Internal audit</b><small>FSCF-QMS-08 · checking the system works</small></div></header>
+    <main class="page">
+      <section class="panel"><p class="small ${!last || dueOn <= today() ? 'onb-late' : ''}"><b>${last ? `Last audit ${esc(fmtDate(last.date))}` : 'No audit yet'}</b>${last ? ` · next due ${esc(fmtDate(dueOn))}` : ' · do one before the certification audit'}</p>
+        <p class="small muted">Go through ${AUDIT_ITEMS.length} checks against the records in the app. Anything that does not conform becomes a nonconformity (NCR) to put right. An auditor should not audit their own work: ask the certification body whether you, as sole director, can audit, or use an outside auditor (to be confirmed).</p>
+        <div class="row-btns"><button type="button" class="btn primary" id="au-new">${icon('plus')} New audit</button></div></section>
+      ${list.map((x) => { const f = AUDIT_ITEMS.filter(([k]) => ['minor', 'major'].includes(x.items?.[k]?.res)).length; const done = AUDIT_ITEMS.filter(([k]) => x.items?.[k]?.res).length;
+        return `<button type="button" class="lib-card au-card" data-id="${esc(x.id)}">${icon('list')}<span><b>${esc(x.ref)} · ${esc(fmtDate(x.date))}</b><small>${done} of ${AUDIT_ITEMS.length} checked · ${f} nonconformit${f === 1 ? 'y' : 'ies'}${x.signed ? ' · signed' : ''}</small></span>${icon('more')}</button>`; }).join('')}
+      <p class="small muted keep-case">Ref: ISO 9001:2015, 9.2 Internal audit${esc(TBC)}. ${esc(AUDIT_PRACTICE)}.</p>
+    </main>`;
+  $('#back').onclick = back;
+  $('#au-new').onclick = async () => { if (await editAudit({ date: today(), auditor: lists.inspector || '', items: {} }, list)) renderQAudit(); };
+  $$('.au-card').forEach((b) => (b.onclick = async () => { const x = await db.get('settings', b.dataset.id); if (x && (await editAudit(x, list))) renderQAudit(); }));
+}
+async function editAudit(x, list) {
+  const r = await dialog({
+    title: x.id ? x.ref : 'New internal audit',
+    body: `<div class="info-grid cdoc-dates"><label class="field"><span>Date</span><input type="date" name="date" value="${esc(x.date || '')}"></label>${inpTxt('auditor', 'Auditor', x.auditor)}</div>
+      <label class="field"><span>Scope (what was audited)</span><input name="scope" value="${esc(x.scope || 'The whole quality management system')}" autocomplete="off"></label>
+      ${AUDIT_ITEMS.map(([k, a, q, c], i) => { const it = x.items?.[k] || {}; return `<div class="panel au-item"><p class="small"><b>${i + 1}. ${esc(a)}</b> <span class="muted keep-case">(${esc(c)})</span></p><p class="small">${esc(q)}</p>
+        <label class="field"><span>Result</span><select name="r-${k}">${AUDIT_RES.map(([v, l]) => `<option value="${v}" ${(it.res || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="field"><span>Evidence / finding</span><textarea name="e-${k}" rows="2">${esc(it.ev || '')}</textarea></label>${it.ncrRef ? `<p class="small muted">${esc(it.ncrRef)}</p>` : ''}</div>`; }).join('')}
+      <label class="field"><span>Summary</span><textarea name="summary" rows="3">${esc(x.summary || '')}</textarea></label>`,
+    buttons: [...(x.id ? [{ label: 'Delete', value: 'del', kind: 'danger' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: 'save' }, { label: 'Sign and PDF', value: 'sign', kind: 'primary' }],
+  });
+  if (!r?.value) return null;
+  if (r.value === 'del') { if (!(await confirmBox('Delete this audit?', '', 'Delete', true))) return null; await db.remove('settings', x.id); return { deleted: true }; }
+  const d = r.data;
+  const items = {}; AUDIT_ITEMS.forEach(([k]) => { const res = d['r-' + k]; const ev = d['e-' + k].trim(); if (res || ev) items[k] = { ...(x.items?.[k] || {}), res, ev }; });
+  const yr = (d.date || today()).slice(0, 4);
+  let rec = { ...x, id: x.id || 'qaudit-' + db.uid(), kind: 'qaudit', ref: x.ref || nextRef(list.filter((y) => String(y.ref).startsWith(`IA-${yr}-`)), `IA-${yr}-`).replace(/-0(\d\d)$/, '-$1'), date: d.date, auditor: d.auditor.trim(), scope: d.scope.trim(), items, summary: d.summary.trim(), docCtl: x.docCtl || docSnap('qms-audit'), at: x.at || new Date().toISOString() };
+  await db.put('settings', rec);
+  // findings → NCRs
+  const need = AUDIT_ITEMS.filter(([k]) => ['minor', 'major'].includes(items[k]?.res) && !items[k].ncrId);
+  if (need.length && (await confirmBox('Raise nonconformities?', `${need.length} finding${need.length === 1 ? '' : 's'} not conforming. Record each as a nonconformity (NCR) to put right?`, 'Raise NCRs'))) {
+    const ncrs = await ncrList();
+    for (const [k, a, q] of need) {
+      const n = { id: 'ncr-' + db.uid(), kind: 'ncr', ref: nextNcrRef(ncrs, Number(yr)), type: 'audit', date: rec.date, raisedBy: rec.auditor, status: 'open', severity: items[k].res, photos: [], what: `Internal audit ${rec.ref}, ${a}: ${items[k].ev || q}`, req: q, at: new Date().toISOString(), docCtl: docSnap('qms-ncr') };
+      await db.put('settings', n); ncrs.push(n);
+      items[k] = { ...items[k], ncrId: n.id, ncrRef: n.ref };
+    }
+    rec = { ...rec, items }; await db.put('settings', rec);
+    toast(`${need.length} NCR${need.length === 1 ? '' : 's'} raised: see Quality › register`);
+  }
+  if (r.value === 'sign') {
+    const s = await signaturePad({ title: 'Auditor signature', name: rec.auditor || lists.inspector || '', saved: lists.signature });
+    if (s) { rec = { ...rec, signed: { name: s.name || rec.auditor, at: new Date().toISOString(), sig: { data: s.data, w: s.w, h: s.h } } }; await db.put('settings', rec); }
+    await qFilePdf(rec, () => auditPdf(rec), `${rec.ref} Internal audit.pdf`, 'auditId');
+  } else toast('Saved');
+  return rec;
+}
+async function qFilePdf(rec, make, name, key) {
+  const bz = busy('Making the PDF…');
+  try {
+    const blob = await make();
+    if (rec.fileId) { const old = await db.get('files', rec.fileId); if (old) await db.remove('files', rec.fileId); }
+    const file = await addBlob(LIB, blob, name, QMS_FOLDER, { [key]: rec.id });
+    await db.put('settings', { ...rec, fileId: file.id });
+    bz.done(); toastAction(`${rec.ref} saved in My files › Quality`, 'Open', () => openFile(file).catch(() => {}));
+  } catch (e) { bz.done(); toast(e.message, 'error'); }
+}
+
+// ---------- Management review (quality.js MR_*; settings rows kind 'qmr') ----------
+async function mrAuto() {
+  const all = (await db.all('settings')).filter((x) => !x.deleted);
+  const tdy = today(); const yr = new Date().getFullYear();
+  const ncr = ncrStats(all.filter((x) => x.kind === 'ncr'), yr);
+  const fb = fbStats(all.filter((x) => x.kind === 'feedback'), yr);
+  const q = all.find((x) => x.id === 'qms');
+  const objs = (q?.objectives || QMS_DRAFT.objectives).map((o, i) => `${i + 1}. ${OBJ_STATUS.find((s) => s[0] === (o.status || ''))?.[1] || 'Not reviewed'}${o.result ? ' (' + o.result + ')' : ''}${o.auto ? ' – ' + objAuto(o, ncr) : ''}`).join('; ');
+  const prev = all.filter((x) => x.kind === 'qmr').sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+  const audits = all.filter((x) => x.kind === 'qaudit').sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const au = audits[0];
+  const rows = await apvRows();
+  const risks = all.filter((x) => x.kind === 'qrisk' && x.status === 'open');
+  const { recs, cell } = await trainData();
+  const tbad = recs.filter((r) => trainStatus(r, tdy) !== 'ok' && cell(r.person, r.skill) === r).length;
+  const fin = all.filter((x) => x.kind === 'tool' && !x.retired);
+  return {
+    prev: prev ? `Last review ${fmtDate(prev.date)}: ${(prev.actions || []).filter((a) => !a.done).length} of ${(prev.actions || []).length} actions still open` : 'First management review',
+    feedback: `${yr}: ${fb.n} feedback answer${fb.n === 1 ? '' : 's'}, overall ${fb.overall ? fb.overall.toFixed(1) : '–'} of 5, ${fb.low} low; ${ncr.complaints} complaint${ncr.complaints === 1 ? '' : 's'}`,
+    objectives: objs,
+    ncr: `${yr}: ${ncr.total} recorded, ${ncr.open} open, ${ncr.late} overdue, ${ncr.closed} closed (${ncr.verified} checked as worked)`,
+    audit: au ? `${au.ref} ${fmtDate(au.date)}: ${AUDIT_ITEMS.filter(([k]) => ['minor', 'major'].includes(au.items?.[k]?.res)).length} nonconformities, ${AUDIT_ITEMS.filter(([k]) => au.items?.[k]?.res === 'obs').length} observations` : 'No internal audit yet',
+    suppliers: `${rows.filter(({ a }) => ['approved', 'conditional'].includes(a.status)).length} approved, ${rows.filter(({ a }) => apvDue(a) && apvDue(a) <= tdy).length} reviews due, ${rows.filter(({ a }) => (a.status || 'pending') === 'pending').length} not assessed`,
+    resources: `${tbad} training records expired or expiring; ${fin.length} tools on the list`,
+    risks: `${risks.length} open (${risks.filter((x) => riskBand(riskScore(x)) === 'high').length} high)`,
+  };
+}
+async function renderQMr() {
+  if (!priced()) return qLocked('Management review');
+  const list = (await setOf('qmr')).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const last = list[0];
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>Management review</b><small>FSCF-QMS-09 · yearly look at the whole system</small></div></header>
+    <main class="page">
+      <section class="panel"><p class="small"><b>${last ? `Last review ${esc(fmtDate(last.date))}` : 'No review yet'}</b></p>
+        <p class="small muted">At least once a year sit down with the figures the app gathers (complaints, feedback, objectives, audits, suppliers, training, risks), decide what to improve and who does it.</p>
+        <div class="row-btns"><button type="button" class="btn primary" id="mr-new">${icon('plus')} New review</button></div></section>
+      ${list.map((x) => `<button type="button" class="lib-card mr-card" data-id="${esc(x.id)}">${icon('report')}<span><b>${esc(x.ref)} · ${esc(fmtDate(x.date))}</b><small>${(x.actions || []).length} action${(x.actions || []).length === 1 ? '' : 's'} · ${(x.actions || []).filter((a) => a.done).length} done${x.signed ? ' · signed' : ''}</small></span>${icon('more')}</button>`).join('')}
+      <p class="small muted keep-case">Ref: ISO 9001:2015, 9.3 Management review${esc(TBC)}. ${esc(MR_PRACTICE)}.</p>
+    </main>`;
+  $('#back').onclick = back;
+  $('#mr-new').onclick = async () => { const bz = busy('Gathering the figures…'); let auto = {}; try { auto = await mrAuto(); } catch (e) { console.error(e); } bz.done(); if (await editMr({ date: today(), attendees: lists.inspector || '', auto, notes: {}, actions: [] }, list)) renderQMr(); };
+  $$('.mr-card').forEach((b) => (b.onclick = async () => { const x = await db.get('settings', b.dataset.id); if (x && (await editMr(x, list))) renderQMr(); }));
+}
+async function editMr(x, list) {
+  const actTxt = (x.actions || []).map((a) => [a.text, a.who, a.due, a.done ? 'done ' + a.done : ''].filter(Boolean).join(' ; ')).join('\n');
+  const r = await dialog({
+    title: x.id ? x.ref : 'New management review',
+    body: `<div class="info-grid cdoc-dates"><label class="field"><span>Date</span><input type="date" name="date" value="${esc(x.date || '')}"></label>${inpTxt('attendees', 'Who took part', x.attendees)}</div>
+      ${MR_INPUTS.map(([k, l]) => `<div class="panel au-item"><p class="small"><b>${esc(l)}</b></p>${x.auto?.[k] ? `<p class="small muted">${esc(x.auto[k])}</p>` : ''}<label class="field"><span>Discussed / decided</span><textarea name="n-${k}" rows="2">${esc(x.notes?.[k] || '')}</textarea></label></div>`).join('')}
+      <label class="field"><span>Improvements decided</span><textarea name="outImprove" rows="2">${esc(x.outImprove || '')}</textarea></label>
+      <label class="field"><span>Changes to the quality system</span><textarea name="outChanges" rows="2">${esc(x.outChanges || '')}</textarea></label>
+      <label class="field"><span>Resources needed (people, training, equipment)</span><textarea name="outResources" rows="2">${esc(x.outResources || '')}</textarea></label>
+      <label class="field"><span>Actions, one per line: what ; who ; by when (yyyy-mm-dd) ; done yyyy-mm-dd</span><textarea name="actions" rows="4" placeholder="Book the certification audit ; Mark ; 2027-03-01">${esc(actTxt)}</textarea></label>`,
+    buttons: [...(x.id ? [{ label: 'Delete', value: 'del', kind: 'danger' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: 'save' }, { label: 'Sign and PDF', value: 'sign', kind: 'primary' }],
+  });
+  if (!r?.value) return null;
+  if (r.value === 'del') { if (!(await confirmBox('Delete this review?', '', 'Delete', true))) return null; await db.remove('settings', x.id); return { deleted: true }; }
+  const d = r.data;
+  const notes = {}; MR_INPUTS.forEach(([k]) => { const v = d['n-' + k].trim(); if (v) notes[k] = v; });
+  const actions = d.actions.split('\n').map((l) => l.split(';').map((s) => s.trim())).filter((p) => p[0]).map(([text, who = '', due = '', done = '']) => ({ text, who, due: /^\d{4}-\d\d-\d\d$/.test(due) ? due : '', done: (/(\d{4}-\d\d-\d\d)/.exec(done) || [])[1] || '' }));
+  const yr = (d.date || today()).slice(0, 4);
+  let rec = { ...x, id: x.id || 'qmr-' + db.uid(), kind: 'qmr', ref: x.ref || nextRef(list.filter((y) => String(y.ref).startsWith(`MR-${yr}-`)), `MR-${yr}-`).replace(/-0(\d\d)$/, '-$1'), date: d.date, attendees: d.attendees.trim(), notes, outImprove: d.outImprove.trim(), outChanges: d.outChanges.trim(), outResources: d.outResources.trim(), actions, docCtl: x.docCtl || docSnap('qms-mr'), at: x.at || new Date().toISOString() };
+  await db.put('settings', rec);
+  if (r.value === 'sign') {
+    const s = await signaturePad({ title: 'Director signature', name: lists.inspector || '', saved: lists.signature });
+    if (s) { rec = { ...rec, signed: { name: s.name || lists.inspector || '', at: new Date().toISOString(), sig: { data: s.data, w: s.w, h: s.h } } }; await db.put('settings', rec); }
+    await qFilePdf(rec, () => reviewPdf(rec), `${rec.ref} Management review.pdf`, 'mrId');
+  } else toast('Saved');
+  return rec;
 }
 
 // ---------- Health & safety: RAMS templates and every signed RAMS ----------
@@ -13706,9 +13994,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.128.0';
+const VERSION_TAG = 'app v0.129.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Quality (ISO 9001): customer feedback (ask by Gmail, record scores, low scores become complaints) and the approved suppliers and subcontractors list with a yearly review.';
+const WHATS_NEW = 'Quality (ISO 9001) complete: customer feedback, approved suppliers, training matrix, risks and opportunities, internal audit and management review.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

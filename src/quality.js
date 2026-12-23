@@ -349,3 +349,179 @@ export async function approvedListPdf(rows) {
   stampDoc(doc, 'qms-apv');
   return doc.output('blob');
 }
+
+// ---------- Training matrix (owner, 23 Dec 2026: "do everything on ISO list") ----------
+// Settings rows kind 'trainRec' {person, skill, date, expiry, cert, note}, one per course / card held. The skill list and
+// the 60-day warning are FSCF practice (source to be confirmed); the requirement is ISO 9001 7.2 Competence (to be confirmed).
+export const TRAIN_SKILLS = [
+  ['safepass', 'Safe Pass'], ['cscs', 'CSCS card(s)'], ['mh', 'Manual handling'], ['wah', 'Working at height / ladders'], ['aw', 'Abrasive wheels'],
+  ['fa', 'First aid'], ['dipfd', 'FDIS Diploma in Fire Doors (DipFD)'], ['fdinst', 'Fire door installation / maintenance training'], ['fstop', 'Fire stopping training'],
+  ['asp', 'Aspergillus / dust control toolbox talk'], ['asb', 'Asbestos awareness'], ['onb', 'FSCF onboarding programme'], ['drive', 'Driving licence (van)'], ['other', 'Other'],
+];
+export const skillName = (k, own) => (k === 'other' ? own || 'Other' : TRAIN_SKILLS.find((s) => s[0] === k)?.[1] || k);
+export const TRAIN_WARN = 60;
+export const TRAIN_PRACTICE = 'Training list and the 60-day expiry warning: FSCF practice, source to be confirmed';
+export function trainStatus(r, today = new Date().toISOString().slice(0, 10)) {
+  if (!r.expiry) return 'ok';
+  if (r.expiry < today) return 'expired';
+  const d = (new Date(r.expiry) - new Date(today)) / 86400000;
+  return d <= TRAIN_WARN ? 'due' : 'ok';
+}
+export async function trainingPdf(people, skills, cell) {
+  const JsPDF = await loadJsPdf();
+  const doc = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
+  capsPdf(doc);
+  const W = 297; const H = 210; const M = 10;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(...ORANGE); doc.text('FSCF IRELAND LTD', M, 16);
+  doc.setFontSize(12); doc.setTextColor(...INK); doc.text('Training and competence matrix', M, 23);
+  const tone = { ok: [214, 238, 216], due: [255, 236, 200], expired: [248, 210, 205] };
+  doc.autoTable({
+    startY: 28, margin: { left: M, right: M }, theme: 'grid', head: [['Person', ...skills.map((s) => s[1])]],
+    body: people.map((p) => [p, ...skills.map((s) => { const r = cell(p, s[0]); return r ? `${fmtD(r.date)}${r.expiry ? '\nexp ' + fmtD(r.expiry) : ''}` : ''; })]),
+    styles: { ...T, fontSize: 6.6, cellPadding: 1, halign: 'center' }, headStyles: { fillColor: DARK, textColor: 255, fontSize: 6.2 }, columnStyles: { 0: { halign: 'left', cellWidth: 30, fontStyle: 'bold' } },
+    didParseCell: (d) => { if (d.section !== 'body' || d.column.index === 0) return; const r = cell(people[d.row.index], skills[d.column.index - 1][0]); if (r) d.cell.styles.fillColor = tone[trainStatus(r)]; },
+  });
+  let y = doc.lastAutoTable.finalY + 5;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor(...GREY);
+  for (const ln of doc.splitTextToSize(doc.asWritten(`Green = in date; orange = expires within ${TRAIN_WARN} days; red = expired; blank = not held. Ref: ISO 9001:2015, 7.2 Competence${TBC}. ${TRAIN_PRACTICE}.`), W - 2 * M)) { doc.text(ln, M, y); y += 3.4; }
+  feet(doc, 'TRAINING MATRIX', W, H);
+  stampDoc(doc, 'qms-train');
+  return doc.output('blob');
+}
+
+// ---------- Risks and opportunities register ----------
+// Settings rows kind 'qrisk' (ref RO-NNN). Score = likelihood × impact (1–5 each); the scale and the starting list are FSCF
+// practice (source to be confirmed). ISO 9001 4.1 / 4.2 (context, interested parties) and 6.1 (to be confirmed).
+export const RISK_PRACTICE = 'Likelihood × impact scoring (1–5) and the starting list: FSCF practice, source to be confirmed; review the starting list and delete what does not apply';
+export const RISK_STARTERS = [
+  ['risk', 'People', 'FSCF depends on one director: illness or absence stops inspections, reports and quotes', 3, 5, 'Train an operative to inspect; keep the app and records backed up so someone else can carry on'],
+  ['risk', 'Products', 'A product fitted is not certified for the door (wrong seal, hinge or closer)', 3, 4, 'Buy from approved suppliers only; check the CF number / data sheet before fitting; materials list per door'],
+  ['risk', 'Subcontractors', 'Subcontractor work is not to the standard or the RAMS', 3, 4, 'Approve subcontractors, give them the RAMS, inspect their work before sign-off'],
+  ['risk', 'Records', 'Inspection records or photos lost (phone lost, data not backed up)', 2, 5, 'Online sync and daily Drive backup; check the backup light'],
+  ['risk', 'Money', 'Late payment by customers affects cash flow', 3, 3, 'Chase overdue invoices from the Business page; statements of account'],
+  ['risk', 'Law', 'A change in standards or regulations (e.g. new BS 8214 edition) is missed', 2, 4, 'Keep the technical library up to date; check checklists cite the right edition'],
+  ['opp', 'Growth', 'ISO 9001 certification opens public-sector and main-contractor tenders', 3, 4, 'Finish the quality system; book the certification audit'],
+  ['opp', 'Customers', 'Customer portal and door logbooks set FSCF apart from competitors', 3, 3, 'Offer portal access to every customer'],
+];
+export const riskScore = (x) => (Number(x.like) || 0) * (Number(x.impact) || 0);
+export const riskBand = (s) => (s >= 15 ? 'high' : s >= 8 ? 'medium' : 'low');
+export async function riskPdf(list) {
+  const JsPDF = await loadJsPdf();
+  const doc = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
+  capsPdf(doc);
+  const W = 297; const H = 210; const M = 12;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(...ORANGE); doc.text('FSCF IRELAND LTD', M, 16);
+  doc.setFontSize(12); doc.setTextColor(...INK); doc.text('Risks and opportunities register', M, 23);
+  const tone = { high: [248, 210, 205], medium: [255, 236, 200], low: [214, 238, 216] };
+  doc.autoTable({
+    startY: 28, margin: { left: M, right: M }, theme: 'grid',
+    head: [['Ref', 'Risk / opp.', 'Area', 'Description', 'L', 'I', 'Score', 'Action', 'Who / by when', 'Status', 'Reviewed']],
+    body: list.map((x) => [x.ref, x.type === 'opp' ? 'Opportunity' : 'Risk', x.area || '', x.text || '', String(x.like || ''), String(x.impact || ''), String(riskScore(x) || ''), x.action || '', [x.who, x.due && fmtD(x.due)].filter(Boolean).join(' · '), x.status === 'done' ? 'Done' : x.status === 'closed' ? 'Closed' : 'Open', fmtD(x.reviewedAt)]),
+    styles: { ...T, fontSize: 7.4, cellPadding: 1.3 }, headStyles: { fillColor: DARK, textColor: 255 },
+    columnStyles: { 0: { cellWidth: 14 }, 3: { cellWidth: 66 }, 4: { cellWidth: 7 }, 5: { cellWidth: 7 }, 6: { cellWidth: 12 }, 7: { cellWidth: 62 } },
+    didParseCell: (d) => { if (d.section === 'body' && d.column.index === 6) d.cell.styles.fillColor = tone[riskBand(riskScore(list[d.row.index]))]; },
+  });
+  let y = doc.lastAutoTable.finalY + 5;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor(...GREY);
+  for (const ln of doc.splitTextToSize(doc.asWritten(`L = likelihood, I = impact (1 low – 5 high); score 15+ high, 8–14 medium. Ref: ISO 9001:2015, 4.1 Context of the organization, 4.2 Interested parties, 6.1 Actions to address risks and opportunities${TBC}. ${RISK_PRACTICE}.`), W - 2 * M)) { doc.text(ln, M, y); y += 3.4; }
+  feet(doc, 'RISKS AND OPPORTUNITIES', W, H);
+  stampDoc(doc, 'qms-risk');
+  return doc.output('blob');
+}
+
+// ---------- Internal audit ----------
+// Settings rows kind 'qaudit' (ref IA-YYYY-NN). The checklist below asks whether the app's records show each part of the
+// system working; clause numbers are ISO 9001:2015 as commonly numbered, to be confirmed against the standard. Who may audit
+// (impartiality: an auditor should not audit their own work) is to be confirmed: a sole director may need an outside auditor.
+export const AUDIT_ITEMS = [
+  ['a1', 'Policy and objectives', 'Quality policy approved, signed and explained to everyone working for FSCF', '5.2'],
+  ['a2', 'Policy and objectives', 'Quality objectives have targets and have been reviewed this year', '6.2'],
+  ['a3', 'Risks', 'Risks and opportunities register reviewed in the last 12 months; actions done', '6.1'],
+  ['a4', 'Documents', 'Document control register up to date; PDFs show the current revision', '7.5'],
+  ['a5', 'People', 'Training matrix up to date; nothing expired; new starters through onboarding', '7.2'],
+  ['a6', 'Equipment', 'Tools, ladder and van checks done on time; measuring tools checked', '7.1.5'],
+  ['a7', 'Suppliers', 'Suppliers and subcontractors used are approved; yearly reviews done', '8.4'],
+  ['a8', 'Work', 'A sample of visits has a signed RAMS, completed checklists, photos and a report issued', '8.1, 8.5'],
+  ['a9', 'Work', 'Repairs signed off and checked before the job is closed', '8.6'],
+  ['a10', 'Work', 'Materials traced to certified products (codes, CF numbers) on a sample of doors', '8.5.2'],
+  ['a11', 'Customers', 'Customer feedback asked for and recorded; low scores followed up', '9.1.2'],
+  ['a12', 'Improvement', 'Nonconformities and complaints recorded, causes found, actions checked as working and closed', '10.2'],
+  ['a13', 'Improvement', 'Last management review held and its actions done', '9.3'],
+];
+export const AUDIT_RES = [['', 'Not checked'], ['ok', 'Conforms'], ['obs', 'Observation'], ['minor', 'Minor nonconformity'], ['major', 'Major nonconformity'], ['na', 'N/A']];
+export const AUDIT_PRACTICE = 'Audit checklist wording and the results scale: FSCF practice, source to be confirmed. Who may audit (impartiality) to be confirmed against the standard';
+export async function auditPdf(x) {
+  const JsPDF = await loadJsPdf();
+  const doc = new JsPDF({ unit: 'mm', format: 'a4' });
+  capsPdf(doc);
+  const W = 210; const H = 297; const M = 14; const CW = W - 2 * M;
+  let y = head(doc, 'Internal audit report', `${x.ref} · ${fmtD(x.date)} · auditor ${x.auditor || ''}`, W, M);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...INK);
+  if (x.scope) { for (const ln of doc.splitTextToSize('Scope: ' + x.scope, CW)) { doc.text(ln, M, y); y += 4.4; } y += 2; }
+  doc.autoTable({
+    startY: y, margin: { left: M, right: M }, theme: 'grid', head: [['No.', 'Area', 'What was checked', 'Clause', 'Result', 'Evidence / finding']],
+    body: AUDIT_ITEMS.map(([k, a, q, c], i) => { const r = x.items?.[k] || {}; return [String(i + 1), a, q, c, AUDIT_RES.find((z) => z[0] === (r.res || ''))?.[1] || '', [r.ev, r.ncrRef].filter(Boolean).join(' · ')]; }),
+    styles: { ...T, fontSize: 7.6, cellPadding: 1.3 }, headStyles: { fillColor: DARK, textColor: 255 }, columnStyles: { 0: { cellWidth: 8 }, 1: { cellWidth: 22 }, 2: { cellWidth: 56 }, 3: { cellWidth: 16 }, 4: { cellWidth: 24 } },
+  });
+  y = doc.lastAutoTable.finalY + 5;
+  const need = (h) => { if (y + h > H - 18) { doc.addPage(); y = 20; } };
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...INK);
+  if (x.summary) { need(10); for (const ln of doc.splitTextToSize('Summary: ' + x.summary, CW)) { need(5); doc.text(ln, M, y); y += 4.4; } y += 3; }
+  const sg = x.signed ? [x.signed] : [];
+  if (sg.length) { need(30); doc.autoTable({ startY: y, margin: { left: M, right: M }, theme: 'grid', head: [['', 'Name', 'Signature', 'Date']], body: sg.map((s) => ['Auditor', s.name || '', '', fmtD(s.at)]),
+    styles: { ...T, minCellHeight: 16, valign: 'middle' }, headStyles: { fillColor: DARK, textColor: 255, minCellHeight: 6 }, columnStyles: { 0: { cellWidth: 30, fontStyle: 'bold' }, 2: { cellWidth: 60 }, 3: { cellWidth: 26 } }, didDrawCell: sigCell(doc, sg) });
+  y = doc.lastAutoTable.finalY + 4; }
+  need(12); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor(...GREY);
+  for (const ln of doc.splitTextToSize(doc.asWritten(`Clause numbers: ISO 9001:2015${TBC}. Ref: ISO 9001:2015, 9.2 Internal audit${TBC}. ${AUDIT_PRACTICE}.`), CW)) { need(4); doc.text(ln, M, y); y += 3.3; }
+  feet(doc, x.ref, W, H);
+  stampDoc(doc, 'qms-audit', x.docCtl);
+  return doc.output('blob');
+}
+
+// ---------- Management review ----------
+// Settings rows kind 'qmr' (ref MR-YYYY-NN). Inputs follow the list ISO 9001 9.3.2 is commonly read to require (to be confirmed);
+// the app fills in what it knows from the other registers when the review is started (kept as a snapshot).
+export const MR_INPUTS = [
+  ['prev', 'Actions from the last review'],
+  ['changes', 'Changes affecting the business (customers, law, standards, people)'],
+  ['feedback', 'Customer feedback and complaints'],
+  ['objectives', 'Quality objectives: how far met'],
+  ['work', 'How the work went: inspections, repairs, reports, rework'],
+  ['ncr', 'Nonconformities and corrective actions'],
+  ['audit', 'Internal audit results'],
+  ['suppliers', 'Suppliers and subcontractors'],
+  ['resources', 'People, training, tools and equipment'],
+  ['risks', 'Risks and opportunities: are the actions working?'],
+  ['improve', 'Ideas for improvement'],
+];
+export const MR_PRACTICE = 'Review agenda layout: FSCF practice, source to be confirmed';
+export async function reviewPdf(x) {
+  const JsPDF = await loadJsPdf();
+  const doc = new JsPDF({ unit: 'mm', format: 'a4' });
+  capsPdf(doc);
+  const W = 210; const H = 297; const M = 14; const CW = W - 2 * M;
+  let y = head(doc, 'Management review', `${x.ref} · ${fmtD(x.date)}${x.attendees ? ' · ' + x.attendees : ''}`, W, M);
+  doc.autoTable({
+    startY: y, margin: { left: M, right: M }, theme: 'grid', rowPageBreak: 'avoid', head: [['Input', 'From the records', 'Discussed / decided']],
+    body: MR_INPUTS.map(([k, l]) => [l, x.auto?.[k] || '', x.notes?.[k] || '']),
+    styles: { ...T, fontSize: 7.8, cellPadding: 1.4 }, headStyles: { fillColor: DARK, textColor: 255 }, columnStyles: { 0: { cellWidth: 40, fontStyle: 'bold' }, 1: { cellWidth: 62 } },
+  });
+  y = doc.lastAutoTable.finalY + 5;
+  const need = (h) => { if (y + h > H - 18) { doc.addPage(); y = 20; } };
+  doc.autoTable({
+    startY: y, margin: { left: M, right: M }, theme: 'grid', head: [[{ content: 'Outputs', colSpan: 2 }]],
+    body: [['Improvements decided', x.outImprove || ''], ['Changes to the quality system', x.outChanges || ''], ['Resources needed', x.outResources || '']],
+    styles: { ...T, fontSize: 8 }, headStyles: { fillColor: DARK, textColor: 255 }, columnStyles: { 0: { cellWidth: 48, fontStyle: 'bold', fillColor: [250, 226, 208] } },
+  });
+  y = doc.lastAutoTable.finalY + 4;
+  if ((x.actions || []).length) { need(16); doc.autoTable({ startY: y, margin: { left: M, right: M }, theme: 'grid', head: [['Action', 'Who', 'By when', 'Done']], body: x.actions.map((a) => [a.text, a.who || '', fmtD(a.due), a.done ? fmtD(a.done) : '']), styles: { ...T, fontSize: 8 }, headStyles: { fillColor: DARK, textColor: 255 } }); y = doc.lastAutoTable.finalY + 4; }
+  const sg = x.signed ? [x.signed] : [];
+  if (sg.length) { need(30); doc.autoTable({ startY: y, margin: { left: M, right: M }, theme: 'grid', head: [['', 'Name', 'Signature', 'Date']], body: sg.map((s) => ['Director', s.name || '', '', fmtD(s.at)]),
+    styles: { ...T, minCellHeight: 16, valign: 'middle' }, headStyles: { fillColor: DARK, textColor: 255, minCellHeight: 6 }, columnStyles: { 0: { cellWidth: 30, fontStyle: 'bold' }, 2: { cellWidth: 60 }, 3: { cellWidth: 26 } }, didDrawCell: sigCell(doc, sg) });
+  y = doc.lastAutoTable.finalY + 4; }
+  need(12); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor(...GREY);
+  for (const ln of doc.splitTextToSize(doc.asWritten(`Ref: ISO 9001:2015, 9.3 Management review (9.3.2 inputs, 9.3.3 outputs)${TBC}. ${MR_PRACTICE}.`), CW)) { need(4); doc.text(ln, M, y); y += 3.3; }
+  feet(doc, x.ref, W, H);
+  stampDoc(doc, 'qms-mr', x.docCtl);
+  return doc.output('blob');
+}
