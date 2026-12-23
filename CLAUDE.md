@@ -2019,3 +2019,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   with a quantity and outcome notes; QTY = ticked items with − / + (m² / m by 0.1); DONE = chips "CODE × qty" + Change. A door
   with its own list opens on DONE. The old per-line group drop-down and "Add a material" group drop-down are gone on door checks;
   other trades' fail item boxes unchanged. Saved as before in door.stockNeed['q:<qid>']. GUIDE_REV 104.
+- v0.122.1 (23 Dec 2026, owner: "do the same materials picker on the other trades too but when I pick items for quantities it jumps
+  away down the screen"): pickBox is used for every .q-mats box (other trades' fail item cards too; their USUAL items = the fail
+  item's materials from Settings › Defect list). Jump fix: `still(sel, run, head)` in pickBox keeps the tapped line where it was
+  while the box redraws (scroller = #sheet), and on a change of step (Next / Done / Change / Back) scrolls the box head to just
+  under the sticky pin title (was left ~2,000 px above the screen after Next when the long Show all list was open); box
+  overflow-anchor none. .qp-head / .qp-go CSS now on all .q-mats. GUIDE_REV 105 (text only).

@@ -12449,9 +12449,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.122.0';
+const VERSION_TAG = 'app v0.122.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Materials on a failed question: tick what is needed, then set quantities, then Done. Item not listed adds anything else.';
+const WHATS_NEW = 'The tick-then-quantities materials picker now works on every trade, and the screen no longer jumps when you move on to quantities.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -13412,7 +13412,29 @@ async function drawSheet(door) {
     qmMode.set(mk, mode); // stay on this step while ticking (a tick saves the door's own list)
     const cur = () => listOf(key).map((m) => ({ ...m }));
     const save = (next) => { current.stockNeed = { ...(current.stockNeed || {}), [key]: next }; queue({ stockNeed: current.stockNeed }); drawDoorMats(); };
-    const setMode = (m) => { qmMode.set(mk, m); fillQMats(); };
+    // keep the screen still while the box is redrawn (owner, 23 Dec 2026: "it jumps away down the screen"): the tapped line stays
+    // where the finger is; a change of step brings the box's head into view instead
+    const scroller = box.closest('#sheet') || document.scrollingElement;
+    const boxNow = () => $(`.q-mats[data-key="${CSS.escape(key)}"]`, el);
+    const still = async (sel, run, head) => {
+      const a0 = (sel && $(sel, boxNow())) || boxNow();
+      const t0 = a0 ? a0.getBoundingClientRect().top : null;
+      await run();
+      const fix = () => {
+        const b1 = boxNow(); if (!b1) return;
+        if (head) {
+          const st = scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top;
+          const r = b1.getBoundingClientRect();
+          const room = st + 110; // below the sticky pin title and jump bar
+          if (r.top < room || r.top > innerHeight - 120) scroller.scrollTop += r.top - room;
+          return;
+        }
+        const a1 = (sel && $(sel, b1)) || b1;
+        if (a1 && t0 != null) scroller.scrollTop += a1.getBoundingClientRect().top - t0;
+      };
+      fix(); requestAnimationFrame(fix); setTimeout(fix, 450);
+    };
+    const setMode = (m) => still(null, () => { qmMode.set(mk, m); return fillQMats(); }, true);
     const nm = (x) => (x.code ? `<code>${esc(x.code)}</code>` : '') + esc(stockName(x));
     const qtyTxt = (m) => (Number(m.qty) > 0 ? ` × ${m.qty}${unitOf(m) ? ' ' + unitOf(m) : ''}` : '');
     let html = '';
@@ -13479,11 +13501,13 @@ async function drawSheet(door) {
       } else if (id.startsWith('c:')) {
         l = l.filter((m) => !(m.code === id.slice(2) && !m.sid));
       }
-      save(l); fillQMats();
+      save(l);
+      still(`.qp-it[data-pick="${CSS.escape(id)}"]`, fillQMats);
     }));
     const on = (sel, f) => { const b = $(sel, box); if (b) b.onclick = f; };
-    on('.qp-all', () => { qmAll.add(mk); fillQMats(); });
+    on('.qp-all', () => still('.qp-all', () => { qmAll.add(mk); return fillQMats(); }));
     on('.qp-go', () => { if (!own) save(cur()); setMode(list.filter((m) => !m.out || m.route).length ? 'qty' : 'done'); });
+    box.style.overflowAnchor = 'none';
     on('.qp-back', () => setMode('pick'));
     on('.qp-done', () => setMode('done'));
     on('.qp-edit', () => setMode(counted.length ? 'qty' : 'pick'));
@@ -13508,7 +13532,7 @@ async function drawSheet(door) {
       const fr = $('.qm-free', row);
       if (fr) fr.onchange = () => { const l = cur(); l[i] = { ...l[i], free: fr.value }; save(l); };
       const qi = $('.qm-qty', row);
-      const setQ = (v) => { const l = cur(); l[i] = { ...l[i], qty: Math.max(0, Math.round((Number(v) || 0) * 100) / 100) }; save(l); fillQMats(); };
+      const setQ = (v) => { const l = cur(); l[i] = { ...l[i], qty: Math.max(0, Math.round((Number(v) || 0) * 100) / 100) }; save(l); still(`.qp-q[data-i="${i}"]`, fillQMats); };
       if (qi) qi.onchange = (e) => setQ(e.target.value);
       const stp = unitOf(listOf(key)[i] || {}) ? 0.1 : 1;
       const mi = $('.qm-minus', row); if (mi) mi.onclick = () => setQ((Number(cur()[i].qty) || 0) - stp);
@@ -13544,7 +13568,7 @@ async function drawSheet(door) {
       const unitOf = (m) => { const u = String(byId.get(m.sid)?.unit || '').trim(); return /^(m²|m2|sq ?m|m)$/i.test(u) ? u.replace(/m2|sq ?m/i, 'm²') : ''; };
       const qtyBox = (m) => `<span class="stepper qm-step ${Number(m.qty) > 0 ? '' : 'qm-zero'}"><button type="button" class="qm-minus" aria-label="Less">−</button><input class="qm-qty" type="number" inputmode="decimal" min="0" step="any" value="${Number(m.qty) > 0 ? esc(m.qty) : ''}" placeholder="${unitOf(m) ? esc(unitOf(m)) : 'Qty'}" aria-label="Quantity${unitOf(m) ? ` in ${esc(unitOf(m))}` : ''}"><button type="button" class="qm-plus" aria-label="One more">+</button></span><button type="button" class="icon-btn sm qm-del" aria-label="Remove">${icon('close')}</button>`;
       const glaz = list.some((m) => /^GLAZ/i.test(byId.get(m.sid)?.code || m.code || ''));
-      if (inl) return pickBox(box, key, { list, own, dflt, byId, catOf, stdGroups, unitOf, qtyBox, glaz, listOf });
+      return pickBox(box, key, { list, own, dflt, byId, catOf, stdGroups, unitOf, qtyBox, glaz, listOf });
       box.innerHTML = `${inl ? `<button type="button" class="qm-head" aria-expanded="${!shut}"><span class="qm-ar">▾</span> Materials <span class="qm-ct">${count}</span>${own ? '<small>changed on this door</small>' : ''}</button>` : `<span class="def-prods-h">Materials${own ? ' · changed on this door' : ''}</span>`}
         <div class="qm-body" ${shut ? 'hidden' : ''}>
         ${list.map((m, i) => {
