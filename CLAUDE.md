@@ -2147,4 +2147,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   is in Drive). 5 new fail items + QUESTION_DEFECT links. One-off flag dmpMod1: a saved damper check copy takes the new
   questions, keeping his own questions / hand-changed wording and adding the new fail items. Other sources found: Cookstown
   Court damper survey quote A-216 (survey scope only), DOC PD.021 fire damper information (BS 9999:2017 annual testing, HTM
-  03-01 1.31 / 4.13).
+  03-01 1.31 / 4.13). Live version 1798029523-dafe (next base_version).
