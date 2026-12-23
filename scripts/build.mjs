@@ -16,13 +16,15 @@ let gmailContacts = null;
 try { gmailContacts = JSON.parse(readFileSync('private/customer-emails.json', 'utf8')); } catch { /* none here */ }
 let payeeDetails = null; // payees' contact details (personal data, never in the repo)
 try { payeeDetails = JSON.parse(readFileSync('private/payee-details.json', 'utf8')); } catch { /* none here */ }
+let vatDrive = null; // the owner's 2026 VAT Drive file list (financial file names, never in the repo)
+try { vatDrive = JSON.parse(readFileSync('private/vat-drive-2026.json', 'utf8')); } catch { /* none here */ }
 
 await build({
   entryPoints: ['src/main.js'],
   bundle: true,
   format: 'iife',
   target: ['es2020', 'safari14'],
-  define: { __GMAIL_CONTACTS__: JSON.stringify(gmailContacts), __PAYEE_DETAILS__: JSON.stringify(payeeDetails) },
+  define: { __GMAIL_CONTACTS__: JSON.stringify(gmailContacts), __PAYEE_DETAILS__: JSON.stringify(payeeDetails), __VAT_DRIVE__: JSON.stringify(vatDrive) },
   outfile: join(out, 'app.js'),
   minify: !process.env.NOMIN, // NOMIN=1 npm run build: readable names for speed profiling
   sourcemap: false,

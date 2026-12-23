@@ -229,9 +229,16 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     const f = driveFiles.find((f) => !usedF.has(f.id) && f.amts.some((a) => Math.abs(a - l.out) < 0.005) && (!f.date || days(f.date, l.date) <= 45));
     if (f) { usedF.add(f.id); x.driveFile = { id: f.id, title: f.title, url: f.url }; x.driveNew = true; x.st = 'have'; return x; }
     const words = `${l.desc} ${l.tab || ''}`;
+    // a receipt / order number on the FSCF tab line that is in a file name (e.g. #1027-TF205640, 794050)
+    const refs = [...new Set((String(l.tab || '').match(/\d{5,}/g) || []).filter((r) => r.length <= 12))];
+    const flat = (f) => String(f.title).toUpperCase().replace(/[\s_-]+/g, '');
+    // or every word of the bank line is in a file name ("AMAZON HEAD TORCH" → INVOICE AMAZON HEAD TORCH.PDF)
+    const ws = cleanDesc(l.desc).toUpperCase().split(/[^A-Z]+/).filter((w) => w.length >= 4);
+    const byRef = (refs.length && driveFiles.find((f) => refs.some((r) => flat(f).includes(r)))) || (ws.length >= 2 && driveFiles.find((f) => ws.every((w) => String(f.title).toUpperCase().includes(w))));
+    if (byRef) { x.driveFile = { id: byRef.id, title: byRef.title, url: byRef.url }; x.driveNew = true; x.byFolder = 'same number'; x.st = 'have'; return x; }
     const rule = al?.status ? null : FOLDER_RULES.find(([re]) => re.test(words));
     if (rule) {
-      const g = driveFiles.find((f) => rule[1].test(fileText(f)));
+      const g = driveFiles.find((f) => !f.away && rule[1].test(fileText(f)));
       if (g) { x.driveFile = { id: g.id, title: g.title, url: g.url }; x.driveNew = true; x.byFolder = rule[2]; x.st = 'have'; return x; }
     }
     x.st = al?.status || 'missing';
@@ -239,7 +246,7 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
   });
   // receipts filed by type (FUEL, PARKING…): one unused file with no amount in its name per payment
   for (const [re, fre, k] of COUNT_RULES) {
-    const pool = pools[k] ||= driveFiles.filter((f) => !usedF.has(f.id) && !f.amts.length && fre.test(fileText(f)));
+    const pool = pools[k] ||= driveFiles.filter((f) => !f.away && !usedF.has(f.id) && !f.amts.length && fre.test(fileText(f)));
     for (const x of out) {
       if (x.st !== 'missing' || !re.test(`${x.desc} ${x.tab || ''}`)) continue;
       const g = pool.shift(); if (!g) break;

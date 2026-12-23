@@ -64,6 +64,7 @@ import {
   splitColl, joinColl, isFolderPick, inColl, listFolders, sectionLabel, renameFolder,
 } from './collections.js';
 import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, fileToDrive, driveDownload, driveError, DRIVE_REASONS, driveStatus } from './backup.js';
+import { VAT_DRIVE_2026 } from './vat-drive-2026.js';
 import { VAT_REF, RC_NOTE, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf, mergePdfs, NOCLAIM_REF } from './vat.js';
 import { COMPANY as CO_INFO } from './compdocs.js';
 import { readChecklistFile, guessDefect, downloadChecklist } from './checkimport.js';
@@ -7984,7 +7985,7 @@ async function renderVat() {
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const row = (p) => {
     const key = `${y}-${p}`; const ls = lines.filter((l) => periodOf(l.date) === key);
-    const ms = matchLines(ls, rcpts, [], lists.vatAliases); const s = periodSums(ms, []);
+    const ms = matchLines(ls, rcpts, periodDrive(key), lists.vatAliases); const s = periodSums(ms, []);
     const chip = !ls.length ? (key > nowKey ? '<span class="vat-chip grey">Not started</span>' : '<span class="vat-chip grey">No bank lines yet</span>') : s.missing ? `<span class="vat-chip bad">${s.missing} missing</span>` : s.rcpt ? `<span class="vat-chip warn">${s.rcpt} receipt only</span>` : '<span class="vat-chip ok">All matched</span>';
     const month = (m) => {
       const mm = `${y}-${String(m).padStart(2, '0')}`; const xs = ms.filter((x) => x.date.startsWith(mm) && x.out);
@@ -8039,7 +8040,10 @@ async function vatDriveFolder(key, make) {
 // file names in the period folder (and its sub-folders, one level down) with the amounts and dates in them
 async function vatDriveFiles(key) {
   const id = vatFolderId(key); if (!id) return { files: [], why: 'nofolder' };
-  const st = await driveStatus(); if (!st.mcp) return { files: [], why: st.reason };
+  const st = await driveStatus();
+  // reading needs no file upload support, so an older Claude app ('nofiles') can still read the folder
+  if (!st.mcp && st.reason === 'nofiles') st.mcp = await window.claude.use('mcp').catch(() => null);
+  if (!st.mcp) return { files: [], why: st.reason };
   // every page of a folder (Drive gives 100–200 at a time)
   const list = async (pid) => {
     const all = []; let pageToken;
@@ -8092,6 +8096,10 @@ async function renderDrawings() {
     toast('Back in the VAT returns', 'ok'); renderDrawings();
   }));
 }
+// the Drive files of a period: the live read if done this session, else the list read on 23 Dec 2026 (built in)
+const builtinDrive = (key) => (VAT_DRIVE_2026[key] || []).map(([id, title, path], i) => ({ id: id || `bi-${key}-${i}`, title, path, url: id ? `https://drive.google.com/file/d/${id}/view` : '', ...nameFacts(title) }));
+// the period's own files, plus the next and previous periods' (receipts are sometimes filed a period early or late)
+const periodDrive = (key) => [...(state.vatDrv?.key === key ? state.vatDrv.files : builtinDrive(key)), ...[prevPeriod(key), nextPeriod(key)].flatMap((k) => builtinDrive(k).map((f) => ({ ...f, away: k })))];
 // read a period's Drive folder (and its sub-folders) and keep every payment it matches
 async function vatCheckDrive(key) {
   try {
@@ -8111,7 +8119,8 @@ async function renderVatPeriod() {
   const [a, b] = periodRange(key);
   const { lines: allLines, rcpts } = await vatData();
   const ls = allLines.filter((l) => periodOf(l.date) === key).sort((x, y) => x.date.localeCompare(y.date) || (y.out - x.out));
-  const drv = state.vatDrv?.key === key ? state.vatDrv.files : [];
+  const drv = periodDrive(key);
+  const live = state.vatDrv?.key === key;
   const ms = matchLines(ls, rcpts, drv, lists.vatAliases);
   let sales = [];
   try { sales = salesIn((await businessData()).ledger, key); } catch { /* no workbook */ }
@@ -8143,7 +8152,7 @@ async function renderVatPeriod() {
       <div class="row-btns"><button type="button" class="btn primary" id="vp-photo">${icon('camera')} Receipt photo</button>
         <label class="btn">${icon('image')} Gallery (pick several)<input type="file" id="vp-gal" accept="image/*,application/pdf" multiple hidden></label>
         <label class="btn">${icon('upload')} Bank statement (CSV)<input type="file" id="vp-csv" accept=".csv,text/csv" hidden></label></div>
-      <div class="row-btns"><button type="button" class="btn" id="vp-drive">${icon('cloud')} ${drv.length ? `Drive folder checked (${drv.length} files)` : 'Check the Drive folder'}</button>
+      <div class="row-btns"><button type="button" class="btn" id="vp-drive">${icon('cloud')} ${live ? `Drive folder checked (${drv.filter((f) => !f.away).length} files)` : 'Check the Drive folder again'}</button>
         <button type="button" class="btn" id="vp-miss">${icon('file')} Missing list PDF</button>
         <button type="button" class="btn" id="vp-pack">${icon('mail')} Send to the accountant</button></div>
       ${ls.length ? `<div class="seg vat-seg">${segs.filter(([k, , n]) => n || k === 'all' || k === f).map(([k, t, n]) => `<button type="button" class="${k === f ? 'on' : ''}" data-f="${k}">${t} ${n}</button>`).join('')}</div>
@@ -8176,7 +8185,7 @@ async function renderVatPeriod() {
   };
   // the Drive folder is read by itself the first time a period with missing payments is opened (owner, 23 Dec 2026:
   // "you are not looking hard enough"), so he doesn't have to find the button
-  if (!drv.length && vatFolderId(key) && s.missing && !(state.vatAuto ||= {})[key]) {
+  if (!live && vatFolderId(key) && s.missing && !(state.vatAuto ||= {})[key]) {
     state.vatAuto[key] = true;
     vatCheckDrive(key).then((r) => { if (!r.err && state.view === 'vatPeriod' && (state.vatP || periodOf(today())) === key) { if (r.found) toast(`Found in the Drive folder: ${r.found} more payments matched`, 'ok'); renderVatPeriod(); } });
   }
@@ -14557,9 +14566,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.131.2';
+const VERSION_TAG = 'app v0.131.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns: each period now reads its Drive folder by itself and matches the receipts filed there; Check all Drive folders on the VAT page.';
+const WHATS_NEW = 'VAT returns: the app now carries the list of receipts in your 2026 Drive folders, so they match straight away (receipts filed a period early or late too).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
