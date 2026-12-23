@@ -2246,7 +2246,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   alias status or missing; hand status (line.hand) kept. salesIn = Business ledger invoices dated in the period (WIP / PROC left out).
   Settings rows kind 'vatLine' {date, desc, out, in, src, file, period, payee, status, hand, note, driveFile} and 'vatRcpt' {date,
   supplier, invNo, total, vat, rtype invoice / receipt / payment / other, fileIds (My files › Receipts), lineId, note, readBy}; both in
-  sync.js OWNER_KINDS; supabase/vat.sql adds them to the owner-only settings policy (OWNER TO RUN IT, after prices.sql).
+  sync.js OWNER_KINDS; supabase/vat.sql adds them to the owner-only settings policy (owner ran it 23 Dec 2026: "VAT records are now owner only").
   Receipt photo = wireCamera (several photos → one receipt with pages or separate), Gallery (images / PDF), editReceipt (photos,
   Read it with Claude = drawingai.js readReceipt (own system prompt, RECEIPT_SCHEMA, effort low; cost note; amount only priced()),
   supplier, date, inv no., total, VAT, type, bank payment it goes with). Period page: tiles (VAT on sales, VAT on receipts read, estimate,
