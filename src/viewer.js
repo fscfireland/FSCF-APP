@@ -3,11 +3,12 @@
 // and height (0–1), so they stay in the right place at any zoom level.
 
 export class PlanViewer {
-  constructor(container, { onTap, onPinTap, onPinDrag } = {}) {
+  constructor(container, { onTap, onPinTap, onPinDrag, onPinHold } = {}) {
     this.el = container;
     this.onTap = onTap || (() => {});
     this.onPinTap = onPinTap || (() => {});
     this.onPinDrag = onPinDrag || null;
+    this.onPinHold = onPinHold || null; // press and hold a pin, let go without moving: pin menu
     this.s = 1;
     this.tx = 0;
     this.ty = 0;
@@ -282,7 +283,7 @@ export class PlanViewer {
       this.onPinDrag(g.pinId, clamp01(p.x), clamp01(p.y));
       return;
     }
-    if (g.longPress) return; // held but not moved: just put it back down
+    if (g.longPress) { this.onPinHold?.(g.pinId); return; } // held but not moved: put it back down and offer the pin menu
     if (g.multi || g.moved) return;
     const quick = performance.now() - g.t < 500;
     if (!quick) return;

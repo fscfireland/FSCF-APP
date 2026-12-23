@@ -1974,3 +1974,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (2) QM_Q fd29-14 / fd29-15 = TIM-016 beads, SEA-030 tape, FIX-018 pins (no glass, no liner); docs/tools/qmats-build.py applies
   the same override after reading the Excel so a rebuild keeps it. qmDefault no longer drops FIX-018 (pins are a material; other
   FIX- screws still left off). Doors whose Q14 / Q15 list was changed by hand keep their own list (Standard list button resets).
+- v0.121.0 (23 Dec 2026, owner: "long press on a pin and an option to copy or duplicate or delete to come up"): viewer.js `onPinHold`
+  = pin held ~0.45 s and let go without moving (hold + drag still moves it); main.js `pinHoldMenu(id)` (not in move mode / markup):
+  Duplicate here / Copy to another drawing (duplicateDoor, same visit lock as the pin buttons: live visit with RAMS or Office edit)
+  / Delete (confirm, Undo on the drawing). Drawing tip text updated. GUIDE_REV 99 (text only).

@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '98';
+export const GUIDE_REV = '99';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -86,7 +86,7 @@ export const GUIDE = [
     ['Emails for this site (Plans tab)', 'Owner, inside the Claude app. Your recent Gmail emails with the site\'s customer or naming the site. Open one to read it, Save to site (into Files › Emails) or Reply (draft): a Gmail draft for you to check and send.'],
     ['Plans tab', 'The drawings, in collections and sections. Add drawings (PDF or photo); each drawing\'s check type and building type; Start service on a drawing.', [
       ['Sketch a plan', 'No drawing for the site? Tap Sketch a plan (beside Upload drawings), pick the check and a name, then draw each room as a rough box with one finger: it is straightened into walls with square corners (an L-shape stays an L), the next room snaps onto the walls already there, and rooms never overlap. Tap a wall to type its real length (the first one sets the scale; until then sizes show ≈). Tap a room to name it (its m² shows). Move corner drags a corner; Door puts a single LH / RH or double door in a wall (LH / RH: stand on the side the door opens away from you; hinges on your left = LH). Two fingers zoom, Undo, Fit to screen, Save. The sketch becomes a drawing: pins, markups, measuring, services and reports work as on any drawing. Drawing menu › Edit sketch… changes it later; pins move with the walls when you type a length. Symbol: smoke / heat detectors, emergency lights, extinguisher, fire damper, 30 / 60 min circles (tap to place, tap again to remove; counted in the report\'s symbols table). Stairs: drag a box from the bottom step to the top; the arrow points UP (tap the stairs to turn or delete). From a photo of a plan: take or pick a photo of a printed plan (e.g. a fire alarm zone plan) and Claude redraws each room and corridor with its name and zone (needs your Claude API key in Settings › Drawing reader; cost charged to your account). Check the rooms, then type one wall length to set the scale.'],
-      ['A drawing', 'Tap Add and tap the drawing to drop a numbered pin (001, 002…). Tap a pin to open it. The check name in the Add bar picks the check for new pins.'],
+      ['A drawing', 'Tap Add and tap the drawing to drop a numbered pin (001, 002…). Tap a pin to open it. Press and hold a pin and drag to move it; hold and let go for Duplicate here, Copy to another drawing or Delete. The check name in the Add bar picks the check for new pins.'],
       ['Drawing menu › Copy pins to…', 'Copies all the drawing\'s pins (or picked ones) to another drawing as the same doors, with all their details; tick Start each copy as Not inspected to clear the answers. Pins already on that drawing are skipped.'],
       ['Markup › line thickness', 'The Thin / Medium / Thick button beside the colours sets the thickness of new lines, arrows, pen, boxes, areas and measure lines. With a markup selected it changes that one. Shown on screen and in PDFs.'],
       ['Markup › Measure', 'Drag along something you know the length of (a door opening, grid line or printed dimension). A magnifier above your finger shows the exact point. Move either end point onto the right spot, type the real length in the bar at the top and tap Set. Every line you drag after that shows its real length; move any line by its end points.'],

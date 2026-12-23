@@ -11284,6 +11284,7 @@ async function renderPlan() {
       if (mode === 'move') return;
       go({ ...state, doorId: id });
     },
+    onPinHold: (id) => { if (mode !== 'move' && !mk.on) pinHoldMenu(id); },
     onPinDrag: async (id, x, y) => {
       const d = await db.get('doors', id);
       pushUndo(`Pin ${d.pinNo} moved`, async () => saveDoor({ ...(await db.get('doors', id)), x: d.x, y: d.y }));
@@ -12205,7 +12206,7 @@ function setMode(m, doorId = null) {
     banner.innerHTML = `<span>Tap where <b>${esc(placingLabel)}</b> is${placingQueue.length ? ` <small>(${placingQueue.length} more after)</small>` : ''}</span>${placingQueue.length ? '<button class="btn sm" id="place-skip">Skip</button>' : ''}<button class="btn sm" id="cancel-mode">${placingQueue.length ? 'Stop' : 'Cancel'}</button>`;
   } else if (m === 'hint') {
     banner.hidden = false;
-    banner.innerHTML = `<span>Tip: press and hold a pin to drag it</span><button class="btn sm" id="cancel-mode">OK</button>`;
+    banner.innerHTML = `<span>Tip: hold a pin and drag to move it, or hold and let go for Duplicate / Copy / Delete</span><button class="btn sm" id="cancel-mode">OK</button>`;
   } else {
     banner.hidden = true;
     add.classList.remove('is-on');
@@ -12397,9 +12398,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.120.1';
+const VERSION_TAG = 'app v0.121.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Glass (and other m² / metre items) now goes up and down by 0.1 m², and any amount can be typed. 29 point check Q14 and Q15 list only beads, tape and pins.';
+const WHATS_NEW = 'Drawings: press and hold a pin, then let go, for Duplicate here, Copy to another drawing or Delete. Hold and drag still moves it.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -14153,6 +14154,37 @@ async function drawSheet(door) {
   };
 
   if (state.isNew) setTimeout(() => $('#f-ref')?.focus(), 250);
+}
+
+// Press and hold a pin on a drawing, then let go (owner, 23 Dec 2026): Duplicate / Copy to another drawing / Delete.
+// Holding and dragging still moves the pin. Duplicate and copy follow the same visit lock as the pin's own buttons.
+async function pinHoldMenu(id) {
+  const d = await db.get('doors', id);
+  if (!d) return;
+  const name = `Pin ${d.ref || padNo(d.pinNo)}${d.location ? ' · ' + d.location : ''}`;
+  const r = await dialog({
+    title: name,
+    body: '<p class="small muted">Hold a pin and drag it to move it.</p>',
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Delete', value: 'del', kind: 'ghost danger-text' }, { label: 'Copy to another drawing', value: 'copy', kind: '' }, { label: 'Duplicate here', value: 'dup', kind: 'primary' }],
+  });
+  if (r.value === 'dup' || r.value === 'copy') {
+    const project = await db.get('projects', d.projectId);
+    const v = d.planId ? visitFor(project, d.planId) : null;
+    const open = officeEdit || (v && (!v.sv.ramsId || (state.repair ? ['rem', 'inst'].includes(v.sv.work) : (v.sv.work || 'insp') === 'insp')));
+    if (!open) return toast('Start a visit and sign its RAMS first (or use Office edit on the pin) to duplicate or copy pins.');
+    return duplicateDoor(d, { other: r.value === 'copy' });
+  }
+  if (r.value === 'del') {
+    if (!(await confirmBox('Delete door?', `Delete pin ${d.pinNo}${d.ref ? ' (' + d.ref + ')' : ''} and its photos? You can undo this from the drawing's Undo button until you leave the drawing.`))) return;
+    const keepPhotos = await db.doorPhotos(d.id);
+    await db.deleteDoor(d.id);
+    pushUndo(`Pin ${d.pinNo} deleted`, async () => {
+      await db.put('doors', d);
+      for (const ph of keepPhotos) await db.put('photos', ph);
+    });
+    toast('Door deleted (Undo at the top brings it back)');
+    render();
+  }
 }
 
 // Copy a door with all its details (status, checklist, defects, products,
