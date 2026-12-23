@@ -7830,7 +7830,7 @@ async function addReceipts(files, { lineId = '', date = '' } = {}) {
   if (!files.length) return [];
   let split = false;
   if (files.length > 1) {
-    const r = await dialog({ title: `${files.length} photos`, body: '<p>Are these pages of one receipt, or separate receipts?</p>', buttons: [{ label: 'Separate receipts', value: 'sep' }, { label: 'One receipt', value: 'one', kind: 'primary' }] });
+    const r = await dialog({ title: `${files.length} photos`, body: '<p>Is each photo a different receipt, or are they pages of one receipt?</p>', buttons: [{ label: 'Pages of one receipt', value: 'one' }, { label: 'Each a different receipt', value: 'sep', kind: 'primary' }] });
     if (!r.value) return [];
     split = r.value === 'sep';
   }
@@ -7904,9 +7904,44 @@ async function editReceipt(rc, { lines = [] } = {}) {
   await db.put('settings', { ...rc, supplier: r.data.supplier.trim(), date: r.data.date, invNo: r.data.invNo.trim(), total: n(r.data.total), vat: n(r.data.vat), rtype: r.data.rtype, lineId: r.data.lineId, note: r.data.note.trim() });
   return true;
 }
+// after adding receipts: one = open it; several = read them all with Claude (if a key is set) and / or go through them one by one
+async function fillReceipts(rs, opts = {}) {
+  if (!rs?.length) return;
+  if (rs.length === 1) { await editReceipt(rs[0], opts); return; }
+  const r = await dialog({
+    title: `${rs.length} receipts added`,
+    body: `<p>They are saved in My files › Receipts. Fill in the shop, date, total and VAT now, or later from the list.</p>${lists.aiKey ? `<p class="cost-note">${icon('spark')} <span><b>Cost will be charged to your account.</b> Read all with Claude reads each photo; check the figures after.</span></p>` : ''}`,
+    buttons: [{ label: 'Later', value: false }, { label: 'One by one', value: 'step' }, ...(lists.aiKey ? [{ label: 'Read all with Claude', value: 'read', kind: 'primary' }] : [])],
+  });
+  if (!r.value) return;
+  if (r.value === 'read') {
+    const bz = busy(`Reading receipt 1 of ${rs.length}…`); let ok = 0; let usd = 0;
+    try {
+      const rd = await reader();
+      for (let i = 0; i < rs.length; i++) {
+        bz.update?.(`Reading receipt ${i + 1} of ${rs.length}…`);
+        const f = await db.get('files', (rs[i].fileIds || [])[0]);
+        if (!f?.blob || !/^image\//.test(f.blob.type || f.type || '')) continue;
+        try {
+          const x = await rd.readReceipt(f.blob, lists.aiKey); usd += x.costUsd || 0;
+          const cur = await db.get('settings', rs[i].id) || rs[i];
+          rs[i] = { ...cur, supplier: x.supplier || cur.supplier, date: /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') ? x.date : cur.date, invNo: x.invNo || cur.invNo, total: x.total || cur.total, vat: x.vat || cur.vat, rtype: x.kind || cur.rtype, note: cur.note || (x.items || '').slice(0, 120), readBy: 'Claude' };
+          await db.put('settings', rs[i]); ok++;
+        } catch { /* left for typing in */ }
+      }
+    } finally { bz.done(); }
+    toast(`${ok} of ${rs.length} receipts read${priced() && usd ? ` (about $${usd.toFixed(2)})` : ''}. Check the figures.`, 'ok');
+    if (!(await confirmBox('Check them now?', 'Go through each receipt to check what Claude read.', 'Check now', false))) return;
+  }
+  for (let i = 0; i < rs.length; i++) {
+    const cur = await db.get('settings', rs[i].id); if (!cur) continue;
+    toast(`Receipt ${i + 1} of ${rs.length}`);
+    await editReceipt(cur, opts);
+  }
+}
 async function pickReceiptPhotos(after, opts = {}) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
-  wireCamera(inp, async (fs) => { const rs = await addReceipts(fs, opts); if (rs.length === 1) await editReceipt(rs[0], opts); after(); }, { title: 'Receipt' });
+  wireCamera(inp, async (fs) => { const rs = await addReceipts(fs, opts); await fillReceipts(rs, opts); after(); }, { title: 'Receipt' });
   inp.click();
 }
 async function renderVat() {
@@ -7935,7 +7970,7 @@ async function renderVat() {
     <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>VAT returns</b><small>Two-month periods · receipts · bank lines</small></div></header>
     <main class="page">
       <div class="row-btns"><button type="button" class="btn primary" id="vat-photo">${icon('camera')} Receipt photo</button>
-        <label class="btn">${icon('image')} From gallery<input type="file" id="vat-gal" accept="image/*,application/pdf" multiple hidden></label>
+        <label class="btn">${icon('image')} Gallery (pick several)<input type="file" id="vat-gal" accept="image/*,application/pdf" multiple hidden></label>
         <label class="btn">${icon('upload')} Bank statement (CSV)<input type="file" id="vat-csv" accept=".csv,text/csv" hidden></label></div>
       <div class="seg vat-years">${ys.map((v) => `<button type="button" class="${v === y ? 'on' : ''}" data-y="${v}">${v}</button>`).join('')}</div>
       <div class="doc-list">${[1, 2, 3, 4, 5, 6].map(row).join('')}</div>
@@ -7948,7 +7983,7 @@ async function renderVat() {
   $$('.vat-prow').forEach((b) => (b.onclick = () => go({ view: 'vatPeriod', vatP: b.dataset.k })));
   $$('.vat-rrow').forEach((b) => (b.onclick = async () => { if (await editReceipt(rcpts.find((r) => r.id === b.dataset.id), { lines })) renderVat(); }));
   $('#vat-photo').onclick = () => pickReceiptPhotos(renderVat, { lines });
-  $('#vat-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; if (rs.length === 1) await editReceipt(rs[0], { lines }); renderVat(); };
+  $('#vat-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; await fillReceipts(rs, { lines }); renderVat(); };
   $('#vat-csv').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const ps = await loadBankCsv(f); if (ps?.length) { state.vatY = Number(ps[ps.length - 1].slice(0, 4)); go({ view: 'vatPeriod', vatP: ps[ps.length - 1] }); } };
 }
 // the period's Google Drive folder: 2026 folders are known; later years are made on first use
@@ -8009,7 +8044,7 @@ async function renderVatPeriod() {
         <p class="small muted">${s.lines} payments out (${esc(euro(s.paidOut))}): ${s.have} matched · ${s.rcpt} payment receipt only · ${s.missing} missing · ${s.novat} no receipt needed${s.personal ? ` · ${s.personal} personal` : ''}.</p>
       </section>
       <div class="row-btns"><button type="button" class="btn primary" id="vp-photo">${icon('camera')} Receipt photo</button>
-        <label class="btn">${icon('image')} Gallery<input type="file" id="vp-gal" accept="image/*,application/pdf" multiple hidden></label>
+        <label class="btn">${icon('image')} Gallery (pick several)<input type="file" id="vp-gal" accept="image/*,application/pdf" multiple hidden></label>
         <label class="btn">${icon('upload')} Bank statement (CSV)<input type="file" id="vp-csv" accept=".csv,text/csv" hidden></label></div>
       <div class="row-btns"><button type="button" class="btn" id="vp-drive">${icon('cloud')} ${drv.length ? `Drive folder checked (${drv.length} files)` : 'Check the Drive folder'}</button>
         <button type="button" class="btn" id="vp-miss">${icon('file')} Missing list PDF</button>
@@ -8026,7 +8061,7 @@ async function renderVatPeriod() {
   $$('.vat-lrow').forEach((x) => (x.onclick = async () => { if (await editVatLine(ms.find((m) => m.id === x.dataset.id), allLines)) renderVatPeriod(); }));
   $$('.vat-rrow').forEach((x) => (x.onclick = async () => { if (await editReceipt(rcpts.find((r) => r.id === x.dataset.id), { lines: ls })) renderVatPeriod(); }));
   $('#vp-photo').onclick = () => pickReceiptPhotos(renderVatPeriod, { lines: ls });
-  $('#vp-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; if (rs.length === 1) await editReceipt(rs[0], { lines: ls }); renderVatPeriod(); };
+  $('#vp-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; await fillReceipts(rs, { lines: ls }); renderVatPeriod(); };
   $('#vp-csv').onchange = async (e) => { const fl = e.target.files[0]; e.target.value = ''; if (fl && (await loadBankCsv(fl))) renderVatPeriod(); };
   $('#vp-drive').onclick = async () => {
     if (!vatFolderId(key)) {
@@ -8071,7 +8106,7 @@ async function editVatLine(x, allLines) {
       const close = () => f.closest('.modal-wrap')?.remove();
       $$('.vl-rc', f).forEach((b) => (b.onclick = async () => { close(); await editReceipt(x.rcpts.find((r) => r.id === b.dataset.id), { lines: allLines.filter((l) => periodOf(l.date) === periodOf(x.date)) }); renderVatPeriod(); }));
       $('#vl-photo', f).onclick = () => { close(); pickReceiptPhotos(renderVatPeriod, { lineId: x.id, date: x.date }); };
-      $('#vl-gal', f).onchange = async (e) => { const fs = [...e.target.files]; close(); const rs = await addReceipts(fs, { lineId: x.id, date: x.date }); if (rs.length === 1) await editReceipt(rs[0]); renderVatPeriod(); };
+      $('#vl-gal', f).onchange = async (e) => { const fs = [...e.target.files]; close(); const rs = await addReceipts(fs, { lineId: x.id, date: x.date }); await fillReceipts(rs, {}); renderVatPeriod(); };
       $('#vl-mail', f).onclick = () => openMailbox({ title: 'Find the invoice', query: q });
     },
   });
@@ -14337,9 +14372,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.130.1';
+const VERSION_TAG = 'app v0.130.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns: year tabs 2026 and 2027, each period shows its two months; principal contractor VAT (reverse charge) shown apart from what you owe.';
+const WHATS_NEW = 'VAT returns: pick several receipt photos at once from the gallery, then Read all with Claude or go through them one by one.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

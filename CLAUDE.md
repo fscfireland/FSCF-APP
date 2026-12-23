@@ -2266,3 +2266,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   What you owe (estimate) · Still missing; pack PDF rows the same, RC marked. RC_NOTE cites Revenue VAT on construction services / RCT,
   VATCA 2010 s.16 (to be confirmed). NOT done: FSCF as principal contractor (subcontractor invoices to FSCF under reverse charge: FSCF
   self-accounts VAT and claims it back, normally net nil) – offered to the owner. GUIDE_REV 119. Live version 1798054702-6f47.
+- v0.130.2 (23 Dec 2026, owner: "I should be able to add multiple photos at one time for receipts"): Gallery button reads "Gallery
+  (pick several)"; several photos → "Each a different receipt" (default) / "Pages of one receipt"; then `fillReceipts`: Later / One by
+  one (editReceipt for each in turn) / Read all with Claude (aiKey only; readReceipt per receipt, fills blanks, cost note, then offers
+  to check each). GUIDE_REV 120.
