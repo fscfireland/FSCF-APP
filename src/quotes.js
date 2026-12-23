@@ -212,7 +212,7 @@ export async function readWorkbook(file, onProgress = () => {}) {
   };
 
   // the FSCF tab: the owner's bank ledger (every payment out and money in) → spend by supplier / subcontractor
-  const ledgerRows = [];
+  const ledgerRows = []; const ownFunded = [];
   if (wb.Sheets.FSCF) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets.FSCF, { header: 1, raw: true, defval: null });
     rows.forEach((r, i) => {
@@ -221,10 +221,21 @@ export async function readWorkbook(file, onProgress = () => {}) {
       if (!date || (paid == null && credit == null)) return;
       ledgerRows.push({ row: i + 1, date, desc: str(r[1]), cat: str(r[2]).toUpperCase(), paid: paid || 0, credit: credit || 0, ref: str(r[6]), note: str(r[8]), sub: str(r[9]).toUpperCase() });
     });
+    // his owner-funded table under the ledger ("Ledger Row | Date | Description | Funding Source | … | Owner-Funded
+    // Amount"): business costs paid from his own money (personal AIB account, Tesco credit card, cash). Keyed by the
+    // ledger row they repeat, so the VAT returns can keep them to one side (owner, 23 Dec 2026).
+    const h = rows.findIndex((r) => /^ledger row$/i.test(str(r?.[0])) && /funding source/i.test(str(r?.[3])));
+    if (h >= 0) {
+      for (const r of rows.slice(h + 1)) {
+        if (typeof r?.[0] !== 'number') { if (/total/i.test(str(r?.[0]))) break; continue; }
+        if (/^EQUITY$/i.test(str(r[4]))) continue;
+        ownFunded.push({ row: r[0], source: str(r[3]), amount: num(r[7]) || 0, desc: str(r[2]) });
+      }
+    }
   }
 
   return {
-    sourceName: file.name, importedAt: new Date().toISOString(), seq, ledgerRows,
+    sourceName: file.name, importedAt: new Date().toISOString(), seq, ledgerRows, ownFunded,
     customers: Object.values(customers).sort((a, b) => a.id.localeCompare(b.id)),
     register, pastLines: [...pastLines.values()].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 4000),
     rates, terms, company, pds,

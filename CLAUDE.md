@@ -2331,3 +2331,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   paid in parts) covers one payment per amount. Live version 1798062208-b8bf (next base_version).
 - v0.131.9 (23 Dec 2026): another sweep of email and Drive; more 2026 receipts filed in the Drive VAT folders and added to
   private/vat-drive-2026.json (details there, not in the repo). Live version 1798062815-e6a5 (next base_version).
+- v0.132.0 (23 Dec 2026, owner: "anything from my personal funds should be kept to one side on the app for now but the receipts
+  should still go into the proper VAT returns folder"): quotes.js readWorkbook reads the OWNER-FUNDED table under his FSCF tab
+  ledger (header "Ledger Row | Date | Description | Funding Source | … | Owner-Funded Amount", EQUITY rows skipped) into
+  book.ownFunded [{row, source, amount, desc}]. vatData marks workbook lines whose ledger row is in it (l.own = funding source)
+  and returns them as `own`, out of the periods. View `ownpaid` (renderOwnPaid, VAT page card #vat-own "Paid from your own
+  money"): by month, matched to receipts with matchLines per period (Receipt found / No receipt yet), tap = editVatLine. Needs a
+  re-import of the workbook. More 2026 receipts filed in the Drive VAT folders (private/vat-drive-2026.json). GUIDE_REV 125.
+  Live version 1798063781-27cf (next base_version).

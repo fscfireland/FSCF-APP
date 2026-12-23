@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '124';
+export const GUIDE_REV = '125';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -154,6 +154,7 @@ export const GUIDE = [
       ['Period page', 'Summary tiles: VAT you charged, Principal contractor pays (invoices to a principal contractor with the reverse charge: no VAT on the invoice, the principal contractor accounts for it, worked out as net × the invoice rate), VAT on receipts read, What you owe (estimate = VAT charged less receipt VAT), Still missing. Bank lines listed month by month. Receipt photo / Gallery / Bank statement, Check the Drive folder, Missing list PDF, Send to the accountant; filters Missing, Receipt only, Matched, No receipt, Money in, All; receipts dated in the period with no payment; sales invoices. Bank lines also come from the FSCF tab of your imported invoices and quotes workbook (re-import it and they update; the same payment from a bank statement is shown once).'],
       ['Sales invoices', 'Tap an invoice: PDF copy (an app invoice as made; a workbook invoice laid out again from its tab), Add your own copy / Photo of it (kept in My files › Sales invoices and used instead of the copy). All sales invoices (one PDF); Send to the accountant can add it to Drive and the email.'],
       ['Wages & drawings', 'Wages, drawings and money you put in (FSCF tab category EQUITY, or WAGES / DRAWINGS on the bank line) are kept out of the VAT returns and listed here by month with totals. Tap a line that is really a purchase to put it back in the VAT returns.'],
+      ['Paid from your own money', 'Business costs you paid from your personal account, credit card or cash (the owner-funded table under your FSCF tab) are kept to one side, out of the VAT periods, until your accountant says how to treat them. Each is still matched to its receipt in the Drive VAT folders: Receipt found / No receipt yet. Tap a line to add a receipt photo or a note.'],
       ['Check the Drive folder', 'Done by itself the first time a period with missing payments is opened (Check all Drive folders on the VAT page does the whole year). Reads the period\'s Drive folder and its sub-folders: a payment is matched by the amount in a file name, by the supplier\'s folder or files (PROLINE, FRAZERS, RADIUS…) or, for fuel, parking, tolls and food, by counting the receipts filed in those folders. Food and hotel payments with no receipt show No VAT to claim.'],
       ['For the accountant', 'Payments the accountant must deal with are highlighted in copper with a flag and the reason, listed first on the missing list and the accountant\'s pack, and named in the email. The shed (paid from the business account by mistake) and KSA (accountant\'s fees, no receipts) are flagged by the app; tap any payment and tick Flag for the accountant to flag it (the note box gives the reason).'],
     ]],
