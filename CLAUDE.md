@@ -2213,3 +2213,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   objectives, last audit, suppliers, training, risks, last review's actions; outputs + actions "what ; who ; date ; done date";
   Sign and PDF reviewPdf FSCF-QMS-09). All clause numbers "to be confirmed against the standard" (no ISO 9001 copy); wording FSCF
   practice. GUIDE_REV 117.
+  Live version 1798038187-4980 (next base_version).
