@@ -855,15 +855,18 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
     // Materials needed: codes, items, quantities and wording / standard, never prices (owner, 22 Dec 2026)
     const dm = opts.doorMats?.[d.id] || [];
     if (dm.length) {
-      ensure(14);
+      ensure(20);
+      font('bold', 9.5);
+      text(t('Materials needed to return the door to its original installed condition'), M, y + 4);
+      y += 6;
       doc.autoTable({
         startY: y,
         margin: { left: M, right: M, top: M + 10 },
-        head: [['Code', 'Material needed', 'Qty', 'Note / standard']],
-        body: dm.map((m) => [t(m.code || ''), t(m.name), `${m.qty}${m.unit && m.unit !== 'each' ? ' ' + t(m.unit) : ''}`, t(m.note || '')]),
+        head: [['Code', 'Material', 'Qty', 'For', 'Note / standard']],
+        body: dm.map((m) => [t(m.code || ''), t(m.name), `${m.qty}${m.unit && m.unit !== 'each' ? ' ' + t(m.unit) : ''}`, t(m.for || ''), t(m.note || '')]),
         styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 1.5, textColor: C.ink, lineColor: C.line, lineWidth: 0.15, overflow: 'linebreak' },
         headStyles: { fillColor: C.soft, textColor: C.ink2, fontStyle: 'bold' },
-        columnStyles: { 0: { cellWidth: 26 }, 2: { cellWidth: 14, halign: 'center' }, 3: { cellWidth: 58 } },
+        columnStyles: { 0: { cellWidth: 24 }, 2: { cellWidth: 22, halign: 'center' }, 3: { cellWidth: 17 }, 4: { cellWidth: 48 } },
       });
       y = doc.lastAutoTable.finalY + 5;
     }

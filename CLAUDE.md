@@ -2025,3 +2025,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   while the box redraws (scroller = #sheet), and on a change of step (Next / Done / Change / Back) scrolls the box head to just
   under the sticky pin title (was left ~2,000 px above the screen after Next when the long Show all list was open); box
   overflow-anchor none. .qp-head / .qp-go CSS now on all .q-mats. GUIDE_REV 105 (text only).
+- v0.123.0 (23 Dec 2026, owner approved mock-up EaHh7d8sKe8cmDWbf1eLve, mockups/door-materials.html): door checks show only a
+  `.qm-btn` "Materials n · Change ›" under a failed question (outcome notes in small text); tapping opens `openMatPop` = a bottom
+  sheet (`.qm-pop` on document.body, removed when a pin is drawn) holding the pickBox (pick → quantities → Done closes it).
+  `#door-mats` "Materials for this door" (drawDoorMats) is the ONE editable list: each failed question's list (keyList: own
+  stockNeed['q:<id>'] or the standard items with a quantity) tagged Qn, + materials added on the door = stockNeed['x:door']
+  (`doorAdded`, tag Added; "+ Add more materials" = pickStockList, "+ Item with no stock code" = typed); − / + (0.1 for m² / m),
+  cross takes a line off, prices only priced(); MAINT tick at the bottom. x:door items count in doorMatRows (report, stock off),
+  siteMaterialRows (Materials needed) and pdExtra (pricing doc). Report: heading "Materials needed to return the door to its
+  original installed condition", columns Code / Material / Qty / For (Q numbers or Added) / Note; FSCF-REP-01 REV 3. Other
+  trades unchanged (picker on the fail item card). GUIDE_REV 106 (text only).

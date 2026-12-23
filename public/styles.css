@@ -2790,3 +2790,30 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .qp-chip { background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 12px; padding: 3px 9px; font-size: 11.5px; font-weight: 700; }
 .qp-chip.is-out { color: var(--accent); }
 .qp-chip.is-zero { color: var(--ink-2); border-style: dashed; }
+
+/* v0.123.0 materials: one button under a failed question, the editable list in Materials for this door (owner, 23 Dec 2026) */
+.qm-btn { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: 100%; min-height: 38px; margin-top: 8px; padding: 6px 10px; border: 1.5px solid var(--accent); border-radius: 10px; background: var(--surface, #fff); color: var(--accent); font: 800 12px system-ui, sans-serif; text-transform: uppercase; cursor: pointer; text-align: left; }
+.qm-btn.is-none { border-style: dashed; }
+.qm-btn .qmb-l { display: inline-flex; align-items: center; gap: 6px; }
+.qm-btn .qmb-go { margin-left: auto; font-size: 11.5px; }
+.qm-btn .qmb-out { flex-basis: 100%; font-weight: 600; color: var(--ink-2); text-transform: none; font-size: 11.5px; }
+.qm-pop { position: fixed; inset: 0; z-index: 400; background: rgba(0, 0, 0, .38); display: flex; align-items: flex-end; justify-content: center; }
+.qm-sheet { width: 100%; max-width: 560px; max-height: 86vh; overflow: auto; overflow-anchor: none; background: var(--surface, #fff); border-radius: 16px 16px 0 0; padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px rgba(0, 0, 0, .2); }
+.qm-ph { display: flex; align-items: center; gap: 8px; }
+.qm-ph b { flex: 1; font-size: 14px; text-transform: uppercase; }
+.qm-sub { margin: 2px 0 6px; }
+.q-mats-pop { margin: 0; border: 0; border-radius: 0; padding: 0; background: none; }
+.door-mats h4 { display: flex; align-items: center; gap: 6px; color: var(--accent); }
+.dm-sub { margin: -4px 0 6px; }
+.dm-ed { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.25; }
+.dm-ed .dm-nm { flex: 1 1 140px; min-width: 0; text-transform: uppercase; }
+.dm-ed .dm-nm code { display: flex; align-items: center; gap: 5px; font: 700 10.5px system-ui, sans-serif; color: var(--ink-2); margin-bottom: 1px; }
+.dm-ed .dm-nm small { text-transform: none; color: var(--ink-2); }
+.dm-tag { font-size: 9.5px; font-weight: 800; border: 1px solid var(--ink-2); border-radius: 6px; padding: 0 4px; }
+.dm-tag.is-q { border-color: var(--fail, #d32f2f); color: var(--fail, #d32f2f); }
+.dm-ed.dm-out .dm-nm { color: var(--accent); font-weight: 700; }
+.dm-ed .dm-free { width: 100%; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.dm-ed .dm-pr { flex-basis: 100%; text-align: right; font-size: 12px; }
+.dm-ed .dm-pr:empty { display: none; }
+.door-mats .dm-add { width: 100%; margin-top: 8px; border: 1.5px dashed var(--accent); color: var(--accent); justify-content: center; }
+.door-mats .iron-maint { margin: 12px 0 0; flex-wrap: wrap; }
