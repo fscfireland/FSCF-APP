@@ -1996,3 +1996,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   clear what they do"): pin Inspection: the 5 buttons in the block head are now one panel `#q-bulk` (.q-bulk grid, 84 px label column):
   "All questions" Pass / Fail, "Unanswered only" Pass / Fail / N/A, note "Tap a lit button again to undo". Same ids (q-all-pass,
   q-all-fail, q-rest-pass / fail / na) and toggle logic; the whole panel hides with no questions or while arranging. GUIDE_REV 102 (text).
+- v0.121.5 (23 Dec 2026, owner: "there are also action / no action buttons, will these fit"): the #q-bulk panel takes its words from
+  ANSWERS (scheme 'action' = No action / Action / N/A). On phones (≤ 520 px) each label sits on its own line above three full-width
+  columns (same widths as the answer buttons below); buttons may wrap to two lines. Checked Pass / Fail and No action / Action on the S9+.

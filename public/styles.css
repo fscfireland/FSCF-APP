@@ -2727,3 +2727,9 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .q-bulk .q-all[aria-pressed="true"] { background: var(--c); color: #fff; }
 .q-bulk .qb-note { grid-column: 1 / -1; font-size: 11px; color: var(--ink-2); }
 .q-bulk .q-rest-na { --c: var(--st-na); }
+.q-bulk .q-all { line-height: 1.1; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .q-bulk { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 6px; }
+  .q-bulk .qb-l { grid-column: 1 / -1; padding: 2px 0 0; }
+  .q-bulk .qb-gap { display: none; }
+}

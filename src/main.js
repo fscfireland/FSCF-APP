@@ -12447,9 +12447,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.121.4';
+const VERSION_TAG = 'app v0.121.5';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Inspection questions: the All / Rest buttons are now one small panel: All questions Pass / Fail, Unanswered only Pass / Fail / N/A.';
+const WHATS_NEW = 'Answer-many panel fits No action / Action as well as Pass / Fail: on phones the labels sit above their buttons.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
