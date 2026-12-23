@@ -2421,7 +2421,7 @@ async function renderHealthSafety() {
       <div class="bar-title"><b>Health &amp; safety</b><small>Incidents · Aspergillus · signs · ladders · RAMS</small></div>
     </header>
     <main class="page">
-      <button type="button" class="doc-row dc-card" id="hs-dc"><span class="q-main"><b>${icon('report')} Document control</b><small>Number and revision of every template, with its history · register PDF</small></span></button>
+      <button type="button" class="doc-row dc-card" id="hs-dc"><span class="q-main"><b>${icon('report')} Document control</b><small>Number and revision of every template, with its history · register PDF</small></span><span class="dc-go">${icon('down')}</span></button>
       <h2 class="h2">Incident reports <span class="muted">${incs.length}</span></h2>
       <p class="small muted">Report an accident, a near miss or a vehicle accident on the day. Each form is signed, saved as a PDF with its photos and listed in the register (accident book).</p>
       <div class="hs-make inc-btns">${Object.entries(INC_FORMS).map(([k, F]) => `<button type="button" class="btn ${k === 'accident' ? 'primary' : ''}" data-inc="${k}">${icon(k === 'vehicle' ? 'pin' : 'shield')} ${esc(F.name)}</button>`).join('')}</div>
@@ -12367,9 +12367,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.119.9';
+const VERSION_TAG = 'app v0.119.10';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Settings › Defect list tidied: one line per fail item with its cost, tap to open and edit, search box.';
+const WHATS_NEW = 'Health & safety › Document control card tidied (heading and wording no longer run together).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

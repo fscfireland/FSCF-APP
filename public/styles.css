@@ -2684,3 +2684,9 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .def-row .def-edit .de-cost { display: block; padding: 0; }
 .def-row .de-btns { display: flex; flex-wrap: wrap; gap: 8px; flex-direction: row; }
 .def-row .de-btns .btn { width: auto; flex: 0 0 auto; margin: 0; }
+
+/* v0.119.10 Health & safety › Document control card: heading on its own line, text under it, arrow on the right (owner, 23 Dec 2026: "text is off") */
+.dc-card { display: flex; align-items: center; gap: 10px; text-align: left; }
+.dc-card .q-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.dc-card .q-main small { display: block; line-height: 1.35; }
+.dc-card .dc-go { flex: none; display: inline-flex; color: var(--ink-2); transform: rotate(-90deg); }

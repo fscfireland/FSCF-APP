@@ -1959,3 +1959,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Materials / Remove (Remove now asks first). Search box when more than 8 items (drawDefs.q); open items remembered while the
   page is up (drawDefs.open, by label); Add opens the new item. 31-item list on the S9+: about 10,600 px → 2,400 px. CSS block
   "v0.119.9" at the end of styles.css. GUIDE_REV 97 (text only).
+- v0.119.10 (23 Dec 2026, owner: "Documents control card text is off"): Health & safety › Document control card (.dc-card):
+  on wider screens the bold heading and the small wording ran together on one line (inline-flex <b> + inline <small>). Now
+  .q-main is a column (heading, wording under it) with an arrow on the right (.dc-go). CSS block "v0.119.10" in styles.css.
