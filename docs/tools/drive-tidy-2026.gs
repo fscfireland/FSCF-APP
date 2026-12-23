@@ -16,6 +16,7 @@
  *  8. Tidies the top of My Drive: technical documents to 07, link files and loose folders
  *     to 09 MISC - TO SORT, old workbooks to the Pricing Hub, photos / sales orders to
  *     "0 READ FIRST › LOOSE ITEMS TO CHECK".
+ *     Also files the two Inniskeen PVC invoices and one Proline invoice in the right period.
  *  9. Writes a log (Google Sheet) of everything it did into "0 READ FIRST".
  *
  * HOW TO RUN IT (on the laptop, signed in as f.s.c.f.ireland@gmail.com):
@@ -92,6 +93,13 @@ var OLD_COPIES_NAME = 'OLD VAT ZIPS AND WORKING COPIES - NOT FOR THE ACCOUNTANT'
 var SEPOCT_LOOSE = ['1DIQteozCEFZl5CON3nypxu3qpA_UjU3T', '1EW3oU0AAPQfkWBd8WrBx8uqbjw9b2U0U', '1aWESOJifexeXz7Dr2oNzDdqVIBm1wmMp'];
 var SEPOCT_TOCHECK = '1zLFC3dXIJab2Ek_aFA8oLaElctAhZVRa';
 
+// Single files in the wrong place: [file id, destination folder id, why]
+var FILE_MOVES = [
+  ['1At1gkJ_Ki2RbP8O8l-FiyjODjvof62N1', '1l21WxanaJW1McS54NtNEOxRgCeePHoon', 'Inniskeen PVC invoice 0166 (06/11/2026, €2,900) was loose at the top of My Drive'],
+  ['1w04rWYrDDnc2qVCdjNZHB50dzlxtmkhK', '1l21WxanaJW1McS54NtNEOxRgCeePHoon', 'Inniskeen PVC invoice 0168 (16/11/2026, €2,000) was loose at the top of My Drive'],
+  ['1fglaG3BPCXj_Vf7tiPPnN503rArhPP_u', '1OER6YmFXIP3yqn03-tATYOrreyHvLTka', 'Proline PL80533 is dated 04/11/2026: Nov–Dec, was filed in Sept–Oct']
+];
+
 // Top of My Drive: [test on the name, where to, sub-folder name or ''].
 var ROOT_RULES = [
   [/^BDM\s?\d|approved.?document.?b|exitex|hinge\s*&\s*lock|certifire|PAR_?\d{3,}/i, 'TECH', ''],
@@ -147,6 +155,10 @@ function run_(dry) {
   var toCheck = DriveApp.getFolderById(SEPOCT_TOCHECK);
   SEPOCT_LOOSE.forEach(function (id) {
     var f = byId_(id); if (f) moveTo_(f, toCheck, 'Loose file in the Sept–Oct folder');
+  });
+
+  FILE_MOVES.forEach(function (m) {
+    var f = byId_(m[0]); if (f) moveTo_(f, DriveApp.getFolderById(m[1]), m[2]);
   });
 
   // 6 + 8. Top of My Drive.
