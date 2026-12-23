@@ -221,3 +221,19 @@ export function listEmail(items, todayIso) {
   };
 }
 const fmt = (iso) => (iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+// One booked visit as a calendar file (no Google connection): a timed event with a 1-day and a 1-hour alarm
+export function bookingIcs(b) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const d = b.date.replace(/-/g, '');
+  const tm = (b.start || '08:30').replace(':', '') + '00';
+  const endAt = new Date(`${b.date}T${b.start || '08:30'}:00`); endAt.setMinutes(endAt.getMinutes() + (Number(b.mins) || 120));
+  const p2 = (n) => String(n).padStart(2, '0');
+  const end = `${endAt.getFullYear()}${p2(endAt.getMonth() + 1)}${p2(endAt.getDate())}T${p2(endAt.getHours())}${p2(endAt.getMinutes())}00`;
+  const when = b.allDay ? [`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${addDays(b.date, 1).replace(/-/g, '')}`] : [`DTSTART:${d}T${tm}`, `DTEND:${end}`];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FSCF Ireland Ltd//FSCF app//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT', `UID:${String(b.id).replace(/[^A-Za-z0-9._-]/g, '')}@fscf-app`, `DTSTAMP:${stamp}`, ...when,
+    `SUMMARY:${icsText(b.title)}`, `DESCRIPTION:${icsText(b.notes)}`, ...(b.place ? [`LOCATION:${icsText(b.place)}`] : []),
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(b.title)}`, 'TRIGGER:-P1D', 'END:VALARM',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(b.title)}`, 'TRIGGER:-PT1H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'];
+  return lines.map(fold).join('\r\n') + '\r\n';
+}

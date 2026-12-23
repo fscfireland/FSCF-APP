@@ -273,3 +273,20 @@ export async function gCalEvents(from, to) {
 
 // the Google route to use on the web address, or null (not signed in / inside Claude)
 export const googleRoute = () => (googleHere() && googleState().signedIn ? googleMcp() : null);
+// Booked visits (Schedule › Book): one event on the primary calendar, moved or removed later by its id
+const calTimes = (b) => {
+  if (b.allDay) return { start: { date: b.date }, end: { date: b.endDate } };
+  return { start: { dateTime: `${b.date}T${b.start}:00`, timeZone: 'Europe/Dublin' }, end: { dateTime: b.endTime, timeZone: 'Europe/Dublin' } };
+};
+const CAL_EV = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+export async function gCalInsert(b) {
+  const ev = await gjson(CAL_EV, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ summary: b.title, description: b.notes, location: b.place || undefined, ...calTimes(b), reminders: { useDefault: true } }) });
+  return { id: ev.id, link: ev.htmlLink || '' };
+}
+export async function gCalPatch(id, b) {
+  const ev = await gjson(`${CAL_EV}/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ summary: b.title, description: b.notes, location: b.place || '', ...calTimes(b) }) });
+  return { id: ev.id, link: ev.htmlLink || '' };
+}
+export async function gCalDelete(id) {
+  try { await gfetch(`${CAL_EV}/${encodeURIComponent(id)}`, { method: 'DELETE' }); } catch (e) { if (e.status !== 404 && e.status !== 410) throw e; }
+}

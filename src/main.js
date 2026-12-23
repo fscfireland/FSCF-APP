@@ -70,7 +70,7 @@ import { startVoice } from './voice.js';
 import { statementRows, statementPdf } from './statement.js';
 import { writeIntoWorkbook } from './bookwriter.js';
 import { roundLogo } from './logo.js';
-import { buildAgenda, saveIcs, saturdayIcs, connectorStatus, CONNECT_HELP, connectorError, addToCalendar, gmailDraft, chaseEmail, listEmail, TASKS, CONNECTORS } from './agenda.js';
+import { buildAgenda, saveIcs, saturdayIcs, connectorStatus, CONNECT_HELP, connectorError, addToCalendar, gmailDraft, chaseEmail, listEmail, TASKS, CONNECTORS, bookingIcs } from './agenda.js';
 import { buildLedger, summarise, years as bizYears, businessXlsx, SOURCES as BIZ_SOURCES, isPaid, isDraftInv, archiveOf, compareBooks } from './business.js';
 // The drawing reader (Claude vision) is a separate file, loaded when first used
 const reader = async () => { await loadScript('reader.js'); return window.FSCFReader; };
@@ -92,7 +92,7 @@ document.documentElement.style.setProperty('--theme-bg', `url("${THEME_BG}")`);
 import { icon, $, $$, $ as uiQ, $$ as uiQA, esc, toast, toastAction, dialog, confirmBox, busy, fmtDate, today, makeSortable } from './ui.js';
 import { wireCamera } from './camera.js';
 import { matStandard, matStdText } from './matstd.js';
-import { googleHere, googleState, googleSignIn, googleSignOut, googleHasScope, gTasksApi, gCalEvents } from './google.js';
+import { googleHere, googleState, googleSignIn, googleSignOut, googleHasScope, gTasksApi, gCalEvents, gCalInsert, gCalPatch, gCalDelete } from './google.js';
 import { allTasks, saveTask, tickTask, deleteTask, syncGoogleTasks } from './tasks.js';
 
 const app = document.getElementById('app');
@@ -2139,7 +2139,11 @@ async function renderCalendar() {
   const lead = (first.getDay() + 6) % 7; // Monday first
   const gridStart = isoAdd(month + '-01', -lead);
   const gridEnd = isoAdd(gridStart, 42);
-  const [tasks, counts, groups, projects] = await Promise.all([allTasks(), schedCounts(), scheduleGroups().catch(() => []), db.all('projects')]);
+  const [tasks, counts, groups, projects, bookings] = await Promise.all([allTasks(), schedCounts(), scheduleGroups().catch(() => []), db.all('projects'), allBookings()]);
+  const bkByDay = {};
+  for (const b of bookings) (bkByDay[b.date] = bkByDay[b.date] || []).push(b);
+  const bkEvIds = new Set(bookings.map((b) => b.eventId).filter(Boolean));
+  const upcomingBk = new Map(bookings.filter((b) => b.date >= t).sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)).map((b) => [bookKey(b.projectId, b.planId), b]));
   const siteName = Object.fromEntries(projects.map((p) => [p.id, p.site || 'Site']));
   // inspections due per day (site · drawing groups)
   const insp = {};
@@ -2161,9 +2165,9 @@ async function renderCalendar() {
         <button type="button" class="icon-btn" id="cal-next" aria-label="Next month">›</button>
         <button type="button" class="btn sm" id="cal-today">Today</button></div>
       <div class="cal-grid" id="cal-grid"><div class="cal-wd">MON</div><div class="cal-wd">TUE</div><div class="cal-wd">WED</div><div class="cal-wd">THU</div><div class="cal-wd">FRI</div><div class="cal-wd">SAT</div><div class="cal-wd">SUN</div>
-        ${Array.from({ length: 42 }, (_, i) => { const d = isoAdd(gridStart, i); return `<button type="button" class="cal-day ${d.startsWith(month) ? '' : 'is-out'} ${d === t ? 'is-today' : ''} ${d === day ? 'is-sel' : ''}" data-d="${d}"><span class="cal-n">${Number(d.slice(8))}</span><span class="cal-dots" data-dots="${d}">${tByDay[d] ? '<i class="dot-task"></i>' : ''}${insp[d] ? '<i class="dot-insp"></i>' : ''}</span></button>`; }).join('')}
+        ${Array.from({ length: 42 }, (_, i) => { const d = isoAdd(gridStart, i); return `<button type="button" class="cal-day ${d.startsWith(month) ? '' : 'is-out'} ${d === t ? 'is-today' : ''} ${d === day ? 'is-sel' : ''}" data-d="${d}"><span class="cal-n">${Number(d.slice(8))}</span><span class="cal-dots" data-dots="${d}">${bkByDay[d] ? '<i class="dot-bk"></i>' : ''}${tByDay[d] ? '<i class="dot-task"></i>' : ''}${insp[d] ? '<i class="dot-insp"></i>' : ''}</span></button>`; }).join('')}
       </div>
-      <p class="cal-key small muted"><span><i class="dot-ev"></i> Google Calendar</span><span><i class="dot-task"></i> Task</span><span><i class="dot-insp"></i> Inspection due</span></p>
+      <p class="cal-key small muted"><span><i class="dot-ev"></i> Google Calendar</span><span><i class="dot-task"></i> Task</span><span><i class="dot-insp"></i> Inspection due</span><span><i class="dot-bk"></i> Booked visit</span></p>
       <section class="panel cal-dayp" id="cal-dayp"><p class="small muted">Loading…</p></section>
       <p class="small muted" id="cal-note"></p>
     </main>`;
@@ -2187,18 +2191,27 @@ async function renderCalendar() {
     const ins = insp[d] || [];
     const overIns = d === t ? groups.filter((g) => g.cat === 'over') : [];
     const evRow = (e) => `<div class="cal-ev"><span class="cal-time">${e.allDay ? 'All day' : esc(e.time)}</span><span class="keep-case">${esc(e.title)}${e.taskId ? ' <small class="muted">(Google task)</small>' : ''}</span>${e.taskId ? `<a class="link-btn" href="https://tasks.google.com/task/${encodeURIComponent(e.taskId)}" target="_blank" rel="noopener">Open</a>` : e.link ? `<a class="link-btn" href="${esc(e.link)}" target="_blank" rel="noopener">Open</a>` : ''}</div>`;
-    const inspRow = (g, n, over) => `<div class="cal-ins" data-key="${esc(g.key)}"><span>${over ? '<b class="danger-text">Overdue</b> · ' : ''}${esc(g.project.site || 'Site')}${g.plan ? ' · ' + esc(g.plan.name || 'Drawing') : ''}<small> · ${n} door${n === 1 ? '' : 's'}</small></span><button type="button" class="btn sm cal-go">Inspect</button></div>`;
+    const inspRow = (g, n, over) => { const bk = upcomingBk.get(bookKey(g.project.id, g.plan?.id)); return `<div class="cal-ins" data-key="${esc(g.key)}"><span>${over ? '<b class="danger-text">Overdue</b> · ' : ''}${esc(g.project.site || 'Site')}${g.plan ? ' · ' + esc(g.plan.name || 'Drawing') : ''}<small> · ${n} door${n === 1 ? '' : 's'}${bk ? ' · booked ' + esc(bookWhen(bk)) : ''}</small></span><span class="cal-btns"><button type="button" class="btn sm ghost cal-book">${bk ? 'Change' : 'Book'}</button><button type="button" class="btn sm cal-go">Inspect</button></span></div>`; };
+    const dayBk = (bkByDay[d] || []).slice().sort((a, b) => (a.allDay ? '' : a.start).localeCompare(b.allDay ? '' : b.start));
+    const bkRow = (b) => `<div class="cal-ins cal-bk" data-bk="${esc(b.id)}"><span><span class="cal-time">${b.allDay ? 'All day' : esc(b.start)}</span> <span>${esc(b.title)}</span>${b.eventId ? '' : ' <small class="muted">(not in Google Calendar)</small>'}</span><span class="cal-btns"><button type="button" class="btn sm ghost cal-bkch">Change</button><button type="button" class="btn sm cal-bkgo">Inspect</button></span></div>`;
     $('#cal-dayp').innerHTML = `<div class="cal-dayh"><b>${dt.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })}</b><button type="button" class="btn sm primary" id="cal-addtk">+ Task</button></div>
       ${ev.note === 'loading' ? '<p class="small muted">Getting Google Calendar…</p>' : ''}
+      ${dayBk.length ? `<h3 class="cal-sub">Booked visits</h3>${dayBk.map(bkRow).join('')}` : ''}
       ${evs.length ? `<div class="cal-evs">${evs.map(evRow).join('')}</div>` : ''}
       ${overdueTasks.length ? `<h3 class="cal-sub danger-text">Overdue tasks</h3><div class="tk-list">${overdueTasks.map((x) => taskRowHtml(x, siteName)).join('')}</div>` : ''}
       ${dayTasks.length || doneToday.length ? `<h3 class="cal-sub">Tasks</h3><div class="tk-list">${[...dayTasks, ...doneToday].map((x) => taskRowHtml(x, siteName)).join('')}</div>` : ''}
       ${ins.length || overIns.length ? `<h3 class="cal-sub">Inspections due</h3>${overIns.map((g) => inspRow(g, g.doors.filter((x) => x.nextDue < t).length, true)).join('')}${ins.map((r) => inspRow(r.g, r.n, false)).join('')}` : ''}
-      ${!evs.length && !dayTasks.length && !overdueTasks.length && !doneToday.length && !ins.length && !overIns.length && ev.note !== 'loading' ? '<p class="small muted">Nothing on this day.</p>' : ''}`;
+      ${!dayBk.length && !evs.length && !dayTasks.length && !overdueTasks.length && !doneToday.length && !ins.length && !overIns.length && ev.note !== 'loading' ? '<p class="small muted">Nothing on this day.</p>' : ''}`;
     $('#cal-addtk').onclick = async () => { if (await editTask(null, { due: d })) { await taskChanged(redraw); } };
     wireTaskRows(tasks, redraw);
     const byKey = Object.fromEntries(groups.map((g) => [g.key, g]));
     $$('#cal-dayp .cal-go').forEach((b) => (b.onclick = () => { const g = byKey[b.closest('.cal-ins').dataset.key]; go(g.plan ? { view: 'plan', projectId: g.project.id, planId: g.plan.id } : { view: 'project', projectId: g.project.id, tab: 'doors' }); }));
+    $$('#cal-dayp .cal-book').forEach((b) => (b.onclick = async () => { const g = byKey[b.closest('.cal-ins').dataset.key]; if (await bookVisit(g, upcomingBk.get(bookKey(g.project.id, g.plan?.id)) || null)) redraw(); }));
+    const bkById = Object.fromEntries(bookings.map((x) => [x.id, x]));
+    // a booked visit's group: the inspections due on that drawing (any date), else just its doors
+    const groupOf = async (bk) => groups.find((g) => g.project.id === bk.projectId && (g.plan?.id || '') === (bk.planId || '')) || { key: bookKey(bk.projectId, bk.planId), project: (await db.get('projects', bk.projectId)) || { id: bk.projectId, site: bk.site }, plan: bk.planId ? await db.get('plans', bk.planId) : null, doors: (await db.projectDoors(bk.projectId)).filter((x) => (x.planId || '') === (bk.planId || '')) };
+    $$('#cal-dayp .cal-bkch').forEach((b) => (b.onclick = async () => { const bk = bkById[b.closest('.cal-bk').dataset.bk]; if (await bookVisit(await groupOf(bk), bk)) redraw(); }));
+    $$('#cal-dayp .cal-bkgo').forEach((b) => (b.onclick = () => { const bk = bkById[b.closest('.cal-bk').dataset.bk]; go(bk.planId ? { view: 'plan', projectId: bk.projectId, planId: bk.planId } : { view: 'project', projectId: bk.projectId, tab: 'doors' }); }));
   };
   $$('.cal-day').forEach((b) => (b.onclick = () => {
     const d = b.dataset.d;
@@ -2212,6 +2225,7 @@ async function renderCalendar() {
   if (!$('#cal-grid')) return; // left the page
   for (const e of ev.items) {
     if (e.taskId && (tasksLinked || titlesOn.has(e.date + '|' + e.title.trim().toLowerCase()))) continue; // shown as a task already
+    if (bkEvIds.has(e.id)) continue; // a booked visit: shown under Booked visits
     let d = e.date;
     for (let i = 0; i < 31 && d && (d < e.end || d === e.date); i++, d = isoAdd(d, 1)) (evByDay[d] = evByDay[d] || []).push(e);
   }
@@ -2233,9 +2247,124 @@ async function renderCalendar() {
   if (tasksGoogleOk() && Date.now() - tkLast.at > 60e3 && !tkSyncing) syncTasksNow({ quiet: true }).then((r) => { if (r && (r.added || r.pulled || r.removed)) redraw(); });
 }
 
+// ---------- Book a visit into Google Calendar (owner, 23 Dec 2026) ----------
+// A booking is a settings row kind 'booking' (syncs per record). The event goes into the owner's Google Calendar: on the
+// web address through his Google sign-in, inside the Claude app through the Google Calendar connector. With neither, the
+// booking is kept in the app and a calendar file is offered. No guests are ever added (nothing is sent to customers).
+const isBooking = (x) => x && x.kind === 'booking' && !x.deleted;
+async function allBookings() { return (await db.all('settings')).filter(isBooking); }
+const bookKey = (projectId, planId) => `${projectId}|${planId || ''}`;
+const BOOK_LEN = [[60, '1 hour'], [120, '2 hours'], [180, '3 hours'], [240, 'Half day (4 hours)'], [480, '8 hours'], [0, 'All day']];
+function bookTimes(b) {
+  if (b.allDay) return { start: `${b.date}T00:00:00`, end: `${isoAdd(b.date, 1)}T00:00:00`, endDate: isoAdd(b.date, 1) };
+  const e = new Date(`${b.date}T${b.start}:00`);
+  e.setMinutes(e.getMinutes() + (Number(b.mins) || 120));
+  const p2 = (n) => String(n).padStart(2, '0');
+  const end = `${ymdOf(e)}T${p2(e.getHours())}:${p2(e.getMinutes())}:00`;
+  return { start: `${b.date}T${b.start}:00`, end, endDate: ymdOf(e) };
+}
+const bookWhen = (b) => `${new Date(b.date + 'T12:00:00').toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })}${b.allDay ? ' · all day' : ' · ' + b.start}`;
+// where the event can go from here: 'google' (web address, signed in), 'claude' (connector), or null
+async function calRoute() {
+  if (googleHere()) return googleState().signedIn ? { via: 'google' } : null;
+  if (window.claude?.use) { const mcp = await window.claude.use('mcp').catch(() => null); return mcp ? { via: 'claude', mcp } : null; }
+  return null;
+}
+async function calPut(route, b, eventId) {
+  const t = bookTimes(b);
+  if (route.via === 'google') {
+    const x = { title: b.title, notes: b.notes, place: b.place, date: b.date, start: b.start, allDay: b.allDay, endTime: t.end, endDate: t.endDate };
+    return eventId ? gCalPatch(eventId, x) : gCalInsert(x);
+  }
+  const input = { summary: b.title, description: b.notes, startTime: t.start, endTime: t.end, ...(b.place ? { location: b.place } : {}), ...(b.allDay ? { allDay: true } : {}) };
+  const r = eventId
+    ? await route.mcp.callTool('Google Calendar', 'update_event', { eventId, ...input, ...(b.allDay ? {} : { allDay: false }) })
+    : await route.mcp.callTool('Google Calendar', 'create_event', input);
+  const p = r?.payload ?? r ?? {};
+  const id = p.id || p.eventId || p.event?.id || eventId || '';
+  const link = [p.htmlLink, p.link, p.event?.htmlLink].find((u) => typeof u === 'string' && u.startsWith('https://')) || '';
+  return { id, link };
+}
+async function calDel(route, eventId) {
+  if (route.via === 'google') return gCalDelete(eventId);
+  try { await route.mcp.callTool('Google Calendar', 'delete_event', { eventId }); } catch (e) { if (!/not ?found|404|410|deleted/i.test(String(e?.message || ''))) throw e; }
+}
+const calErr = (e) => (e?.code === 'google_signin' ? e.message : connectorError(e, 'Google Calendar'));
+// g = a Schedule group ({project, plan, doors, first}); b0 = the booking already made for it (Change)
+async function bookVisit(g, b0 = null) {
+  const t = today();
+  const due = g.doors.map((d) => d.nextDue).filter(Boolean).sort();
+  const firstDue = due[0] || t;
+  const date0 = b0?.date || (firstDue > t ? firstDue : isoAdd(t, 1));
+  const n = g.doors.length;
+  const place = (g.project.address || '').trim().replace(/\s*\n\s*/g, ', ');
+  const title0 = b0?.title || `Inspection – ${g.project.site || 'Site'}${g.plan ? ' · ' + (g.plan.name || 'Drawing') : ''} (${n} door${n === 1 ? '' : 's'})`;
+  const doorLines = g.doors.slice(0, 40).map((d) => `${String(d.pinNo || '').padStart(3, '0')} · ${d.location || d.ref || ''}${d.nextDue ? ' · due ' + fmtDate(d.nextDue) : ''}`);
+  const notes0 = b0?.notes || [`${n} door${n === 1 ? '' : 's'} due for inspection${g.plan ? ' on ' + (g.plan.name || 'the drawing') : ''}.`, ...doorLines, ...(n > 40 ? [`+ ${n - 40} more`] : []), '', 'Booked from the FSCF Ireland Ltd app.'].join('\n');
+  const lenNow = b0 ? (b0.allDay ? 0 : Number(b0.mins) || 120) : 120;
+  const route = await calRoute();
+  const where = route?.via === 'google' ? 'your Google Calendar' : route ? 'your Google Calendar (through Claude)' : '';
+  const r = await dialog({
+    title: b0 ? 'Change the booked visit' : 'Book the visit',
+    body: `<p class="small muted keep-case">${esc(g.project.site || 'Site')}${g.plan ? ' · ' + esc(g.plan.name || '') : ''} · ${n} door${n === 1 ? '' : 's'} · first due ${fmtDate(firstDue)}</p>
+      <div class="bk-grid"><label class="field"><span>Date</span><input type="date" name="date" value="${esc(date0)}" required></label>
+      <label class="field"><span>Start</span><input type="time" name="start" value="${esc(b0?.start || '08:30')}" step="300"></label></div>
+      <label class="field"><span>How long</span><select name="mins">${BOOK_LEN.map(([v, l]) => `<option value="${v}" ${v === lenNow ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="field"><span>Title</span><input name="title" value="${esc(title0)}"></label>
+      <label class="field"><span>Where</span><input name="place" value="${esc(b0 ? b0.place || '' : place)}" placeholder="Site address"></label>
+      <label class="field"><span>Notes</span><textarea name="notes" rows="5">${esc(notes0)}</textarea></label>
+      <p class="small muted">${where ? `Goes into ${where}. No guests are added, so nobody else is emailed.` : `Google Calendar can't be reached from here${googleHere() ? ' (sign in with Google in Settings › Google)' : ''}: the booking is kept in the app and you get a calendar file for your phone's calendar.`}</p>`,
+    buttons: [{ label: 'Cancel', value: false }, ...(b0 ? [{ label: 'Remove booking', value: 'del', kind: 'danger' }] : []), { label: b0 ? 'Save' : 'Book', value: true, kind: 'primary' }],
+  });
+  if (r.value === 'del') return cancelBooking(b0);
+  if (r.value !== true) return false;
+  const v = r.data;
+  if (!v.date) return toast('Pick a date', 'error'), false;
+  const mins = Number(v.mins);
+  const b = { ...(b0 || { id: 'booking-' + db.uid(), kind: 'booking', projectId: g.project.id, planId: g.plan?.id || '' }), site: g.project.site || '', plan: g.plan?.name || '', date: v.date, start: v.start || '08:30', mins: mins || 0, allDay: !mins, title: (v.title || title0).trim(), place: (v.place || '').trim(), notes: v.notes || '', doors: n, by: lists.inspector || '', at: new Date().toISOString() };
+  let ok = false;
+  if (route) {
+    const stop = busy(b0?.eventId ? 'Moving it in Google Calendar…' : 'Adding it to Google Calendar…');
+    try {
+      const sameRoute = b0?.eventId && b0.via === route.via;
+      if (b0?.eventId && !sameRoute) { try { await calDel(route, b0.eventId); } catch { /* made from the other copy of the app: leave it */ } }
+      const res = await calPut(route, b, sameRoute ? b0.eventId : '');
+      Object.assign(b, { eventId: res.id, link: res.link || b0?.link || '', via: route.via });
+      ok = true;
+    } catch (e) {
+      toast(calErr(e), 'error');
+    } finally { stop.done(); }
+  }
+  if (!ok) Object.assign(b, { via: b0?.eventId ? b0.via : 'file' });
+  await db.put('settings', b);
+  calCache.clear();
+  if (ok) { if (b.link) toastAction(`Booked ${bookWhen(b)} in Google Calendar`, 'Open', () => window.open(b.link, '_blank', 'noopener')); else toast(`Booked ${bookWhen(b)} in Google Calendar`); }
+  else {
+    const ics = new Blob([bookingIcs(b)], { type: 'text/calendar' });
+    const yes = await confirmBox('Booking kept in the app', `${bookWhen(b)}. It is not in Google Calendar${route ? ' (it did not answer)' : ''}. Save a calendar file to add it to your phone's calendar?`, 'Save calendar file');
+    if (yes) await saveFile(`${safeName(b.title)}.ics`, ics);
+  }
+  return true;
+}
+async function cancelBooking(b) {
+  if (!(await confirmBox('Remove this booking?', `${b.title} · ${bookWhen(b)}${b.eventId ? '. It is taken out of your Google Calendar too.' : ''}`, 'Remove', true))) return false;
+  if (b.eventId) {
+    const route = await calRoute();
+    if (route && route.via === (b.via || route.via)) {
+      try { await calDel(route, b.eventId); } catch (e) { toast(calErr(e) + ' The booking is removed from the app only.', 'error'); }
+    } else toast('Remove it from Google Calendar by hand too (it was added from the other copy of the app).');
+  }
+  await db.remove('settings', b.id);
+  calCache.clear();
+  toast('Booking removed');
+  return true;
+}
+
 async function renderScheduleInsp() {
-  const groups = await scheduleGroups();
-  const counts = await schedCounts();
+  const [groups, counts, bookings] = await Promise.all([scheduleGroups(), schedCounts(), allBookings()]);
+  const t0 = today();
+  const bkMap = new Map(bookings.filter((b) => b.date >= t0).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).reverse().map((b) => [bookKey(b.projectId, b.planId), b]));
+  const bkOf = (g) => bkMap.get(bookKey(g.project.id, g.plan?.id));
   const f = state.schedF || 'all';
   const n = (c) => groups.filter((g) => g.cat === c).length;
   const fmtDays = (g) => (g.days < 0 ? `${-g.days} day${g.days === -1 ? '' : 's'} overdue` : g.days === 0 ? 'due today' : `in ${g.days} day${g.days === 1 ? '' : 's'}`);
@@ -2252,7 +2381,8 @@ async function renderScheduleInsp() {
           <div class="sch-list">${list.map((g, i) => `<div class="sch-row ${cls}" data-key="${esc(g.key)}">
             <div class="sch-main"><b>${esc(g.project.site || 'Site')}${g.plan ? ' · ' + esc(g.plan.name || 'Drawing') : ''}</b>
               <small>${g.doors.length} door${g.doors.length === 1 ? '' : 's'} · due ${fmtDate(g.first)} · <span class="sch-when">${fmtDays(g)}</span></small>
-              <button type="button" class="link-btn sch-toggle">Show doors</button></div>
+              ${bkOf(g) ? `<small class="sch-booked">${icon('calendar')} Booked ${esc(bookWhen(bkOf(g)))}${bkOf(g).eventId ? '' : ' (not in Google Calendar)'}</small>` : ''}
+              <span class="sch-links"><button type="button" class="link-btn sch-toggle">Show doors</button><button type="button" class="link-btn sch-book">${bkOf(g) ? 'Change booking' : 'Book a visit'}</button></span></div>
             <button type="button" class="btn sm ${c === 'later' ? '' : 'primary'} sch-go">Inspect</button>
             <div class="sch-doors" hidden>${g.doors.slice(0, 80).map((d) => `<button type="button" class="sch-door" data-door="${esc(d.id)}"><span>${esc(String(d.pinNo || '').padStart(3, '0'))} · ${esc(d.location || d.ref || '')}${d.doorType ? ' · ' + esc(d.doorType) : ''}</span><span>${fmtDate(d.nextDue)}</span></button>`).join('')}${g.doors.length > 80 ? `<p class="small muted">+ ${g.doors.length - 80} more</p>` : ''}</div>
           </div>`).join('')}</div>`;
@@ -2264,6 +2394,7 @@ async function renderScheduleInsp() {
   $$('.sch-chips .chip').forEach((b) => (b.onclick = () => { state.schedF = b.dataset.f; state.schedTab = 'insp'; mountedKey = null; render(); }));
   $$('.sch-toggle').forEach((b) => (b.onclick = () => { const box = b.closest('.sch-row').querySelector('.sch-doors'); box.hidden = !box.hidden; b.textContent = box.hidden ? 'Show doors' : 'Hide doors'; }));
   const byKey = Object.fromEntries(groups.map((g) => [g.key, g]));
+  $$('.sch-book').forEach((b) => (b.onclick = async () => { const g = byKey[b.closest('.sch-row').dataset.key]; if (await bookVisit(g, bkOf(g) || null)) { mountedKey = null; render(); } }));
   $$('.sch-go').forEach((b) => (b.onclick = () => {
     const g = byKey[b.closest('.sch-row').dataset.key];
     if (g.plan) go({ view: 'plan', projectId: g.project.id, planId: g.plan.id });

@@ -2900,3 +2900,14 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .sched .sch-door span:last-child { flex: none; }
 .sched .cal-ins .btn, .sched .cr-row .btn { flex: none; }
 .cal-key { gap: 4px 12px; } .cal-key span { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; } .cal-key span i { margin-left: 0; }
+/* v0.126.0 Booked visits (Schedule) */
+.dot-bk { background: #2e8540; }
+.sch-booked { display: flex !important; align-items: center; gap: 4px; color: #2e8540 !important; font-weight: 700; }
+.sch-booked svg { width: 14px; height: 14px; flex: none; }
+.sch-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.cal-btns { display: flex; gap: 6px; flex: none; }
+.cal-bk { border-left: 3px solid #2e8540; padding-left: 8px; }
+.bk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bk-grid > * { min-width: 0; } .bk-grid input { width: 100%; min-width: 0; box-sizing: border-box; }
+.cal-ins { flex-wrap: wrap; } .cal-ins > span:first-child { flex: 1 1 170px; min-width: 0; overflow-wrap: anywhere; }
+.cal-ins .cal-btns { margin-left: auto; }
