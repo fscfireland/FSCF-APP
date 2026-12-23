@@ -2158,4 +2158,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   DMP_STOCK codes DMP-001…006 (category Fire dampers) added at 0 by `seedDmpStock` (flag dmpStock1, owner only, ids
   stock-seed-dmp001…; supplier and price to set). matstd: DMP fire damper = I.S. EN 15650. Report heading uses the item word
   ("…return the damper to…", reportMats rows.item). Other trades (alarm, emergency lighting, extinguishers, fire stopping) still
-  use materials on the fail item card. GUIDE_REV 112 (text only).
+  use materials on the fail item card. GUIDE_REV 112 (text only). Live version 1798033449-f6c4 (next base_version).
