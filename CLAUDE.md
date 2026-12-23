@@ -2326,3 +2326,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   €636) from his email 15/07/2026 (photos → PDF) and Marcello Antolovi (MAPD) invoice 159 (13/07, €450, emailed 13/07 as .docx →
   PDF) filed in Drive › VAT JULY AUG; all paid 15/07/2026 (TR at 80 %, 20 % RCT; file names carry invoice and paid amounts so the
   app matches them). Added to private/vat-drive-2026.json. Jul–Aug missing now 13. Live version 1798061454-0073 (next base_version).
+- v0.131.8 (23 Dec 2026): more 2026 receipts from the owner's emails / uploads filed in the Drive VAT folders and added to
+  private/vat-drive-2026.json (details there, not in the repo). vat.js matchLines: a Drive file naming several amounts (one order
+  paid in parts) covers one payment per amount. Live version 1798062208-b8bf (next base_version).

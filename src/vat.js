@@ -236,8 +236,10 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     }
     if (x.rcpts.length) { x.st = x.rcpts.some((r) => r.rtype === 'payment') && !x.rcpts.some((r) => r.rtype !== 'payment') ? 'rcpt' : 'have'; return x; }
     if (l.driveFile) { x.st = 'have'; return x; }
-    const f = driveFiles.find((f) => !usedF.has(f.id) && f.amts.some((a) => Math.abs(a - l.out) < 0.005) && (!f.date || days(f.date, l.date) <= 45));
-    if (f) { usedF.add(f.id); x.driveFile = { id: f.id, title: f.title, url: f.url }; x.driveNew = true; x.st = 'have'; return x; }
+    // a file naming several amounts (one order paid in parts, e.g. "168.45 PAID 83.45 AND 85.00") covers one payment per amount
+    const amtKey = (f) => f.amts.length > 1 ? f.id + ':' + l.out.toFixed(2) : f.id;
+    const f = driveFiles.find((f) => !usedF.has(f.id) && !usedF.has(amtKey(f)) && f.amts.some((a) => Math.abs(a - l.out) < 0.005) && (!f.date || days(f.date, l.date) <= 45));
+    if (f) { usedF.add(amtKey(f)); x.driveFile = { id: f.id, title: f.title, url: f.url }; x.driveNew = true; x.st = 'have'; return x; }
     const words = `${l.desc} ${l.tab || ''}`;
     // a receipt / order number on the FSCF tab line that is in a file name (e.g. #1027-TF205640, 794050)
     const refs = [...new Set((String(l.tab || '').match(/\d{5,}/g) || []).filter((r) => r.length <= 12))];
