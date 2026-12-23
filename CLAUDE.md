@@ -2222,5 +2222,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   YEAR-END VAT (23 Dec 2026): Drive › 04 FINANCE › 2026 ALL VAT RETURN FOLDERS (1quzpz1ryKwWL98UoB1fJyKDechHgcf-L) with 0 READ FIRST
   (issues for Fiona, invoices + changes PDF, receipts checklist PDF + xlsx, Proline / Inniskeen missing invoices, to-do list, tidy
   script), 1 JAN-FEB, 7 SALES INVOICES (one PDF per period), 8 AIB BANK STATEMENTS (month folders), 9 PERSONAL. The owner runs
-  docs/tools/drive-tidy-2026.gs (Apps Script, preview then tidy) to move the period folders in. Google Calendar reminder 30/12/2026 09:00.
+  docs/tools/drive-tidy-2026.gs (Apps Script, preview then tidy) to move the period folders in. Google Calendar reminder 30/12/2026 09:00. Live version 1798045288-ad8b (next base_version).
 
