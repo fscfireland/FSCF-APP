@@ -25,6 +25,7 @@ const SPEC = [
   ['Home › Time bar: Sign in / Switch / Sign out / Timesheet › Timesheet', { go: { view: 'time' } }],
   ['Home › Time bar: Sign in / Switch / Sign out / Timesheet › Saturday reminder', { go: { view: 'time' } }],
   ['Home › Locked / Unlocked', { go: P, sel: '#owner-lock', prep: 'pin' }],
+  ['Home › Sync button', { go: P, sel: '#home-sync' }],
   ['Home › Backup button', { go: P, sel: '#home-backup' }],
   ['Home › Continue', { go: P, sel: '#qk-cont' }],
   ['Home › New site', { go: P, sel: '#qk-new' }],

@@ -691,7 +691,9 @@ async function renderProjects() {
           const open = priced();
           const padlock = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${open ? 'M8 11V7a4 4 0 0 1 7.5-2' : 'M8 11V7a4 4 0 0 1 8 0v4'}"/></svg>`;
           const lock = lists.libPin ? `<button type="button" class="rnd-btn rnd-lock ${open ? 'is-open' : ''}" id="owner-lock" role="switch" aria-checked="${open ? 'true' : 'false'}" title="${open ? 'Prices shown' : 'Prices hidden'}" aria-label="${open ? 'Prices unlocked: tap to lock' : 'Prices locked: tap to unlock'}">${padlock}<span>${open ? 'Unlocked' : 'Locked'}</span></button>` : '';
-          return `${lock}<button type="button" class="rnd-btn rnd-bk bk-${tone}" id="home-backup" title="${esc(said)}" aria-label="${esc(said)}: tap to back up now">${icon('cloud')}<span>Backup</span></button>`;
+          // owner, 23 Dec 2026: Sync on Home (was only in Settings › Online sync); colour set after drawing (syncDot)
+          const syncB = `<button type="button" class="rnd-btn rnd-sync" id="home-sync" title="Sync with your other devices" aria-label="Sync with your other devices"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/></svg><span>Sync</span></button>`;
+          return `${lock}${syncB}<button type="button" class="rnd-btn rnd-bk bk-${tone}" id="home-backup" title="${esc(said)}" aria-label="${esc(said)}: tap to back up now">${icon('cloud')}<span>Backup</span></button>`;
         })()}
       </div>
       <div class="time-bar" id="time-bar"></div>
@@ -767,6 +769,19 @@ async function renderProjects() {
   $('#qk-quote')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) quoteFromReport(null); });
   $('#my-business')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) go({ view: 'business' }); });
   $('#my-quotes')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) go({ view: 'quotes' }); });
+  syncDot();
+  $('#home-sync')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const st = await sync.status().catch(() => ({}));
+    if (!st.user) {
+      toast(window.claude ? 'Syncing works on the web address, not inside the Claude app. Sign in there in Settings › Online sync.' : 'Sign in first: Settings › Online sync');
+      go({ view: 'settings' });
+      setTimeout(() => $('#s-sync')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 400);
+      return;
+    }
+    btn.classList.add('is-busy');
+    try { await runSync(true); } finally { btn.classList.remove('is-busy'); syncDot(); }
+  });
   $('#home-backup')?.addEventListener('click', async () => {
     if (await backupEverythingToDrive(await db.all('projects'))) return;
     const b = busy('Preparing backup…');
@@ -4459,6 +4474,18 @@ async function fixOldDoorTypes() {
     if (!d.deleted && OLD_DOOR_TYPES[d.doorType]) await db.putRaw('doors', { ...d, doorType: OLD_DOOR_TYPES[d.doorType] });
   }
 }
+// Home Sync button colour: green = synced in the last 15 min, amber = longer ago / last sync had a problem, grey = not signed in
+async function syncDot() {
+  const b = document.getElementById('home-sync');
+  if (!b) return;
+  const st = await sync.status().catch(() => ({}));
+  const mins = st.lastSync ? (Date.now() - Date.parse(st.lastSync)) / 6e4 : null;
+  const tone = !st.user ? 'off' : st.lastError || mins === null || mins > 15 ? 'amber' : 'green';
+  b.classList.remove('sy-off', 'sy-amber', 'sy-green');
+  b.classList.add('sy-' + tone);
+  const said = !st.user ? 'Not signed in to online sync' : st.lastSync ? `Last synced ${new Date(st.lastSync).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })}${st.lastError ? ' (' + st.lastError + ')' : ''}` : 'Not synced yet';
+  b.title = said; b.setAttribute('aria-label', said + ': tap to sync now');
+}
 async function runSync(loud = false) {
   if (!(await sync.signedIn())) return;
   const role0 = (await sync.status()).role;
@@ -4482,6 +4509,7 @@ async function runSync(loud = false) {
       if (!editing || openChanged) render();
       else toast(`${r.got} change${r.got === 1 ? '' : 's'} from your other devices: they show when you close this`);
     }
+    syncDot();
     if (loud) toast(r.skipped ? `Synced ${r.sent} sent, ${r.got} received, but ${r.skipped} could not be sent: ${r.firstFailure}` : r.sent || r.got ? `Synced: ${r.sent} sent, ${r.got} received` : 'Everything is up to date', r.skipped ? 'error' : undefined);
   } catch (err) {
     bz?.done();
@@ -4825,17 +4853,25 @@ async function pickStockList(cur, title, intro) {
   const r = await dialog({
     title,
     body: `${intro ? `<p class="small muted">${intro}</p>` : ''}
-      <label class="field"><span>Find an item (code or name)</span><input type="search" class="pp-find" placeholder="e.g. SEA-012 or hinge"></label>
+      <div class="pp-tools"><label class="field"><span>Group</span><select class="pp-grp"><option value="">All groups</option>${cats.map((g) => `<option>${esc(g)}</option>`).join('')}</select></label>
+      <label class="field"><span>Find an item (code, size or name)</span><input type="search" class="pp-find" placeholder="e.g. SEA-012, 20x4 or hinge"></label></div>
       ${(cur || []).length ? `<h3 class="pp-h">Chosen</h3><div class="pp-list">${items.map((x, j) => [x, j]).filter(([x]) => have.has(x.id)).map(([x, j]) => row(x, j)).join('')}</div>` : ''}
       ${cats.map((g) => `<h3 class="pp-h pp-cat" data-g="${esc(g)}">${esc(g)}</h3><div class="pp-list" data-g="${esc(g)}">${items.map((x, j) => [x, j]).filter(([x]) => (stockCat(x) || 'Other') === g && !have.has(x.id)).map(([x, j]) => row(x, j)).join('')}</div>`).join('')}`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Save materials', value: true, kind: 'primary' }],
     onOpen: (form) => {
       $$('.sk-qty', form).forEach((q) => q.addEventListener('input', () => { q.closest('.pp-row').querySelector('input[type=checkbox]').checked = Number(q.value) > 0; }));
-      $('.pp-find', form).addEventListener('input', (e) => {
-        const t = e.target.value.trim().toLowerCase();
-        $$('.pp-row', form).forEach((rw) => { rw.hidden = !!t && !rw.dataset.n.includes(t) && !rw.querySelector('input[type=checkbox]').checked; });
+      const filt = () => {
+        const words = $('.pp-find', form).value.trim().toLowerCase().replace(/\s*x\s*/g, 'x').split(/\s+/).filter(Boolean);
+        const g = $('.pp-grp', form).value;
+        $$('.pp-row', form).forEach((rw) => {
+          const n = rw.dataset.n.replace(/\s*x\s*/g, 'x');
+          const inG = !g || rw.closest('.pp-list')?.dataset.g === g || !rw.closest('.pp-list')?.dataset.g;
+          rw.hidden = !rw.querySelector('input[type=checkbox]').checked && (!inG || (words.length && !words.every((w) => n.includes(w))));
+        });
         $$('.pp-list[data-g]', form).forEach((l) => { const any = $$('.pp-row', l).some((x) => !x.hidden); l.hidden = !any; const h = $(`.pp-cat[data-g="${CSS.escape(l.dataset.g)}"]`, form); if (h) h.hidden = !any; });
-      });
+      };
+      $('.pp-find', form).addEventListener('input', filt);
+      $('.pp-grp', form).addEventListener('change', filt);
     },
   });
   if (!r.value) return null;
@@ -13149,9 +13185,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.126.1';
+const VERSION_TAG = 'app v0.126.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Book inspection visits into Google Calendar; checklist questions now show their heading and source (HSE 6 point = HSE Fire Register); Google tasks no longer doubled; pins can\'t close themselves when you tap Next fast; long names on the Schedule stay inside the page.';
+const WHATS_NEW = 'Sync button on Home (two arrows: one tap sends and receives, green = synced recently). Drop seals and seals in the materials picker now have a search box and a Type drop-down.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -14106,6 +14142,21 @@ async function drawSheet(door) {
   // items in the same category (e.g. every drop seal size) + quantity; outcomes ("Flag for discussion with client") shown
   // as notes; Add a material from the whole stock list. Changing anything keeps this door's own list (stockNeed 'q:<id>').
   // one materials box on a failed / action question (door checks): pick → quantities → done
+  // sub-types for long groups (owner, 23 Dec 2026: "drop seals and seals should be their own drop-downs or searches as there
+  // are so many of them"): drop seals by family from the code, seals by size / kind from the name
+  const SUB_NAMES = { DRPFF: 'Face fixed', DRPFFN: 'Face fixed (Norseal)', DRPR: 'Routed (generic)', DRPR12: 'Routed 12 x 20', DRPRS: 'Routed Superior 14 x 22', DRPR15: 'Routed 15 x 28', DRPFT: 'Fir tree', DRP: 'Drop seal (old code)' };
+  const subOf = (x) => {
+    const code = String(x.code || '').toUpperCase(), name = stockName(x);
+    if (/^DRP/.test(code)) { let p = code.split('-')[0]; const m = p.match(/^([A-Z]+)\d{3,}$/); if (m) p = m[1]; return SUB_NAMES[p] || p; }
+    if (/^SEA-/.test(code) || /seal|intumescent/i.test(name)) {
+      const k = name.match(/batwing|flipper|hinge pad|glazing tape|lock|sheet|brush|letter/i);
+      if (k) return k[0].replace(/^./, (c) => c.toUpperCase());
+      const z = name.match(/(\d+)\s*x\s*(\d+)/i);
+      return z ? `${z[1]} x ${z[2]} mm` : 'Other seals';
+    }
+    return '';
+  };
+  const qmFind = window.__qmFind || (window.__qmFind = new Map()); // per box: { t: search words, g: sub-type }
   const pickBox = (box, key, { list: list0, own, dflt, byId, catOf, stdGroups, unitOf, qtyBox, glaz, listOf: listOf0 }) => {
     const mk = door.id + key;
     const std = dflt(key);
@@ -14158,16 +14209,22 @@ async function drawSheet(door) {
       const usual = std.filter((m) => m.sid && byId.get(m.sid)).map((m) => byId.get(m.sid));
       const extra = grpItems.filter((x) => qmAll.has(mk) || inList.has(x.id));
       const hiddenN = grpItems.length - extra.length;
+      const big = grpItems.length + usual.length > 10;
+      const subs = big ? [...new Set([...usual, ...grpItems].map(subOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) : [];
+      const fnd = qmFind.get(mk) || { t: '', g: '' };
       const outs = [...new Map([...std, ...list].filter((m) => m.out).map((m) => [m.out, m])).values()];
       const missing = list.filter((m) => m.sid === '' && m.code && !m.out && m.free == null);
-      const row = (id, on, label, cls = '') => `<li class="qp-it ${cls}" data-pick="${esc(id)}"><input type="checkbox" ${on ? 'checked' : ''} tabindex="-1" aria-hidden="true"><span class="qp-nm">${label}</span></li>`;
-      html = `<div class="qp-head"><span>Materials</span><small>Tick what's needed</small></div><ul class="qp-list">
-        ${usual.map((x) => row('s:' + x.id, inList.has(x.id), nm(x), 'is-usual')).join('')}
-        ${extra.map((x) => row('s:' + x.id, inList.has(x.id), nm(x))).join('')}
+      const row = (id, on, label, cls = '', x = null, more = false) => `<li class="qp-it ${cls}" data-pick="${esc(id)}"${x ? ` data-n="${esc((String(x.code || '') + ' ' + String(x.supCode || '') + ' ' + stockName(x)).toLowerCase())}" data-g="${esc(subOf(x))}"` : ''}${more ? ' data-more="1"' : ''}><input type="checkbox" ${on ? 'checked' : ''} tabindex="-1" aria-hidden="true"><span class="qp-nm">${label}</span></li>`;
+      html = `<div class="qp-head"><span>Materials</span><small>Tick what's needed</small></div>
+        ${big ? `<div class="qp-find">${subs.length > 1 ? `<select class="qp-sub" aria-label="Type"><option value="">All types</option>${subs.map((g) => `<option ${g === fnd.g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>` : ''}<input type="search" class="qp-q" placeholder="Search code, size or name" value="${esc(fnd.t)}" aria-label="Search materials"></div>` : ''}
+        <ul class="qp-list">
+        ${usual.map((x) => row('s:' + x.id, inList.has(x.id), nm(x), 'is-usual', x)).join('')}
+        ${(big ? grpItems : extra).map((x) => row('s:' + x.id, inList.has(x.id), nm(x), '', x, !extra.includes(x))).join('')}
         ${missing.map((m) => row('c:' + m.code, true, `<code>${esc(m.code)}</code>Not in your stock list yet`)).join('')}
         ${list.filter((m) => m.free != null).map((m, j) => row('f:' + j, true, `<code>No stock code</code>${esc(m.free || 'Item (type it on the next step)')}`)).join('')}
         ${outs.map((m) => row('o:' + m.out, list.some((x) => x.out === m.out), m.route ? '<code>Labour</code>Routing required' : `<code>Note</code>${esc(m.out)}`)).join('')}
       </ul>
+      ${big ? '<p class="small muted qp-none" hidden>Nothing matches: try other words, or + Item not listed.</p>' : ''}
       ${hiddenN > 0 ? `<button type="button" class="qp-link qp-all">Show all ${hiddenN + extra.length + usual.length} for this question ▾</button>` : ''}
       <button type="button" class="qp-link qp-other">+ Item not listed</button>
       ${own ? '<button type="button" class="qp-link qp-reset">Standard list</button>' : ''}
@@ -14219,6 +14276,23 @@ async function drawSheet(door) {
     }));
     const on = (sel, f) => { const b = $(sel, box); if (b) b.onclick = f; };
     on('.qp-all', () => still('.qp-all', () => { qmAll.add(mk); return fillQMats(); }));
+    const filt = () => {
+      const f = qmFind.get(mk) || { t: '', g: '' };
+      const words = f.t.trim().toLowerCase().replace(/\s*x\s*/g, 'x').split(/\s+/).filter(Boolean);
+      let shown = 0;
+      $$('.qp-it[data-n]', box).forEach((li) => {
+        const n = li.dataset.n.replace(/\s*x\s*/g, 'x');
+        const vis = li.querySelector('input').checked || ((!words.length || words.every((w) => n.includes(w))) && (!f.g || li.dataset.g === f.g) && (!li.dataset.more || qmAll.has(mk) || words.length || f.g));
+        li.hidden = !vis; if (vis) shown++;
+      });
+      const none = $('.qp-none', box); if (none) none.hidden = shown > 0;
+      const all = $('.qp-all', box); if (all) all.hidden = !!(words.length || f.g);
+    };
+    if ($('.qp-find', box)) {
+      $('.qp-q', box)?.addEventListener('input', (e) => { qmFind.set(mk, { ...(qmFind.get(mk) || { g: '' }), t: e.target.value }); filt(); });
+      $('.qp-sub', box)?.addEventListener('change', (e) => { qmFind.set(mk, { ...(qmFind.get(mk) || { t: '' }), g: e.target.value }); filt(); });
+      filt();
+    }
     on('.qp-go', () => { if (!own) save(cur()); setMode(list.filter((m) => !m.out || m.route).length ? 'qty' : 'done'); });
     box.style.overflowAnchor = 'none';
     on('.qp-back', () => setMode('pick'));

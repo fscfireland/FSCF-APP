@@ -2127,3 +2127,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   installed to): fd2016 and fd2026 are already separate check types; he wants checks for the OLDER editions too (BS 8214:2008,
   BS 8214:1990). NOT built: neither edition is in his Drive (only 2016 + 2026), and rule 1 forbids made-up clauses; asked him
   for copies.
+- v0.126.2 (23 Dec 2026, owner): (1) SYNC ON HOME: round button #home-sync (two arrows) in the top row between Lock and Backup;
+  tap = runSync(true) (spins while syncing); not signed in → toast + Settings › Online sync (Claude app: "syncing works on the
+  web address"). Colour by `syncDot()` (also after every background sync): green = synced in the last 15 min, amber = older /
+  last error, grey = not signed in. Round buttons now 58 px (≤ 400 px wide: 52 px / 50 px, space-between) so five fit on the
+  S9+. (2) LONG MATERIAL LISTS (owner: "drop seals and seals should be their own drop-downs or searches"): pickBox pick step,
+  when a question's groups hold more than 10 items, shows a Type drop-down (`subOf`: drop seals by code family = SUB_NAMES
+  Face fixed / Face fixed (Norseal) / Routed (generic) / Routed 12 x 20 / Routed Superior 14 x 22 / Routed 15 x 28 / Fir tree;
+  seals by name = size "20 x 4 mm" or batwing / flipper / hinge pad / glazing tape / lock / sheet / brush) and a search box
+  (code, supplier code, name; "20 x 4" = "20x4"); all items rendered, filtered in place (window.__qmFind per box), ticked
+  items always shown. pickStockList (whole stock list) has a Group drop-down beside its search. GUIDE_REV 111.

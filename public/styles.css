@@ -2911,3 +2911,22 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .bk-grid > * { min-width: 0; } .bk-grid input { width: 100%; min-width: 0; box-sizing: border-box; }
 .cal-ins { flex-wrap: wrap; } .cal-ins > span:first-child { flex: 1 1 170px; min-width: 0; overflow-wrap: anywhere; }
 .cal-ins .cal-btns { margin-left: auto; }
+
+/* v0.126.2 (owner, 23 Dec 2026): Sync on Home = 5 round buttons; a little smaller so they all fit on the Galaxy S9+ */
+.round-row { gap: 6px; }
+.rnd-btn { width: 58px; height: 58px; }
+.rnd-btn.rnd-sync.sy-green { background: #2e7d32; }
+.rnd-btn.rnd-sync.sy-amber { background: #ef6c00; }
+.rnd-btn.rnd-sync.sy-off { background: #6b7075; }
+.rnd-btn.rnd-sync.is-busy svg { animation: rnd-spin 1s linear infinite; }
+@keyframes rnd-spin { to { transform: rotate(-360deg); } }
+@media (max-width: 400px) { .round-row { gap: 4px; justify-content: space-between; } .rnd-btn { width: 52px; height: 52px; font-size: 9.5px; } .rnd-btn .ico, .rnd-btn svg { width: 20px; height: 20px; } }
+@media (max-width: 330px) { .rnd-btn { width: 50px; height: 50px; } }
+
+/* v0.126.2: search + type drop-down in long material lists (drop seals, seals) */
+.qp-find { display: flex; gap: 6px; margin: 4px 0 8px; flex-wrap: wrap; }
+.qp-find .qp-sub { flex: 1 1 140px; min-width: 0; min-height: 38px; }
+.qp-find .qp-q { flex: 2 1 160px; min-width: 0; min-height: 38px; }
+.qp-it[hidden] { display: none !important; }
+.pp-tools { display: grid; grid-template-columns: 1fr; gap: 0 8px; }
+@media (min-width: 560px) { .pp-tools { grid-template-columns: 1fr 1.4fr; } }
