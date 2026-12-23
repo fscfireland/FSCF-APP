@@ -2063,3 +2063,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   banking, not a payee. Payees carry contact / phone / email / address / vat / cro / web (PAYEE_FIELDS; payeeCard on the opened
   payee; editPayee boxes). Still unknown (asked the owner): CRE INV007 BYR-001 €3,200, *MOBI INV3036 A-052 €4,960.24 (probably
   Flamewise), INV396 A-046 €632, INV399 A-065 €508.80, *MOBI A-051 €216, Kingscourt Fil (fuel?) ×3, small shops. GUIDE_REV 108.
+- v0.124.2 (23 Dec 2026, owner: "1 is Roan Byrne I think, 2 is Flamewise, 3 is Thomas Reilly double check, 6 is the diesel fills"):
+  spend.js PAYEE_SEED3 (payee-seed-cre "CRE (Roan Byrne, to confirm)", no invoice found) + ROW_SEED3 (flag spendSeed3). Thomas
+  Reilly's handwritten invoices 396–399 (Drive, his email "Copy of invoices up to date" 15/07/2026), each paid at 80 % (20 % RCT):
+  396 €790 HSEDS A-046 → *MOBI INV396 €632; 397 €270 Dunavon Rathdrum → *MOBI A-051 €216; 398 €120 Kilpeddar closers → *MOBI
+  A-069 TRC €96; 399 €636 Beaufort House Navan → *MOBI INV399 €508.80 (so the owner's "not sure" 4 and 5 are TR Carpentry).
+  INV3036 €4,960.24 → Flamewise (invoice amount not checked; €6,200.30 at 20 % RCT). Kingscourt Fil ×3 (€100.01, €50, €15.99) =
+  diesel → payeeId 'none' (were filed under MATERIALS & SUPPLIES in his FSCF tab; the tab itself not changed).
+- ROADMAP (owner, 23 Dec 2026: Google Tasks "just on the Schedule tab as a task that I can tick … which is fine"): a TASKS tick
+  list on the Schedule tab (add / tick / due date / site), syncs per record; Google Tasks link optional later (web address only).

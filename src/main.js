@@ -45,7 +45,7 @@ import { coForm, coWire, coLine } from './clearop.js';
 import { markupPhoto, plainThumb } from './photomark.js';
 import { SIGNS, STOP_WORDS, SIGN_FOLDER, SIGN_REF, WORKS as SIGN_WORKS, ARROWS as SIGN_ARROWS, signsPdf, signControl, signRev, signNo, setSignControl } from './signs.js';
 import { INC_FORMS, INC_FOLDER, REF as INC_REF, incidentPdf, incidentRegisterPdf, incAnswer } from './incidents.js';
-import { PAYEE_SEED, PAYEE_SEED2, ROW_SEED2, PAYEE_FIELDS, ROW_SEED, SEED_FILE, RCT_RATES, RCT_REF, rowKey, buildSpend, spendYears, byPayee, looksLikeRct20 } from './spend.js';
+import { PAYEE_SEED, PAYEE_SEED2, ROW_SEED2, PAYEE_SEED3, ROW_SEED3, PAYEE_FIELDS, ROW_SEED, SEED_FILE, RCT_RATES, RCT_REF, rowKey, buildSpend, spendYears, byPayee, looksLikeRct20 } from './spend.js';
 import { PO_DRIVE_FOLDER, PO_DRIVE_NAME, PO_FOLDER, PO_STATUS, PO_TYPES, poRef, poNoOf, nextPoNo, lineTotal, itemsTotal, poTotal, invoicedTotal, poClashes, poWords, poPdf, poRegisterPdf } from './po.js';
 import { CDOC_SEED, CDOC_CATS, CDOC_FOLDER, PACK_FOLDER, CDOC_WARN_DAYS, cdocStatus, contractorPackPdf } from './compdocs.js';
 import { MODULES, TRAINING_REV, TRAINING_DRIVE_FOLDER, moduleTitle, fileUrl, fileDownload } from './training.js';
@@ -3323,6 +3323,18 @@ async function payeeList() {
       if (!(await db.getRaw('settings', id))) await db.put('settings', { id, kind: 'spendRow', key, payeeId: 'payee-seed-' + pk, inv, gross: gross || '', checked: gross > 0, note, src: 'Owner named payee, 23/12/2026' });
     }
     await saveLists({ spendSeed2: true });
+  }
+  if (!lists.spendSeed3) {
+    for (const [k, name, kind, words, rct, notes] of PAYEE_SEED3) {
+      const id = 'payee-seed-' + k;
+      if (!(await db.getRaw('settings', id))) await db.put('settings', { id, kind: 'payee', name, type: kind, words, rct, notes });
+    }
+    for (const [date, paid, desc, pk, inv, gross, note] of ROW_SEED3) {
+      const key = rowKey({ date, paid, desc });
+      const id = 'spendrow-' + key;
+      if (!(await db.getRaw('settings', id))) await db.put('settings', { id, kind: 'spendRow', key, payeeId: pk === 'none' ? 'none' : 'payee-seed-' + pk, inv, gross: gross || '', checked: gross > 0, note, src: 'Owner, 23/12/2026' });
+    }
+    await saveLists({ spendSeed3: true });
   }
   if (__PAYEE_DETAILS__ && !lists.payeeDet1) {
     // contact details built in from private/payee-details.json: fill only blank boxes
@@ -12636,9 +12648,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.124.1';
+const VERSION_TAG = 'app v0.124.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Suppliers & subcontractors: Cortubber, AON Fencing, Flamewise, Mooney AI, Marcello (MAPD), Inniskeen PVC, P.S. Supplies and Ariel added with their contact details and invoices.';
+const WHATS_NEW = 'Suppliers & subcontractors: Thomas Reilly invoices 396–399, Flamewise 3036 and CRE (Roan Byrne) linked; the diesel fills are left out of supplier spend.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
