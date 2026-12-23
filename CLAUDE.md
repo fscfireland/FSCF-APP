@@ -2329,3 +2329,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.131.8 (23 Dec 2026): more 2026 receipts from the owner's emails / uploads filed in the Drive VAT folders and added to
   private/vat-drive-2026.json (details there, not in the repo). vat.js matchLines: a Drive file naming several amounts (one order
   paid in parts) covers one payment per amount. Live version 1798062208-b8bf (next base_version).
+- v0.131.9 (23 Dec 2026): another sweep of email and Drive; more 2026 receipts filed in the Drive VAT folders and added to
+  private/vat-drive-2026.json (details there, not in the repo). Live version 1798062815-e6a5 (next base_version).
