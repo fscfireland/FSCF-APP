@@ -2086,7 +2086,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   grid Monday first, dots blue = Google Calendar, black = task, copper = inspection due; day panel: events (time, Open), overdue tasks
   (today), tasks (tickable), inspections due (Inspect), + Task (due that day). Events: web address = Calendar API (Google sign-in);
   Claude app = Google Calendar connector list_events (startTime / endTime local, no Z; added to scripts/artifact-capabilities.json,
-  so the publish passed capabilities). His Google tasks already appear in his Google Calendar as focus-time events with taskId /
+  set with the declare_capabilities tool after the publish, as publish_files keeps the old set). His Google tasks already appear in his Google Calendar as focus-time events with taskId /
   "tasks.google.com/task/<id>" in the description: skipped on the calendar when Google Tasks is linked (shown as tasks), else shown
   as "(Google task)" with Open. Tab-bar badge = overdue inspections + overdue tasks. Tested with stand-in Google ($S/tk/t.cjs:
   pull, tick → PATCH completed, add → POST, Google edit → pulled, delete → DELETE). GUIDE_REV 109 (Calendar, Tasks, Inspections).
