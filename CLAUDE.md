@@ -2137,3 +2137,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   seals by name = size "20 x 4 mm" or batwing / flipper / hinge pad / glazing tape / lock / sheet / brush) and a search box
   (code, supplier code, name; "20 x 4" = "20x4"); all items rendered, filtered in place (window.__qmFind per box), ticked
   items always shown. pickStockList (whole stock list) has a Group drop-down beside its search. GUIDE_REV 111.
+  Live version 1798028930-921a (use as the next base_version).
