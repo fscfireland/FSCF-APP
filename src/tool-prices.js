@@ -100,3 +100,19 @@ export const TOOL_PRICES3 = [
 export const TOOL_ADDS = [
   ['tool-seed-de7023', 'Mitre saw leg stand', 'Dewalt', 'DE7023', 'Other', 182, 'online average (DeWalt DE7023 universal leg stand: Walsh Plant, Toolfix, Tool Depot, McMahons, Everyday Welding, Caulfield Industrial). Model assumed from the DE7024 work support stop, which is made for the DE7023: change it if yours is a different stand'],
 ];
+// Jobox (owner, 23 Dec 2026: "can you add a jobox with a pic"). Size not given: priced as the Jobox 2-652990 36" heavy-duty
+// chest, the only Jobox found with an Irish euro price. Picture = a drawing made by the app (no web photo copied).
+export const JOBOX = ['tool-seed-jobox', 'Jobox site chest', 'Jobox', '', 'Other', 825,
+  'online (Jobox 2-652990 36" heavy-duty chest, Caulfield Industrial €1,014.75 inc VAT; size not given, so priced as the 36" chest: change it if yours is bigger or smaller)'];
+
+// Second-hand values (owner, 23 Dec 2026: "add second-hand values for all my tools"). Used asking / sold prices were found for
+// a few tools (USED_SEEN); the rest use a rule of thumb from those cases, since age and condition are not recorded:
+// powered tools, plant and measuring gear 50 % of the replacement cost (new), hand tools and everything else 30 %.
+export const USED_PCT = { power: 0.5, other: 0.3 };
+export const USED_SEEN = {
+  'tool-c01f5bab-a1f7-4658-9c74-4134e86864c3': [140, 'used Bosch GSH 11 E: eBay.de €150, resale.info auctions from €90–€160'],
+  'tool-cbe02591-5f5b-49c5-9bdd-b1e8d4024e23': [380, 'used Tormek T-4: finn.no asking NOK 3,990–5,000 (about €340–€430)'],
+  'tool-a7458189-1dd7-41b1-be72-0394e187c93c': [240, 'used DeWalt DCN660 bare: eBay sold US$280'],
+  'tool-d85dca14-0995-4d37-ac70-60d5bd73a63f': [1650, 'used Hoffmann X-Line 20 (2021): resale.info €1,650, Nov 2024'],
+  'tool-5a1102a8-1083-40b5-b600-c82f01f05898': [3200, 'used Tregarne Woodwelder: UK eBay sold £3,238, PicClick £2,300 (about €2,700–€3,750)'],
+};

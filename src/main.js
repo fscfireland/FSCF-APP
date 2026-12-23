@@ -31,7 +31,7 @@ import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { TALKS, LETTERS, quizScore, tbtPdf } from './toolbox.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
 import { SEED_TOOLS, TOOL_SEED_SRC } from './tool-seed.js';
-import { TOOL_PRICES, TOOL_PRICES2, TOOL_PRICES3, TOOL_ADDS, TOOL_PRICE_DATE } from './tool-prices.js';
+import { TOOL_PRICES, TOOL_PRICES2, TOOL_PRICES3, TOOL_ADDS, TOOL_PRICE_DATE, JOBOX, USED_PCT, USED_SEEN } from './tool-prices.js';
 import { QM_Q, QM_STOCK, QM_RECODE, QM_SRC } from './qmats.js';
 import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SUP_DETAILS, RT_STOCK, RT_SUPPLIER, RT_ITEMS, RT_PRICES, RT_SRC, STOCK_CATS, guessStockCat, NAME_ORDER } from './stock-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
@@ -546,7 +546,7 @@ async function renderProjects() {
     handTimer = setInterval(() => handCheck().catch(() => {}), 60e3);
     seedLadders().catch((err) => console.error(err));
     setTimeout(() => seedVehicles().catch((err) => console.error(err)), 5000);
-    setTimeout(() => seedTools().then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).then(() => seedQMats()).then(() => ashPrice()).then(() => seedCosting()).then(() => toolPrices()).catch((err) => console.error(err)), 7000);
+    setTimeout(() => seedTools().then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).then(() => seedQMats()).then(() => ashPrice()).then(() => seedCosting()).then(() => toolPrices()).then(() => toolUsedValues()).catch((err) => console.error(err)), 7000);
   }
   const projects = (await db.all('projects')).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt.localeCompare(a.updatedAt));
   const allDoors = await db.all('doors');
@@ -2606,6 +2606,59 @@ async function toolPrices() {
   }
   await saveLists(Object.fromEntries(todo.map(([f]) => [f, true])));
   if (n) toast(`Guideline replacement costs added to ${n} tools (Tools & stock)`);
+  if (state.view === 'tools' && !document.querySelector('.modal-wrap')) renderTools();
+}
+// Jobox drawing for the tool photo (no web picture copied): a steel site chest, lid, handles and hasp.
+async function joboxPicture() {
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 900;
+  const g = c.getContext('2d');
+  g.fillStyle = '#eef0f2'; g.fillRect(0, 0, 1200, 900);
+  g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.ellipse(600, 790, 470, 40, 0, 0, Math.PI * 2); g.fill();
+  const box = (x, y, w, h, fill, r = 10) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.strokeStyle = '#23282d'; g.lineWidth = 6; g.stroke(); };
+  box(160, 330, 880, 440, '#c9a227');
+  box(140, 250, 920, 110, '#b38f1f');
+  g.strokeStyle = 'rgba(35,40,45,.35)'; g.lineWidth = 4;
+  for (let x = 240; x < 1000; x += 120) { g.beginPath(); g.moveTo(x, 380); g.lineTo(x, 740); g.stroke(); }
+  box(520, 330, 160, 120, '#8a8f94', 8); box(565, 380, 70, 70, '#5b6066', 6);
+  box(60, 470, 100, 40, '#5b6066', 8); box(1040, 470, 100, 40, '#5b6066', 8);
+  g.fillStyle = '#23282d'; g.font = 'bold 64px sans-serif'; g.textAlign = 'center'; g.fillText('JOBOX', 600, 600);
+  g.font = '28px sans-serif'; g.fillStyle = '#5b6066'; g.fillText('Drawing only: replace with your own photo', 600, 860);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+  const thumb = (await compressImage(blob, 320, 0.75)).blob;
+  return { id: 'file-seed-jobox', projectId: LIB, name: 'Tool Jobox site chest (drawing).jpg', folder: 'Tool photos', type: 'image/jpeg',
+    size: blob.size, blob, thumb, notes: 'Drawing made by the app. Take a photo of your own Jobox to replace it.', tool: true };
+}
+// Jobox + second-hand values (owner, 23 Dec 2026), tool-prices.js. Once per device each, owner only, blank boxes only.
+async function toolUsedValues() {
+  if (isOperative() || (lists.toolJobox1 && lists.toolUsed1)) return;
+  const st = await sync.status().catch(() => ({}));
+  if (st.user && !st.lastSync) return;
+  if (!lists.toolJobox1) {
+    const [id, name, make, ident, cat, val, how] = JOBOX;
+    if (!(await db.getRaw('settings', id))) {
+      let photos = [];
+      try { if (!(await db.getRaw('files', 'file-seed-jobox'))) await db.put('files', await joboxPicture()); photos = ['file-seed-jobox']; } catch (err) { console.error(err); }
+      await db.put('settings', { id, kind: 'tool', name, ident, make, cat, kept: '', check: 'None', every: '', lastCheck: '', bought: '',
+        notes: `Added at the owner's request (${TOOL_PRICE_DATE}). Replacement cost (new) €${val} ex VAT = guideline, ${how}. Photo is a drawing: take a photo of your own Jobox.`,
+        retired: false, photos, newValue: val, usedValue: '', valuesAt: today() });
+    }
+    await saveLists({ toolJobox1: true });
+  }
+  let n = 0;
+  if (!lists.toolUsed1) {
+    const powered = /power|plant|measur/i;
+    for (const t of (await db.all('settings')).filter((x) => x.kind === 'tool' && !x.retired)) {
+      if ((t.usedValue !== '' && t.usedValue != null) || !(+t.newValue > 0)) continue;
+      const seen = USED_SEEN[t.id];
+      const pct = powered.test(t.cat || '') ? USED_PCT.power : USED_PCT.other;
+      const raw = +t.newValue * pct, val = seen ? seen[0] : raw >= 10 ? Math.round(raw) : Math.round(raw * 100) / 100;
+      const how = seen ? `used prices found online (${seen[1]})` : `estimate, ${pct * 100}% of the replacement cost (new), rule of thumb from used prices found online; age and condition not recorded`;
+      await db.put('settings', { ...t, usedValue: val, valuesAt: today(), notes: [t.notes, `Second-hand value €${val} = guideline, ${how}, ${TOOL_PRICE_DATE}.`].filter(Boolean).join('\n') });
+      n++;
+    }
+    await saveLists({ toolUsed1: true });
+  }
+  if (n) toast(`Second-hand values added to ${n} tools (Tools & stock)`);
   if (state.view === 'tools' && !document.querySelector('.modal-wrap')) renderTools();
 }
 // Roundtower Hardware = third supplier on the intumescent seals and hinge pads (owner, 16 Dec 2026), once per device.
@@ -12308,9 +12361,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.119.6';
+const VERSION_TAG = 'app v0.119.7';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Tools: DeWalt DE7023 mitre saw leg stand added, replacement cost €182 ex VAT.';
+const WHATS_NEW = 'Tools: second-hand values added for every tool, and a Jobox site chest added with a picture.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

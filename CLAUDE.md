@@ -1941,3 +1941,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.119.6 (23 Dec 2026, owner: "add the mitre saw leg stand and price it"): TOOL_ADDS in tool-prices.js (flag toolAdd1, fixed id
   tool-seed-de7023 so devices never double it): DeWalt DE7023 universal leg stand (model assumed: his DE7024 arm is made for it),
   €182 ex VAT (Walsh Plant, Toolfix, Tool Depot, McMahons, Everyday Welding, Caulfield).
+- v0.119.7 (23 Dec 2026, owner: "add second-hand values for all my tools too, can you add a jobox with a pic"): `toolUsedValues`
+  (after toolPrices; flags toolJobox1, toolUsed1; owner only, blank boxes only). (1) JOBOX (tool-prices.js): fixed id
+  tool-seed-jobox, Jobox site chest, €825 ex VAT (Jobox 2-652990 36" chest, Caulfield Industrial €1,014.75 inc VAT; size not
+  given); photo = a drawing made by the app on a canvas (`joboxPicture`, file id file-seed-jobox in My files › Tool photos,
+  "Drawing only: replace with your own photo"; no web photo copied). (2) SECOND-HAND VALUES on every tool with a replacement
+  cost: USED_SEEN = used prices found online for the Kango €140, Tormek €380, DCN660 €240, Hoffmann €1,650, Tregarne €3,200;
+  the rest a rule of thumb (USED_PCT): power tool / plant / measuring 50 %, everything else 30 % of the new figure, whole euro
+  from €10. Each note says which.
