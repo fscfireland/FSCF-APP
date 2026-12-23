@@ -8586,15 +8586,15 @@ async function closeService(project, plan, doors0) {
     body: `
       ${sibs.length ? `<div class="co-group"><b>${allIn.length} drawings in this service</b><small class="muted">One end of service report and one signed declaration for all of them. Untick a drawing to end it on its own later.</small>
         ${allIn.map((x) => `<label class="co-gp"><input type="checkbox" name="g_${x.id}" ${x.id === plan.id ? 'checked disabled' : 'checked'}><span>${esc(planSvcName(x))} <small class="muted">${allDoors[x.id].length} door${allDoors[x.id].length === 1 ? '' : 's'}</small></span></label>`).join('')}</div>` : ''}
-      <p><b>${esc(groupName(allIn))}</b> · ${nDoors} door${nDoors === 1 ? '' : 's'} · inspected ${esc(dates.map((d) => fmtDate(d)).join(', '))}. Every question starts as a fail: tap All pass, then change any that did not pass.</p>
-      <div class="row-btns co-all"><button type="button" class="btn sm" id="co-all-pass">${icon('check')} All pass</button><button type="button" class="btn ghost sm" id="co-all-fail">${icon('close')} All fail</button></div>
+      <p><b>${esc(groupName(allIn))}</b> · ${nDoors} door${nDoors === 1 ? '' : 's'} · inspected ${esc(dates.map((d) => fmtDate(d)).join(', '))}. Every question starts as a fail: tap All questions › Pass, then change any that did not pass.</p>
+      <div class="q-bulk co-bulk" role="group" aria-label="Answer all questions at once"><span class="qb-l">All questions</span><button type="button" class="q-all q-all-pass" id="co-all-pass" title="Set every question to its pass answer">Pass</button><button type="button" class="q-all q-all-fail" id="co-all-fail" title="Set every question to its fail answer">Fail</button><span class="qb-gap"></span></div>
       <div class="co-qs">
         ${questions.map((q, i) => {
           const a = draft.answers[q] || {};
           const chosen = a.a || failAnswer(q); // not answered yet: starts on its fail answer
           return `<fieldset class="co-q"><legend><b>${i + 1}.</b> ${esc(q)}</legend>
-            <div class="co-ans">${CLOSE_ANSWERS.map((o) => `<label class="co-opt co-${o.id} ${o.id === passAnswer(q) ? 'is-pass' : o.id === failAnswer(q) ? 'is-fail' : ''}"><input type="radio" name="q${i}" value="${o.id}" ${chosen === o.id ? 'checked' : ''} required><span>${o.label}</span></label>`).join('')}</div>
-            <input class="co-note" name="n${i}" value="${esc(a.note || '')}" placeholder="Note (optional)">
+            <div class="co-ans">${CLOSE_ANSWERS.map((o) => `<label class="co-opt co-${o.id} ${o.id === passAnswer(q) ? 'is-pass' : o.id === failAnswer(q) ? 'is-fail' : ''}"><input type="radio" name="q${i}" value="${o.id}" ${chosen === o.id ? 'checked' : ''} required><span>${o.label}</span></label>`).join('')}<button type="button" class="q-note-btn co-note-btn ${a.note ? 'has-note' : ''}" data-n="${i}" aria-label="${a.note ? 'Edit note' : 'Add a note'}" title="${a.note ? 'Edit note' : 'Add a note'}">${icon('pencil')}</button></div>
+            <input class="co-note" name="n${i}" value="${esc(a.note || '')}" placeholder="Note (optional)" ${a.note ? '' : 'hidden'}>
           </fieldset>`;
         }).join('')}
       </div>
@@ -8619,6 +8619,8 @@ async function closeService(project, plan, doors0) {
         const r = form.querySelector(`input[name="q${i}"][value="${v}"]`);
         if (r) r.checked = true;
       });
+      // pencil on the right of each answer row opens its note (owner, 23 Dec 2026: same compact rows as the pin questions)
+      $$('.co-note-btn', form).forEach((b) => (b.onclick = () => { const n = $(`input[name="n${b.dataset.n}"]`, form); n.hidden = false; n.focus(); n.oninput = () => b.classList.toggle('has-note', !!n.value.trim()); }));
       $('#co-all-pass', form).onclick = () => { setAll(true); toast('All questions set to pass'); };
       $('#co-all-fail', form).onclick = () => { setAll(false); toast('All questions set to fail'); };
       const ok = $('#co-decl-ok', form);
@@ -12447,9 +12449,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.121.6';
+const VERSION_TAG = 'app v0.121.7';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Inspection questions take less room: smaller answer buttons, the note is a pencil on the right, and the answer-all panel is back to labels beside the buttons.';
+const WHATS_NEW = 'End of service questions use the same compact buttons: smaller Yes / No / N/A, a pencil on the right for a note, and All questions Pass / Fail at the top.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

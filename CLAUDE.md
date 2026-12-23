@@ -2004,3 +2004,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   column, 11 px button text, no mid-word breaks). Each question: text full width, then .q-ans = Pass / Fail / N/A at 36 px (same as the
   panel) + .q-note-btn pencil only (40 px, far right; title / aria-label "Add a note" / "Edit note"). Tablet: question text left, 270 px
   answer column. About 16 % less scrolling (mock-up measure). GUIDE_REV 103 (text only).
+- v0.121.7 (23 Dec 2026, owner: "do the same compact buttons on the end of service questions"): closeService dialog: All pass / All fail
+  → `.q-bulk.co-bulk` "All questions" Pass / Fail (same ids co-all-pass / co-all-fail); each question = plain row (no card), Yes / No /
+  N/A at 36 px + pencil (.co-note-btn) far right; the note box (input n<i>) is hidden until the pencil is tapped or it has text. Saved
+  answers / notes unchanged.

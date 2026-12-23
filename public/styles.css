@@ -2749,3 +2749,14 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 @media (min-width: 560px) { #questions .q-row { grid-template-columns: 1fr 270px; } }
 .q-bulk .q-all { overflow-wrap: normal; word-break: normal; hyphens: none; padding: 0 3px; }
 @media (max-width: 400px) { .q-bulk .q-all { font-size: 11px; letter-spacing: -0.1px; } .q-bulk { grid-template-columns: 76px repeat(3, minmax(0, 1fr)); padding: 8px; } }
+
+/* v0.121.7 end of service questions: compact like the pin questions (owner, 23 Dec 2026) */
+.co-bulk { margin: 6px 0 10px; }
+.co-qs { gap: 0; }
+.co-q { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 8px 0; gap: 6px; }
+.co-q legend { font-size: 14px; margin-bottom: 6px; }
+.co-ans { grid-template-columns: repeat(3, minmax(0, 1fr)) 40px; gap: 6px; }
+.co-opt span { min-height: 36px; font-size: 12.5px; font-weight: 700; text-transform: uppercase; border-width: 1.5px; border-radius: 9px; }
+.co-note-btn { margin: 0; padding: 0; min-height: 36px; width: 40px; justify-content: center; border-radius: 9px; border: 1.5px solid var(--line); }
+.co-note-btn .ico { width: 16px; height: 16px; }
+.co-note[hidden] { display: none; }
