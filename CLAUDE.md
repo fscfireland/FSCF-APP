@@ -2295,3 +2295,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   accountant), counted with "no receipt needed". Matches saved with byFolder / byCount when Check the Drive folder runs (owner must
   tap it per period). GUIDE_REV 122. Report for the owner in Drive › 0 READ FIRST "WHAT IS REALLY MISSING - 2026 (CHECKED 23-12-2026)".
   Live version 1798059220-2711 (next base_version).
+- v0.131.2 (23 Dec 2026, owner: Payzone / Radius / Cortubber still missing in Sep–Oct, "you are not looking hard enough"): the matching
+  only ran after tapping Check the Drive folder. Now `vatCheckDrive(key)` runs by itself the first time a period with missing payments
+  is opened (state.vatAuto, once per session) and saves the matches; VAT page "Check all <year> Drive folders" (#vat-chkall).
+  search_files pageSize 100. Tested with the REAL Sep–Oct Drive tree + real FSCF tab rows through a stand-in connector
+  ($S/vt/t10.cjs): 108 payments → 90 matched, 7 missing (Exitex 07/09, Microsoft ×2, Amazon, Wesco ×2, Kingscourt Fil).
+  GUIDE_REV 123 (text). Live version 1798059493-db39 (next base_version).

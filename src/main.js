@@ -8001,6 +8001,7 @@ async function renderVat() {
         <label class="btn">${icon('upload')} Bank statement (CSV)<input type="file" id="vat-csv" accept=".csv,text/csv" hidden></label></div>
       <div class="seg vat-years">${ys.map((v) => `<button type="button" class="${v === y ? 'on' : ''}" data-y="${v}">${v}</button>`).join('')}</div>
       <div class="doc-list">${[1, 2, 3, 4, 5, 6].map(row).join('')}</div>
+      <div class="row-btns"><button type="button" class="btn" id="vat-chkall">${icon('cloud')} Check all ${y} Drive folders</button></div>
       <div class="doc-list"><button type="button" class="doc-row" id="vat-draws"><span class="q-main"><b>Wages & drawings</b><small>${draws.filter((l) => l.date.startsWith(String(y))).length} payments in ${y}, kept out of the VAT returns</small></span><span class="q-amt"><b>${esc(euro(draws.filter((l) => l.date.startsWith(String(y))).reduce((t, l) => t + (l.out || 0), 0)))}</b></span></button></div>
       ${free.length ? `<h3 class="sec-h">Receipts not matched yet (${free.length})</h3><div class="doc-list">${free.sort((a, b) => (b.date || b.at).localeCompare(a.date || a.at)).slice(0, 40).map((r) => `<button type="button" class="doc-row vat-rrow" data-id="${esc(r.id)}"><span class="q-main"><b>${esc(r.supplier || 'Receipt: fill in the details')}</b><small>${esc([r.date && fmtDate(r.date), r.invNo, r.vat !== '' && r.vat != null && 'VAT ' + euro(r.vat)].filter(Boolean).join(' · ') || 'Tap to add the date and total')}</small></span><span class="q-amt"><b>${r.total ? esc(euro(r.total)) : ''}</b></span></button>`).join('')}</div>` : ''}
       <p class="small muted">How it works: load the AIB statement (online banking › export transactions as CSV) and take a photo of each receipt. The app matches receipts to payments by amount and date, checks the period's Google Drive folder, and lists what is still missing. Figures are a check for you; your accountant prepares and files the return.</p>
@@ -8013,6 +8014,13 @@ async function renderVat() {
   $('#vat-photo').onclick = () => pickReceiptPhotos(renderVat, { lines });
   $('#vat-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; await fillReceipts(rs, { lines }); renderVat(); };
   $('#vat-draws').onclick = () => go({ view: 'drawings' });
+  $('#vat-chkall').onclick = async () => {
+    const keys = [1, 2, 3, 4, 5, 6].map((p) => `${y}-${p}`).filter((k) => vatFolderId(k) && lines.some((l) => periodOf(l.date) === k));
+    const bz = busy('Reading the Drive folders…'); let found = 0; let err = '';
+    for (const k of keys) { const r = await vatCheckDrive(k); if (r.err) { err = r.err; break; } found += r.found; }
+    bz.done(); if (err) { toast(err, 'error'); return; }
+    toast(`${keys.length} Drive folders read: ${found} more payments matched`, 'ok'); renderVat();
+  };
   $('#vat-csv').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const ps = await loadBankCsv(f); if (ps?.length) { state.vatY = Number(ps[ps.length - 1].slice(0, 4)); go({ view: 'vatPeriod', vatP: ps[ps.length - 1] }); } };
 }
 // the period's Google Drive folder: 2026 folders are known; later years are made on first use
@@ -8036,7 +8044,7 @@ async function vatDriveFiles(key) {
   const list = async (pid) => {
     const all = []; let pageToken;
     for (let n = 0; n < 10; n++) {
-      const r = await st.mcp.callTool('Google Drive', 'search_files', { query: `parentId = '${pid}'`, pageSize: 200, excludeContentSnippets: true, ...(pageToken ? { pageToken } : {}) });
+      const r = await st.mcp.callTool('Google Drive', 'search_files', { query: `parentId = '${pid}'`, pageSize: 100, excludeContentSnippets: true, ...(pageToken ? { pageToken } : {}) });
       const p = r?.payload || {}; all.push(...(p.files || p.items || []));
       pageToken = p.nextPageToken; if (!pageToken) break;
     }
@@ -8083,6 +8091,19 @@ async function renderDrawings() {
     await db.put('settings', { ...l, kind: 'vatLine', vatKeep: true });
     toast('Back in the VAT returns', 'ok'); renderDrawings();
   }));
+}
+// read a period's Drive folder (and its sub-folders) and keep every payment it matches
+async function vatCheckDrive(key) {
+  try {
+    const r = await vatDriveFiles(key);
+    if (r.why) return { err: r.why === 'google' ? 'Sign in with Google first (Settings › Google)' : r.why === 'nofolder' ? 'No Drive folder for this period yet' : DRIVE_REASONS[r.why] || 'Google Drive can\'t be reached from here' };
+    state.vatDrv = { key, files: r.files };
+    const { lines: allLines, rcpts } = await vatData();
+    const ls = allLines.filter((l) => periodOf(l.date) === key);
+    let found = 0;
+    for (const m of matchLines(ls, rcpts, r.files, lists.vatAliases)) if (m.driveNew) { found++; await db.put('settings', { ...allLines.find((l) => l.id === m.id), driveFile: m.driveFile, byFolder: m.byFolder || '', byCount: m.byCount || '' }); }
+    return { files: r.files.length, found };
+  } catch (e) { return { err: driveError(e) }; }
 }
 async function renderVatPeriod() {
   if (!priced()) return vatLocked('VAT period', renderVatPeriod);
@@ -8148,16 +8169,17 @@ async function renderVatPeriod() {
       if (!vatFolderId(key)) { toast('Google Drive can\'t be reached from here', 'error'); return; }
     }
     const bz = busy('Reading the Drive folder…');
-    try {
-      const r = await vatDriveFiles(key); bz.done();
-      if (r.why) { toast(r.why === 'google' ? 'Sign in with Google first (Settings › Google)' : DRIVE_REASONS[r.why] || 'Google Drive can\'t be reached from here', 'error'); return; }
-      state.vatDrv = { key, files: r.files };
-      // keep what was found, so it holds on the other devices and next time
-      for (const m of matchLines(ls, rcpts, r.files, lists.vatAliases)) if (m.driveNew) await db.put('settings', { ...allLines.find((l) => l.id === m.id), driveFile: m.driveFile, byFolder: m.byFolder || '', byCount: m.byCount || '' });
-      toast(`${r.files.length} files in the Drive folder`, 'ok');
-      renderVatPeriod();
-    } catch (e) { bz.done(); toast(driveError(e), 'error'); }
+    const r = await vatCheckDrive(key); bz.done();
+    if (r.err) { toast(r.err, 'error'); return; }
+    toast(`${r.files} files in the Drive folder: ${r.found} more payments matched`, 'ok');
+    renderVatPeriod();
   };
+  // the Drive folder is read by itself the first time a period with missing payments is opened (owner, 23 Dec 2026:
+  // "you are not looking hard enough"), so he doesn't have to find the button
+  if (!drv.length && vatFolderId(key) && s.missing && !(state.vatAuto ||= {})[key]) {
+    state.vatAuto[key] = true;
+    vatCheckDrive(key).then((r) => { if (!r.err && state.view === 'vatPeriod' && (state.vatP || periodOf(today())) === key) { if (r.found) toast(`Found in the Drive folder: ${r.found} more payments matched`, 'ok'); renderVatPeriod(); } });
+  }
   $('#vp-miss').onclick = async () => {
     const blob = await vatMissingPdf({ key, ms });
     const rec = await addBlob(LIB, blob, `VAT missing ${periodShort(key)} ${today()}.pdf`, VAT_FOLDER, { vatKey: key });
@@ -14535,9 +14557,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.131.1';
+const VERSION_TAG = 'app v0.131.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns: wages and drawings have their own page, and Check the Drive folder now finds receipts filed by supplier or type (FUEL, FOOD, PARKING…).';
+const WHATS_NEW = 'VAT returns: each period now reads its Drive folder by itself and matches the receipts filed there; Check all Drive folders on the VAT page.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
