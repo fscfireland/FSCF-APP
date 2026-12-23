@@ -2284,4 +2284,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (salesPdf: app invoice = quotePdf of the doc; workbook invoice = rebuilt from its register entry, note "Copy made by the app from
   your workbook tab …", warns when the register total differs), Add your own copy / Photo of it (My files › Sales invoices,
   file.salesRef, used first), Open your copy. "All sales invoices (one PDF)" (vat.js mergePdfs, pdf-lib) and Send to the accountant
-  tick adds it to Drive + the email. readWorkbook register now keeps preLims / fuel (next import). GUIDE_REV 121.
+  tick adds it to Drive + the email. readWorkbook register now keeps preLims / fuel (next import). GUIDE_REV 121. Live version 1798058233-2598 (next base_version).
