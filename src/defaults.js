@@ -907,12 +907,12 @@ export const DEFAULT_TEMPLATES = {
   fd6: {
     base: 'fd', name: 'Fire doors – 6 point check', item: 'Door', report: '6 Point Fire Door Inspection Report',
     questions: tq('fd6', [
-      ['FIRE REGISTER: have any noted faults in the fire register been addressed? (HSE 6 point fire door check, source document to be confirmed)', ''],
-      ['CLOSING: does the fire door close properly and the receiver engage? (HSE 6 point fire door check, source document to be confirmed)', 'Door fails to close and latch'],
-      ['GAPS: are the door gaps within 2–4 mm between door and frame or meeting leaves? (HSE 6 point fire door check, source document to be confirmed)', 'Leaf-to-frame gaps outside 2–4 mm'],
-      ['SEALS: is the combined intumescent / cold smoke seal intact? (HSE 6 point fire door check, source document to be confirmed)', 'Smoke seals missing or damaged'],
-      ['SIGNAGE: is the correct signage fitted on both sides of the door? (HSE 6 point fire door check, source document to be confirmed)', 'Fire door signage missing'],
-      ['IRONMONGERY: is the correct ironmongery fitted on the door set? (HSE 6 point fire door check, source document to be confirmed)', 'Ironmongery not fire-rated / not CE marked'],
+      ['FIRE REGISTER: have any noted faults in the fire register been addressed? (HSE Fire Register, fire door checks)', ''],
+      ['CLOSING: does the fire door close properly and the receiver engage? (HSE Fire Register, fire door checks)', 'Door fails to close and latch'],
+      ['GAPS: are the door gaps within 2–4 mm between door and frame or meeting leaves? (HSE Fire Register, fire door checks)', 'Leaf-to-frame gaps outside 2–4 mm'],
+      ['SEALS: is the combined intumescent / cold smoke seal intact? (HSE Fire Register, fire door checks)', 'Smoke seals missing or damaged'],
+      ['SIGNAGE: is the correct signage fitted on both sides of the door? (HSE Fire Register, fire door checks)', 'Fire door signage missing'],
+      ['IRONMONGERY: is the correct ironmongery fitted on the door set? (HSE Fire Register, fire door checks)', 'Ironmongery not fire-rated / not CE marked'],
     ]),
   },
   fdexit: {

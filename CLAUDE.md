@@ -2121,3 +2121,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   for the same Google task (random ids). Now a task from Google gets id 'task-g-<google id>' (same on every device, so sync
   merges them) and `dedupeTasks` (tasks.js, on every list read and sync) keeps the newest record per Google id and deletes the
   rest; an app-made task already in Google with the same title + date is linked instead of sent again. GUIDE_REV 110.
+- v0.126.1 (23 Dec 2026, owner: "HSE 6 point is from the HSE's own fire register book"): fd6 questions cite "(HSE Fire Register,
+  fire door checks)" (no edition / page given; ask the owner for the book's title page to add them); saved copies swept once
+  (flag hseReg1). Owner also: BS 8214 checks must never be retrospective (a door is checked against the edition it was made /
+  installed to): fd2016 and fd2026 are already separate check types; he wants checks for the OLDER editions too (BS 8214:2008,
+  BS 8214:1990). NOT built: neither edition is in his Drive (only 2016 + 2026), and rule 1 forbids made-up clauses; asked him
+  for copies.

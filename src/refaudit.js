@@ -316,27 +316,27 @@ export const AUDIT_Q = {
 ],
 "fd6-1": [
 "Have any noted faults in the fire register been addressed?",
-"FIRE REGISTER: have any noted faults in the fire register been addressed? (HSE 6 point fire door check, source document to be confirmed)"
+"FIRE REGISTER: have any noted faults in the fire register been addressed? (HSE Fire Register, fire door checks)"
 ],
 "fd6-2": [
 "Does the fire door close properly and the receiver engage?",
-"CLOSING: does the fire door close properly and the receiver engage? (HSE 6 point fire door check, source document to be confirmed)"
+"CLOSING: does the fire door close properly and the receiver engage? (HSE Fire Register, fire door checks)"
 ],
 "fd6-3": [
 "Are the door gaps within 2–4 mm between door and frame or meeting leaves?",
-"GAPS: are the door gaps within 2–4 mm between door and frame or meeting leaves? (HSE 6 point fire door check, source document to be confirmed)"
+"GAPS: are the door gaps within 2–4 mm between door and frame or meeting leaves? (HSE Fire Register, fire door checks)"
 ],
 "fd6-4": [
 "Is the combined intumescent / cold smoke seal intact?",
-"SEALS: is the combined intumescent / cold smoke seal intact? (HSE 6 point fire door check, source document to be confirmed)"
+"SEALS: is the combined intumescent / cold smoke seal intact? (HSE Fire Register, fire door checks)"
 ],
 "fd6-5": [
 "Is the correct signage fitted on both sides of the door?",
-"SIGNAGE: is the correct signage fitted on both sides of the door? (HSE 6 point fire door check, source document to be confirmed)"
+"SIGNAGE: is the correct signage fitted on both sides of the door? (HSE Fire Register, fire door checks)"
 ],
 "fd6-6": [
 "Is the correct ironmongery fitted on the door set?",
-"IRONMONGERY: is the correct ironmongery fitted on the door set? (HSE 6 point fire door check, source document to be confirmed)"
+"IRONMONGERY: is the correct ironmongery fitted on the door set? (HSE Fire Register, fire door checks)"
 ],
 "fx-1": [
 "1.1 Internal escape route to the door is free of equipment, waste and furniture",

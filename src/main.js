@@ -275,6 +275,20 @@ async function loadLists() {
     } catch (err) { console.error(err); }
     await saveLists({ refAudit1: true });
   }
+  if (!lists.hseReg1) {
+    // owner, 23 Dec 2026: the HSE 6 point check comes from the HSE's own fire register book; saved copies of the checklist
+    // that took the v0.126.0 wording get the source named (own wording left alone)
+    try {
+      const OLD = '(HSE 6 point fire door check, source document to be confirmed)', NEW = '(HSE Fire Register, fire door checks)';
+      const kits = { ...(lists.kits || {}) }; let changed = false;
+      for (const [k, v] of Object.entries(kits)) {
+        if (!v?.questions?.some((q) => (q.text || '').includes(OLD))) continue;
+        kits[k] = { ...v, questions: v.questions.map((q) => ((q.text || '').includes(OLD) ? { ...q, text: q.text.replace(OLD, NEW) } : q)) }; changed = true;
+      }
+      if (changed) await saveLists({ kits });
+    } catch (err) { console.error(err); }
+    await saveLists({ hseReg1: true });
+  }
   if (!lists.bannerLtd1) {
     // the built-in banner now reads "FSCF Ireland Ltd" (owner, 13 Dec 2026); swap it only where the old built-in one is saved
     const bd = lists.logoBanner?.data || '';
@@ -13135,9 +13149,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.126.0';
+const VERSION_TAG = 'app v0.126.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Book inspection visits into Google Calendar; checklist questions now show their heading and source; Google tasks no longer doubled; pins can\'t close themselves when you tap Next fast; long names on the Schedule stay inside the page.';
+const WHATS_NEW = 'Book inspection visits into Google Calendar; checklist questions now show their heading and source (HSE 6 point = HSE Fire Register); Google tasks no longer doubled; pins can\'t close themselves when you tap Next fast; long names on the Schedule stay inside the page.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
