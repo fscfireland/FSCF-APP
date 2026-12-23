@@ -31,7 +31,7 @@ import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { TALKS, LETTERS, quizScore, tbtPdf } from './toolbox.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
 import { SEED_TOOLS, TOOL_SEED_SRC } from './tool-seed.js';
-import { TOOL_PRICES, TOOL_PRICES2, TOOL_PRICE_DATE } from './tool-prices.js';
+import { TOOL_PRICES, TOOL_PRICES2, TOOL_PRICES3, TOOL_PRICE_DATE } from './tool-prices.js';
 import { QM_Q, QM_STOCK, QM_RECODE, QM_SRC } from './qmats.js';
 import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SUP_DETAILS, RT_STOCK, RT_SUPPLIER, RT_ITEMS, RT_PRICES, RT_SRC, STOCK_CATS, guessStockCat, NAME_ORDER } from './stock-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
@@ -2582,7 +2582,7 @@ async function seedTools() {
 // only where Replacement cost (new) is blank; the note says where the figure came from.
 async function toolPrices() {
   if (isOperative()) return;
-  const todo = [['toolPrice1', TOOL_PRICES], ['toolPrice2', TOOL_PRICES2]].filter(([f]) => !lists[f]);
+  const todo = [['toolPrice1', TOOL_PRICES], ['toolPrice2', TOOL_PRICES2], ['toolPrice3', TOOL_PRICES3]].filter(([f]) => !lists[f]);
   if (!todo.length) return;
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
@@ -12298,9 +12298,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.119.4';
+const VERSION_TAG = 'app v0.119.5';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Tools: replacement costs added for the Hoffmann dovetail jointer and the Tregarne wood welder.';
+const WHATS_NEW = 'Tools: replacement cost added for the DeWalt DE7024 work support stop (stand).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

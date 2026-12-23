@@ -90,3 +90,8 @@ export const TOOL_PRICES2 = [
   ['tool-d85dca14-0995-4d37-ac70-60d5bd73a63f', 1730, 'online average (Hoffmann X-Line 20 new: J. Jackson Tools Ireland €1,883 ex VAT, Lionpic UK £1,310–£1,626 ex VAT, 1a Tools Germany €1,928 inc VAT; used about €1,650, Nov 2024)'],
   ['tool-5a1102a8-1083-40b5-b600-c82f01f05898', 6100, 'online average (Tregarne Woodwelder new: UK RRP £4,850 + VAT, Wurth Baer USA $7,700, Specialty Tools USA $6,995–$8,000; used in the UK £2,300–£3,240)'],
 ];
+// Third batch (owner, 23 Dec 2026: "find the DeWalt DE7024 stand price too"). DE7024-XJ = work support / stop arm for the
+// DE7023 / DE7033 mitre saw leg stand, not a whole stand.
+export const TOOL_PRICES3 = [
+  ['tool-b570720c-4849-4a0a-b4bb-aba4efed12f2', 64, 'online average (DeWalt DE7024-XJ work support stop for the DE7023 / DE7033 mitre saw leg stand, not a whole stand: ITS £41.65, Data Power Tools £41.25, Lawson HIS £47.14, Klium €69.75–€72.89, RS Ireland €86.74, all ex VAT)'],
+];

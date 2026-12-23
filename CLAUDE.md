@@ -1935,3 +1935,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   function, blank boxes only): Hoffmann X-Line 20 €1,730 ex VAT (J. Jackson Tools IE €1,883 ex, Lionpic UK £1,310–1,626 ex,
   1a Tools DE €1,928 inc); Tregarne Woodwelder €6,100 ex VAT (UK RRP £4,850 + VAT, US dealers $6,995–8,000; used UK
   £2,300–3,240). DeWalt DE7024 stand still unpriced.
+- v0.119.5 (23 Dec 2026, owner: "find the DeWalt DE7024 stand price too"): TOOL_PRICES3 (flag toolPrice3): DE7024-XJ = work
+  support stop for the DE7023 / DE7033 mitre saw leg stand (not a whole stand), €64 ex VAT (UK £41–47 ex VAT, Klium €70–73,
+  RS Ireland €87). Every tool in the 21/12/2026 backup now has a replacement cost.
