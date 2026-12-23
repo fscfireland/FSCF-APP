@@ -44,8 +44,17 @@ export const VAT_STATUS = {
   novat: ['No receipt needed', 'grey'],
   personal: ['Personal', 'grey'],
   noclaim: ['No VAT to claim (food / hotel)', 'grey'],
+  acct: ['For the accountant', 'acct'],
   in: ['Money in', 'in'],
 };
+
+// payments flagged for the accountant to deal with (owner, 23 Dec 2026): [bank words, note]. The owner can flag any
+// other payment in its dialog (line.acct).
+export const ACCT_RULES = [
+  [/\bKSA\b/i, 'Accountant\'s fees (KSA): no receipt or invoice received – for the accountant'],
+  [/(^|[^A-Z])SHED\b/i, 'Shed: should not have been paid from this account – for the accountant'],
+];
+export const acctNote = (l) => (l.acct ? (l.acctNote || 'Flagged for the accountant') : (ACCT_RULES.find(([re]) => re.test(`${l.desc} ${l.tab || ''}`)) || [])[1] || '');
 
 // Bank names that are not the supplier's name (found 23 Dec 2026), and payments with no VAT to claim.
 // [pattern, name shown, status (optional), note]
@@ -60,6 +69,7 @@ export const VAT_ALIASES = [
   [/REVENUE|RCT PAYMENT|\bROS\b/i, 'Revenue', 'novat', 'Tax payment, not a purchase'],
   [/FIRST CITIZEN|VAN LOAN/i, 'Van finance', 'novat', 'Finance repayment: VAT (if any) is on the finance agreement – give the accountant one copy'],
   [/\bAIB\b.*(FEE|CHARGE|INTEREST)|FEES? ?(QTR|QUARTER)|STAMP DUTY|GOVT STAMP/i, 'Bank charges', 'novat', 'Bank charges have no VAT'],
+  [/GLASS SUN/i, 'Glass Centre', '', 'Glass Centre invoice 342639 (21/08/2026, emailed with the order SUN-001 A-110; filed in the Sept–Oct folder)'],
   [/\*MOBI|\bMOBI\b/i, '', '', 'AIB mobile banking payment'],
 ];
 export const cleanDesc = (d) => String(d || '').replace(/^(VDP|VDC|VDA|POS|D\/D|DD|SO|BP|\*INET|\*MOBI)[-\s]+/i, '').replace(/\s+/g, ' ').trim();
@@ -254,6 +264,8 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     }
   }
   for (const x of out) if (x.st === 'missing' && NOCLAIM.test(`${x.desc} ${x.tab || ''}`)) x.st = 'noclaim';
+  // flagged for the accountant: highlighted whatever its receipt state; a missing one is not counted as missing
+  for (const x of out) { if (!x.out) continue; x.acctNote = acctNote(x); if (x.acctNote && (x.st === 'missing' || x.st === 'rcpt')) x.st = 'acct'; }
   return out;
 }
 
@@ -274,6 +286,7 @@ export function periodSums(ms, sales) {
   return {
     lines: out.length, paidOut: sum(out, (x) => x.out), moneyIn: sum(ms.filter((x) => x.in), (x) => x.in),
     have: c('have').length, rcpt: c('rcpt').length, missing: c('missing').length, novat: c('novat').length + c('noclaim').length, personal: c('personal').length,
+    acct: out.filter((x) => x.acctNote).length, acctEur: sum(out.filter((x) => x.acctNote), (x) => x.out),
     missingEur: sum(c('missing'), (x) => x.out), rcptEur: sum(c('rcpt'), (x) => x.out),
     salesNet: sum(sales, (s) => s.net), salesVat: sum(sales, (s) => s.vat), purchVat: vatKnown, noVatRead,
     rcNet: sum(sales.filter((x) => x.rc), (x) => x.net), pcVat: sum(sales, (x) => x.pcVat), rcCount: sales.filter((x) => x.rc).length,
@@ -347,6 +360,8 @@ export async function vatPackPdf({ key, ms, sales, sums, notes = '' }) {
   ], { 1: { halign: 'right', cellWidth: 70 } });
   y = doc.lastAutoTable.finalY + 6;
   if (notes) { doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...INK); doc.text('Notes for the accountant', 12, y); y += 5; doc.setFont('helvetica', 'normal'); doc.setFontSize(9); const t = doc.splitTextToSize(notes, W - 24); doc.text(t, 12, y); y += t.length * 4.2 + 4; }
+  const acc = ms.filter((x) => x.acctNote);
+  if (acc.length) { tbl(doc, y, ['For the accountant', 'Date', '€ paid'], acc.map((x) => [`${x.payee || cleanDesc(x.desc)} – ${x.acctNote}`, fmt(x.date), euro(x.out)]), { 1: { cellWidth: 24 }, 2: { halign: 'right', cellWidth: 26 } }); y = doc.lastAutoTable.finalY + 6; }
   const miss = ms.filter((x) => x.st === 'missing');
   if (miss.length) { tbl(doc, y, ['Still missing', 'Date', '€ paid'], miss.map((x) => [`${x.payee || cleanDesc(x.desc)}${x.note ? ' – ' + x.note : ''}`, fmt(x.date), euro(x.out)]), { 1: { cellWidth: 24 }, 2: { halign: 'right', cellWidth: 26 } }); y = doc.lastAutoTable.finalY + 6; }
   if (sales.length) { tbl(doc, y, ['Sales invoice', 'Date', 'Customer / site', 'Net', 'VAT', 'Total'], sales.map((s) => [s.ref + (s.rc ? ' (RC)' : ''), fmt(s.date), [s.cust, s.site].filter(Boolean).join(' · '), euro(s.net), s.rc ? `PC pays ${euro(s.pcVat)}` : euro(s.vat), euro(s.total)]), { 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } }); y = doc.lastAutoTable.finalY + 6; }
@@ -366,7 +381,7 @@ export async function vatMissingPdf({ key, ms }) {
   const W = 210; const H = 297;
   const miss = ms.filter((x) => x.st === 'missing'); const rc = ms.filter((x) => x.st === 'rcpt');
   head(doc, `MISSING ${periodShort(key)}`, `${miss.length} missing · ${euro(miss.reduce((t, x) => t + x.out, 0))} · made ${fmt(new Date().toISOString())}`, W);
-  tbl(doc, 34, ['Paid to', 'Date', '€ paid', 'Note'], [...miss.map((x) => [x.payee || cleanDesc(x.desc), fmt(x.date), euro(x.out), x.note || '']), ...rc.map((x) => [x.payee || cleanDesc(x.desc), fmt(x.date), euro(x.out), 'Payment receipt only: ask for the VAT invoice'])],
+  tbl(doc, 34, ['Paid to', 'Date', '€ paid', 'Note'], [...ms.filter((x) => x.acctNote).map((x) => [x.payee || cleanDesc(x.desc), fmt(x.date), euro(x.out), 'FOR THE ACCOUNTANT: ' + x.acctNote]), ...miss.map((x) => [x.payee || cleanDesc(x.desc), fmt(x.date), euro(x.out), x.note || '']), ...rc.map((x) => [x.payee || cleanDesc(x.desc), fmt(x.date), euro(x.out), 'Payment receipt only: ask for the VAT invoice'])],
     { 1: { cellWidth: 24 }, 2: { halign: 'right', cellWidth: 24 } });
   foot(doc, W, H, 'Bank payments with no invoice or receipt found yet. FSCF practice.');
   stampDoc(doc, 'oth-vatmiss');

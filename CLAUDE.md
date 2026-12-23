@@ -2308,3 +2308,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   also matches a 5+ digit number from the FSCF tab line, or every 4+ letter word of the bank line, in a file name. vatDriveFiles reads
   even when driveStatus says 'nofiles'. Missing on real data: Jan–Feb 3, Mar–Apr 13, May–Jun 7, Jul–Aug 20, Sep–Oct 5, Nov–Dec 17.
   Live version 1798059817-07ff (next base_version).
+- v0.131.4 (23 Dec 2026, owner: "flag shed on 11 Aug for the accountant … KSA payments flagged too … glass SUN001 should be the
+  Glass Centre"): FOR THE ACCOUNTANT flag. vat.js VAT_STATUS.acct, ACCT_RULES (KSA = accountant's fees, no receipts; SHED = paid
+  from the business account by mistake), acctNote(l) (line.acct + acctNote = owner's own flag from the payment dialog tick, note box
+  = reason). matchLines sets x.acctNote on every flagged payment; a missing / receipt-only one becomes st 'acct' (not counted missing).
+  Period page: copper row + flag line (.vat-acct, .vat-acct-n), tile and filter "For the accountant", listed first on the missing list
+  PDF and the pack PDF, named in the email draft. Alias GLASS SUN → Glass Centre (invoice 342639, emailed 21/08/2026, filed in the
+  Sept–Oct folder). Five Google Play €22 invoices (16 Aug–16 Dec 2026) uploaded by the owner, filed in the period Drive folders and
+  added to private/vat-drive-2026.json. ui.js icon 'flag'. GUIDE_REV 124. Live version 1798060854-3897 (next base_version).

@@ -2999,3 +2999,10 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .vat-tiles > div.owe { border-color: var(--accent, #c2672c); }
 .vat-tiles > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 @media (min-width: 640px) { .vat-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } .vat-tiles > div:last-child:nth-child(odd) { grid-column: auto; } }
+
+/* v0.131.4 payments flagged for the accountant (owner, 23 Dec 2026) */
+.vat-chip.acct { background: #fbe9dc; color: #8f4314; }
+.vat-lrow.vat-acct { border-left: 4px solid var(--accent, #c2672c); background: rgba(194, 103, 44, 0.08); }
+.vat-acct-n { display: flex; gap: 4px; align-items: center; font-style: normal; font-weight: 600; font-size: 12px; color: #8f4314; margin: 2px 0; }
+.vat-acct-n svg { width: 14px; height: 14px; flex: none; }
+.vat-tiles .acct b { color: #8f4314; }

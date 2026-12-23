@@ -65,7 +65,7 @@ import {
 } from './collections.js';
 import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, fileToDrive, driveDownload, driveError, DRIVE_REASONS, driveStatus } from './backup.js';
 import { VAT_DRIVE_2026 } from './vat-drive-2026.js';
-import { VAT_REF, RC_NOTE, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf, mergePdfs, NOCLAIM_REF } from './vat.js';
+import { VAT_REF, RC_NOTE, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, ACCT_RULES, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf, mergePdfs, NOCLAIM_REF } from './vat.js';
 import { COMPANY as CO_INFO } from './compdocs.js';
 import { readChecklistFile, guessDefect, downloadChecklist } from './checkimport.js';
 import { readFieldwire, ratingToType } from './fieldwire.js';
@@ -8126,12 +8126,12 @@ async function renderVatPeriod() {
   try { sales = salesIn((await businessData()).ledger, key); } catch { /* no workbook */ }
   const s = periodSums(ms, sales);
   const f = state.vatF || (s.missing ? 'missing' : 'all');
-  const inF = (x) => f === 'all' || (f === 'missing' ? x.st === 'missing' : f === 'rcpt' ? x.st === 'rcpt' : f === 'have' ? x.st === 'have' : f === 'novat' ? ['novat', 'personal', 'noclaim'].includes(x.st) : x.st === 'in');
+  const inF = (x) => f === 'all' || (f === 'missing' ? x.st === 'missing' : f === 'rcpt' ? x.st === 'rcpt' : f === 'have' ? x.st === 'have' : f === 'novat' ? ['novat', 'personal', 'noclaim'].includes(x.st) : f === 'acct' ? !!x.acctNote : x.st === 'in');
   const shown = ms.filter(inF);
   const pRcpts = rcpts.filter((r) => !r.lineId && r.date && r.date >= a && r.date <= b && !ms.some((x) => x.rcpts.includes(r)));
   const chip = (x) => { const [t, c] = VAT_STATUS[x.st] || [x.st, 'grey']; return `<span class="vat-chip ${c}">${esc(t)}</span>`; };
-  const row = (x) => `<button type="button" class="doc-row vat-lrow" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.payee || cleanDesc(x.desc))}</b><small><span class="keep-case">${esc(fmtDate(x.date))} · ${esc(x.desc)}</span>${x.rcpts.length ? ` · ${x.rcpts.length} receipt${x.rcpts.length === 1 ? '' : 's'}${x.auto ? ' (matched by amount)' : ''}` : ''}${x.driveFile ? ` · in Drive${x.byFolder ? ` (${esc(x.byFolder)})` : x.byCount ? ` (${esc(x.byCount)} receipts in the folder, counted)` : ''}: <span class="keep-case">${esc(x.driveFile.title)}</span>` : ''}${x.st === 'noclaim' ? ' · no VAT to claim on food / hotels' : ''}${x.note ? ` · ${esc(x.note)}` : ''}${x.tab ? ` · FSCF tab: <span class="keep-case">${esc(x.tab)}</span>` : x.src === 'wb' ? ' · from your FSCF tab' : ''}</small></span><span class="q-amt"><b>${esc(euro(x.out || x.in))}</b>${chip(x)}</span></button>`;
-  const segs = [['missing', 'Missing', s.missing], ['rcpt', 'Receipt only', s.rcpt], ['have', 'Matched', s.have], ['novat', 'No receipt', s.novat + s.personal], ['in', 'Money in', ms.filter((x) => x.st === 'in').length], ['all', 'All', ms.length]];
+  const row = (x) => `<button type="button" class="doc-row vat-lrow${x.acctNote ? ' vat-acct' : ''}" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.payee || cleanDesc(x.desc))}</b>${x.acctNote ? `<em class="vat-acct-n">${icon('flag')} ${esc(x.acctNote)}</em>` : ''}<small><span class="keep-case">${esc(fmtDate(x.date))} · ${esc(x.desc)}</span>${x.rcpts.length ? ` · ${x.rcpts.length} receipt${x.rcpts.length === 1 ? '' : 's'}${x.auto ? ' (matched by amount)' : ''}` : ''}${x.driveFile ? ` · in Drive${x.byFolder ? ` (${esc(x.byFolder)})` : x.byCount ? ` (${esc(x.byCount)} receipts in the folder, counted)` : ''}: <span class="keep-case">${esc(x.driveFile.title)}</span>` : ''}${x.st === 'noclaim' ? ' · no VAT to claim on food / hotels' : ''}${x.note ? ` · ${esc(x.note)}` : ''}${x.tab ? ` · FSCF tab: <span class="keep-case">${esc(x.tab)}</span>` : x.src === 'wb' ? ' · from your FSCF tab' : ''}</small></span><span class="q-amt"><b>${esc(euro(x.out || x.in))}</b>${chip(x)}</span></button>`;
+  const segs = [['acct', 'For the accountant', s.acct], ['missing', 'Missing', s.missing], ['rcpt', 'Receipt only', s.rcpt], ['have', 'Matched', s.have], ['novat', 'No receipt', s.novat + s.personal], ['in', 'Money in', ms.filter((x) => x.st === 'in').length], ['all', 'All', ms.length]];
   app.innerHTML = `
     <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>VAT ${esc(periodLabel(key))}</b><small>Return due ${esc(fmtDate(periodDue(key)))} (check the date with your accountant)</small></div></header>
     <main class="page">
@@ -8142,6 +8142,7 @@ async function renderVatPeriod() {
           <div class="pc"><small>Principal contractor pays</small><b>${esc(euro(s.pcVat))}</b><small>${s.rcCount} reverse charge invoice${s.rcCount === 1 ? '' : 's'} · net ${esc(euro(s.rcNet))}</small></div>
           <div><small>VAT on receipts read</small><b>${esc(euro(s.purchVat))}</b><small>${s.noVatRead ? `${s.noVatRead} with no VAT typed in` : 'from receipt photos'}</small></div>
           <div class="owe"><small>What you owe (estimate)</small><b>${esc(euro(s.owe))}</b><small>${s.owe < 0 ? 'a refund due to you' : 'charged less receipts'}</small></div>
+          ${s.acct ? `<div class="acct"><small>For the accountant</small><b>${s.acct}</b><small>${esc(euro(s.acctEur))}</small></div>` : ''}
           <div class="${s.missing ? 'bad' : ''}"><small>Still missing</small><b>${s.missing}</b><small>${esc(euro(s.missingEur))}</small></div>
         </div>
         ${ls.length ? `<p class="small muted">Bank lines: ${ls.filter((x) => x.src === 'wb').length} from your FSCF tab, ${ls.filter((x) => x.src !== 'wb').length} from bank statements (CSV). A statement line and the same payment in the FSCF tab are shown once. Re-import the workbook and this page updates.</p>` : ''}
@@ -8282,6 +8283,7 @@ async function editVatLine(x, allLines) {
       <div class="row-btns"><button type="button" class="btn sm primary" id="vl-photo">${icon('camera')} Receipt photo</button><label class="btn sm">${icon('image')} Gallery<input type="file" id="vl-gal" accept="image/*,application/pdf" multiple hidden></label><button type="button" class="btn sm" id="vl-mail">${icon('mail')} Find in email</button></div>
       <label class="field"><span>Paid to</span><input name="payee" class="keep-case" value="${esc(x.payee || '')}" autocomplete="off"></label>
       <label class="field"><span>Status</span><select name="status"><option value="">Auto${x.hand ? '' : ': ' + esc((VAT_STATUS[x.st] || [''])[0])}</option>${['have', 'rcpt', 'missing', 'novat', 'personal'].map((k) => `<option value="${k}"${x.hand && x.status === k ? ' selected' : ''}>${esc(VAT_STATUS[k][0])}</option>`).join('')}</select></label>
+      <label class="check-line"><input type="checkbox" name="acct" value="1"${x.acct ? ' checked' : ''}> <span>Flag for the accountant (highlighted, and listed first on the accountant's pack)</span></label>${!x.acct && x.acctNote ? `<p class="small vat-acct-n">${esc(x.acctNote)} (flagged by the app)</p>` : ''}
       <label class="field"><span>Note (shows on the accountant's list)</span><input name="note" value="${esc(x.note || '')}" autocomplete="off"></label>
       <label class="check-line"><input type="checkbox" name="remember" value="1"> <span>Remember: bank lines with "${esc(words || cleanDesc(x.desc).slice(0, 20))}" are this payee, with this status</span></label>`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
@@ -8296,7 +8298,7 @@ async function editVatLine(x, allLines) {
   if (r.value !== true) return false;
   const rec = allLines.find((l) => l.id === x.id);
   if (x.auto) for (const rc of x.rcpts) await db.put('settings', { ...rc, lineId: x.id }); // keep the amount match
-  await db.put('settings', { ...rec, payee: r.data.payee.trim() === (x.alias?.name || '') ? rec.payee || '' : r.data.payee.trim(), status: r.data.status, hand: !!r.data.status, note: r.data.note.trim() });
+  await db.put('settings', { ...rec, payee: r.data.payee.trim() === (x.alias?.name || '') ? rec.payee || '' : r.data.payee.trim(), status: r.data.status, hand: !!r.data.status, note: r.data.note.trim(), acct: !!r.data.acct, acctNote: r.data.acct ? (r.data.note.trim() || 'Flagged for the accountant') : '' });
   if (r.data.remember && (words || cleanDesc(x.desc))) {
     const own = (lists.vatAliases || []).filter((a) => a.w !== (words || cleanDesc(x.desc).slice(0, 20)));
     own.push({ w: words || cleanDesc(x.desc).slice(0, 20), name: r.data.payee.trim(), status: r.data.status, note: '' });
@@ -8346,7 +8348,7 @@ async function sendVatPack(key, ms, sales, sums) {
       }
     }
     const subject = `${CO_INFO.name}: VAT ${periodLabel(key)}`;
-    const body = `Hi,\n\nPlease find the VAT pack for ${periodLabel(key)} attached${inDrive ? ' (also in the shared Google Drive folder)' : ''}.\n\nPayments out: ${sums.lines}, ${euro(sums.paidOut)}\nStill missing: ${sums.missing} (${euro(sums.missingEur)})\nSales invoices: ${sales.length}, VAT ${euro(sums.salesVat)}\n${r.data.notes.trim() ? '\n' + r.data.notes.trim() + '\n' : ''}\nThanks,\n${lists.inspector || 'Mark Crosby'}\n${CO_INFO.name}`;
+    const body = `Hi,\n\nPlease find the VAT pack for ${periodLabel(key)} attached${inDrive ? ' (also in the shared Google Drive folder)' : ''}.\n\nPayments out: ${sums.lines}, ${euro(sums.paidOut)}\nStill missing: ${sums.missing} (${euro(sums.missingEur)})\n${sums.acct ? `For you to look at (flagged in the pack): ${ms.filter((x) => x.acctNote).map((x) => `${fmtDate(x.date)} ${euro(x.out)} – ${x.acctNote}`).join('; ')}\n` : ''}Sales invoices: ${sales.length}, VAT ${euro(sums.salesVat)}\n${r.data.notes.trim() ? '\n' + r.data.notes.trim() + '\n' : ''}\nThanks,\n${lists.inspector || 'Mark Crosby'}\n${CO_INFO.name}`;
     const conn = await connectorStatus();
     bz.update?.('Making the Gmail draft…');
     if (conn.mcp && conn.gmail === 'ok') {
@@ -14566,9 +14568,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.131.3';
+const VERSION_TAG = 'app v0.131.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns: the app now carries the list of receipts in your 2026 Drive folders, so they match straight away (receipts filed a period early or late too).';
+const WHATS_NEW = 'VAT returns: the shed and KSA payments are flagged for the accountant (highlighted, and first on his pack); flag any other payment in its box. Google Play invoices filed.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
