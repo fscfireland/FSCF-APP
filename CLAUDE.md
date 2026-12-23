@@ -1938,3 +1938,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.119.5 (23 Dec 2026, owner: "find the DeWalt DE7024 stand price too"): TOOL_PRICES3 (flag toolPrice3): DE7024-XJ = work
   support stop for the DE7023 / DE7033 mitre saw leg stand (not a whole stand), €64 ex VAT (UK £41–47 ex VAT, Klium €70–73,
   RS Ireland €87). Every tool in the 21/12/2026 backup now has a replacement cost.
+- v0.119.6 (23 Dec 2026, owner: "add the mitre saw leg stand and price it"): TOOL_ADDS in tool-prices.js (flag toolAdd1, fixed id
+  tool-seed-de7023 so devices never double it): DeWalt DE7023 universal leg stand (model assumed: his DE7024 arm is made for it),
+  €182 ex VAT (Walsh Plant, Toolfix, Tool Depot, McMahons, Everyday Welding, Caulfield).

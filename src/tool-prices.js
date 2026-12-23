@@ -95,3 +95,8 @@ export const TOOL_PRICES2 = [
 export const TOOL_PRICES3 = [
   ['tool-b570720c-4849-4a0a-b4bb-aba4efed12f2', 64, 'online average (DeWalt DE7024-XJ work support stop for the DE7023 / DE7033 mitre saw leg stand, not a whole stand: ITS £41.65, Data Power Tools £41.25, Lawson HIS £47.14, Klium €69.75–€72.89, RS Ireland €86.74, all ex VAT)'],
 ];
+// Tools added by request (owner, 23 Dec 2026: "add the mitre saw leg stand and price it"). Model assumed from the DE7024-XJ
+// arm he owns, which is made for the DE7023. [id, name, make, ident, cat, € ex VAT, how found]
+export const TOOL_ADDS = [
+  ['tool-seed-de7023', 'Mitre saw leg stand', 'Dewalt', 'DE7023', 'Other', 182, 'online average (DeWalt DE7023 universal leg stand: Walsh Plant, Toolfix, Tool Depot, McMahons, Everyday Welding, Caulfield Industrial). Model assumed from the DE7024 work support stop, which is made for the DE7023: change it if yours is a different stand'],
+];
