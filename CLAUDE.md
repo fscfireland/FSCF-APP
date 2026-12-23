@@ -2269,4 +2269,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.130.2 (23 Dec 2026, owner: "I should be able to add multiple photos at one time for receipts"): Gallery button reads "Gallery
   (pick several)"; several photos → "Each a different receipt" (default) / "Pages of one receipt"; then `fillReceipts`: Later / One by
   one (editReceipt for each in turn) / Read all with Claude (aiKey only; readReceipt per receipt, fills blanks, cost note, then offers
-  to check each). GUIDE_REV 120.
+  to check each). GUIDE_REV 120. Live version 1798054889-c344 (next base_version).
