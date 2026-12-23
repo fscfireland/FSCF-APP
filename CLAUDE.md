@@ -2138,3 +2138,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (code, supplier code, name; "20 x 4" = "20x4"); all items rendered, filtered in place (window.__qmFind per box), ticked
   items always shown. pickStockList (whole stock list) has a Group drop-down beside its search. GUIDE_REV 111.
   Live version 1798028930-921a (use as the next base_version).
+- v0.126.3 (23 Dec 2026, owner: "I think I have a check in my Drive outlining the damper check"): found in his training module
+  21.12 FIRE & SMOKE DAMPERS Rev 142 (Drive 1o58n9bkRFixNWhPcl4mHm3AXazMcIldg), section 5 "Damper Inspection Checklist" (12
+  aspects with references). DEFAULT_KITS.dampers questions now follow it in order with explicit ids (old dmp-1 … dmp-9 keep
+  their meaning; new dmp-10 blades / curtain, dmp-11 ductwork connection, dmp-12 environment, dmp-13 test record, dmp-14 not
+  held open (module section 6)); each cites "(FSCF training module 21.12, Rev 142, damper inspection checklist; <refs> , as
+  cited there)" (BS 9999:2017, ASFP Grey Book, BESA VH001 are NOT in his Drive, so they are cited through the module; DW/145
+  is in Drive). 5 new fail items + QUESTION_DEFECT links. One-off flag dmpMod1: a saved damper check copy takes the new
+  questions, keeping his own questions / hand-changed wording and adding the new fail items. Other sources found: Cookstown
+  Court damper survey quote A-216 (survey scope only), DOC PD.021 fire damper information (BS 9999:2017 annual testing, HTM
+  03-01 1.31 / 4.13).

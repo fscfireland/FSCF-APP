@@ -275,6 +275,25 @@ async function loadLists() {
     } catch (err) { console.error(err); }
     await saveLists({ refAudit1: true });
   }
+  if (!lists.dmpMod1) {
+    // owner, 23 Dec 2026: damper check rebuilt from his training module 21.12 checklist. A saved copy of the damper check
+    // (lists.kits.dampers) takes the new built-in questions, keeping questions he added himself (ids not dmp-1 … dmp-14) and
+    // any wording he changed by hand (text not starting with one of the old built-in headings); new fail items are added.
+    try {
+      const own = lists.kits?.dampers, t = DEFAULT_KITS.dampers;
+      if (own && Array.isArray(own.questions)) {
+        const OLD = /^(ACCESS PANEL|DROP TEST|RELEASE|RESET|CONDITION|FIRE STOPPING|INSTALLATION|ALARM LINK|LABEL): /;
+        const mine = own.questions.filter((q) => !/^dmp-\d+$/.test(q.id) || !OLD.test(q.text || ''));
+        const questions = [...t.questions, ...mine.filter((q) => !/^dmp-\d+$/.test(q.id))];
+        const byId = new Map(mine.map((q) => [q.id, q]));
+        const merged = questions.map((q) => byId.get(q.id) || q);
+        const labels = new Set((own.defects || []).map((d) => d.label));
+        const defects = [...(own.defects || []), ...t.defects.filter((d) => !labels.has(d.label))];
+        await saveLists({ kits: { ...(lists.kits || {}), dampers: { ...own, questions: merged, defects } } });
+      }
+    } catch (err) { console.error(err); }
+    await saveLists({ dmpMod1: true });
+  }
   if (!lists.hseReg1) {
     // owner, 23 Dec 2026: the HSE 6 point check comes from the HSE's own fire register book; saved copies of the checklist
     // that took the v0.126.0 wording get the source named (own wording left alone)
@@ -13185,9 +13204,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.126.2';
+const VERSION_TAG = 'app v0.126.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Sync button on Home (two arrows: one tap sends and receives, green = synced recently). Drop seals and seals in the materials picker now have a search box and a Type drop-down.';
+const WHATS_NEW = 'Fire damper check rebuilt from your training module 21.12 checklist: 14 checks in its order, each with its reference.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
