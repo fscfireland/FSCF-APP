@@ -2224,3 +2224,14 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   script), 1 JAN-FEB, 7 SALES INVOICES (one PDF per period), 8 AIB BANK STATEMENTS (month folders), 9 PERSONAL. The owner runs
   docs/tools/drive-tidy-2026.gs (Apps Script, preview then tidy) to move the period folders in. Google Calendar reminder 30/12/2026 09:00. Live version 1798045288-ad8b (next base_version).
 
+- ROADMAP (owner, 23 Dec 2026: "can this all be folded into the business app … a VAT returns section"): VAT RETURNS section
+  (Business tab, owner / PIN). Per 2-month period: load the AIB statement (CSV), match every bank line to supplier /
+  subcontractor invoices in the app (POs, stockDel, spend rows), Gmail invoice emails and the period's Drive folder (the
+  manual matching done 23 Dec 2026); payee aliases (bank names): "VDP-BAMBI BINS" = Oxigen skip hire, "CHADWICKS GROUP
+  LIMITED" = Proline (Chadwicks owns Proline; the 29/10/2026 €904.65 is the Proline double payment), "*MOBI" = AIB mobile
+  banking, "Kingscourt Fil" = diesel, "D/D PREMIUM CREDIT" = van insurance. Status per line: have / payment receipt only /
+  missing / no VAT needed (insurance, motor tax, transfers); Take photo or Find in email per missing line; auto short missing
+  list; sales VAT from app + workbook invoices; period summary marked as an estimate (accountant files the return); Send to
+  the accountant = Drive period folder + summary + notes PDF + Gmail draft (never sends). Mock-up first (owner asked to see
+  big changes first). 2026 year-end work: Drive › 04 FINANCE › 2026 ALL VAT RETURN FOLDERS, short list "STILL MISSING -
+  2026 RECEIPTS (SHORT LIST).pdf" in 0 READ FIRST (generator in the session scratchpad, not kept).
