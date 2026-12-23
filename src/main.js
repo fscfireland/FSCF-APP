@@ -3612,8 +3612,8 @@ async function renderTools() {
       <div class="bar-title"><b>Tools &amp; stock</b><small>${(() => { const n = tools.filter((t) => !t.retired).length; return `${n} tool${n === 1 ? '' : 's'}`; })()} · photos, ID and checks</small></div>
     </header>
     <main class="page">
-      <div class="row-btns"><button type="button" class="btn primary" id="tool-add">${icon('plus')} Add tool</button><button type="button" class="btn" id="go-clearop">${icon('ruler')} Clear opening</button><button type="button" class="btn" id="go-stock">${icon('list')} Stock list${lowStock ? ` <span class="lad-pill lp-overdue">${lowStock} low</span>` : ''}</button><button type="button" class="btn" id="tool-pdf">${icon('file')} Tools PDF</button><button type="button" class="btn" id="go-tags">${SCAN_ICON} Numbered QR labels</button></div>
-      ${priced() && tools.some((t) => t.newValue || t.usedValue) ? (() => { const live = tools.filter((t) => !t.retired); return `<p class="small tool-tot">Tools in use: <b>${euro(live.reduce((a, t) => a + (Number(t.newValue) || 0), 0))}</b> to replace new · <b>${euro(live.reduce((a, t) => a + (Number(t.usedValue) || 0), 0))}</b> second-hand <span class="muted">(ex VAT, your estimates)</span></p>`; })() : ''}
+      <div class="row-btns"><button type="button" class="btn primary" id="tool-add">${icon('plus')} Add tool</button><button type="button" class="btn" id="go-clearop">${icon('ruler')} Clear opening</button><button type="button" class="btn" id="go-stock">${icon('list')} Stock list${lowStock ? ` <span class="lad-pill lp-overdue">${lowStock} low</span>` : ''}</button><button type="button" class="btn" id="tool-pdf">${icon('file')} Tools list &amp; value PDF</button><button type="button" class="btn" id="go-tags">${SCAN_ICON} Numbered QR labels</button></div>
+      ${priced() && tools.some((t) => t.newValue || t.usedValue) ? (() => { const live = tools.filter((t) => !t.retired); return `<p class="small tool-tot">Tools in use: <b>${euro(live.reduce((a, t) => a + (Number(t.newValue) || 0), 0))}</b> to replace new · <b>${euro(live.reduce((a, t) => a + (Number(t.usedValue) || 0), 0))}</b> second-hand <span class="muted">(ex VAT, guideline values)</span></p>`; })() : ''}
       ${tools.length > 6 ? `<label class="field"><span>Search</span><input id="tool-q" value="${esc(state.q || '')}" placeholder="e.g. drill, gauge, van" autocomplete="off"></label>` : ''}
       <div class="tool-list">${shown.map((t) => { const st = toolStatus(t); const f = firstPhoto[t.id]; return `<button type="button" class="tool-row" data-id="${esc(t.id)}">
         <span class="tool-pic">${f ? `<img alt="" src="${thumbUrl(f)}">` : icon('camera')}</span>
@@ -3627,6 +3627,12 @@ async function renderTools() {
   $('#go-clearop').onclick = () => clearOpeningDialog(lists.coLast || {}, false);
   $('#go-tags').onclick = () => numberedLabels();
   $('#tool-pdf').onclick = async () => {
+    // values need prices: a locked owner device is asked for the PIN first (or makes the list without money), like the stock PDF
+    if (!priced() && !isOperative() && lists.libPin) {
+      const c = await dialog({ title: 'Tools PDF', body: '<p>Show what your tools are worth (replace new and second-hand)? That needs your owner PIN.</p>', buttons: [{ label: 'Without values', value: 'plain' }, { label: 'With values', value: 'pin', kind: 'primary' }] });
+      if (!c.value) return;
+      if (c.value === 'pin' && !(await unlockOwner({ redraw: false }))) return;
+    }
     const bz = busy('Making the tools list…');
     try {
       const rows = tools.map((t) => ({ ...t, last: t.lastCheck, next: toolNext(t), status: TOOL_ST[toolStatus(t)] || '' }));
@@ -12361,9 +12367,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.119.7';
+const VERSION_TAG = 'app v0.119.8';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Tools: second-hand values added for every tool, and a Jobox site chest added with a picture.';
+const WHATS_NEW = 'Tools & stock: Tools list & value PDF, with replace-new and second-hand totals and value by category, like the stock PDF.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

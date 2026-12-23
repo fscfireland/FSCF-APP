@@ -1949,3 +1949,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   cost: USED_SEEN = used prices found online for the Kango €140, Tormek €380, DCN660 €240, Hoffmann €1,650, Tregarne €3,200;
   the rest a rule of thumb (USED_PCT): power tool / plant / measuring 50 %, everything else 30 % of the new figure, whole euro
   from €10. Each note says which.
+- v0.119.8 (23 Dec 2026, owner: "a button to PDF a list of tools and their value like the stock"): Tools & stock button is now
+  "Tools list & value PDF"; a locked owner device asks Without values / With values (PIN), like the stock PDF; listpdf toolsPdf
+  priced = "TOOLS LIST AND VALUE": totals in the subtitle, bold total row, Value by category table (tools, replace new,
+  second-hand), footnote says values are guidelines (how each was found is in the tool's notes). FSCF-LST-02 REV 3. GUIDE_REV 96.

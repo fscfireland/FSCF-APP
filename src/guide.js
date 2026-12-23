@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '95';
+export const GUIDE_REV = '96';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -53,7 +53,7 @@ export const GUIDE = [
         ['Make a RAMS', 'A signed RAMS for any site, or a job not in the app, without starting a visit. Tick to add the Aspergillus sheet.'],
         ['RAMS templates', 'The standard wording for each trade and type of work, with a sample PDF.'],
       ]],
-      ['Tools & stock', 'Your tool log with photos, where each tool is kept (Stores, Van, Office, a site by job number A-001… and site name, or Other; moves are remembered), check dates and (owner PIN) replacement-new and second-hand values; Tools PDF.', [
+      ['Tools & stock', 'Your tool log with photos, where each tool is kept (Stores, Van, Office, a site by job number A-001… and site name, or Other; moves are remembered), check dates and (owner PIN) replacement-new and second-hand values; Tools list & value PDF (with your PIN: both values, totals and value by category).', [
         ['Numbered QR labels', 'Blank labels with your logo, a QR code and a running number (000001, 000002…; a number is never used twice, on any device). Pick how many and the label (36 mm or 24 mm tape, or A4 sheets of 21); the PDF is saved in My files › Labels, then Print (e.g. Brother iPrint). On site: stick a label on a door, tap Scan and scan it, then pick the site and the door: from then on that label opens that door (every service\'s copy of it). Printed so far lists each run. Also from a site\'s Doors tab › Labels › Numbered labels.'],
         ['Clear opening', 'Works out the clear opening width with the door open at 90°: width between stops (from the wall opening, an existing frame or the leaf size) less the open leaf and the largest handle / closer projection, with swing-clear hinges. Minimum from TGD M 2022 Table 3 (other buildings) or Table 5 (dwellings), or a figure you type; shows Pass / Fail and the sizes needed to pass. Same method as your earlier Clear Opening Calculator.'],
         ['Stock list', 'Most ordered: a drop-down at the top of the list with a copy of the items you use most (each item also stays in its own place below). Tap the flame on any item to put it in (tap again to take it out). Materials in fold-outs by category (pick the Category on an item to move it; a search shows the matches in one list), with FSCF Ireland Ltd item code and supplier code, quantity, minimum and (owner PIN) unit cost; Kept at drop-down like tools (Stores, Van, Office, a site by job number, or other); up to three suppliers per item (preferred, second, third), each with its own price (owner PIN; the stock value uses the item\'s unit cost, else the preferred supplier\'s price, else the cheapest); a photo per item; red banner when items are low with a Reorder list (quantity to order per item; email draft per supplier with a table of both codes and quantities); Stock PDF: everything you hold, and with your PIN the supplier prices, unit cost, value per item, value by category and the total stock value (it asks for the PIN when prices are locked). Purchase orders button (owner): opens your purchase orders; each stock item and each supplier lists its own POs with New PO; the Reorder list has Make a PO per supplier.'],

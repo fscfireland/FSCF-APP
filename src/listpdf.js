@@ -65,13 +65,25 @@ export async function stockPdf(rows, { priced = false } = {}) {
 // rows: [{ name, ident, make, cat, kept, check, every, last, next, status, retired, newValue, usedValue }]
 export async function toolsPdf(rows, { priced = false } = {}) {
   const live = rows.filter((r) => !r.retired);
-  const doc = await start('TOOLS LIST', `Printed ${fmt(new Date())} · ${live.length} tool${live.length === 1 ? '' : 's'} in use${rows.length > live.length ? ` · ${rows.length - live.length} out of use` : ''}`);
+  const nv = (r) => Number(r.newValue) || 0, uv = (r) => Number(r.usedValue) || 0;
+  const tn = live.reduce((s, r) => s + nv(r), 0), tu = live.reduce((s, r) => s + uv(r), 0);
+  const doc = await start(priced ? 'TOOLS LIST AND VALUE' : 'TOOLS LIST', `Printed ${fmt(new Date())} · ${live.length} tool${live.length === 1 ? '' : 's'} in use${rows.length > live.length ? ` · ${rows.length - live.length} out of use` : ''}${priced ? ` · ${euro(tn)} to replace new · ${euro(tu)} second-hand (ex VAT)` : ''}`);
   const head = ['Tool', 'ID / serial', 'Make / model', 'Category', 'Kept at', 'Check', 'Last check', 'Next due', 'Status', ...(priced ? ['Replace new (ex VAT)', 'Second-hand (ex VAT)'] : [])];
   const body = rows.map((r) => [r.name, r.ident || '', r.make || '', r.cat || '', r.kept || '', r.check && r.check !== 'None' ? `${r.check}${r.every ? ` every ${r.every} mth` : ''}` : '', fmt(r.last), fmt(r.next), r.status || '',
     ...(priced ? [r.newValue ? euro(r.newValue) : '', r.usedValue ? euro(r.usedValue) : ''] : [])]);
-  if (priced) body.push(['Total (tools in use)', '', '', '', '', '', '', '', '', euro(live.reduce((s, r) => s + (Number(r.newValue) || 0), 0)), euro(live.reduce((s, r) => s + (Number(r.usedValue) || 0), 0))]);
-  table(doc, head, body, 32);
-  foot(doc, doc.asWritten('Ref: Gen App Regs 2007, Reg 30: work equipment inspected, results recorded and kept 5 years. Check intervals from each tool\'s manufacturer instructions.' + (priced ? ' Tool values are the owner\'s own estimates.' : '')));
+  if (priced) body.push(['Total (tools in use)', '', '', '', '', '', '', '', '', euro(tn), euro(tu)]);
+  table(doc, head, body, 32, { didParseCell: (d) => { if (priced && d.section === 'body' && d.row.index === body.length - 1) d.cell.styles.fontStyle = 'bold'; } });
+  if (priced) {
+    // value by category, like the stock list (owner, 23 Dec 2026)
+    const cats = {};
+    live.forEach((r) => { const c = r.cat || 'Not set'; cats[c] ||= { n: 0, a: 0, b: 0 }; cats[c].n++; cats[c].a += nv(r); cats[c].b += uv(r); });
+    const y = (doc.lastAutoTable?.finalY || 40) + 8;
+    const sum = Object.entries(cats).sort((a, b) => b[1].a - a[1].a).map(([c, t]) => [c, String(t.n), euro(t.a), euro(t.b)]);
+    sum.push(['Total', String(live.length), euro(tn), euro(tu)]);
+    table(doc, ['Value by category', 'Tools', 'Replace new (ex VAT)', 'Second-hand (ex VAT)'], sum, y > 170 ? 32 : y, { ...(y > 170 ? { pageBreak: 'always' } : {}), tableWidth: 170,
+      didParseCell: (d) => { if (d.section === 'body' && d.row.index === sum.length - 1) d.cell.styles.fontStyle = 'bold'; } });
+  }
+  foot(doc, doc.asWritten('Ref: Gen App Regs 2007, Reg 30: work equipment inspected, results recorded and kept 5 years. Check intervals from each tool\'s manufacturer instructions.' + (priced ? ' All values are ex VAT and are guidelines: from prices paid, current shop prices online, used prices found online or estimates; how each was found is in the tool\'s notes in the app. Totals leave out tools out of use. For FSCF Ireland Ltd only: not for customers.' : '')));
   stampDoc(doc, 'oth-tools');
   return doc.output('blob');
 }

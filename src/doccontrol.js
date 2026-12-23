@@ -64,6 +64,7 @@ for (const d of STATIC_DOCS) d.revs.push([d.revs.length, '2026-12-12', 'Company 
 STATIC_DOCS.find((d) => d.key === 'oth-stock').revs.push([2, '2026-12-14', 'Supplier prices per item, value by category and total stock value']);
 // owner, 14 Dec 2026: every price says ex VAT
 for (const k of ['oth-stock', 'oth-tools', 'rep-insp', 'rep-rem']) { const d = STATIC_DOCS.find((x) => x.key === k); d.revs.push([d.revs.length, '2026-12-14', 'Prices and values marked ex VAT']); }
+{ const d = STATIC_DOCS.find((x) => x.key === 'oth-tools'); d.revs.push([d.revs.length, '2026-12-23', 'Tools list and value: replace-new and second-hand totals, value by category, how values were found']); }
 { const d = STATIC_DOCS.find((x) => x.key === 'rep-insp'); d.revs.push([d.revs.length, '2026-12-21', 'End of service: one closed report and one declaration can cover several drawings of the same service and visit']); }
 // 14 Dec 2026 (owner): A3 door types sheet, first issued after the name change
 STATIC_DOCS.push({ key: 'hs-tbt-asp', no: 'FSCF-TBT-AS-01', group: 'hs', title: 'Toolbox talk: Aspergillus and dust control (attendance, questionnaire and sign-off)', revs: [[0, '2026-12-15', 'First controlled issue (owner\'s toolbox talk of 09/12/2026, HPSC 2018)']] });
