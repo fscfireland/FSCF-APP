@@ -2178,4 +2178,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   the size the questions are now and the questions larger"): ≥ 900 px the pin panel (.sheet) is clamp(460px, 62vw, 100vw − 320px)
   and body.sheet-open .plan-screen gets the same `right`, so the drawing, its top bar and floating buttons sit in the narrow part
   on the left; `sheetClass(on)` in main.js toggles body.sheet-open and re-fits the drawing (viewer.fit) when it changes on wide
-  screens; the drawing toolbar shows icons only there (.tb-txt / .tb-item hidden). Phones / Tab S4 portrait unchanged.
+  screens; the drawing toolbar shows icons only there (.tb-txt / .tb-item hidden). Phones / Tab S4 portrait unchanged. Live version 1798036132-5412 (next base_version).
