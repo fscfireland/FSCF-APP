@@ -1989,3 +1989,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   symbol starts mk.drag {sym: true} (no ring handle, no magnifier); up: moved > 4 px → saved "Symbol moved", else the symbol is selected
   (a tap on a symbol no longer drops a second one on top). Sketch plans: SYM_R 0.11 m (was 0.22), on-screen 5–12 px; in Symbol or Move
   corner mode press a symbol and drag (symDrag, undo-able; a tap in Symbol mode still removes it). GUIDE_REV 101 (text only).
+- v0.121.3 (23 Dec 2026, owner: symbols "good size, couldn't move them"): the half-size symbols were too small a target for a finger
+  (the press had to land on the SVG shape). markupHandler.down now picks the nearest symbol within 28 px on screen (Symbols or Select
+  tool); Symbols panel line says "tap to place, press one and drag to move". Tested with CDP touch events (finger 15 px off the symbol).

@@ -11879,7 +11879,7 @@ function drawMarkupPanel() {
   } else if (mk.tool === 'symbol') {
     const cnt = Object.fromEntries(symbolRows(curPlan).map((r) => [r.id, r.count]));
     context = `<div class="mk-row mk-ctx mk-syms">${SYMBOLS.map((x) => `<button type="button" class="mk-sym ${mk.sym === x.id ? 'is-on' : ''}" data-sym="${x.id}" title="${esc(x.label)}" aria-label="${esc(x.label)}"><svg viewBox="-14 -14 28 28" aria-hidden="true">${symIconSvg(x)}</svg><small>${cnt[x.id] || ''}</small></button>`).join('')}</div>
-      <div class="mk-row mk-ctx"><span class="mk-symlbl">${esc(symOf(mk.sym).label)}</span>${Object.keys(SYM_SIZES).map((k) => `<button class="btn sm mk-ssize ${mk.symSize === k ? 'is-on' : ''}" data-s="${k}">${k}</button>`).join('')}</div>`;
+      <div class="mk-row mk-ctx"><span class="mk-symlbl">${esc(symOf(mk.sym).label)} <small class="muted">· tap to place, press one and drag to move</small></span>${Object.keys(SYM_SIZES).map((k) => `<button class="btn sm mk-ssize ${mk.symSize === k ? 'is-on' : ''}" data-s="${k}">${k}</button>`).join('')}</div>`;
   } else if (mk.tool === 'text') {
     context = `<div class="mk-row mk-ctx"><span>Text size</span>${Object.keys(TEXT_SIZES).map((k) => `<button class="btn sm mk-size ${mk.size === k ? 'is-on' : ''}" data-s="${k}">${k}</button>`).join('')}</div>`;
   }
@@ -12086,8 +12086,14 @@ const markupHandler = {
     if (mk.asking) return; // the scale bar is open: only the end points of that line move
     // press on a symbol (Symbols or Select tool) and drag it to move it (owner, 23 Dec 2026)
     if (mk.tool === 'symbol' || mk.tool === 'select') {
-      const sid = target?.closest?.('[data-mk]')?.dataset.mk;
-      const sm = sid && (curPlan.markups || []).find((x) => x.id === sid && x.type === 'symbol');
+      // the nearest symbol within about a fingertip (28 px on screen), as the symbols are small (owner, 23 Dec 2026)
+      let sm = null;
+      let bd = 28;
+      for (const x of curPlan.markups || []) {
+        if (x.type !== 'symbol' || !x.pts?.[0]) continue;
+        const d = Math.hypot((x.pts[0][0] - pt[0]) * curPlan.width, (x.pts[0][1] - pt[1]) * curPlan.height) * (viewer.s || 1);
+        if (d < bd) { bd = d; sm = x; }
+      }
       if (sm) {
         mk.drag = { id: sm.id, i: 0, sym: true, pts: sm.pts.map((q) => [...q]), start: pt, from: [...sm.pts[0]] };
         return;
@@ -12441,9 +12447,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.121.2';
+const VERSION_TAG = 'app v0.121.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Symbols are half the size and can be moved: with Markup › Symbols (or Select) on, press a symbol and drag it. On sketch plans too.';
+const WHATS_NEW = 'Symbols: easier to move with a finger. With Markup › Symbols on, press on or next to a symbol and drag it.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
