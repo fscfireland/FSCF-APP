@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '102';
+export const GUIDE_REV = '103';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [

@@ -1999,3 +1999,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.121.5 (23 Dec 2026, owner: "there are also action / no action buttons, will these fit"): the #q-bulk panel takes its words from
   ANSWERS (scheme 'action' = No action / Action / N/A). On phones (≤ 520 px) each label sits on its own line above three full-width
   columns (same widths as the answer buttons below); buttons may wrap to two lines. Checked Pass / Fail and No action / Action on the S9+.
+- v0.121.6 (23 Dec 2026, owner after mock-up 2Ep21BqnmYvX1Kum3uNuAz (mockups/compact-answers.html): "note should be on the far right
+  and just be the pencil, go with smaller size"): #q-bulk back to labels beside the buttons on phones (as v0.121.4; ≤ 400 px 76 px label
+  column, 11 px button text, no mid-word breaks). Each question: text full width, then .q-ans = Pass / Fail / N/A at 36 px (same as the
+  panel) + .q-note-btn pencil only (40 px, far right; title / aria-label "Add a note" / "Edit note"). Tablet: question text left, 270 px
+  answer column. About 16 % less scrolling (mock-up measure). GUIDE_REV 103 (text only).

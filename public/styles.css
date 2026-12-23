@@ -2733,3 +2733,19 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
   .q-bulk .qb-l { grid-column: 1 / -1; padding: 2px 0 0; }
   .q-bulk .qb-gap { display: none; }
 }
+
+/* v0.121.6 inspection questions (owner, 23 Dec 2026, mock-up 2Ep21BqnmYvX1Kum3uNuAz): panel labels beside the buttons again (as
+   v0.121.4); answer buttons the same small size as the panel buttons; Note = pencil only, far right of the answer row */
+@media (max-width: 520px) {
+  .q-bulk { grid-template-columns: 84px repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .q-bulk .qb-l { grid-column: auto; padding: 0 4px 0 0; }
+  .q-bulk .qb-gap { display: block; }
+}
+#questions .q-text { display: block; }
+#questions .q-ans { grid-template-columns: repeat(3, minmax(0, 1fr)) 40px; gap: 6px; padding-left: 0; }
+#questions .q-btn { min-height: 36px; height: auto; padding: 2px 4px; font-size: 12.5px; font-weight: 700; line-height: 1.1; border-width: 1.5px; overflow-wrap: anywhere; }
+#questions .q-note-btn { margin: 0; padding: 0; min-height: 36px; width: 40px; justify-content: center; border-radius: 9px; border: 1.5px solid var(--line); }
+#questions .q-note-btn .ico { width: 16px; height: 16px; }
+@media (min-width: 560px) { #questions .q-row { grid-template-columns: 1fr 270px; } }
+.q-bulk .q-all { overflow-wrap: normal; word-break: normal; hyphens: none; padding: 0 3px; }
+@media (max-width: 400px) { .q-bulk .q-all { font-size: 11px; letter-spacing: -0.1px; } .q-bulk { grid-template-columns: 76px repeat(3, minmax(0, 1fr)); padding: 8px; } }

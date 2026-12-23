@@ -12447,9 +12447,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.121.5';
+const VERSION_TAG = 'app v0.121.6';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Answer-many panel fits No action / Action as well as Pass / Fail: on phones the labels sit above their buttons.';
+const WHATS_NEW = 'Inspection questions take less room: smaller answer buttons, the note is a pencil on the right, and the answer-all panel is back to labels beside the buttons.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -13537,10 +13537,10 @@ async function drawSheet(door) {
         const open = note || openNotes.has(q.id);
         return `${secHead}
         <div class="q-row ${a ? 'is-' + a : ''}" data-id="${esc(q.id)}">
-          <span class="q-text"><span class="q-label"><b class="q-no-in">${i + 1}:</b> ${esc(q.text)}${isNaDefault(q.id) ? ` <small class="muted q-nadef">${esc(NA_NOTE)}</small>` : ''}${checks[q.id]?.autoNa === 'dtype' && a === 'na' ? ` <small class="muted q-nadef">${esc(dtNaNote(current, q))}</small>` : ''}${q.removed ? ` <small class="muted">(${q.hidden ? 'hidden question' : 'removed from list'})</small>` : ''}</span>
-            <button type="button" class="q-note-btn ${note ? 'has-note' : ''}" aria-label="${note ? 'Edit note' : 'Add a note'}" aria-expanded="${!!open}">${icon('pencil')}<span>${note ? 'Note' : 'Note'}</span></button></span>
+          <span class="q-text"><span class="q-label"><b class="q-no-in">${i + 1}:</b> ${esc(q.text)}${isNaDefault(q.id) ? ` <small class="muted q-nadef">${esc(NA_NOTE)}</small>` : ''}${checks[q.id]?.autoNa === 'dtype' && a === 'na' ? ` <small class="muted q-nadef">${esc(dtNaNote(current, q))}</small>` : ''}${q.removed ? ` <small class="muted">(${q.hidden ? 'hidden question' : 'removed from list'})</small>` : ''}</span></span>
           <span class="q-ans" role="group" aria-label="Answer">
             ${ANSWERS.map((x) => `<button type="button" class="q-btn q-${x.id}" data-a="${x.id}" aria-pressed="${a === x.id}">${x.label}</button>`).join('')}
+            <button type="button" class="q-note-btn ${note ? 'has-note' : ''}" aria-label="${note ? 'Edit note' : 'Add a note'}" title="${note ? 'Edit note' : 'Add a note'}" aria-expanded="${!!open}">${icon('pencil')}</button>
           </span>
           ${open ? `<textarea class="q-note" id="q-note-${esc(q.id)}" rows="2" placeholder="Note on this check, e.g. closer leaking oil">${esc(note)}</textarea>` : ''}
           ${a === 'fail' && qmInline() ? `<div class="q-mats q-mats-in" data-key="${esc('q:' + q.id)}"></div>` : ''}
