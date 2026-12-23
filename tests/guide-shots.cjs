@@ -156,6 +156,8 @@ const SPEC = [
   ['Business tab › Quality (ISO 9001) › Nonconformity', { go: { view: 'quality' }, sel: '#q-ncr' }],
   ['Business tab › Quality (ISO 9001) › Complaint', { go: { view: 'quality' }, sel: '#q-comp' }],
   ['Business tab › Quality (ISO 9001) › Register (PDF)', { go: { view: 'quality' }, sel: '#q-reg' }],
+  ['Business tab › Quality (ISO 9001) › Customer feedback', { go: { view: 'quality' }, sel: '#q-fb' }],
+  ['Business tab › Quality (ISO 9001) › Approved suppliers & subcontractors', { go: { view: 'quality' }, sel: '#q-apv' }],
   ['Business tab › Company documents', { go: { view: 'bizhub' }, sel: '#bh-cdocs' }],
   ['Business tab › Company documents › Contractor pack', { go: { view: 'cdocs' }, sel: '#cd-pack' }],
   ['Business tab › Customer portal', { go: { view: 'bizhub' }, sel: '#bh-portal' }],

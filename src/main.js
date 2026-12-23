@@ -97,7 +97,7 @@ import { wireCamera } from './camera.js';
 import { matStandard, matStdText } from './matstd.js';
 import { googleHere, googleState, googleSignIn, googleSignOut, googleHasScope, gTasksApi, gCalEvents, gCalInsert, gCalPatch, gCalDelete } from './google.js';
 import { allTasks, saveTask, tickTask, deleteTask, syncGoogleTasks } from './tasks.js';
-import { QMS_FOLDER, QREF, QMS_PRACTICE, QMS_DRAFT, OBJ_STATUS, NCR_TYPES, NCR_STATUS, NCR_SEV, ncrType, ncrStatusName, nextNcrRef, ncrLate, ncrStats, objAuto, qmsSnap, qmsPdf, ncrPdf, ncrRegisterPdf } from './quality.js';
+import { QMS_FOLDER, QREF, QMS_PRACTICE, QMS_DRAFT, OBJ_STATUS, NCR_TYPES, NCR_STATUS, NCR_SEV, ncrType, ncrStatusName, nextNcrRef, ncrLate, ncrStats, objAuto, qmsSnap, qmsPdf, ncrPdf, ncrRegisterPdf, TBC, FB_QS, FB_SCALE, FB_VIA, FB_PRACTICE, nextFbRef, fbAvg, fbLow, fbStats, fbEmail, feedbackPdf, APV_STATUS, apvStatusName, APV_CHECKS, APV_SCORES, APV_PRACTICE, apvLastReview, apvDue, apvNextDue, approvedListPdf } from './quality.js';
 
 const app = document.getElementById('app');
 const sheetRoot = document.getElementById('sheet-root');
@@ -544,7 +544,7 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy'].includes(state.view)) {
+    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers'].includes(state.view)) {
       // the business side is the owner's only (roadmap 3)
       app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
       $('#back').onclick = back;
@@ -578,6 +578,8 @@ async function render() {
     else if (state.view === 'onboarder') await renderOnboarder();
     else if (state.view === 'quality') await renderQuality();
     else if (state.view === 'qpolicy') await renderQPolicy();
+    else if (state.view === 'qfeedback') await renderQFeedback();
+    else if (state.view === 'qsuppliers') await renderQSuppliers();
     else if (state.view === 'notes') await renderNotes();
     else if (state.view === 'sitemap') await renderSiteMap();
     else if (state.view === 'note') await renderNote();
@@ -2832,6 +2834,8 @@ async function renderQuality() {
       <div class="bar-title"><b>Quality (ISO 9001)</b><small>Owner only · policy, objectives, complaints, corrective actions</small></div></header>
     <main class="page">
       <button type="button" class="lib-card" id="q-policy">${icon('shield')}<span><b>Quality policy, scope &amp; objectives</b><small class="${q0?.approved && !changed ? 'muted' : 'onb-late'}">${esc(pol)}</small></span>${icon('more')}</button>
+      <button type="button" class="lib-card" id="q-fb">${icon('mail')}<span><b>Customer feedback</b><small id="q-fb-sub">Ask customers how we did · scores by year</small></span>${icon('more')}</button>
+      <button type="button" class="lib-card" id="q-apv">${icon('box')}<span><b>Approved suppliers &amp; subcontractors</b><small id="q-apv-sub">Approve each one · yearly review</small></span>${icon('more')}</button>
       <section class="panel"><p><b>${yr} so far</b></p>
         <p class="small">${st.total} recorded · ${st.open} open${st.late ? ` · <span class="onb-late">${st.late} action${st.late === 1 ? '' : 's'} overdue</span>` : ''} · ${st.complaints} complaint${st.complaints === 1 ? '' : 's'} · ${st.closed} closed (${st.verified} checked as worked)</p>
         <div class="row-btns q-new"><button type="button" class="btn primary" id="q-ncr">${icon('plus')} Nonconformity</button><button type="button" class="btn primary" id="q-comp">${icon('plus')} Complaint</button></div>
@@ -2843,6 +2847,10 @@ async function renderQuality() {
     </main>`;
   $('#back').onclick = back;
   $('#q-policy').onclick = () => go({ view: 'qpolicy' });
+  $('#q-fb').onclick = () => go({ view: 'qfeedback' });
+  $('#q-apv').onclick = () => go({ view: 'qsuppliers' });
+  fbList().then((xs) => { const f = fbStats(xs); const el = $('#q-fb-sub'); if (el && f.n) el.textContent = `${f.year}: ${f.n} answer${f.n === 1 ? '' : 's'} · overall ${f.overall ? f.overall.toFixed(1) : '–'} of 5${f.low ? ` · ${f.low} low` : ''}`; }).catch(() => {});
+  apvRows().then((rs) => { const t = today(); const due = rs.filter(({ a }) => apvDue(a) && apvDue(a) <= t).length; const ok = rs.filter(({ a }) => ['approved', 'conditional'].includes(a.status)).length; const el = $('#q-apv-sub'); if (el) { el.textContent = `${ok} approved · ${rs.length - ok} not approved yet${due ? ` · ${due} review${due === 1 ? '' : 's'} due` : ''}`; if (due) el.classList.add('onb-late'); } }).catch(() => {});
   $('#q-ncr').onclick = async () => { if (await editNcr(null, 'internal')) renderQuality(); };
   $('#q-comp').onclick = async () => { if (await editNcr(null, 'complaint')) renderQuality(); };
   $$('.ncr-card').forEach((b) => (b.onclick = async () => { const x = await db.get('settings', b.dataset.id); if (x && (await editNcr(x))) renderQuality(); }));
@@ -3038,6 +3046,217 @@ async function ncrMakePdf(rec) {
     bz.done();
     toastAction(`${rec.ref} saved in My files › Quality`, 'Open', () => openFile(file).catch(() => {}));
   } catch (e) { bz.done(); throw e; }
+}
+
+
+// ---------- Customer feedback (quality.js FB_*; settings rows kind 'feedback') ----------
+const fbList = async () => (await db.all('settings')).filter((x) => x.kind === 'feedback' && !x.deleted).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.ref).localeCompare(String(a.ref)));
+async function renderQFeedback() {
+  if (!priced()) return qLocked('Customer feedback');
+  const list = await fbList();
+  const yr = state.fbYear || new Date().getFullYear();
+  const st = fbStats(list, yr);
+  const years = [...new Set([new Date().getFullYear(), ...list.map((x) => Number(String(x.date).slice(0, 4))).filter(Boolean)])].sort((a, b) => b - a);
+  const bar = (v) => `<span class="fb-bar"><i style="width:${(v / 5) * 100}%" class="${v && v < 3 ? 'fb-low' : ''}"></i></span>`;
+  const ys = list.filter((x) => String(x.date || '').startsWith(String(yr)));
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>Customer feedback</b><small>FSCF-QMS-04 · what customers think of us</small></div></header>
+    <main class="page">
+      <div class="row-btns q-new"><button type="button" class="btn primary" id="fb-ask">${icon('mail')} Ask a customer</button><button type="button" class="btn primary" id="fb-add">${icon('plus')} Record answer</button></div>
+      <section class="panel">
+        <label class="field"><span>Year</span><select id="fb-year">${years.map((y) => `<option ${y === yr ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
+        <p class="small"><b>${st.n} answer${st.n === 1 ? '' : 's'}</b>${st.n ? ` · overall ${st.overall ? st.overall.toFixed(1) : '–'} of 5` : ''}${st.low ? ` · <span class="onb-late">${st.low} with a score of 2 or less</span>` : ''}${st.recN ? ` · would recommend ${st.recYes} of ${st.recN}` : ''}</p>
+        ${st.n ? `<div class="fb-rows">${st.per.map(([, l, a, n]) => `<div class="fb-row"><span>${esc(l)}</span>${bar(a)}<b>${a ? a.toFixed(1) : '–'}</b><small class="muted">${n}</small></div>`).join('')}</div>` : '<p class="small muted">No answers recorded this year yet. Ask a customer when a job is finished, then record what they said.</p>'}
+        <div class="row-btns"><button type="button" class="btn" id="fb-pdf">${icon('report')} Summary (PDF)</button></div></section>
+      ${ys.map((x) => `<button type="button" class="lib-card fb-card" data-id="${esc(x.id)}">${icon('list')}<span><b>${esc(x.ref)} · ${esc(x.customer || x.site || 'Customer')}</b>
+        <small>${esc(fmtDate(x.date))}${x.site && x.customer ? ' · ' + esc(x.site) : ''} · ${fbAvg(x) ? 'average ' + fbAvg(x).toFixed(1) : 'no scores'}${x.recommend === 'yes' ? ' · would recommend' : x.recommend === 'no' ? ' · would not recommend' : ''}</small>
+        ${fbLow(x) ? `<small class="onb-late">Score of 2 or less${x.ncrRef ? ' · ' + esc(x.ncrRef) : ''}</small>` : ''}</span>${icon('more')}</button>`).join('')}
+      <p class="small muted keep-case">Ref: ISO 9001:2015, 9.1.2 Customer satisfaction${esc(TBC)}. ${esc(FB_PRACTICE)}.</p>
+    </main>`;
+  $('#back').onclick = back;
+  $('#fb-year').onchange = (e) => { state.fbYear = Number(e.target.value); renderQFeedback(); };
+  $('#fb-add').onclick = async () => { if (await editFeedback(null)) renderQFeedback(); };
+  $('#fb-ask').onclick = () => askFeedback().catch((e) => toast(e.message, 'error'));
+  $$('.fb-card').forEach((b) => (b.onclick = async () => { const x = await db.get('settings', b.dataset.id); if (x && (await editFeedback(x))) renderQFeedback(); }));
+  $('#fb-pdf').onclick = async () => {
+    const bz = busy('Making the summary…');
+    try {
+      const blob = await feedbackPdf(list, yr);
+      for (const f of (await projectFiles(LIB)).filter((f) => f.fbYear === yr)) await db.remove('files', f.id);
+      const file = await addBlob(LIB, blob, `FSCF-QMS-04 Customer feedback ${yr}.pdf`, QMS_FOLDER, { fbYear: yr });
+      bz.done(); toastAction('Summary saved in My files › Quality', 'Open', () => openFile(file).catch(() => {}));
+    } catch (e) { bz.done(); toast(e.message, 'error'); }
+  };
+}
+const siteOpts = (projects, cur) => `<option value="">None</option>${projects.map((p) => `<option value="${esc(p.id)}" ${p.id === cur ? 'selected' : ''}>${esc(p.site || 'Site')}</option>`).join('')}`;
+async function askFeedback() {
+  const projects = (await db.all('projects')).filter((p) => p.id !== LIB).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+  const custs = await customerList();
+  const r = await dialog({
+    title: 'Ask a customer for feedback',
+    body: `<label class="field"><span>Site</span><select name="projectId" id="fa-site">${siteOpts(projects, '')}</select></label>
+      <label class="field"><span>To</span><input name="to" id="fa-to" placeholder="client@example.ie" autocomplete="off"></label>
+      <p class="small muted">Opens a new Gmail message with the questions (1 to 5). Nothing is sent: check it and send it yourself. When they answer, tap Record answer.</p>`,
+    onOpen: (f) => { f.querySelector('#fa-site').onchange = (e) => { const p = projects.find((x) => x.id === e.target.value); const c = p && custs.find((k) => k.code === (p.customerCode || '').toUpperCase()); f.querySelector('#fa-to').value = c ? emailList(c.email).join(', ') : ''; }; },
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Open in Gmail', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true) return;
+  const p = projects.find((x) => x.id === r.data.projectId);
+  const c = p && custs.find((k) => k.code === (p.customerCode || '').toUpperCase());
+  const words = String(c?.name || '').trim().split(/\s+/);
+  const em = fbEmail(p?.site || '', words.length && words.length <= 4 && !/[\d/&@,()]/.test(c?.name || '') ? words[0] : '');
+  window.open(gmailCompose(emailList(r.data.to), em.subject, em.body), '_blank', 'noopener');
+}
+async function editFeedback(x0) {
+  const all = await fbList();
+  const x = x0 || { date: today(), via: 'Email', scores: {} };
+  const projects = (await db.all('projects')).filter((p) => p.id !== LIB).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
+  const custs = await customerList();
+  const names = [...new Set([...(x.customer ? [x.customer] : []), ...custs.map((c) => c.company || c.name).filter(Boolean)])].sort((a, b) => a.localeCompare(b));
+  const r = await dialog({
+    title: x0 ? `${x.ref} · feedback` : 'Record customer feedback',
+    body: `<label class="field"><span>Site</span><select name="projectId" id="fe-site">${siteOpts(projects, x.projectId)}</select></label>
+      <label class="field"><span>Customer</span><select name="customer" id="fe-cust"><option value=""></option>${names.map((n) => `<option ${n === x.customer ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <div class="info-grid cdoc-dates"><label class="field"><span>Date</span><input type="date" name="date" value="${esc(x.date || '')}"></label>
+        <label class="field"><span>How</span><select name="via">${FB_VIA.map((v) => `<option ${v === x.via ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
+      ${inpTxt('who', 'Who answered (name / role)', x.who)}
+      ${FB_QS.map(([k, l]) => `<label class="field"><span>${esc(l)}</span><select name="s-${k}">${FB_SCALE.map(([v, t]) => `<option value="${v}" ${String(x.scores?.[k] || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}
+      <label class="field"><span>Would they recommend us?</span><select name="recommend"><option value=""></option><option value="yes" ${x.recommend === 'yes' ? 'selected' : ''}>Yes</option><option value="no" ${x.recommend === 'no' ? 'selected' : ''}>No</option></select></label>
+      <label class="field"><span>Their comments</span><textarea name="comments" rows="3">${esc(x.comments || '')}</textarea></label>
+      <label class="field"><span>What we did about it</span><textarea name="followUp" rows="2">${esc(x.followUp || '')}</textarea></label>
+      <p class="small muted keep-case">${esc(FB_PRACTICE)}.</p>`,
+    onOpen: (f) => { f.querySelector('#fe-site').onchange = (e) => { const p = projects.find((y) => y.id === e.target.value); const c = p && custs.find((k) => k.code === (p.customerCode || '').toUpperCase()); const n = c && (c.company || c.name); if (n) { const s = f.querySelector('#fe-cust'); if (![...s.options].some((o) => o.value === n)) s.add(new Option(n, n)); s.value = n; } }; },
+    buttons: [...(x0 ? [{ label: 'Delete', value: 'del', kind: 'danger' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: 'save', kind: 'primary' }],
+  });
+  if (!r?.value) return null;
+  if (r.value === 'del') { if (!(await confirmBox('Delete this feedback?', `${x.ref} will be removed.`, 'Delete', true))) return null; await db.remove('settings', x.id); return { deleted: true }; }
+  const d = r.data;
+  const scores = {}; FB_QS.forEach(([k]) => { if (d['s-' + k]) scores[k] = Number(d['s-' + k]); });
+  const p = projects.find((y) => y.id === d.projectId);
+  const rec = { ...x, id: x.id || 'fb-' + db.uid(), kind: 'feedback', ref: x.ref || nextFbRef(all, Number((d.date || today()).slice(0, 4))), date: d.date, via: d.via, who: d.who.trim(), projectId: d.projectId || '', site: p?.site || '', customer: d.customer, scores, recommend: d.recommend, comments: d.comments.trim(), followUp: d.followUp.trim(), at: x.at || new Date().toISOString() };
+  await db.put('settings', rec);
+  if (fbLow(rec) && !rec.ncrId && (await confirmBox('Low score', 'A score of 2 or less: record it as a complaint, so the cause is found and put right?', 'Record as a complaint'))) {
+    const low = FB_QS.filter(([k]) => scores[k] && scores[k] <= 2).map(([k, l]) => `${l} ${scores[k]}/5`).join(', ');
+    const n = await editNcr({ type: 'complaint', date: rec.date, customer: rec.customer, projectId: rec.projectId, ackAt: today(), raisedBy: lists.inspector || '', status: 'open', severity: 'minor', photos: [], what: `Customer feedback ${rec.ref}: ${low}.${rec.comments ? ' "' + rec.comments + '"' : ''}` }, 'complaint');
+    if (n?.id) await db.put('settings', { ...rec, ncrId: n.id, ncrRef: n.ref });
+  } else toast(`${rec.ref} saved`);
+  return rec;
+}
+const inpTxt = (n, label, val) => `<label class="field"><span>${label}</span><input name="${n}" value="${esc(val || '')}" autocomplete="off"></label>`;
+
+// ---------- Approved suppliers and subcontractors (quality.js APV_*; settings rows kind 'approval') ----------
+const normName = (s) => String(s || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/\b(ltd|limited|the|and|t\/a|co|company)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+async function apvRows() {
+  const all = await db.all('settings');
+  const live = all.filter((x) => !x.deleted);
+  const apv = live.filter((x) => x.kind === 'approval');
+  const ncrs = live.filter((x) => x.kind === 'ncr');
+  const year = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+  const out = []; const seen = new Set();
+  const add = (refId, name, type, from) => {
+    const k = normName(name); if (!k || seen.has(k)) return; seen.add(k);
+    const a = apv.find((x) => x.refId === refId) || { id: 'apv-' + refId, kind: 'approval', refId, name, type, status: 'pending', from, checks: {}, reviews: [] };
+    out.push(a);
+  };
+  live.filter((x) => x.kind === 'payee').forEach((p) => add(p.id, p.name, p.type === 'subcontractor' ? 'subcontractor' : 'supplier', 'payee'));
+  live.filter((x) => x.kind === 'supplier').forEach((s) => add(s.id, s.name, 'supplier', 'supplier'));
+  apv.filter((a) => !out.includes(a) && !seen.has(normName(a.name))).forEach((a) => { seen.add(normName(a.name)); out.push(a); });
+  const first = (n) => normName(n).split(' ')[0];
+  return out.map((a) => ({ a, ncrs: ncrs.filter((n) => n.supplier && first(n.supplier) === first(a.name) && String(n.date) >= year).length }))
+    .sort((x, y) => x.a.name.localeCompare(y.a.name));
+}
+async function renderQSuppliers() {
+  if (!priced()) return qLocked('Approved suppliers');
+  const rows = await apvRows();
+  const tdy = today();
+  const q = (state.apvQ || '').trim().toLowerCase();
+  const show = rows.filter(({ a }) => !q || `${a.name} ${a.scope || ''}`.toLowerCase().includes(q));
+  const due = rows.filter(({ a }) => apvDue(a) && apvDue(a) <= tdy).length;
+  const card = ({ a, ncrs }) => { const dd = apvDue(a); const late = dd && dd <= tdy;
+    return `<button type="button" class="lib-card apv-card apv-${esc(a.status || 'pending')}" data-ref="${esc(a.refId)}">${icon(a.type === 'subcontractor' ? 'wrench' : 'box')}<span><b>${esc(a.name)}</b>
+      <small>${a.type === 'subcontractor' ? 'Subcontractor' : 'Supplier'} · <span class="apv-st">${esc(apvStatusName(a.status))}</span>${a.scope ? ' · ' + esc(a.scope) : ''}</small>
+      <small class="${late ? 'onb-late' : 'muted'}">${dd ? (late ? 'Review overdue since ' : 'Review due ') + esc(fmtDate(dd)) : a.status === 'pending' ? 'Tap to assess and approve' : ''}${ncrs ? ` · ${ncrs} NCR${ncrs === 1 ? '' : 's'} in 12 months` : ''}</small></span>${icon('more')}</button>`; };
+  const grp = (st, label, open) => { const xs = show.filter(({ a }) => (a.status || 'pending') === st); return xs.length ? `<details class="ffold" ${open || q ? 'open' : ''}><summary>${icon('folder')}<b>${label}</b><span class="muted">${xs.length}</span></summary><div class="ffold-body">${xs.map(card).join('')}</div></details>` : ''; };
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>Approved suppliers</b><small>FSCF-QMS-05 · suppliers and subcontractors</small></div></header>
+    <main class="page">
+      <section class="panel"><p class="small"><b>${rows.filter(({ a }) => ['approved', 'conditional'].includes(a.status)).length} approved</b> · ${rows.filter(({ a }) => (a.status || 'pending') === 'pending').length} not assessed yet${due ? ` · <span class="onb-late">${due} review${due === 1 ? '' : 's'} due</span>` : ''}</p>
+        <p class="small muted">Everyone on your stock suppliers and Suppliers &amp; subcontractors lists is here. Tap one to approve it (what they supply, the checks, conditions); once a year review it (scores, NCRs, keep or remove).</p>
+        <div class="row-btns"><button type="button" class="btn" id="apv-add">${icon('plus')} Other supplier</button><button type="button" class="btn" id="apv-pdf">${icon('report')} Approved list (PDF)</button></div></section>
+      <label class="field"><input type="search" id="apv-q" placeholder="Search suppliers…" value="${esc(state.apvQ || '')}" autocomplete="off"></label>
+      ${grp('approved', 'Approved', true)}${grp('conditional', 'Approved with conditions', true)}${grp('pending', 'Not assessed yet', false)}${grp('removed', 'Not approved / removed', false)}
+      <p class="small muted keep-case">Ref: ${esc(QREF.supplier)}. ${esc(APV_PRACTICE)}.</p>
+    </main>`;
+  $('#back').onclick = back;
+  $('#apv-q').oninput = (e) => { state.apvQ = e.target.value; clearTimeout(renderQSuppliers.t); renderQSuppliers.t = setTimeout(async () => { await renderQSuppliers(); const i = $('#apv-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
+  $$('.apv-card').forEach((b) => (b.onclick = async () => { const row = rows.find(({ a }) => a.refId === b.dataset.ref); if (row && (await editApproval(row.a, row.ncrs))) renderQSuppliers(); }));
+  $('#apv-add').onclick = async () => { const uid = db.uid(); if (await editApproval({ id: 'apv-own-' + uid, kind: 'approval', refId: 'own-' + uid, name: '', type: 'supplier', status: 'pending', from: 'own', checks: {}, reviews: [] }, 0)) renderQSuppliers(); };
+  $('#apv-pdf').onclick = async () => {
+    const bz = busy('Making the list…');
+    try {
+      const blob = await approvedListPdf(rows.filter(({ a }) => a.status && a.status !== 'pending'));
+      for (const f of (await projectFiles(LIB)).filter((f) => f.apvList)) await db.remove('files', f.id);
+      const file = await addBlob(LIB, blob, `FSCF-QMS-05 Approved suppliers ${today()}.pdf`, QMS_FOLDER, { apvList: true });
+      bz.done(); toastAction('Approved list saved in My files › Quality', 'Open', () => openFile(file).catch(() => {}));
+    } catch (e) { bz.done(); toast(e.message, 'error'); }
+  };
+}
+async function editApproval(a, ncrs) {
+  const type = a.type === 'subcontractor' ? 'subcontractor' : 'supplier';
+  const ck = (t) => APV_CHECKS[t];
+  const own = a.from === 'own';
+  const r0 = apvLastReview(a);
+  const checksHtml = (t) => ck(t).map(([k, l]) => `<label class="check-line"><input type="checkbox" name="c-${k}" ${a.checks?.[k] ? 'checked' : ''}> <span>${esc(l)}</span></label>`).join('');
+  const r = await dialog({
+    title: own && !a.name ? 'Other supplier' : a.name,
+    body: `${own ? inpTxt('name', 'Name', a.name) : ''}
+      <label class="field"><span>Type</span><select name="type" id="ap-type"><option value="supplier" ${type === 'supplier' ? 'selected' : ''}>Supplier</option><option value="subcontractor" ${type === 'subcontractor' ? 'selected' : ''}>Subcontractor</option></select></label>
+      ${inpTxt('scope', 'What they supply / do for us', a.scope)}
+      <p class="small"><b>Checks</b></p><div id="ap-checks">${checksHtml(type)}</div>
+      <label class="field"><span>Evidence (certificate numbers, insurance policy and expiry, where the copies are)</span><textarea name="evidence" rows="2">${esc(a.evidence || '')}</textarea></label>
+      <label class="field"><span>Status</span><select name="status">${APV_STATUS.map(([k, l]) => `<option value="${k}" ${(a.status || 'pending') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${inpTxt('conditions', 'Conditions (if any)', a.conditions)}
+      <div class="info-grid cdoc-dates"><label class="field"><span>Approved on</span><input type="date" name="approvedAt" value="${esc(a.approvedAt || '')}"></label>${inpTxt('approvedBy', 'By', a.approvedBy || lists.inspector || '')}</div>
+      <label class="field"><span>Next review (blank = a year after the last)</span><input type="date" name="reviewDue" value="${esc(a.reviewDue || '')}"></label>
+      <p class="small muted">${ncrs ? `${ncrs} nonconformit${ncrs === 1 ? 'y' : 'ies'} recorded against them in the last 12 months. ` : ''}${r0 ? `Last review ${esc(fmtDate(r0.at))}${r0.note ? ': ' + esc(r0.note) : ''}.` : 'Not reviewed yet.'}${(a.reviews || []).length > 1 ? ` ${a.reviews.length} reviews in all.` : ''}</p>
+      <p class="small muted keep-case">Ref: ${esc(QREF.supplier)}. ${esc(APV_PRACTICE)}.</p>`,
+    onOpen: (f) => { f.querySelector('#ap-type').onchange = (e) => { f.querySelector('#ap-checks').innerHTML = checksHtml(e.target.value); }; },
+    buttons: [...(own && a.name ? [{ label: 'Delete', value: 'del', kind: 'danger' }] : []), ...(a.status && a.status !== 'pending' ? [{ label: 'Yearly review', value: 'rev' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: 'save', kind: 'primary' }],
+  });
+  if (!r?.value) return null;
+  if (r.value === 'del') { if (!(await confirmBox('Delete?', `${a.name} will be taken off the list.`, 'Delete', true))) return null; await db.remove('settings', a.id); return { deleted: true }; }
+  const d = r.data;
+  const t2 = d.type === 'subcontractor' ? 'subcontractor' : 'supplier';
+  const checks = {}; ck(t2).forEach(([k]) => { if (d['c-' + k]) checks[k] = true; });
+  let status = d.status;
+  let approvedAt = d.approvedAt;
+  if (['approved', 'conditional'].includes(status) && !approvedAt) approvedAt = today();
+  const rec = { ...a, name: own ? d.name.trim() : a.name, type: t2, scope: d.scope.trim(), checks, evidence: d.evidence.trim(), status, conditions: d.conditions.trim(), approvedAt, approvedBy: d.approvedBy.trim(), reviewDue: d.reviewDue };
+  if (!rec.name) { toast('Give the supplier a name', 'error'); return null; }
+  if (['approved', 'conditional'].includes(status) && checks && ck(t2).some(([k]) => !checks[k]) && a.status !== status
+    && !(await confirmBox('Not every check is ticked', 'Approve anyway? You can note the reason under Conditions.', 'Approve'))) return null;
+  await db.put('settings', rec);
+  if (r.value === 'rev') await reviewApproval(rec, ncrs); else toast('Saved');
+  return rec;
+}
+async function reviewApproval(a, ncrs) {
+  const r = await dialog({
+    title: `Yearly review: ${a.name}`,
+    body: `${APV_SCORES.map(([k, l]) => `<label class="field"><span>${esc(l)}</span><select name="s-${k}">${FB_SCALE.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`).join('')}
+      <p class="small muted">${ncrs} nonconformit${ncrs === 1 ? 'y' : 'ies'} in the last 12 months (Quality › register, matched by name).</p>
+      <label class="field"><span>Result</span><select name="result"><option value="keep">Keep approved</option><option value="conditions">Keep with conditions</option><option value="remove">Remove from the approved list</option></select></label>
+      <label class="field"><span>Notes</span><textarea name="note" rows="2"></textarea></label>
+      <div class="info-grid cdoc-dates"><label class="field"><span>Date</span><input type="date" name="at" value="${today()}"></label>${inpTxt('by', 'By', lists.inspector || '')}</div>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Save review', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true) return;
+  const d = r.data; const scores = {}; APV_SCORES.forEach(([k]) => { if (d['s-' + k]) scores[k] = Number(d['s-' + k]); });
+  const rv = { at: d.at || today(), by: d.by.trim(), scores, ncrs, result: d.result, note: d.note.trim() };
+  const status = d.result === 'remove' ? 'removed' : d.result === 'conditions' ? 'conditional' : 'approved';
+  await db.put('settings', { ...a, status, reviews: [...(a.reviews || []), rv], reviewDue: '' });
+  toast(`Review saved · next review ${fmtDate(apvNextDue(rv.at))}`);
 }
 
 // ---------- Health & safety: RAMS templates and every signed RAMS ----------
@@ -13487,9 +13706,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.127.0';
+const VERSION_TAG = 'app v0.128.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Quality (ISO 9001) on the Business tab: quality policy, scope and objectives to approve and sign, and a register of complaints, nonconformities and corrective actions with PDFs.';
+const WHATS_NEW = 'Quality (ISO 9001): customer feedback (ask by Gmail, record scores, low scores become complaints) and the approved suppliers and subcontractors list with a yearly review.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

@@ -2950,3 +2950,10 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .q-new { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .q-new .btn { justify-content: center; min-width: 0; }
 @media (max-width: 520px) { .q-obj .info-grid { grid-template-columns: 1fr; } }
+.fb-rows { display: grid; gap: 6px; margin: 8px 0; }
+.fb-row { display: grid; grid-template-columns: minmax(0, 1fr) 70px 30px 22px; gap: 8px; align-items: center; font-size: 13px; }
+.fb-bar { height: 8px; border-radius: 4px; background: var(--line, #e3e6ea); overflow: hidden; }
+.fb-bar i { display: block; height: 100%; background: var(--accent, #c2672c); }
+.fb-bar i.fb-low { background: #c0392b; }
+.apv-card.apv-removed { opacity: .7; }
+.apv-card.apv-approved .apv-st { color: #2e7d32; font-weight: 600; }

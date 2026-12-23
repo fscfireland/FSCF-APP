@@ -12,7 +12,7 @@ import { capsPdf } from './caps.js';
 import { stampDoc } from './doccontrol.js';
 
 export const QMS_FOLDER = 'Quality';
-const TBC = ' (clause number to be confirmed against the standard)';
+export const TBC = ' (clause number to be confirmed against the standard)';
 export const QREF = {
   scope: 'ISO 9001:2015, 4.3 Determining the scope of the quality management system' + TBC,
   policy: 'ISO 9001:2015, 5.2 Quality policy (5.2.1 establishing, 5.2.2 communicating)' + TBC,
@@ -233,5 +233,119 @@ export async function ncrRegisterPdf(list) {
   for (const ln of doc.splitTextToSize(doc.asWritten(`Ref: ${QREF.ncr}; ${QREF.complaint}; ${QREF.records}. ${QMS_PRACTICE}.`), W - 2 * M)) { doc.text(ln, M, y); y += 3.4; }
   feet(doc, 'NCR REGISTER', W, H);
   stampDoc(doc, 'qms-ncrreg');
+  return doc.output('blob');
+}
+
+// ---------- Customer feedback (owner, 23 Dec 2026: "do the customer feedback and approved supplier list next") ----------
+// Settings rows kind 'feedback' (ref FB-YYYY-NNN), one per answer received. The questions and the 1–5 scale are
+// FSCF practice (source to be confirmed); the requirement to monitor customers' perception is ISO 9001 9.1.2 (to be confirmed).
+export const FB_QS = [
+  ['quality', 'Quality of the work'],
+  ['comms', 'Communication and keeping you informed'],
+  ['time', 'Turning up and finishing when agreed'],
+  ['report', 'Clear reports and paperwork'],
+  ['site', 'Tidy, safe and respectful on site'],
+  ['value', 'Value for money'],
+  ['overall', 'Overall'],
+];
+export const FB_SCALE = [['5', '5 Very good'], ['4', '4 Good'], ['3', '3 OK'], ['2', '2 Poor'], ['1', '1 Very poor'], ['', 'No answer']];
+export const FB_VIA = ['Email', 'Phone', 'In person', 'Customer portal', 'Paper form', 'Other'];
+export const FB_PRACTICE = 'Feedback questions, 1–5 scale and "2 or less = look at it as a complaint": FSCF practice, source to be confirmed';
+export const nextFbRef = (list, year = new Date().getFullYear()) => {
+  const re = new RegExp(`^FB-${year}-(\\d+)$`);
+  return `FB-${year}-${String(Math.max(0, ...list.map((x) => Number(re.exec(x.ref || '')?.[1]) || 0)) + 1).padStart(3, '0')}`;
+};
+export const fbScores = (x) => FB_QS.map(([k]) => Number(x.scores?.[k]) || 0).filter(Boolean);
+export const fbAvg = (x) => { const s = fbScores(x); return s.length ? s.reduce((a, b) => a + b, 0) / s.length : 0; };
+export const fbLow = (x) => FB_QS.some(([k]) => { const v = Number(x.scores?.[k]); return v && v <= 2; });
+export function fbStats(list, year = new Date().getFullYear()) {
+  const ys = list.filter((x) => String(x.date || '').startsWith(String(year)));
+  const per = FB_QS.map(([k, l]) => { const v = ys.map((x) => Number(x.scores?.[k])).filter(Boolean); return [k, l, v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0, v.length]; });
+  const rec = ys.filter((x) => x.recommend);
+  return { year, n: ys.length, per, overall: per.find((p) => p[0] === 'overall')?.[2] || 0, low: ys.filter(fbLow).length, recYes: rec.filter((x) => x.recommend === 'yes').length, recN: rec.length };
+}
+export function fbEmail(site, name) {
+  const lines = [
+    `Dear ${name || 'Sir / Madam'},`, '',
+    `Thank you for using FSCF Ireland Ltd${site ? ' at ' + site : ''}. We would be grateful if you could take a minute to tell us how we did, so that we can keep improving.`, '',
+    'Please score each line from 1 to 5 (5 = very good, 1 = very poor) and reply to this email:', '',
+    ...FB_QS.map(([, l]) => `${l}: `), '',
+    'Would you recommend FSCF Ireland Ltd to others (yes / no)? ', '',
+    'Anything we could do better? ', '', '',
+    'Kind regards,', 'FSCF Ireland Ltd',
+  ];
+  return { subject: `How did we do?${site ? ' ' + site + ' –' : ''} FSCF Ireland Ltd`, body: lines.join('\n') };
+}
+
+// ---------- Approved suppliers and subcontractors ----------
+// One settings row per supplier / subcontractor approved (id 'apv-<supplier or payee id>' or 'apv-own-<uid>'), kind
+// 'approval', with its reviews in the row. Approval criteria, the yearly review and the 1–5 scores: FSCF practice, source
+// to be confirmed; the requirement is ISO 9001 8.4 (to be confirmed).
+export const APV_STATUS = [['pending', 'Not assessed yet'], ['approved', 'Approved'], ['conditional', 'Approved with conditions'], ['removed', 'Not approved / removed']];
+export const apvStatusName = (k) => APV_STATUS.find((x) => x[0] === k)?.[1] || 'Not assessed yet';
+export const APV_CHECKS = {
+  supplier: [['certs', 'Products third-party certified for fire use (e.g. Certifire CF number, DoP / CE, test evidence) where needed'], ['docs', 'Data sheets and certificates supplied with the products'], ['track', 'Good record: right goods, on time, faults put right']],
+  subcontractor: [['ins', 'Public liability (and employer\'s liability if they employ anyone) insurance seen, in date'], ['tax', 'Tax clearance / RCT set up'], ['safe', 'Safe Pass and the training needed for the work (e.g. manual handling)'], ['comp', 'Competent for the work: experience, qualifications or scheme membership'], ['rams', 'Works to FSCF RAMS and method statements'], ['track', 'Good record: quality, timekeeping, faults put right']],
+};
+export const APV_SCORES = [['quality', 'Quality'], ['delivery', 'On time'], ['comms', 'Communication'], ['docs', 'Paperwork / certificates']];
+export const APV_PRACTICE = 'Approval checks, the yearly review and the 1–5 scores: FSCF practice, source to be confirmed';
+const addYear = (d) => { if (!d) return ''; const t = new Date(String(d).slice(0, 10) + 'T12:00:00'); t.setFullYear(t.getFullYear() + 1); return t.toISOString().slice(0, 10); };
+export const apvLastReview = (a) => [...(a.reviews || [])].sort((x, y) => String(y.at).localeCompare(String(x.at)))[0] || null;
+export const apvDue = (a) => (a.status === 'removed' || a.status === 'pending' ? '' : a.reviewDue || addYear(apvLastReview(a)?.at || a.approvedAt));
+export const apvNextDue = addYear;
+
+const fmtA = (v) => (v ? v.toFixed(1) : '–');
+// customer feedback summary (FSCF-QMS-04)
+export async function feedbackPdf(list, year) {
+  const JsPDF = await loadJsPdf();
+  const doc = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
+  capsPdf(doc);
+  const W = 297; const H = 210; const M = 12;
+  const st = fbStats(list, year);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(...ORANGE); doc.text('FSCF IRELAND LTD', M, 16);
+  doc.setFontSize(12); doc.setTextColor(...INK); doc.text(`Customer feedback ${year}`, M, 23);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GREY);
+  doc.text(`${st.n} answer${st.n === 1 ? '' : 's'} · overall average ${fmtA(st.overall)} of 5 · ${st.low} with a score of 2 or less${st.recN ? ` · would recommend: ${st.recYes} of ${st.recN}` : ''}`, M, 28);
+  doc.autoTable({ startY: 32, margin: { left: M, right: M }, theme: 'grid', head: [['Question', 'Average (1–5)', 'Answers']], body: st.per.map(([, l, a, n]) => [l, fmtA(a), String(n)]),
+    styles: { ...T, fontSize: 8 }, headStyles: { fillColor: DARK, textColor: 255 }, tableWidth: 140 });
+  const ys = list.filter((x) => String(x.date || '').startsWith(String(year)));
+  doc.autoTable({
+    startY: doc.lastAutoTable.finalY + 5, margin: { left: M, right: M }, theme: 'grid',
+    head: [['Ref', 'Date', 'Customer / site', 'How', ...FB_QS.map(([, l]) => l.split(' ')[0]), 'Rec.', 'Comments', 'Follow-up']],
+    body: ys.map((x) => [x.ref, fmtD(x.date), [x.customer, x.site].filter(Boolean).join(' · '), x.via || '', ...FB_QS.map(([k]) => x.scores?.[k] || ''), x.recommend === 'yes' ? 'Yes' : x.recommend === 'no' ? 'No' : '', x.comments || '', [x.followUp, x.ncrRef].filter(Boolean).join(' · ')]),
+    styles: { ...T, fontSize: 7.2, cellPadding: 1.2 }, headStyles: { fillColor: DARK, textColor: 255, fontSize: 6.8 },
+    columnStyles: { 0: { cellWidth: 20 }, 1: { cellWidth: 17 }, 2: { cellWidth: 38 }, 12: { cellWidth: 50 }, 13: { cellWidth: 34 } },
+  });
+  let y = doc.lastAutoTable.finalY + 5;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor(...GREY);
+  for (const ln of doc.splitTextToSize(doc.asWritten(`Ref: ISO 9001:2015, 9.1.2 Customer satisfaction${TBC}. ${FB_PRACTICE}.`), W - 2 * M)) { doc.text(ln, M, y); y += 3.4; }
+  feet(doc, 'CUSTOMER FEEDBACK', W, H);
+  stampDoc(doc, 'qms-fb');
+  return doc.output('blob');
+}
+// approved supplier and subcontractor list (FSCF-QMS-05)
+export async function approvedListPdf(rows) {
+  const JsPDF = await loadJsPdf();
+  const doc = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
+  capsPdf(doc);
+  const W = 297; const H = 210; const M = 12;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(...ORANGE); doc.text('FSCF IRELAND LTD', M, 16);
+  doc.setFontSize(12); doc.setTextColor(...INK); doc.text('Approved suppliers and subcontractors', M, 23);
+  doc.autoTable({
+    startY: 28, margin: { left: M, right: M }, theme: 'grid',
+    head: [['Name', 'Type', 'Supplies / does', 'Status', 'Approved', 'Checks', 'Last review', 'Scores', 'NCRs (12 months)', 'Review due']],
+    body: rows.map(({ a, ncrs }) => { const r = apvLastReview(a); const ck = APV_CHECKS[a.type === 'subcontractor' ? 'subcontractor' : 'supplier'];
+      return [a.name, a.type === 'subcontractor' ? 'Subcontractor' : 'Supplier', a.scope || '', apvStatusName(a.status) + (a.conditions ? ': ' + a.conditions : ''),
+        a.approvedAt ? `${fmtD(a.approvedAt)}${a.approvedBy ? ' · ' + a.approvedBy : ''}` : '', `${ck.filter(([k]) => a.checks?.[k]).length} of ${ck.length}${a.evidence ? ' · ' + a.evidence : ''}`,
+        r ? `${fmtD(r.at)} · ${r.result === 'keep' ? 'kept' : r.result === 'conditions' ? 'with conditions' : r.result === 'remove' ? 'removed' : ''}` : '',
+        r ? APV_SCORES.map(([k, l]) => (r.scores?.[k] ? `${l} ${r.scores[k]}` : '')).filter(Boolean).join(', ') : '', String(ncrs), fmtD(apvDue(a))]; }),
+    styles: { ...T, fontSize: 7.4, cellPadding: 1.3 }, headStyles: { fillColor: DARK, textColor: 255 },
+    columnStyles: { 0: { cellWidth: 38 }, 2: { cellWidth: 40 }, 5: { cellWidth: 44 }, 7: { cellWidth: 30 } },
+  });
+  let y = doc.lastAutoTable.finalY + 5;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor(...GREY);
+  for (const ln of doc.splitTextToSize(doc.asWritten(`Ref: ${QREF.supplier}. ${APV_PRACTICE}.`), W - 2 * M)) { doc.text(ln, M, y); y += 3.4; }
+  feet(doc, 'APPROVED SUPPLIERS', W, H);
+  stampDoc(doc, 'qms-apv');
   return doc.output('blob');
 }
