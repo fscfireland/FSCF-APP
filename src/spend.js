@@ -159,7 +159,7 @@ export const ROW_SEED3 = [
   ['2026-07-15', 216, '*MOBI A-051', 'trc', '397', 270, 'Thomas Reilly invoice 397 (02/07/2026), Dunavon, Rathdrum: single door install, €270; paid €216 = 80 % (20 % RCT). Drive, email of 15/07/2026.'],
   ['2026-07-15', 96, '*MOBI A-069 TRC', 'trc', '398', 120, 'Thomas Reilly invoice 398 (02/07/2026), 35 Kilpeddar (SUN-001): 2 no. closers fitted, €120; paid €96 = 80 % (20 % RCT). Drive, email of 15/07/2026.'],
   ['2026-07-17', 4960.24, '*MOBI INV3036 A-052', 'flamewise', '3036', 0, 'Flamewise invoice 3036 (owner, 23/12/2026). Invoice amount not checked: at 20 % RCT it would be €6,200.30.'],
-  ['2026-11-16', 3200, 'CRE INV007 BYR-001', 'cre', '007', 0, 'Owner thinks this is Roan Byrne (23/12/2026). BYR-001 is the job code also on TR Carpentry invoice 308 that day.'],
+  ['2026-11-16', 3200, 'CRE INV007 BYR-001', 'cre', '007', 0, 'Owner thinks this is Roan Byrne (23/12/2026).'],
   ['2026-09-28', 100.01, 'VDP-KINGSCOURT FIL', 'none', '', 0, 'Diesel (Kingscourt filling station), owner 23/12/2026: not a supplier or subcontractor payment.'],
   ['2026-10-05', 50, 'VDC-KINGSCOURT FIL', 'none', '', 0, 'Diesel (Kingscourt filling station), owner 23/12/2026.'],
   ['2026-10-28', 15.99, 'VDC-KINGSCOURT FIL', 'none', '', 0, 'Diesel (Kingscourt filling station), owner 23/12/2026.'],
