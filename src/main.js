@@ -12449,9 +12449,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.121.8';
+const VERSION_TAG = 'app v0.122.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Forms use the same compact answer buttons as the inspection and end of service questions.';
+const WHATS_NEW = 'Materials on a failed question: tick what is needed, then set quantities, then Done. Item not listed adds anything else.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -13121,6 +13121,9 @@ async function drawSheet(door) {
   const qmInline = () => kitOf(kindNow).base === 'fd' && !kitOf(kindNow).callout;
   const qmShut = window.__qmShut || (window.__qmShut = new Set()); // folded materials boxes (this visit)
   const qmGrp = new Map(); // key → group picked in "Add a material"
+  // door checks (owner, 23 Dec 2026, mock-up W9p6HRMVjFkESYGaDRrpuQ): tick the items that fit the question, then the quantities, then Done
+  const qmMode = window.__qmMode || (window.__qmMode = new Map()); // door.id + key → 'pick' | 'qty' | 'done'
+  const qmAll = window.__qmAll || (window.__qmAll = new Set()); // "show all n" opened
   const failQs = () => { const qs = questionsFor(current, kq() || []); const ch = current.checks || {}; return qs.map((q, i) => ({ q, n: i + 1 })).filter(({ q }) => ch[q.id]?.answer === 'fail'); };
   const drawDefects = () => {
     const list = current.defects || [];
@@ -13394,6 +13397,124 @@ async function drawSheet(door) {
   // materials under a failed question (owner's service questions Excel, 21 Dec 2026): each line a drop-down of the stock
   // items in the same category (e.g. every drop seal size) + quantity; outcomes ("Flag for discussion with client") shown
   // as notes; Add a material from the whole stock list. Changing anything keeps this door's own list (stockNeed 'q:<id>').
+  // one materials box on a failed / action question (door checks): pick → quantities → done
+  const pickBox = (box, key, { list: list0, own, dflt, byId, catOf, stdGroups, unitOf, qtyBox, glaz, listOf: listOf0 }) => {
+    const mk = door.id + key;
+    const std = dflt(key);
+    // not changed on this door yet: only the usual items with a quantity (and outcome notes) start ticked; batwing, flipper, routing
+    // and the like are offered, not assumed (owner, 23 Dec 2026)
+    const base = (l) => l.filter((m) => Number(m.qty) > 0 || (m.out && !m.route));
+    const listOf = (k) => (Array.isArray(current.stockNeed?.[k]) ? listOf0(k) : base(listOf0(k)));
+    const list = own ? list0 : base(list0);
+    const stdSids = new Set(std.filter((m) => m.sid).map((m) => m.sid));
+    const counted = list.filter((m) => !m.out || m.route);
+    let mode = qmMode.get(mk) || (own ? 'done' : 'pick');
+    qmMode.set(mk, mode); // stay on this step while ticking (a tick saves the door's own list)
+    const cur = () => listOf(key).map((m) => ({ ...m }));
+    const save = (next) => { current.stockNeed = { ...(current.stockNeed || {}), [key]: next }; queue({ stockNeed: current.stockNeed }); drawDoorMats(); };
+    const setMode = (m) => { qmMode.set(mk, m); fillQMats(); };
+    const nm = (x) => (x.code ? `<code>${esc(x.code)}</code>` : '') + esc(stockName(x));
+    const qtyTxt = (m) => (Number(m.qty) > 0 ? ` × ${m.qty}${unitOf(m) ? ' ' + unitOf(m) : ''}` : '');
+    let html = '';
+    if (mode === 'pick') {
+      const inList = new Set(list.filter((m) => m.sid).map((m) => m.sid));
+      // the question's usual items first, then the rest of their groups (hidden until "Show all")
+      const grpItems = qmStock.filter((x) => stdGroups.includes(catOf(x)) && !stdSids.has(x.id)).sort((a, b) => String(a.code || '~').localeCompare(String(b.code || '~'), undefined, { numeric: true }));
+      const usual = std.filter((m) => m.sid && byId.get(m.sid)).map((m) => byId.get(m.sid));
+      const extra = grpItems.filter((x) => qmAll.has(mk) || inList.has(x.id));
+      const hiddenN = grpItems.length - extra.length;
+      const outs = [...new Map([...std, ...list].filter((m) => m.out).map((m) => [m.out, m])).values()];
+      const missing = list.filter((m) => m.sid === '' && m.code && !m.out && m.free == null);
+      const row = (id, on, label, cls = '') => `<li class="qp-it ${cls}" data-pick="${esc(id)}"><input type="checkbox" ${on ? 'checked' : ''} tabindex="-1" aria-hidden="true"><span class="qp-nm">${label}</span></li>`;
+      html = `<div class="qp-head"><span>Materials</span><small>Tick what's needed</small></div><ul class="qp-list">
+        ${usual.map((x) => row('s:' + x.id, inList.has(x.id), nm(x), 'is-usual')).join('')}
+        ${extra.map((x) => row('s:' + x.id, inList.has(x.id), nm(x))).join('')}
+        ${missing.map((m) => row('c:' + m.code, true, `<code>${esc(m.code)}</code>Not in your stock list yet`)).join('')}
+        ${list.filter((m) => m.free != null).map((m, j) => row('f:' + j, true, `<code>No stock code</code>${esc(m.free || 'Item (type it on the next step)')}`)).join('')}
+        ${outs.map((m) => row('o:' + m.out, list.some((x) => x.out === m.out), m.route ? '<code>Labour</code>Routing required' : `<code>Note</code>${esc(m.out)}`)).join('')}
+      </ul>
+      ${hiddenN > 0 ? `<button type="button" class="qp-link qp-all">Show all ${hiddenN + extra.length + usual.length} for this question ▾</button>` : ''}
+      <button type="button" class="qp-link qp-other">+ Item not listed</button>
+      ${own ? '<button type="button" class="qp-link qp-reset">Standard list</button>' : ''}
+      <button type="button" class="btn primary sm qp-go">${counted.length ? `Next: quantities (${counted.length})` : 'Done'}</button>`;
+    } else if (mode === 'qty') {
+      html = `<div class="qp-head"><span>Materials <span class="qm-ct">${counted.length}</span></span><small>Set the quantities</small></div>
+        ${list.map((m, i) => {
+          if (m.out && !m.route) return '';
+          const x = byId.get(m.sid);
+          const label = m.route ? '<code>Labour</code>Routing required' : m.free != null ? `<input class="qm-free" value="${esc(m.free)}" placeholder="Type the item (no stock code)" aria-label="Item with no stock code">` : x ? nm(x) : `<code>${esc(m.code || '')}</code>Not in your stock list yet`;
+          return `<div class="qp-q" data-i="${i}"><span class="qp-nm">${label}</span>${qtyBox(m).replace(/<button type="button" class="icon-btn sm qm-del"[^]*$/, '')}</div>`;
+        }).join('')}
+        ${glaz ? '<p class="small muted qm-w" title="FSCF practice, source to be confirmed">Glass 1100 mm+ above floor? Check if insulated glass is needed.</p>' : ''}
+        <button type="button" class="qp-link qp-back">‹ Change what's picked</button>
+        <button type="button" class="btn primary sm qp-done">Done</button>`;
+    } else {
+      const chips = list.map((m) => {
+        if (m.route) return `<span class="qp-chip">ROUTING${qtyTxt(m)}</span>`;
+        if (m.out) return `<span class="qp-chip is-out">→ ${esc(m.out)}</span>`;
+        if (m.free != null) return `<span class="qp-chip">${esc(m.free || 'Item')}${qtyTxt(m)}</span>`;
+        const x = byId.get(m.sid);
+        return `<span class="qp-chip ${Number(m.qty) > 0 ? '' : 'is-zero'}" title="${esc(x ? stockName(x) : '')}">${esc(x?.code || m.code || (x ? stockName(x) : ''))}${qtyTxt(m)}</span>`;
+      }).join('');
+      html = `<div class="qp-head"><span>Materials <span class="qm-ct">${counted.length}</span></span><button type="button" class="qp-link qp-edit">Change</button></div>
+        <div class="qp-chips">${chips || '<small class="muted">None needed</small>'}</div>`;
+    }
+    box.innerHTML = html;
+    box.classList.toggle('is-done', mode === 'done');
+    // ticking
+    $$('.qp-it', box).forEach((li) => (li.onclick = () => {
+      const id = li.dataset.pick;
+      let l = cur();
+      if (id.startsWith('s:')) {
+        const sid = id.slice(2);
+        if (l.some((m) => m.sid === sid)) l = l.filter((m) => m.sid !== sid);
+        else { const st = std.find((m) => m.sid === sid); const x = byId.get(sid); l.push({ sid, code: x?.code || '', qty: st ? Number(st.qty) || 0 : 0, ...(st?.w ? { w: st.w } : {}) }); }
+      } else if (id.startsWith('o:')) {
+        const out = id.slice(2);
+        if (l.some((m) => m.out === out)) l = l.filter((m) => m.out !== out);
+        else { const st = std.find((m) => m.out === out); l.push(st ? { ...st } : { out }); }
+      } else if (id.startsWith('f:')) {
+        const j = Number(id.slice(2)); let k = -1;
+        l = l.filter((m) => !(m.free != null && ++k === j));
+      } else if (id.startsWith('c:')) {
+        l = l.filter((m) => !(m.code === id.slice(2) && !m.sid));
+      }
+      save(l); fillQMats();
+    }));
+    const on = (sel, f) => { const b = $(sel, box); if (b) b.onclick = f; };
+    on('.qp-all', () => { qmAll.add(mk); fillQMats(); });
+    on('.qp-go', () => { if (!own) save(cur()); setMode(list.filter((m) => !m.out || m.route).length ? 'qty' : 'done'); });
+    on('.qp-back', () => setMode('pick'));
+    on('.qp-done', () => setMode('done'));
+    on('.qp-edit', () => setMode(counted.length ? 'qty' : 'pick'));
+    on('.qp-reset', () => { const sn = { ...(current.stockNeed || {}) }; delete sn[key]; queue({ stockNeed: sn }); drawDoorMats(); fillQMats(); });
+    on('.qp-other', async () => {
+      const r = await dialog({
+        title: 'Item not listed',
+        body: '<p class="small muted">Add something that is not on this question\'s list.</p>',
+        buttons: [{ label: 'Cancel', value: false }, { label: 'Type an item (no stock code)', value: 'free' }, { label: 'From the whole stock list', value: 'stock', kind: 'primary' }],
+      });
+      if (r.value === 'free') { const l = cur(); l.push({ free: '', qty: 1 }); save(l); qmMode.set(mk, 'qty'); await fillQMats(); $(`.q-mats[data-key="${CSS.escape(key)}"] .qm-free`, el)?.focus(); return; }
+      if (r.value !== 'stock') return;
+      const got = await pickStockList([], 'Add from the stock list', 'Tick the items and set how many.');
+      if (!got?.length) return;
+      const l = cur();
+      for (const g of got) { const e = l.find((m) => m.sid === g.sid); if (e) e.qty = g.qty; else l.push({ sid: g.sid, code: byId.get(g.sid)?.code || '', qty: g.qty }); }
+      save(l); fillQMats();
+    });
+    // quantities
+    $$('.qp-q', box).forEach((row) => {
+      const i = Number(row.dataset.i);
+      const fr = $('.qm-free', row);
+      if (fr) fr.onchange = () => { const l = cur(); l[i] = { ...l[i], free: fr.value }; save(l); };
+      const qi = $('.qm-qty', row);
+      const setQ = (v) => { const l = cur(); l[i] = { ...l[i], qty: Math.max(0, Math.round((Number(v) || 0) * 100) / 100) }; save(l); fillQMats(); };
+      if (qi) qi.onchange = (e) => setQ(e.target.value);
+      const stp = unitOf(listOf(key)[i] || {}) ? 0.1 : 1;
+      const mi = $('.qm-minus', row); if (mi) mi.onclick = () => setQ((Number(cur()[i].qty) || 0) - stp);
+      const pl = $('.qm-plus', row); if (pl) pl.onclick = () => setQ((Number(cur()[i].qty) || 0) + stp);
+    });
+  };
   const fillQMats = async () => {
     const boxes = $$('.q-mats', el);
     if (!qmStock) qmStock = await stockRowsAll();
@@ -13423,6 +13544,7 @@ async function drawSheet(door) {
       const unitOf = (m) => { const u = String(byId.get(m.sid)?.unit || '').trim(); return /^(m²|m2|sq ?m|m)$/i.test(u) ? u.replace(/m2|sq ?m/i, 'm²') : ''; };
       const qtyBox = (m) => `<span class="stepper qm-step ${Number(m.qty) > 0 ? '' : 'qm-zero'}"><button type="button" class="qm-minus" aria-label="Less">−</button><input class="qm-qty" type="number" inputmode="decimal" min="0" step="any" value="${Number(m.qty) > 0 ? esc(m.qty) : ''}" placeholder="${unitOf(m) ? esc(unitOf(m)) : 'Qty'}" aria-label="Quantity${unitOf(m) ? ` in ${esc(unitOf(m))}` : ''}"><button type="button" class="qm-plus" aria-label="One more">+</button></span><button type="button" class="icon-btn sm qm-del" aria-label="Remove">${icon('close')}</button>`;
       const glaz = list.some((m) => /^GLAZ/i.test(byId.get(m.sid)?.code || m.code || ''));
+      if (inl) return pickBox(box, key, { list, own, dflt, byId, catOf, stdGroups, unitOf, qtyBox, glaz, listOf });
       box.innerHTML = `${inl ? `<button type="button" class="qm-head" aria-expanded="${!shut}"><span class="qm-ar">▾</span> Materials <span class="qm-ct">${count}</span>${own ? '<small>changed on this door</small>' : ''}</button>` : `<span class="def-prods-h">Materials${own ? ' · changed on this door' : ''}</span>`}
         <div class="qm-body" ${shut ? 'hidden' : ''}>
         ${list.map((m, i) => {

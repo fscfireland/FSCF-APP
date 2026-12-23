@@ -2769,3 +2769,24 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
   .form-fill .fi-ansrow { display: grid; grid-template-columns: 1fr 240px; gap: 10px; align-items: center; }
   .form-fill .fi-ansrow .fi-seg { margin-top: 0; }
 }
+
+/* v0.122.0 materials on a failed / action question (door checks): pick → quantities → done (owner, 23 Dec 2026) */
+.q-mats-in .qp-head { display: flex; align-items: center; gap: 8px; min-height: 32px; font: 800 12px system-ui, sans-serif; color: var(--accent); text-transform: uppercase; }
+.q-mats-in .qp-head > span { display: inline-flex; align-items: center; gap: 6px; }
+.q-mats-in .qp-head small { margin-left: auto; color: var(--ink-2); font-weight: 600; text-transform: none; font-size: 11.5px; }
+.q-mats-in .qp-head .qp-link { margin-left: auto; }
+.qp-list { list-style: none; margin: 2px 0 0; padding: 0; }
+.qp-it { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.25; cursor: pointer; }
+.qp-it input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); pointer-events: none; margin: 0; }
+.qp-nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.qp-nm code { display: block; font: 700 10.5px system-ui, sans-serif; color: var(--ink-2); }
+.qp-it.is-usual .qp-nm::after { content: 'USUAL'; margin-left: 6px; font-size: 9.5px; font-weight: 800; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 0 4px; white-space: nowrap; }
+.qp-link { display: inline-block; background: none; border: 0; color: var(--accent); font-weight: 700; font-size: 12px; text-transform: uppercase; padding: 8px 10px 8px 0; min-height: 36px; cursor: pointer; }
+.q-mats-in .qp-go, .q-mats-in .qp-done { display: flex; width: 100%; justify-content: center; margin-top: 6px; min-height: 38px; }
+.qp-q { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 12.5px; }
+.qp-q .qm-free { flex: 1; min-width: 0; min-height: 36px; }
+.qp-q .stepper { flex: none; }
+.qp-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 0 4px; }
+.qp-chip { background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 12px; padding: 3px 9px; font-size: 11.5px; font-weight: 700; }
+.qp-chip.is-out { color: var(--accent); }
+.qp-chip.is-zero { color: var(--ink-2); border-style: dashed; }

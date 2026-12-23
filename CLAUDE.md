@@ -2011,3 +2011,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.121.8 (23 Dec 2026, owner: "do the same compact buttons on the forms"): renderFormFill: Yes / No / N/A and Pass / Fail / N/A items
   (.fi-ansrow, .fi-q) use 36 px uppercase buttons; section All pass = compact .q-all.q-all-pass.fm-allpass; tablet (≥ 560 px) label left,
   240 px answer column. Forms have no per-item notes, so no pencil.
+- v0.122.0 (23 Dec 2026, owner approved mock-up W9p6HRMVjFkESYGaDRrpuQ (mockups/pick-materials.html) "with the item not listed
+  link"): door checks' materials box under a Fail / Action question (`pickBox` in main.js, used by fillQMats for .q-mats-in) has
+  three steps, window.__qmMode per door+key: PICK = tick list of the question's standard items (USUAL tag) + the rest of their
+  stock groups behind "Show all n" (window.__qmAll), outcome / Routing rows, "+ Item not listed" (dialog: type an item with no
+  stock code, or pickStockList from the whole stock list), Standard list when changed; nothing pre-ticked except standard items
+  with a quantity and outcome notes; QTY = ticked items with − / + (m² / m by 0.1); DONE = chips "CODE × qty" + Change. A door
+  with its own list opens on DONE. The old per-line group drop-down and "Add a material" group drop-down are gone on door checks;
+  other trades' fail item boxes unchanged. Saved as before in door.stockNeed['q:<qid>']. GUIDE_REV 104.
