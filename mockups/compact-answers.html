@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock-up: compact answer buttons</title>
+<style>
+:root{--ink:#23282d;--ink2:#5b6570;--line:#d9dee3;--bg:#f3f5f7;--card:#fff;--pass:#2e7d32;--fail:#d32f2f;--na:#7d8790;--copper:#c2672c}
+*{box-sizing:border-box}body{margin:0;font-family:Roboto,Helvetica,Arial,sans-serif;background:#e7eaee;color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:14px 16px;border-bottom:3px solid var(--copper)}
+header b{display:block;font-size:16px;letter-spacing:.02em}header small{color:#f0c9ad;font-size:12px}
+.wrap{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;padding:18px 10px 40px}
+.col{width:340px}.col h2{font-size:13px;text-transform:uppercase;margin:0 0 4px}.col p.n{font-size:12px;color:var(--ink2);margin:0 0 10px;min-height:32px}
+.tabs{display:flex;gap:6px;margin:0 0 10px}.tabs button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:18px;padding:8px;font-weight:700;font-size:12px;text-transform:uppercase;cursor:pointer}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.phone{width:340px;background:var(--bg);border:8px solid #111;border-radius:26px;overflow:hidden}
+.card{background:var(--card);margin:10px;border-radius:14px;padding:12px;border:1px solid var(--line)}
+.card h3{margin:0 0 10px;font-size:14px;text-transform:uppercase}.card h3 span{color:var(--ink2);font-weight:600}
+.bulk{display:grid;grid-template-columns:84px repeat(3,minmax(0,1fr));gap:6px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#eef1f4;margin-bottom:10px}
+.bulk .l{font-size:11px;font-weight:700;color:var(--ink2);text-transform:uppercase;line-height:1.15}
+.bulk .note{grid-column:1/-1;font-size:11px;color:var(--ink2);text-transform:uppercase}
+.b{min-height:36px;border-radius:9px;border:1.5px solid var(--c);background:#fff;color:var(--c);font-weight:700;font-size:12px;text-transform:uppercase;line-height:1.1;padding:0 4px;cursor:pointer}
+.b.on{background:var(--c);color:#fff}.p{--c:var(--pass)}.f{--c:var(--fail)}.x{--c:var(--na)}
+.q{border-top:1px solid var(--line);padding:10px 0}
+.qt{font-size:14px;line-height:1.3;margin:0 0 8px}.qt i{font-style:normal;font-weight:700}
+.qt i.pass{color:var(--pass)}.qt i.fail{color:var(--fail)}
+/* today */
+.today .top{display:flex;gap:8px;align-items:flex-start}.today .qt{flex:1}
+.today .nb{border:1px solid var(--line);border-radius:14px;background:#fff;font-size:11px;font-weight:700;padding:4px 9px;white-space:nowrap}
+.today .ans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.today .ans .b{min-height:48px;font-size:14px;border-color:var(--line);color:var(--ink2);background:#f3f5f7}
+.today .ans .b.on.p{background:var(--pass);border-color:var(--pass);color:#fff}.today .ans .b.on.f{background:var(--fail);border-color:var(--fail);color:#fff}
+.today .bulk{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 6px}.today .bulk .l{grid-column:1/-1}
+/* proposed */
+.prop .row{display:grid;grid-template-columns:84px repeat(3,minmax(0,1fr));gap:6px;align-items:center}
+.prop .nb{border:1px solid var(--line);border-radius:9px;background:#fff;font-size:11px;font-weight:700;min-height:36px;color:var(--ink2);text-transform:uppercase}
+.prop .ans .b:not(.on){border-color:var(--line);color:var(--ink2);background:#f3f5f7}
+.mats{margin:6px 0 0;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;color:var(--copper);text-transform:uppercase;background:#faf7f4}
+.h{font-size:12px;color:var(--ink2);margin-top:8px}
+.verdict{max-width:720px;margin:0 auto 30px;padding:0 14px;font-size:13px;color:var(--ink2)}
+</style></head><body>
+<header><b>FSCF IRELAND LTD · MOCK-UP</b><small>Answer buttons, smaller · not the app</small></header>
+<div class="verdict" style="padding-top:14px"><b>Pick the answer set:</b>
+<div class="tabs" style="max-width:360px;margin-top:6px"><button class="on" data-s="a">No action / Action</button><button data-s="p">Pass / Fail</button></div></div>
+<div class="wrap">
+  <div class="col"><h2>Today (v0.121.5)</h2><p class="n">Labels above the panel buttons; big 48 px answer buttons on each question.</p>
+    <div class="phone today"><div class="card" id="t"></div></div><div class="h" id="th"></div></div>
+  <div class="col"><h2>Proposed</h2><p class="n">Panel back as v0.121.4 (labels beside). Each question's answers are the same small size, in the same columns, Note on the left.</p>
+    <div class="phone prop"><div class="card" id="pp"></div></div><div class="h" id="ph"></div></div>
+</div>
+<script>
+const Q=['Door leaf: sits against the door stop and is free from distortion','Door leaf: veneer / lipping glue still holding firmly','Door leaf: free from damage, including dents and holes','Door frame: firmly attached to the wall','Door frame: planted door stop (if present) firmly attached','Door frame: frame-to-leaf gap consistently 3 mm (± 1 mm)'];
+const ans=[0,1,0,0,null,null];
+let S='a';
+const W=()=>S==='a'?['No action','Action','N/A']:['Pass','Fail','N/A'];
+const cap=(t)=>{const i=t.indexOf(':');return i<0?t:t.slice(0,i).toUpperCase()+t.slice(i)};
+function bulk(today){const w=W();
+ return `<div class="bulk">${today?'<span class="l">All questions</span>':'<span class="l">All questions</span>'}<button class="b p">${w[0]}</button><button class="b f">${w[1]}</button>${today?'<span></span>':'<span></span>'}<span class="l">Unanswered only</span><button class="b p on">${w[0]}</button><button class="b f">${w[1]}</button><button class="b x">${w[2]}</button><span class="note">Tap a lit button again to undo.</span></div>`}
+function q(i,today){const w=W(),a=ans[i];const cls=a===0?'pass':a===1?'fail':'';
+ const btns=w.map((x,k)=>`<button class="b ${['p','f','x'][k]} ${a===k?'on':''}" data-q="${i}" data-a="${k}">${x}</button>`).join('');
+ const mats=a===1?'<div class="mats">▾ Materials 1</div>':'';
+ if(today)return `<div class="q"><div class="top"><p class="qt"><i class="${cls}">${i+1}:</i> ${cap(Q[i])}</p><span class="nb">✎ NOTE</span></div><div class="ans">${btns}</div>${mats}</div>`;
+ return `<div class="q"><p class="qt"><i class="${cls}">${i+1}:</i> ${cap(Q[i])}</p><div class="row ans"><button class="nb">✎ Note</button>${btns}</div>${mats}</div>`}
+function draw(){
+ for(const [id,today] of [['t',1],['pp',0]]){const el=document.getElementById(id);
+  el.innerHTML=`<h3>Inspection questions <span>(4/29 · 1 ${S==='a'?'action':'fail'})</span></h3>${bulk(today)}${Q.map((_,i)=>q(i,today)).join('')}`;
+  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const i=+b.dataset.q,k=+b.dataset.a;ans[i]=ans[i]===k?null:k;draw()});}
+ const ht=document.getElementById('t').offsetHeight,hp=document.getElementById('pp').offsetHeight;
+ document.getElementById('th').textContent=`Height of this list: ${ht} px`;
+ document.getElementById('ph').textContent=`Height of this list: ${hp} px (${Math.round((1-hp/ht)*100)}% less scrolling)`;
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{S=b.dataset.s;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));draw()});
+draw();
+</script>
+</body></html>
