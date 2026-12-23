@@ -76,6 +76,8 @@ const overflow = (p) => p.evaluate(() => {
     const views = [
       ['home', { view: 'projects' }],
       ['schedule', { view: 'schedule' }],
+      ['schedule-tasks', { view: 'schedule', schedTab: 'tasks' }, async () => { await p.evaluate(async () => { const db = window.__qa.db; if (!(await db.get('settings', 'task-sc-a'))) { await db.put('settings', { id: 'task-sc-a', kind: 'task', title: 'Order intumescent seals and drop seals from Exitex for the St Marys Castleblayney remedials', due: '2026-12-01' }); await db.put('settings', { id: 'task-sc-b', kind: 'task', title: 'SEND_REPORT_FSCF_DUNBOYNE_HEALTH_CENTRE_REV_C_FINAL.PDF', due: '' }); } }); await p.evaluate(() => window.__qa.go({ view: 'schedule' })); await p.waitForTimeout(600); await p.click('.sch-tab[data-st=tasks]'); await p.waitForTimeout(800); }],
+      ['schedule-insp', { view: 'schedule', schedTab: 'insp' }, async () => { await p.evaluate(async () => { const db = window.__qa.db; if (!(await db.get('projects', 'p-sc-long'))) { await db.put('projects', { id: 'p-sc-long', site: 'ST_MARYS_HOSPITAL_CASTLEBLAYNEY_DROMORE_UNIT_EXTENSION_BLOCK' }); await db.put('plans', { id: 'pl-sc-long', projectId: 'p-sc-long', name: 'GROUND_FLOOR_FIRE_DOOR_LAYOUT_REV_C_MARKUP_FINAL.PDF' }); await db.put('doors', { id: 'd-sc-long', projectId: 'p-sc-long', planId: 'pl-sc-long', pinNo: 1, location: 'CORRIDOR_BETWEEN_WARD_A_AND_WARD_B_CROSS_CORRIDOR', nextDue: '2026-11-01' }); } }); await p.evaluate(() => window.__qa.go({ view: 'schedule' })); await p.waitForTimeout(600); await p.click('.sch-tab[data-st=insp]'); await p.waitForTimeout(800); }],
       ['repairs-all', { view: 'repairsAll' }],
       ['bizhub', { view: 'bizhub' }],
       ['customers', { view: 'customers' }],

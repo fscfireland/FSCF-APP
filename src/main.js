@@ -89,7 +89,7 @@ import { GAP_FIELDS, GAP_NOTE, gapCheck, isPair, isSmokeDoor, NA_REASONS } from 
 import { THEME_BG } from './themebg.js';
 import { doorTypesPdf, DOOR_TYPES, typeByNo, typeCaption, typeGlazed, typeLeaf, typeSvg } from './doortypes.js';
 document.documentElement.style.setProperty('--theme-bg', `url("${THEME_BG}")`);
-import { icon, $, $$, esc, toast, toastAction, dialog, confirmBox, busy, fmtDate, today, makeSortable } from './ui.js';
+import { icon, $, $$, $ as uiQ, $$ as uiQA, esc, toast, toastAction, dialog, confirmBox, busy, fmtDate, today, makeSortable } from './ui.js';
 import { wireCamera } from './camera.js';
 import { matStandard, matStdText } from './matstd.js';
 import { googleHere, googleState, googleSignIn, googleSignOut, googleHasScope, gTasksApi, gCalEvents } from './google.js';
@@ -2163,7 +2163,7 @@ async function renderCalendar() {
       <div class="cal-grid" id="cal-grid"><div class="cal-wd">MON</div><div class="cal-wd">TUE</div><div class="cal-wd">WED</div><div class="cal-wd">THU</div><div class="cal-wd">FRI</div><div class="cal-wd">SAT</div><div class="cal-wd">SUN</div>
         ${Array.from({ length: 42 }, (_, i) => { const d = isoAdd(gridStart, i); return `<button type="button" class="cal-day ${d.startsWith(month) ? '' : 'is-out'} ${d === t ? 'is-today' : ''} ${d === day ? 'is-sel' : ''}" data-d="${d}"><span class="cal-n">${Number(d.slice(8))}</span><span class="cal-dots" data-dots="${d}">${tByDay[d] ? '<i class="dot-task"></i>' : ''}${insp[d] ? '<i class="dot-insp"></i>' : ''}</span></button>`; }).join('')}
       </div>
-      <p class="cal-key small muted"><i class="dot-ev"></i> Google Calendar <i class="dot-task"></i> Task <i class="dot-insp"></i> Inspection due</p>
+      <p class="cal-key small muted"><span><i class="dot-ev"></i> Google Calendar</span><span><i class="dot-task"></i> Task</span><span><i class="dot-insp"></i> Inspection due</span></p>
       <section class="panel cal-dayp" id="cal-dayp"><p class="small muted">Loading…</p></section>
       <p class="small muted" id="cal-note"></p>
     </main>`;
@@ -12959,8 +12959,12 @@ async function renderSheet() {
   try {
     if (state.repair) await drawRepairSheet(door);
     else await drawSheet(door);
+    if (sheetDoorId !== sheetKey) return; // replaced by a newer pin while drawing
     await applyVisitLock(door).catch((err) => console.error(err));
   } catch (err) {
+    // a newer pin was opened while this one was still drawing (e.g. Next tapped twice): this drawing was replaced,
+    // so its error means nothing and must not close the pin now open (found 23 Dec 2026, on-site speed test)
+    if (sheetDoorId !== sheetKey || !$('#sheet')?.isConnected) return;
     // never leave a half-drawn pin behind a backdrop (it looks frozen): close it and say why
     console.error(err);
     sheetDoorId = null;
@@ -13021,26 +13025,33 @@ async function pickDoorType(cur) {
   return r.data.dt === 'x' ? 'x' : r.data.dt === '' ? '' : Number(r.data.dt);
 }
 const wasInspected = (d) => !!(d.inspectedOn || (d.history || []).length || (d.status && d.status !== 'not_inspected') || Object.values(d.checks || {}).some((v) => v));
+// Inside a pin, every look-up without a root searches THIS pin's own panel, so work still finishing for a pin that was
+// replaced (Next tapped quickly) can never reach the newer pin's boxes and save into the wrong door. Dialogs and the
+// materials pop-up live outside the panel and are looked up in the whole page. (On-site speed check, 23 Dec 2026.)
+const PAGE_WIDE = /^\.(qm-pop|modal)/;
 async function drawSheet(door) {
-  const el = $('#sheet');
+  const el = document.getElementById('sheet');
+  const $ = (sel, root) => (root ? uiQ(sel, root) : PAGE_WIDE.test(sel) ? uiQ(sel) : el.querySelector(sel));
+  const $$ = (sel, root) => (root ? uiQA(sel, root) : PAGE_WIDE.test(sel) ? uiQA(sel) : uiQA(sel, el));
   $$('.qm-pop').forEach((x) => x.remove()); // a materials picker left open from the last pin
   rememberSite(door.projectId, door.planId || '', door.id); // for Continue on Home
-  const plan = await db.get('plans', door.planId);
+  // the drawing, the site and the site's doors are read together, not one after another (on-site speed, 23 Dec 2026)
+  const [plan, project0, siteDoors] = await Promise.all([db.get('plans', door.planId), db.get('projects', door.projectId), db.byIndex('doors', 'projectId', door.projectId)]);
   kindNow = kindOfDoor(door, plan);
   const K = kitOf(kindNow);
-  useScheme(await db.get('projects', door.projectId));
+  useScheme(project0);
   const s = statusById[door.status || 'not_inspected'];
   const types = [...new Set([...(kt() || []), door.doorType].filter(Boolean))];
   // pass / fail comes from the checklist and defects (unless switched off in
   // Settings, or no checklist is set up)
   const autoRes = lists.autoResult !== false && questionsFor(door, kq() || []).length > 0;
   // fire alarm zones already used on this project: number → name
-  const project = await db.get('projects', door.projectId);
+  const project = project0;
   siteProject = project;
   siteColl = doorColl(door, plan);
   const freq = Number(project?.frequency) || 0;
   const zoneMap = new Map((project?.zones || []).filter((z) => z.no).map((z) => [String(z.no), z.name || '']));
-  for (const x of await db.byIndex('doors', 'projectId', door.projectId)) {
+  for (const x of siteDoors) {
     if (x.zoneNo && !zoneMap.get(x.zoneNo)) zoneMap.set(x.zoneNo, x.zoneName || '');
   }
   const zones = [...zoneMap.entries()].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));

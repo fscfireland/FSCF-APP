@@ -24,7 +24,7 @@ module.exports = (p) => p.evaluate(() => {
     return r;
   };
   // segmented controls are meant to touch (tabs, Pass / Fail / N/A, the Today strip)
-  const SEG = ['tab', 'seg-btn', 'today-n', 'q-opt', 'opt'];
+  const SEG = ['tab', 'seg-btn', 'today-n', 'q-opt', 'opt', 'cal-day', 'sch-tab']; // cal-day: the month grid's day squares
   const segPair = (a, b) => a.parentElement === b.parentElement && SEG.some((c) => a.classList.contains(c) && b.classList.contains(c));
   // a button you can see the edge of (background or border); plain icon buttons side by side look spaced already
   const boxed = (e) => { const c = getComputedStyle(e); return !/rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor) || parseFloat(c.borderTopWidth) > 0; };

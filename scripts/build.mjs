@@ -24,7 +24,7 @@ await build({
   target: ['es2020', 'safari14'],
   define: { __GMAIL_CONTACTS__: JSON.stringify(gmailContacts), __PAYEE_DETAILS__: JSON.stringify(payeeDetails) },
   outfile: join(out, 'app.js'),
-  minify: true,
+  minify: !process.env.NOMIN, // NOMIN=1 npm run build: readable names for speed profiling
   sourcemap: false,
   legalComments: 'none',
 });

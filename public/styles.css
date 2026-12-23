@@ -2893,3 +2893,10 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .tk-gt .tk-tick span { border-style: dashed; }
 .cal-warn { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .cal-warn p { margin: 0; }
+
+/* v0.126.0 Schedule: long site / drawing / file names wrap instead of spilling off the page (owner, 23 Dec 2026) */
+.sched .sch-main, .sched .cr-main, .sched .cal-ins > span, .sched .cal-ev > span, .sched .sch-door > span:first-child { min-width: 0; }
+.sched .sch-main b, .sched .sch-main small, .sched .cr-main b, .sched .cr-main small, .sched .cal-ins span, .sched .cal-ev span, .sched .sch-door span:first-child, .sched .tk-main b, .sched .tk-main small { overflow-wrap: anywhere; word-break: break-word; }
+.sched .sch-door span:last-child { flex: none; }
+.sched .cal-ins .btn, .sched .cr-row .btn { flex: none; }
+.cal-key { gap: 4px 12px; } .cal-key span { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; } .cal-key span i { margin-left: 0; }
