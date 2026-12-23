@@ -2053,3 +2053,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (4) Repairs: offerStockOff now only when the door's LAST repair is ticked (remedialProgress complete), repair sheet + Repairs tab;
   "Materials off stock" button on the repair sheet still opens it any time. GUIDE_REV 107.
 - 23 Dec 2026: owner ran supabase/portal3.sql ("Success. No rows returned"): numbered label scans on the customer portal are live in the database.
+- v0.124.1 (23 Dec 2026, owner: "cortub is cortubber civil, aon is aon fencing … show me the invoices of the other ones"): spend.js
+  PAYEE_SEED2 (flag spendSeed2, ids payee-seed-<key>): Cortubber Building & Civil Works Ltd (RCT 20), AON Fencing & Gates, Flamewise
+  (RCT 20), Mooney Architectural Ironmongery (MAI), Marcello Antolovi Professional Decorator Ltd (MAPD), Inniskeen PVC, P.S. Supplies
+  (IRL) Ltd, Ariel Door Gears. Their CONTACT DETAILS are personal data: kept in private/payee-details.json (gitignored), built in as
+  __PAYEE_DETAILS__ (scripts/build.mjs) and copied into blank boxes once (flag payeeDet1); a build without the file has no details.
+  ROW_SEED2 links checked bank lines (Cortubber 1076 €8,586 ex VAT paid 80 %; AON11242 balance €2,500 of €2,950; Flamewise 3076
+  €3,227 paid 80 %; MAPD 159 €450; MCD 263 €1,910 paid 80 %; MCD269 / 270; MAI 23049; PS 4112). "*MOBI" in the FSCF tab = AIB mobile
+  banking, not a payee. Payees carry contact / phone / email / address / vat / cro / web (PAYEE_FIELDS; payeeCard on the opened
+  payee; editPayee boxes). Still unknown (asked the owner): CRE INV007 BYR-001 €3,200, *MOBI INV3036 A-052 €4,960.24 (probably
+  Flamewise), INV396 A-046 €632, INV399 A-065 €508.80, *MOBI A-051 €216, Kingscourt Fil (fuel?) ×3, small shops. GUIDE_REV 108.

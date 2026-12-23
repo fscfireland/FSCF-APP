@@ -45,7 +45,7 @@ import { coForm, coWire, coLine } from './clearop.js';
 import { markupPhoto, plainThumb } from './photomark.js';
 import { SIGNS, STOP_WORDS, SIGN_FOLDER, SIGN_REF, WORKS as SIGN_WORKS, ARROWS as SIGN_ARROWS, signsPdf, signControl, signRev, signNo, setSignControl } from './signs.js';
 import { INC_FORMS, INC_FOLDER, REF as INC_REF, incidentPdf, incidentRegisterPdf, incAnswer } from './incidents.js';
-import { PAYEE_SEED, ROW_SEED, SEED_FILE, RCT_RATES, RCT_REF, rowKey, buildSpend, spendYears, byPayee, looksLikeRct20 } from './spend.js';
+import { PAYEE_SEED, PAYEE_SEED2, ROW_SEED2, PAYEE_FIELDS, ROW_SEED, SEED_FILE, RCT_RATES, RCT_REF, rowKey, buildSpend, spendYears, byPayee, looksLikeRct20 } from './spend.js';
 import { PO_DRIVE_FOLDER, PO_DRIVE_NAME, PO_FOLDER, PO_STATUS, PO_TYPES, poRef, poNoOf, nextPoNo, lineTotal, itemsTotal, poTotal, invoicedTotal, poClashes, poWords, poPdf, poRegisterPdf } from './po.js';
 import { CDOC_SEED, CDOC_CATS, CDOC_FOLDER, PACK_FOLDER, CDOC_WARN_DAYS, cdocStatus, contractorPackPdf } from './compdocs.js';
 import { MODULES, TRAINING_REV, TRAINING_DRIVE_FOLDER, moduleTitle, fileUrl, fileDownload } from './training.js';
@@ -3311,6 +3311,29 @@ async function payeeList() {
     }
     await saveLists({ spendSeed1: true });
   }
+  if (!lists.spendSeed2) {
+    // payees the owner named 23 Dec 2026 + their details from invoices / emails (spend.js PAYEE_SEED2)
+    for (const [k, name, kind, words, rct, src] of PAYEE_SEED2) {
+      const id = 'payee-seed-' + k;
+      if (!(await db.getRaw('settings', id))) await db.put('settings', { id, kind: 'payee', name, type: kind, words, rct, notes: 'Details from ' + src });
+    }
+    for (const [date, paid, desc, pk, inv, gross, note] of ROW_SEED2) {
+      const key = rowKey({ date, paid, desc });
+      const id = 'spendrow-' + key;
+      if (!(await db.getRaw('settings', id))) await db.put('settings', { id, kind: 'spendRow', key, payeeId: 'payee-seed-' + pk, inv, gross: gross || '', checked: gross > 0, note, src: 'Owner named payee, 23/12/2026' });
+    }
+    await saveLists({ spendSeed2: true });
+  }
+  if (__PAYEE_DETAILS__ && !lists.payeeDet1) {
+    // contact details built in from private/payee-details.json: fill only blank boxes
+    for (const [k, det] of Object.entries(__PAYEE_DETAILS__)) {
+      const p = await db.getRaw('settings', 'payee-seed-' + k);
+      if (!p || p.deleted) continue;
+      const add = Object.fromEntries(Object.entries(det).filter(([f, v]) => v && !p[f]));
+      if (Object.keys(add).length) await db.put('settings', { ...p, ...add });
+    }
+    await saveLists({ payeeDet1: true });
+  }
   return (await db.all('settings')).filter((x) => x.kind === 'payee').map((p) => ({ ...p, kind: p.type }));
 }
 async function spendData() {
@@ -3328,6 +3351,7 @@ async function editPayee(p0 = null) {
       <label class="field"><span>Type</span><select name="type"><option value="subcontractor" ${p.type === 'subcontractor' ? 'selected' : ''}>Subcontractor (RCT may apply)</option><option value="supplier" ${p.type !== 'subcontractor' ? 'selected' : ''}>Supplier</option></select></label>
       <label class="field"><span>RCT rate you deduct</span><select name="rct"><option value="">Not set</option>${RCT_RATES.map((x) => `<option value="${x}" ${String(p.rct) === String(x) ? 'selected' : ''}>${x} %</option>`).join('')}</select></label>
       <p class="small muted keep-case">${esc(RCT_REF)}</p>
+      ${PAYEE_FIELDS.map(([k, l]) => `<label class="field"><span>${l}</span><input name="${k}" value="${esc(p[k] || '')}" autocomplete="off"></label>`).join('')}
       <label class="field"><span>Words in the FSCF tab that mean them (comma between)</span><input name="words" value="${esc((p.words || []).join(', '))}" placeholder="e.g. TRC, TR CARPENTRY" autocomplete="off"></label>
       <label class="field"><span>Notes</span><textarea name="notes" rows="2">${esc(p.notes || '')}</textarea></label>`,
     buttons: [...(p0 ? [{ label: 'Delete', value: 'del' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
@@ -3337,6 +3361,7 @@ async function editPayee(p0 = null) {
   const name = String(r.data.name || '').trim(); if (!name) { toast('Give a name', 'error'); return false; }
   const { kind, ...rest } = p;
   const rec = { ...rest, id: p.id || 'payee-' + db.uid(), kind: 'payee', name, type: r.data.type, rct: r.data.rct === '' ? '' : Number(r.data.rct), words: String(r.data.words || '').split(',').map((w) => w.trim().toUpperCase()).filter(Boolean), notes: String(r.data.notes || '').trim() };
+  for (const [k] of PAYEE_FIELDS) rec[k] = String(r.data[k] || '').trim();
   await db.put('settings', rec);
   return rec;
 }
@@ -3359,6 +3384,16 @@ async function editSpendRow(x, payees) {
   if (payeeId === '__new') { const p = await editPayee(); if (!p) return false; payeeId = p.id; }
   await db.put('settings', { ...rec, id: rec.id || 'spendrow-' + x.key, kind: 'spendRow', key: x.key, payeeId, inv: String(r.data.inv || '').trim(), gross: Number(r.data.gross) || 0, checked: !!r.data.checked, note: String(r.data.note || '').trim() });
   return true;
+}
+function payeeCard(p) {
+  const rows = PAYEE_FIELDS.filter(([k]) => p[k]).map(([k, l]) => {
+    const v = esc(p[k]);
+    const val = k === 'email' ? String(p[k]).split(/[,\s]+/).filter(Boolean).map((e) => `<a href="${esc(gmailCompose(e))}" target="_blank" rel="noopener">${esc(e)}</a>`).join(', ')
+      : k === 'phone' ? String(p[k]).split('·').map((n) => { const t = n.trim(); const num = t.replace(/^[A-Za-z ]+/, ''); return `<a href="${esc(telHref(num))}">${esc(t)}</a>`; }).join(' · ')
+      : v;
+    return `<div><span class="muted">${l}:</span> <span class="keep-case">${val}</span></div>`;
+  });
+  return rows.length ? `<div class="small sp-card">${rows.join('')}</div>` : '';
 }
 async function renderSpend() {
   app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Suppliers &amp; subcontractors</b><small>What you spent with each · owner only</small></div></header><main class="page" id="sp-body"></main>`;
@@ -3396,7 +3431,7 @@ async function renderSpend() {
   const payRow = (r) => `<button type="button" class="doc-row sp-row" data-key="${esc(r.key)}"><span class="q-main"><b>${esc(fmtDate(r.date))} · ${esc(r.desc)}</b><small class="muted">${esc([r.rec.inv && 'Inv ' + r.rec.inv, r.note, HOW[r.how]].filter(Boolean).join(' · '))}</small></span><span class="q-amt"><b>${euro(r.invoice)}</b>${r.rct ? `<small class="muted">paid ${euro(r.paid)} · RCT ${euro(r.rct)}</small>` : ''}</span></button>`;
   const grp = (g) => { const id = g.payee?.id || ''; const isOpen = open === id; const hint = g.payee?.kind === 'subcontractor' && (g.payee.rct === '' || g.payee.rct == null) && looksLikeRct20(g.rows);
     return `<div class="sp-grp ${isOpen ? 'open' : ''}"><button type="button" class="doc-row sp-head" data-id="${esc(id)}"><span class="q-main"><b>${esc(g.payee?.name || 'Not known yet')}</b><small class="muted">${g.rows.length} payment${g.rows.length === 1 ? '' : 's'}${g.toCheck ? ` · ${g.toCheck} to check` : ''}${g.payee?.kind === 'subcontractor' ? ` · RCT ${g.payee.rct === '' || g.payee.rct == null ? 'not set' : g.payee.rct + ' %'}` : ''}</small></span><span class="q-amt"><b>${euro(g.invoice)}</b>${g.rct ? `<small class="muted">paid ${euro(g.paid)}</small>` : ''}</span></button>
-      ${isOpen ? `<div class="sp-body">${poBlock(g.payee)}${hint ? '<p class="small cdoc-warn">Most payments are 80 % of a round figure: was 20 % RCT taken off? Set the RCT rate, or enter each invoice.</p>' : ''}${g.payee ? `<div class="row-btns"><button type="button" class="btn sm sp-editp" data-id="${esc(id)}">${icon('pencil')} Edit (name, RCT rate, words)</button></div>` : '<p class="small muted">Tap a payment to say who it was paid to.</p>'}${g.rows.sort((a, b) => b.date.localeCompare(a.date)).map(payRow).join('')}</div>` : ''}</div>`; };
+      ${isOpen ? `<div class="sp-body">${poBlock(g.payee)}${hint ? '<p class="small cdoc-warn">Most payments are 80 % of a round figure: was 20 % RCT taken off? Set the RCT rate, or enter each invoice.</p>' : ''}${g.payee ? `${payeeCard(g.payee)}<div class="row-btns"><button type="button" class="btn sm sp-editp" data-id="${esc(id)}">${icon('pencil')} Edit (details, RCT rate, words)</button></div>` : '<p class="small muted">Tap a payment to say who it was paid to.</p>'}${g.rows.sort((a, b) => b.date.localeCompare(a.date)).map(payRow).join('')}</div>` : ''}</div>`; };
   const subs = groups.filter((g) => g.payee?.kind === 'subcontractor');
   const sups = groups.filter((g) => g.payee && g.payee.kind !== 'subcontractor');
   body.innerHTML = `
@@ -12601,9 +12636,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.124.0';
+const VERSION_TAG = 'app v0.124.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Over 100 more technical documents from your Drive, sorted by trade, with a search. Share a PDF from your phone into the app. Charts and numbered label scans on the customer portal. Repairs: take materials off stock once, when the last repair on a door is ticked.';
+const WHATS_NEW = 'Suppliers & subcontractors: Cortubber, AON Fencing, Flamewise, Mooney AI, Marcello (MAPD), Inniskeen PVC, P.S. Supplies and Ariel added with their contact details and invoices.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

@@ -111,3 +111,38 @@ export function looksLikeRct20(rows) {
   const round = xs.filter((r) => Math.abs(r.paid / 0.8 - Math.round(r.paid / 0.8)) < 0.005).length;
   return round / xs.length >= 0.7;
 }
+
+// Payees named by the owner 23 Dec 2026 ("cortub is cortubber civil, aon is aon fencing") and found from his
+// invoices / emails: [key, name, type, words, rct, where the details came from]. The contact details themselves (phone, email,
+// address…) are personal data: kept in private/payee-details.json (not in the repo) and built in as __PAYEE_DETAILS__.
+export const PAYEE_SEED2 = [
+  ['cortubber', 'Cortubber Building & Civil Works Ltd (Damien McCabe)', 'subcontractor', ['CORTUB', 'CORTUBBER'], 20,
+    'Invoice 1076 (Gmail, 08/09/2026)'],
+  ['aon', "AON Fencing & Gates (O'Neill)", 'subcontractor', ['AON'], '',
+    'Invoice AON11242 (Gmail, 13/10/2026)'],
+  ['flamewise', 'Flamewise (Peter Parsons)', 'subcontractor', ['FLAMEWISE'], 20,
+    'Invoice 3076 emails (Gmail, 25/11/2026)'],
+  ['mooney', 'Mooney Architectural Ironmongery Ltd (Mark Norton)', 'supplier', ['MAI', 'MOONEY'], '',
+    'Quotation 23049 emails (Gmail, Nov 2026)'],
+  ['marcello', 'Marcello Antolovi Professional Decorator Ltd (MAPD)', 'subcontractor', ['MARCELLO', 'MAPD'], '',
+    'Invoice 159 (Drive, 13/07/2026)'],
+  ['inpvc', 'Inniskeen PVC (Seamus)', 'subcontractor', ['INPVC', 'INNISKEEN PVC'], '',
+    'Invoice emails (Gmail, 17/11/2026)'],
+  ['pss', 'P.S. Supplies (IRL) Ltd', 'supplier', ['PS SUPPLIES', 'P.S SUPPLIES'], '',
+    'Quotation / receipt 4112 (Drive P.S SUPPLIES.PDF, 20/08/2026)'],
+  ['ariel', 'Ariel Door Gears Ltd', 'supplier', ['ARIEL'], '',
+    'the stock list supplier card (his emails)'],
+];
+// [date, paid, description as in the FSCF tab, payee key (seed or seed2), invoice no., invoice € (0 = not known), note]
+export const ROW_SEED2 = [
+  ['2026-09-18', 6868.8, 'CORTUB A051 1076', 'cortubber', '1076', 8586, 'Cortubber invoice 1076 (08/09/2026), building work, €8,586.00 ex VAT + 13.5 % VAT €1,159.11; paid €6,868.80 = 80 % of the ex-VAT amount (20 % RCT). From the invoice in Gmail.'],
+  ['2026-11-13', 2500, 'AON INV AON11242', 'aon', 'AON11242', 2500, "AON invoice AON11242 (13/10/2026), gates at Muff, Nobber: €2,599.12 + 13.5 % VAT €350.88 = €2,950.00. Deposit €450; this €2,500 is the balance. From the invoice in Gmail."],
+  ['2026-11-30', 2581.6, 'INV3076 A-076', 'flamewise', '3076', 3227, 'Flamewise invoice 3076, Breffni Care Home (A-076), €3,227.00, VAT to be accounted for by the principal; paid €2,581.60 = 80 % (20 % RCT). From the email of 25/11/2026.'],
+  ['2026-07-15', 450, '*MOBI INV159 A-046', 'marcello', '159', 450, 'Marcello Antolovi Professional Decorator Ltd invoice 159 (13/07/2026), painting at Wicklow Health Centre (A-046), €450, VAT by the principal; paid in full. From Drive.'],
+  ['2026-07-15', 1528, '*MOBI INV263 A-051', 'mcd', '263', 1910, 'MCD Joinery invoice 263 (07/07/2026), shaft wall and fit FD30 at Dunavon, Rathdrum, €1,910.00; paid €1,528.00 = 80 % (20 % RCT). From Drive.'],
+  ['2026-08-07', 576, '*MOBI MCD269 A-065', 'mcd', '269', 0, 'MCD Joinery invoice 269 (from the bank line).'],
+  ['2026-08-07', 216, '*MOBI MCD270 A-067', 'mcd', '270', 0, 'MCD Joinery invoice 270 (from the bank line).'],
+  ['2026-11-11', 1829.11, 'MAI INV 23049', 'mooney', '23049', 0, 'Mooney AI quotation 23049: 16 no. Tectus TE340 FR 3D hinges; paid 11/11/2026 (email thread).'],
+  ['2026-08-21', 320, 'VDP-PS SUPPLIES IR', 'pss', '4112', 320, 'P.S. Supplies quotation / receipt 4112 (20/08/2026): 1 no. 813 x 2032 mm FD30 primed flush door with clear vision panel, €320 incl. 23 % VAT. From Drive P.S SUPPLIES.PDF.'],
+];
+export const PAYEE_FIELDS = [['contact', 'Main contact'], ['phone', 'Phone'], ['email', 'Email'], ['address', 'Address'], ['vat', 'VAT no.'], ['cro', 'CRO no.'], ['web', 'Website']];

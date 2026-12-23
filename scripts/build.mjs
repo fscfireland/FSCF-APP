@@ -14,13 +14,15 @@ cpSync('public', out, { recursive: true });
 // this copy of the app only; the app copies them onto the device the first time it opens.
 let gmailContacts = null;
 try { gmailContacts = JSON.parse(readFileSync('private/customer-emails.json', 'utf8')); } catch { /* none here */ }
+let payeeDetails = null; // payees' contact details (personal data, never in the repo)
+try { payeeDetails = JSON.parse(readFileSync('private/payee-details.json', 'utf8')); } catch { /* none here */ }
 
 await build({
   entryPoints: ['src/main.js'],
   bundle: true,
   format: 'iife',
   target: ['es2020', 'safari14'],
-  define: { __GMAIL_CONTACTS__: JSON.stringify(gmailContacts) },
+  define: { __GMAIL_CONTACTS__: JSON.stringify(gmailContacts), __PAYEE_DETAILS__: JSON.stringify(payeeDetails) },
   outfile: join(out, 'app.js'),
   minify: true,
   sourcemap: false,
