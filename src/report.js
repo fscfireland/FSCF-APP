@@ -857,7 +857,7 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
     if (dm.length) {
       ensure(20);
       font('bold', 9.5);
-      text(t('Materials needed to return the door to its original installed condition'), M, y + 4);
+      text(t(`Materials needed to return the ${dm.item || 'door'} to its original installed condition`), M, y + 4);
       y += 6;
       doc.autoTable({
         startY: y,

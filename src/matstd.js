@@ -10,6 +10,7 @@ export function matStandard(code = '', name = '') {
   const en = (/\bEN ?(\d{3,5})\b/i.exec(n) || [])[1];
   const R = (std, ref) => ({ std, ref, ok: true });
   const T = (std) => ({ std, ref: '', ok: false });
+  if (p === 'DMP') return /fire damper/i.test(n) ? R('I.S. EN 15650', 'FSCF training module 21.12, Rev 142, section 7') : { std: '', ref: '', ok: false };
   if (p === 'HNG') return R('EN 1935', 'BS 8214:2026, 10.3');
   if (p === 'CLS') return R('EN 1154', 'BS 8214:2026, 10.5');
   if (p === 'LCK') return /cylinder|thumbturn|\bturn\b/i.test(n) ? T('EN 1303') : R('EN 12209', 'BS 8214:2026, 10.4');

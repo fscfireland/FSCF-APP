@@ -33,6 +33,8 @@ import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from '
 import { SEED_TOOLS, TOOL_SEED_SRC } from './tool-seed.js';
 import { TOOL_PRICES, TOOL_PRICES2, TOOL_PRICES3, TOOL_ADDS, TOOL_PRICE_DATE, JOBOX, USED_PCT, USED_SEEN } from './tool-prices.js';
 import { QM_Q, QM_STOCK, QM_RECODE, QM_SRC } from './qmats.js';
+import { DMP_Q, DMP_STOCK, DMP_SRC } from './qmats-dmp.js';
+Object.assign(QM_Q, DMP_Q); // damper check materials per question (owner, 23 Dec 2026)
 import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SUP_DETAILS, RT_STOCK, RT_SUPPLIER, RT_ITEMS, RT_PRICES, RT_SRC, STOCK_CATS, guessStockCat, NAME_ORDER } from './stock-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
@@ -593,7 +595,7 @@ async function renderProjects() {
     handTimer = setInterval(() => handCheck().catch(() => {}), 60e3);
     seedLadders().catch((err) => console.error(err));
     setTimeout(() => seedVehicles().catch((err) => console.error(err)), 5000);
-    setTimeout(() => seedTools().then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).then(() => seedQMats()).then(() => ashPrice()).then(() => seedCosting()).then(() => toolPrices()).then(() => toolUsedValues()).catch((err) => console.error(err)), 7000);
+    setTimeout(() => seedTools().then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).then(() => seedQMats()).then(() => seedDmpStock()).then(() => ashPrice()).then(() => seedCosting()).then(() => toolPrices()).then(() => toolUsedValues()).catch((err) => console.error(err)), 7000);
   }
   const projects = (await db.all('projects')).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt.localeCompare(a.updatedAt));
   const allDoors = await db.all('doors');
@@ -3324,6 +3326,26 @@ async function seedQMats() {
   if (added || rc) toast(`Stock list: ${added} new codes added at 0${rc ? `, ${rc} drop seals given their new codes` : ''}`);
   if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
 }
+// damper stock codes (owner, 23 Dec 2026: materials under the damper questions): added once at 0, fixed ids so devices never double them
+async function seedDmpStock() {
+  if (lists.dmpStock1 || isOperative() || !lists.stockSeed1) return;
+  const st = await sync.status().catch(() => ({}));
+  if (st.user && !st.lastSync) return;
+  const items = (await db.all('settings')).filter((x) => x.kind === 'stock');
+  const have = new Set(items.map((x) => String(x.code || '').trim().toUpperCase()));
+  let added = 0;
+  for (const [code, name, cat, unit, note] of DMP_STOCK) {
+    if (have.has(code)) continue;
+    const id = 'stock-seed-' + code.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (await db.getRaw('settings', id)) continue;
+    await db.put('settings', { id, kind: 'stock', name, cat, unit, code, supCode: '', qty: 0, min: 0, kept: '', photos: [],
+      supplierId: '', supplier2Id: '', supplier3Id: '', supPrices: {}, notes: [note, `Supplier and price to set. (From ${DMP_SRC}.)`].filter(Boolean).join(' ') });
+    added++;
+  }
+  await saveLists({ dmpStock1: true });
+  if (added) toast(`Stock list: ${added} damper codes added at 0 (Fire dampers)`);
+  if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
+}
 async function seedRoundtower() {
   if ((lists.roundtower1 && lists.roundtower2 && lists.mmGraphite1) || isOperative() || !lists.stockSeed1) return;
   const st = await sync.status().catch(() => ({}));
@@ -4858,7 +4880,7 @@ async function reportMats(doors) {
       return { code: r.code || (r.route ? 'LABOUR' : 'NO CODE'), name: r.name, qty: r.qty, unit: x ? stockUnit(x) : 'each', for: fr.join(', '), note: [...r.ws, st].filter(Boolean).join(' · ') };
     });
     if (kit.base === 'fd' && !kit.callout && d.ironMaint !== false && Object.values(d.checks || {}).some((c) => c?.answer)) rows.push({ code: 'MAINT', name: 'Ironmongery maintenance (incl. TLS-015 degreaser, TLS-016 paper towels)', qty: 1, unit: 'each', note: 'GAI guide s.8' });
-    if (rows.length) out[d.id] = rows;
+    if (rows.length) { rows.item = kit.base === 'fd' ? 'door' : String(kit.item || 'item').toLowerCase(); out[d.id] = rows; }
   }
   return out;
 }
@@ -13204,9 +13226,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.126.3';
+const VERSION_TAG = 'app v0.126.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Fire damper check rebuilt from your training module 21.12 checklist: 14 checks in its order, each with its reference.';
+const WHATS_NEW = 'Fire damper check: a failed question now has a Materials button under it, like the door checks, with a usual list for each question (fusible link, actuator, access panel, replacement damper, ID label, test tag, FS702, batt, cleaning). Six new damper codes DMP-001 to DMP-006 are in your stock list at 0 (supplier and price to set). One Materials for this damper list under the questions, also on the report.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -13343,7 +13365,7 @@ async function drawSheet(door) {
         </div>
         ${door.planId ? '' : `<div class="q-kind"><span>Check: <b>${esc(K.name)}</b></span><button type="button" class="btn sm" id="q-kind">${icon('list')} Change check</button></div>`}
         <div class="q-list" id="questions"></div>
-        ${kitOf(kindNow).base === 'fd' && !K.callout ? '<div class="door-arts" id="door-arts"></div><div class="door-mats" id="door-mats"></div><details class="gap-box" id="door-gaps"></details>' : ''}
+        ${kitOf(kindNow).base === 'fd' && !K.callout ? '<div class="door-arts" id="door-arts"></div><div class="door-mats" id="door-mats"></div><details class="gap-box" id="door-gaps"></details>' : kitOf(kindNow).base === 'dampers' ? '<div class="door-mats" id="door-mats"></div>' : ''}
       </section>
 
       <section class="block" id="sj-photos">
@@ -13370,7 +13392,7 @@ async function drawSheet(door) {
       </section>
 
       <section class="block" id="sj-defs" ${K.callout ? 'hidden' : ''}>
-        <div class="block-head"><h3>${kitOf(kindNow).base === 'fd' && !K.callout ? 'Other defects' : 'Fail items &amp; materials'} <span class="muted" id="def-n"></span></h3>
+        <div class="block-head"><h3>${(kitOf(kindNow).base === 'fd' && !K.callout) || kitOf(kindNow).base === 'dampers' ? 'Other defects' : 'Fail items &amp; materials'} <span class="muted" id="def-n"></span></h3>
           <button class="btn sm" id="add-defect">${icon('plus')} Add defect</button>
         </div>
         <p class="fill-note" id="cost-fails" hidden></p>
@@ -13881,7 +13903,7 @@ async function drawSheet(door) {
   const defMoreOpen = new Set();
   let qmStock = null;
   let qfSig = '';
-  const qmInline = () => kitOf(kindNow).base === 'fd' && !kitOf(kindNow).callout;
+  const qmInline = () => { const k = kitOf(kindNow); return (k.base === 'fd' && !k.callout) || k.base === 'dampers'; };
   const qmShut = window.__qmShut || (window.__qmShut = new Set()); // folded materials boxes (this visit)
   const qmGrp = new Map(); // key → group picked in "Add a material"
   // door checks (owner, 23 Dec 2026, mock-up W9p6HRMVjFkESYGaDRrpuQ): tick the items that fit the question, then the quantities, then Done
@@ -14475,7 +14497,9 @@ async function drawSheet(door) {
       return key === 'x:door' ? [] : qmDefault(key.slice(2), byCode).filter((m) => Number(m.qty) > 0 || (m.out && !m.route));
     };
     const groups = [...failQs().map(({ q, n }) => ({ key: 'q:' + q.id, tag: 'Q' + n })), { key: 'x:door', tag: 'Added' }];
-    const iron = current.ironMaint !== false;
+    const isDoor = kitOf(kindNow).base === 'fd';
+    const itemW = isDoor ? 'door' : String(kitOf(kindNow).item || 'item').toLowerCase();
+    const iron = isDoor && current.ironMaint !== false;
     let tot = 0, miss = false;
     const pc = (p, q) => { if (!priced()) return ''; if (!(q > 0)) return ''; if (!p) { miss = true; return '<span class="dm-p muted">price to set</span>'; } tot += p * q; return `<span class="dm-p">${euro(p * q)}</span>`; };
     const unitOf = (x) => { const u = String(x?.unit || '').trim(); return /^(m²|m2|sq ?m|m)$/i.test(u) ? u.replace(/m2|sq ?m/i, 'm²') : ''; };
@@ -14500,12 +14524,12 @@ async function drawSheet(door) {
           ${priced() ? `<span class="dm-pr">${m.route ? (q > 0 ? (miss = true, '<span class="dm-p muted">rate to set</span>') : '') : pc(x ? stockCost(x) : 0, q)}</span>` : ''}</div>`;
       });
     }
-    box.innerHTML = `<h4>Materials for this door ${count ? `<span class="qm-ct">${count}</span>` : ''}</h4>
-      <p class="small muted dm-sub">To bring the door back to its original installed condition. Change a quantity, take an item off, or add more.</p>
+    box.innerHTML = `<h4>Materials for this ${esc(itemW)} ${count ? `<span class="qm-ct">${count}</span>` : ''}</h4>
+      <p class="small muted dm-sub">To bring the ${esc(itemW)} back to its original installed condition. Change a quantity, take an item off, or add more.</p>
       <div class="dm-list">${lines || `<p class="muted small">None yet. Answer a question ${esc(ANSWERS[1].label)} and tap its Materials button, or add materials below.</p>`}</div>
       <button type="button" class="btn ghost sm dm-add" id="dm-add">+ Add more materials</button>
       <button type="button" class="btn ghost sm dm-add" id="dm-free">+ Item with no stock code</button>
-      <label class="iron-maint"><input type="checkbox" id="f-iron" ${iron ? 'checked' : ''}><span class="hc"><b>MAINT · IRONMONGERY: maintenance (every door)</b><small>Clean hinges, check for wear, lightly oil the keeper (GAI guide s.8). 1 per doorset, double doors the same; untick if not needed.</small></span>${iron ? `<span class="dm-pr">${pc(IRON_PRICE, 1)}</span>` : ''}</label>
+      ${isDoor ? `<label class="iron-maint"><input type="checkbox" id="f-iron" ${iron ? 'checked' : ''}><span class="hc"><b>MAINT · IRONMONGERY: maintenance (every door)</b><small>Clean hinges, check for wear, lightly oil the keeper (GAI guide s.8). 1 per doorset, double doors the same; untick if not needed.</small></span>${iron ? `<span class="dm-pr">${pc(IRON_PRICE, 1)}</span>` : ''}</label>` : ''}
       ${priced() ? `<div class="dm-row dm-tot"><b class="dm-c"></b><span>Total ex VAT${miss ? ' (some prices to set)' : ''}</span><b class="dm-q"></b><span class="dm-p">${euro(tot)}</span></div>` : ''}`;
     const put = (key, fn) => {
       const l = keyList(key).map((m) => ({ ...m }));
@@ -14521,7 +14545,7 @@ async function drawSheet(door) {
     $$('.dm-del', box).forEach((b) => (b.onclick = () => put(b.dataset.k, (l) => { l.splice(+b.dataset.i, 1); })));
     $('#dm-add', box).onclick = async () => {
       const cur = doorAdded(current).filter((m) => m.sid);
-      const got = await pickStockList(cur, 'Add more materials', 'Materials this door needs that no question asked for. Tick and set the quantity.');
+      const got = await pickStockList(cur, 'Add more materials', `Materials this ${itemW} needs that no question asked for. Tick and set the quantity.`);
       if (!got) return;
       put('x:door', (l) => {
         const keep = l.filter((m) => !m.sid);
@@ -14530,7 +14554,7 @@ async function drawSheet(door) {
       });
     };
     $('#dm-free', box).onclick = () => { put('x:door', (l) => l.push({ free: '', qty: 1 })); setTimeout(() => { const f = $$('.dm-free[data-k="x:door"]', el); f[f.length - 1]?.focus(); }, 60); };
-    $('#f-iron', box).onchange = (e) => { queue({ ironMaint: e.target.checked }); drawDoorMats(); };
+    const fi = $('#f-iron', box); if (fi) fi.onchange = (e) => { queue({ ironMaint: e.target.checked }); drawDoorMats(); };
   }
   const drawQuestions = () => {
     if (!$('#questions')) return;

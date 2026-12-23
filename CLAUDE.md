@@ -2148,3 +2148,14 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   questions, keeping his own questions / hand-changed wording and adding the new fail items. Other sources found: Cookstown
   Court damper survey quote A-216 (survey scope only), DOC PD.021 fire damper information (BS 9999:2017 annual testing, HTM
   03-01 1.31 / 4.13). Live version 1798029523-dafe (next base_version).
+- v0.126.4 (23 Dec 2026, owner: "do the materials under the question for dampers"): the damper check (kit base 'dampers') uses
+  the door-check materials flow: qmInline is true for dampers too (Materials button under a failed question → bottom-sheet picker;
+  `#door-mats` titled "Materials for this damper", no ironmongery maintenance tick; Fail items section = "Other defects"; no ART /
+  gaps). Usual lists per question in `src/qmats-dmp.js` DMP_Q (merged into QM_Q at import; qmats.js stays Excel-built), taken from
+  the damper fail items / remedials (training module 21.12): dmp-9 DMP-005 label ×1, dmp-1 DMP-003 access panel, dmp-3 / dmp-4
+  DMP-001 fusible link + DMP-002 actuator, dmp-2 / dmp-5 DMP-004 replacement damper, dmp-6 FST-002 FS702 ×1 + FST-001 batt,
+  dmp-10 / dmp-12 TLS-015 / TLS-016 cleaning, dmp-13 DMP-006 test tag ×1, outcomes in words for dmp-2, -7, -8, -10, -11, -12, -14.
+  DMP_STOCK codes DMP-001…006 (category Fire dampers) added at 0 by `seedDmpStock` (flag dmpStock1, owner only, ids
+  stock-seed-dmp001…; supplier and price to set). matstd: DMP fire damper = I.S. EN 15650. Report heading uses the item word
+  ("…return the damper to…", reportMats rows.item). Other trades (alarm, emergency lighting, extinguishers, fire stopping) still
+  use materials on the fail item card. GUIDE_REV 112 (text only).
