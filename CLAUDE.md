@@ -2256,4 +2256,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (lists.vatDrive) on first use; matches stored as line.driveFile), Missing list PDF (FSCF-FIN-02), Send to the accountant (pack PDF
   FSCF-FIN-01 → My files › Receipts + the Drive period folder + Gmail draft with receipts attached up to 18 MB; lists.vatTo, vatNotes;
   never sends). Artifact capabilities: Google Drive search_files added (scripts/artifact-capabilities.json). VAT_REF: VAT Consolidation
-  Act 2010 s.76 / Schedule 1 (to be confirmed); matching rules FSCF practice. GUIDE_REV 118.
+  Act 2010 s.76 / Schedule 1 (to be confirmed); matching rules FSCF practice. GUIDE_REV 118. Live version 1798054268-b636 (next base_version).
