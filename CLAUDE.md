@@ -2166,4 +2166,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   -007 standby battery, -008 zone chart, -009 logbook, -010 door release / interface; EML-001 battery pack, -002 lamp / LED module,
   -003 luminaire, -004 exit sign luminaire, -005 test key switch, -006 logbook, -007 exit sign legend. Only em-7 key switch and
   em-8 logbook start ticked (×1); everything else is offered (the right part depends on the device). Seeded at 0 by seedDmpStock
-  (flag faemStock1). Extinguishers and fire stopping still use the fail item card. GUIDE_REV 113 (text only).
+  (flag faemStock1). Extinguishers and fire stopping still use the fail item card. GUIDE_REV 113 (text only). Live version 1798033978-50c8 (next base_version).
