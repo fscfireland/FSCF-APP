@@ -33,8 +33,8 @@ import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from '
 import { SEED_TOOLS, TOOL_SEED_SRC } from './tool-seed.js';
 import { TOOL_PRICES, TOOL_PRICES2, TOOL_PRICES3, TOOL_ADDS, TOOL_PRICE_DATE, JOBOX, USED_PCT, USED_SEEN } from './tool-prices.js';
 import { QM_Q, QM_STOCK, QM_RECODE, QM_SRC } from './qmats.js';
-import { DMP_Q, DMP_STOCK, DMP_SRC } from './qmats-dmp.js';
-Object.assign(QM_Q, DMP_Q); // damper check materials per question (owner, 23 Dec 2026)
+import { DMP_Q, DMP_STOCK, DMP_SRC, FAEM_Q, FAEM_STOCK, FAEM_SRC } from './qmats-dmp.js';
+Object.assign(QM_Q, DMP_Q, FAEM_Q); // damper check materials per question (owner, 23 Dec 2026)
 import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SUP_DETAILS, RT_STOCK, RT_SUPPLIER, RT_ITEMS, RT_PRICES, RT_SRC, STOCK_CATS, guessStockCat, NAME_ORDER } from './stock-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
@@ -3328,22 +3328,23 @@ async function seedQMats() {
 }
 // damper stock codes (owner, 23 Dec 2026: materials under the damper questions): added once at 0, fixed ids so devices never double them
 async function seedDmpStock() {
-  if (lists.dmpStock1 || isOperative() || !lists.stockSeed1) return;
+  if ((lists.dmpStock1 && lists.faemStock1) || isOperative() || !lists.stockSeed1) return;
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
   const items = (await db.all('settings')).filter((x) => x.kind === 'stock');
   const have = new Set(items.map((x) => String(x.code || '').trim().toUpperCase()));
   let added = 0;
-  for (const [code, name, cat, unit, note] of DMP_STOCK) {
+  const rows = [...(lists.dmpStock1 ? [] : DMP_STOCK.map((r) => [...r, DMP_SRC])), ...(lists.faemStock1 ? [] : FAEM_STOCK.map((r) => [...r, FAEM_SRC]))];
+  for (const [code, name, cat, unit, note, src] of rows) {
     if (have.has(code)) continue;
     const id = 'stock-seed-' + code.toLowerCase().replace(/[^a-z0-9]/g, '');
     if (await db.getRaw('settings', id)) continue;
     await db.put('settings', { id, kind: 'stock', name, cat, unit, code, supCode: '', qty: 0, min: 0, kept: '', photos: [],
-      supplierId: '', supplier2Id: '', supplier3Id: '', supPrices: {}, notes: [note, `Supplier and price to set. (From ${DMP_SRC}.)`].filter(Boolean).join(' ') });
+      supplierId: '', supplier2Id: '', supplier3Id: '', supPrices: {}, notes: [note, `Supplier and price to set. (From ${src}.)`].filter(Boolean).join(' ') });
     added++;
   }
-  await saveLists({ dmpStock1: true });
-  if (added) toast(`Stock list: ${added} damper codes added at 0 (Fire dampers)`);
+  await saveLists({ dmpStock1: true, faemStock1: true });
+  if (added) toast(`Stock list: ${added} new codes added at 0 (fire dampers / fire alarm / emergency lighting)`);
   if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
 }
 async function seedRoundtower() {
@@ -4590,6 +4591,8 @@ const doorStockFor = (door, kindId, label) => { const own = door?.stockNeed?.['d
 const qmCodeMap = (items) => new Map(items.filter((x) => x.code).map((x) => [String(x.code).trim().toUpperCase(), x]));
 const qmDefault = (qid, byCode) => (QM_Q[qid] || []).filter(([code]) => !/^FIX-/i.test(code || '') || /^FIX-018$/i.test(code)).map(([code, w, qty]) => (code ? { sid: byCode.get(code.toUpperCase())?.id || '', code, qty: Number(qty) || 0, w } : /rout/i.test(w) ? { out: 'Routing required', route: true, qty: 0 } : { out: String(w).replace(/:.*$/, '') }));
 const qmFor = (door, qid, byCode) => { const own = door?.stockNeed?.['q:' + qid]; return Array.isArray(own) ? own : qmDefault(qid, byCode); };
+// trades whose failed questions take materials like the door checks (owner, 23 Dec 2026)
+const QM_TRADES = ['dampers', 'alarm', 'emlight'];
 const qmHas = (door, qid) => Array.isArray(door?.stockNeed?.['q:' + qid]) || !!QM_Q[qid];
 // Ironmongery maintenance price per doorset, ex VAT (owner, 21 Dec 2026: €8.50, double doors the same)
 const IRON_PRICE = 8.5;
@@ -13226,9 +13229,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.126.4';
+const VERSION_TAG = 'app v0.126.5';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Fire damper check: a failed question now has a Materials button under it, like the door checks, with a usual list for each question (fusible link, actuator, access panel, replacement damper, ID label, test tag, FS702, batt, cleaning). Six new damper codes DMP-001 to DMP-006 are in your stock list at 0 (supplier and price to set). One Materials for this damper list under the questions, also on the report.';
+const WHATS_NEW = 'Fire alarm and emergency lighting checks: a failed question now has a Materials button under it, like doors and dampers, with a usual list per question. New stock codes FA-001 to FA-010 and EML-001 to EML-007 are in your stock list at 0 (supplier and price to set).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -13365,7 +13368,7 @@ async function drawSheet(door) {
         </div>
         ${door.planId ? '' : `<div class="q-kind"><span>Check: <b>${esc(K.name)}</b></span><button type="button" class="btn sm" id="q-kind">${icon('list')} Change check</button></div>`}
         <div class="q-list" id="questions"></div>
-        ${kitOf(kindNow).base === 'fd' && !K.callout ? '<div class="door-arts" id="door-arts"></div><div class="door-mats" id="door-mats"></div><details class="gap-box" id="door-gaps"></details>' : kitOf(kindNow).base === 'dampers' ? '<div class="door-mats" id="door-mats"></div>' : ''}
+        ${kitOf(kindNow).base === 'fd' && !K.callout ? '<div class="door-arts" id="door-arts"></div><div class="door-mats" id="door-mats"></div><details class="gap-box" id="door-gaps"></details>' : QM_TRADES.includes(kitOf(kindNow).base) ? '<div class="door-mats" id="door-mats"></div>' : ''}
       </section>
 
       <section class="block" id="sj-photos">
@@ -13392,7 +13395,7 @@ async function drawSheet(door) {
       </section>
 
       <section class="block" id="sj-defs" ${K.callout ? 'hidden' : ''}>
-        <div class="block-head"><h3>${(kitOf(kindNow).base === 'fd' && !K.callout) || kitOf(kindNow).base === 'dampers' ? 'Other defects' : 'Fail items &amp; materials'} <span class="muted" id="def-n"></span></h3>
+        <div class="block-head"><h3>${(kitOf(kindNow).base === 'fd' && !K.callout) || QM_TRADES.includes(kitOf(kindNow).base) ? 'Other defects' : 'Fail items &amp; materials'} <span class="muted" id="def-n"></span></h3>
           <button class="btn sm" id="add-defect">${icon('plus')} Add defect</button>
         </div>
         <p class="fill-note" id="cost-fails" hidden></p>
@@ -13903,7 +13906,7 @@ async function drawSheet(door) {
   const defMoreOpen = new Set();
   let qmStock = null;
   let qfSig = '';
-  const qmInline = () => { const k = kitOf(kindNow); return (k.base === 'fd' && !k.callout) || k.base === 'dampers'; };
+  const qmInline = () => { const k = kitOf(kindNow); return (k.base === 'fd' && !k.callout) || QM_TRADES.includes(k.base); };
   const qmShut = window.__qmShut || (window.__qmShut = new Set()); // folded materials boxes (this visit)
   const qmGrp = new Map(); // key → group picked in "Add a material"
   // door checks (owner, 23 Dec 2026, mock-up W9p6HRMVjFkESYGaDRrpuQ): tick the items that fit the question, then the quantities, then Done

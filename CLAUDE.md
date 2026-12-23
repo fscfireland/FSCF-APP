@@ -2159,3 +2159,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   stock-seed-dmp001…; supplier and price to set). matstd: DMP fire damper = I.S. EN 15650. Report heading uses the item word
   ("…return the damper to…", reportMats rows.item). Other trades (alarm, emergency lighting, extinguishers, fire stopping) still
   use materials on the fail item card. GUIDE_REV 112 (text only). Live version 1798033449-f6c4 (next base_version).
+- v0.126.5 (23 Dec 2026, owner: "do the same for fire alarm and emergency lighting"): QM_TRADES = ['dampers', 'alarm', 'emlight']
+  (main.js) get the door-check materials flow (qmInline, #door-mats "Materials for this device / luminaire", "Other defects").
+  qmats-dmp.js FAEM_Q (fa-1…8, em-1…8, from the checks' own fail items / remedials, I.S. 3218:2013 / I.S. 3217:2013) and FAEM_STOCK:
+  FA-001 optical smoke, -002 heat, -003 multi-sensor, -004 call point, -005 call point glass / element, -006 sounder / beacon,
+  -007 standby battery, -008 zone chart, -009 logbook, -010 door release / interface; EML-001 battery pack, -002 lamp / LED module,
+  -003 luminaire, -004 exit sign luminaire, -005 test key switch, -006 logbook, -007 exit sign legend. Only em-7 key switch and
+  em-8 logbook start ticked (×1); everything else is offered (the right part depends on the device). Seeded at 0 by seedDmpStock
+  (flag faemStock1). Extinguishers and fire stopping still use the fail item card. GUIDE_REV 113 (text only).
