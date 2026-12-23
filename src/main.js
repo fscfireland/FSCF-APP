@@ -8055,8 +8055,10 @@ async function renderVatPeriod() {
       ${sales.length ? `<details class="vat-sales"><summary>Sales invoices (${sales.length}) · net ${esc(euro(s.salesNet))} · VAT charged ${esc(euro(s.salesVat))}${s.rcCount ? ` · principal contractor ${esc(euro(s.pcVat))}` : ''}</summary><div class="doc-list">${sales.map((x) => `<div class="doc-row"><span class="q-main"><b>${esc(x.ref)}</b><small>${esc([fmtDate(x.date), x.cust, x.site].filter(Boolean).join(' · '))}</small></span><span class="q-amt"><b>${esc(euro(x.total))}</b><small>${x.rc ? `Principal contractor pays ${esc(euro(x.pcVat))}` : 'VAT ' + esc(euro(x.vat))}</small></span></div>`).join('')}</div><p class="small muted">From your invoices (workbook and app). Invoices not sent yet (WIP) are left out.</p><p class="small muted">${esc(RC_NOTE)}</p></details>` : ''}
     </main>`;
   $('#back').onclick = back;
-  $('#vp-prev').onclick = () => go({ view: 'vatPeriod', vatP: prevPeriod(key) }, { replace: true });
-  $('#vp-next').onclick = () => go({ view: 'vatPeriod', vatP: nextPeriod(key) }, { replace: true });
+  // same view, so render() would not redraw it: move the period here (owner, 23 Dec 2026: the arrows went nowhere)
+  const moveTo = (k) => { state.vatP = k; state.vatF = ''; state.vatY = Number(k.slice(0, 4)); window.scrollTo(0, 0); renderVatPeriod(); };
+  $('#vp-prev').onclick = () => moveTo(prevPeriod(key));
+  $('#vp-next').onclick = () => moveTo(nextPeriod(key));
   $$('.vat-seg button').forEach((x) => (x.onclick = () => { state.vatF = x.dataset.f; renderVatPeriod(); }));
   $$('.vat-lrow').forEach((x) => (x.onclick = async () => { if (await editVatLine(ms.find((m) => m.id === x.dataset.id), allLines)) renderVatPeriod(); }));
   $$('.vat-rrow').forEach((x) => (x.onclick = async () => { if (await editReceipt(rcpts.find((r) => r.id === x.dataset.id), { lines: ls })) renderVatPeriod(); }));
@@ -14372,9 +14374,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.130.3';
+const VERSION_TAG = 'app v0.130.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns: period cards back to the earlier layout (status on the right), with the two months listed under each period.';
+const WHATS_NEW = 'VAT returns: the arrows at the top of a period now move to the period before / after.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
