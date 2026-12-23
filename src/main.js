@@ -14609,7 +14609,7 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.132.0';
+const VERSION_TAG = 'app v0.132.1';
 // one line for the "Updated" notice; change it with every release
 const WHATS_NEW = 'VAT returns: business costs paid from your own money (personal account, credit card, cash) now sit in their own section, matched to their receipts. Re-import your workbook to fill it.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error

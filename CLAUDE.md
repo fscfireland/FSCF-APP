@@ -2339,3 +2339,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   money"): by month, matched to receipts with matchLines per period (Receipt found / No receipt yet), tap = editVatLine. Needs a
   re-import of the workbook. More 2026 receipts filed in the Drive VAT folders (private/vat-drive-2026.json). GUIDE_REV 125.
   Live version 1798063781-27cf (next base_version).
+- v0.132.1 (23 Dec 2026): more 2026 receipts filed in the Drive VAT folders and added to private/vat-drive-2026.json.
+  Live version 1798063987-a921 (next base_version).
