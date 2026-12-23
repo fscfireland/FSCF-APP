@@ -11517,7 +11517,7 @@ function drawMarkups() {
   // end points you can drag: every measure line while measuring (or selecting), and the line just drawn
   const handles = [];
   // and corners of walls, areas and boxes: every one of the tool in use, or the one selected (owner, 3 Dec 2026)
-  const DRAG = ['measure', 'walk', 'area', 'rect', 'symbol'];
+  const DRAG = ['measure', 'walk', 'area', 'rect']; // symbols are dragged by the symbol itself
   if (mk.on) {
     for (const m of list) if (DRAG.includes(m.type) && (m.type === mk.tool || m.id === mk.selected)) handles.push({ id: m.id, pts: m.pts, color: m.color });
     // (a symbol has one point: its ring moves it)
@@ -12084,6 +12084,15 @@ const markupHandler = {
       }
     }
     if (mk.asking) return; // the scale bar is open: only the end points of that line move
+    // press on a symbol (Symbols or Select tool) and drag it to move it (owner, 23 Dec 2026)
+    if (mk.tool === 'symbol' || mk.tool === 'select') {
+      const sid = target?.closest?.('[data-mk]')?.dataset.mk;
+      const sm = sid && (curPlan.markups || []).find((x) => x.id === sid && x.type === 'symbol');
+      if (sm) {
+        mk.drag = { id: sm.id, i: 0, sym: true, pts: sm.pts.map((q) => [...q]), start: pt, from: [...sm.pts[0]] };
+        return;
+      }
+    }
     if (mk.tool === 'select') {
       const id = target?.closest?.('[data-mk]')?.dataset.mk || null;
       mk.selected = id && id !== '__draft' ? id : null;
@@ -12105,6 +12114,7 @@ const markupHandler = {
       g.pts[g.i] = np;
       if (g.id === '__draft') mk.draft.pts[g.i] = np;
       drawMarkups();
+      if (g.sym) return mkBusy(true);
       return showLoupe(np);
     }
     if (mk.asking) return;
@@ -12130,6 +12140,16 @@ const markupHandler = {
       if (g.id === '__draft') return drawMarkups();
       const m = (curPlan.markups || []).find((x) => x.id === g.id);
       if (!m) return drawMarkups();
+      if (g.sym) {
+        const moved = Math.hypot((g.pts[0][0] - g.from[0]) * curPlan.width, (g.pts[0][1] - g.from[1]) * curPlan.height) * viewer.s > 4;
+        if (!moved) { // a tap on a symbol: select it (size, colour, delete) instead of adding another on top
+          mk.selected = m.id;
+          drawMarkups();
+          return drawMarkupPanel();
+        }
+        await savePlanMarkups({ markups: curPlan.markups.map((x) => (x.id === g.id ? { ...x, pts: g.pts } : x)) }, 'Symbol moved');
+        return drawMarkupPanel();
+      }
       const patch = { markups: curPlan.markups.map((x) => (x.id === g.id ? { ...x, pts: g.pts, ...(x.guide ? { realM: guideReal(x) } : {}) } : x)) };
       // moving the guide keeps its real length, so the scale follows it
       if (m.guide && curPlan.scale) {
@@ -12421,9 +12441,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.121.1';
+const VERSION_TAG = 'app v0.121.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Drawings: the big service card is gone. Pause / Resume is one button on the Add row (green = live, orange = paused) and End service is a small button above it.';
+const WHATS_NEW = 'Symbols are half the size and can be moved: with Markup › Symbols (or Select) on, press a symbol and drag it. On sketch plans too.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

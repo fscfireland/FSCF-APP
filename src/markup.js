@@ -184,7 +184,7 @@ function shapes(plan, mk, k = 0) {
     case 'symbol': {
       const sy = symOf(mk.sym);
       const [x, y] = P(mk.pts[0]);
-      out.syms.push({ ...sy, x, y, r: big * 0.013 * (SYM_SIZES[mk.size] || 1) });
+      out.syms.push({ ...sy, x, y, r: big * 0.0065 * (SYM_SIZES[mk.size] || 1) }); // half the first size (owner, 23 Dec 2026)
       break;
     }
     case 'text': {

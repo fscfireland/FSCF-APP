@@ -19,7 +19,7 @@ export const newSketch = () => ({ rooms: [], doors: [], syms: [], stairs: [], sc
 // ---- symbols and stairs on a sketch (owner, 22 Dec 2026: "icons can be done"): the drawing's symbol set (markup.js SYMBOLS:
 // detectors I.S. 3218, emergency lights I.S. 3217, the rest FSCF practice) placed in the sketch, and stairs as a box of treads
 // with an UP arrow. Stored in the sketch: syms [{x, y, sym}], stairs [{x0, y0, x1, y1, dir}] (dir = the way UP: 'x+', 'x-', 'y+', 'y-').
-export const SYM_R = 0.22; // symbol radius on the plan (m)
+export const SYM_R = 0.11; // symbol radius on the plan (m); half the first size (owner, 23 Dec 2026)
 export const STAIR_TREAD = 0.25; // tread spacing drawn (m): drawing only, not a measured going (FSCF practice)
 // one symbol as SVG (screen) at x, y with radius r px
 function symSvg(sy, x, y, r) {
@@ -264,7 +264,7 @@ export function renderSketch(S, opts = {}) {
     text(name, sx, sy - size * 0.6, size, '#23282d', true);
     text(`${pre}${area(r.pts).toFixed(1)} m²`, sx, sy + size * 0.65, size * 0.85, '#5b636b', false);
   });
-  (S.syms || []).forEach((m) => { const [x, y] = X([m.x, m.y]); symCanvas(g, symOf(m.sym), x, y, Math.max(8, SYM_R * ppm)); });
+  (S.syms || []).forEach((m) => { const [x, y] = X([m.x, m.y]); symCanvas(g, symOf(m.sym), x, y, Math.max(5, SYM_R * ppm)); });
   return { canvas: c, frame: { x0, y0, ppm }, width: W, height: H };
 }
 
@@ -279,7 +279,7 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
     const hist = [];
     let mode = 'draw', doorType = 'lh', userView = false, pinch = null, ignore = false, dlgOpen = false;
     const ptrs = new Map();
-    let view = { k: 28, ox: 20, oy: 20 }, W = 400, H = 600, stroke = null, drag = null, tap = null, stairDrag = null;
+    let view = { k: 28, ox: 20, oy: 20 }, W = 400, H = 600, stroke = null, drag = null, tap = null, stairDrag = null, symDrag = null;
     const el = document.createElement('div');
     el.className = 'sk-wrap'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Sketch a plan');
     el.innerHTML = `
@@ -360,7 +360,7 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
         h += `<text x="${sx}" y="${two ? sy - 2 : sy + 4}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--sk-ink)">${esc(r.name || 'ROOM')}<tspan font-weight="400" fill="var(--sk-cu)">${dims}</tspan></text>`;
         if (two) h += `<text x="${sx}" y="${sy + 13}" text-anchor="middle" font-size="${fs}" fill="var(--sk-mute)">${pre}${area(r.pts).toFixed(1)} m²</text>`;
       });
-      S.syms.forEach((m) => { const [sx, sy] = toS(m.x, m.y); h += `<g class="sk-sym">${symSvg(symOf(m.sym), sx, sy, Math.max(7, Math.min(20, SYM_R * view.k)))}</g>`; });
+      S.syms.forEach((m) => { const [sx, sy] = toS(m.x, m.y); h += `<g class="sk-sym">${symSvg(symOf(m.sym), sx, sy, Math.max(5, Math.min(12, SYM_R * view.k)))}</g>`; });
       if (stairDrag) { const [ax, ay] = stairDrag.a, [bx, by] = stairDrag.b; h += `<rect x="${Math.min(ax, bx)}" y="${Math.min(ay, by)}" width="${Math.abs(bx - ax)}" height="${Math.abs(by - ay)}" fill="none" stroke="var(--sk-cu)" stroke-width="2" stroke-dasharray="5 4"/>`; }
       S.marks.forEach((m) => { const [sx, sy] = toS(m.x, m.y); h += `<g class="sk-pin"><circle cx="${sx}" cy="${sy}" r="8" fill="var(--sk-cu)" stroke="#fff" stroke-width="1.5"/><text x="${sx}" y="${sy + 3}" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" stroke="none">${esc(m.label ?? '')}</text></g>`; });
       if (mode === 'edit') { const seenV = new Set(); S.rooms.forEach((r) => r.pts.forEach((p) => { const k = p.map(r2).join(','); if (seenV.has(k)) return; seenV.add(k); const [sx, sy] = toS(...p); h += `<circle cx="${sx}" cy="${sy}" r="9" fill="var(--sk-bg)" stroke="var(--sk-cu)" stroke-width="3"/>`; })); }
@@ -453,7 +453,7 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
     }
     const hitRoom = (px, py) => { const [x, y] = toW(px, py); for (let i = S.rooms.length - 1; i >= 0; i--) if (inPoly(S.rooms[i].pts, x, y)) return i; return -1; };
     const pos = (ev) => { const b = svg.getBoundingClientRect(); return [ev.clientX - b.left, ev.clientY - b.top]; };
-    const cancelAll = () => { if (drag && drag.moved) S = JSON.parse(drag.before); drag = null; stroke = null; tap = null; stairDrag = null; };
+    const cancelAll = () => { if (drag && drag.moved) S = JSON.parse(drag.before); if (symDrag?.moved) S = JSON.parse(symDrag.before); symDrag = null; drag = null; stroke = null; tap = null; stairDrag = null; };
     const startPinch = () => { const [p1, p2] = [...ptrs.values()]; pinch = { d0: len(p1, p2) || 1, m0: [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2], v0: { ...view } }; };
     svg.addEventListener('pointerdown', (ev) => {
       if (dlgOpen) return; svg.setPointerCapture?.(ev.pointerId); const p = pos(ev); ptrs.set(ev.pointerId, p);
@@ -468,6 +468,8 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
           drag = { v, moving, X, Y, orig: clone(S.rooms), before: JSON.stringify(S), moved: false }; return;
         }
       }
+      // press on a symbol (Symbol or Move corner tool) and drag it to move it (owner, 23 Dec 2026)
+      if (mode === 'sym' || mode === 'edit') { const si = hitSym(...p); if (si >= 0) { symDrag = { i: si, p, before: JSON.stringify(S), moved: false }; } }
       tap = { p, t: Date.now() }; stroke = mode === 'draw' ? [p] : null;
       if (mode === 'stair') stairDrag = { a: p, b: p };
     });
@@ -485,6 +487,7 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
         drag.moving.forEach(([ri, i]) => { const pts = S.rooms[ri].pts, n = pts.length, v = pts[i]; [(i - 1 + n) % n, (i + 1) % n].forEach((j) => { const q = pts[j]; if (Math.abs(q[0] - v[0]) < 1e-6) q[0] = x; else q[1] = y; }); v[0] = x; v[1] = y; });
         drag.moved = true; draw(); return;
       }
+      if (symDrag) { if (symDrag.moved || len(symDrag.p, p) > 8) { symDrag.moved = true; const [x, y] = toW(...p); S.syms[symDrag.i].x = x; S.syms[symDrag.i].y = y; draw(); } return; }
       if (stroke) { stroke.push(p); draw(); }
       if (stairDrag) { stairDrag.b = p; draw(); }
     });
@@ -500,6 +503,7 @@ export function openSketchEditor({ title = 'SKETCH', sub = '', sketch, marks = [
         }
         drag = null; return;
       }
+      if (symDrag) { const sd0 = symDrag; symDrag = null; if (sd0.moved) { hist.push(sd0.before); tap = null; draw(); toast('SYMBOL MOVED'); return; } if (mode === 'edit') { tap = null; return; } }
       const pathLen = stroke ? stroke.reduce((a, q, i) => (i ? a + len(stroke[i - 1], q) : 0), 0) : tap ? len(tap.p, p) : 99;
       const s = stroke; stroke = null;
       const sd = stairDrag; stairDrag = null;

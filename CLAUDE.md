@@ -1984,3 +1984,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   dot + pause icon) / Resume (orange, play icon), via bindSvc data-act. Not started = Start service pill, closed = Closed / Report
   pill (svcControls, unchanged). Timer and RAMS chip stay on the site's Plans tab drawing cards. ui.js icon 'pause'. Phones ≤ 380 px:
   tighter toolbar, Add button says just "Add" (.tb-item hidden). GUIDE_REV 100 (text only).
+- v0.121.2 (23 Dec 2026, owner: "symbols are great but about twice the size they need to be and they should be moveable"): markup.js
+  symbol radius big × 0.0065 (was 0.013; S / M / L multipliers kept); markupHandler.down: with the Symbols or Select tool, pressing on a
+  symbol starts mk.drag {sym: true} (no ring handle, no magnifier); up: moved > 4 px → saved "Symbol moved", else the symbol is selected
+  (a tap on a symbol no longer drops a second one on top). Sketch plans: SYM_R 0.11 m (was 0.22), on-screen 5–12 px; in Symbol or Move
+  corner mode press a symbol and drag (symDrag, undo-able; a tap in Symbol mode still removes it). GUIDE_REV 101 (text only).
