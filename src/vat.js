@@ -1,0 +1,253 @@
+// VAT returns (owner, 23 Dec 2026: "adding pics of receipts would be great to add to the app and a bi-monthly VAT section").
+// One page per two-month VAT period (Jan–Feb … Nov–Dec). Every bank payment in the period is matched to its invoice /
+// receipt: receipt photos taken in the app, files already in the period's Google Drive folder, or marked as needing no
+// receipt (insurance, motor tax, Revenue, bank charges, loan repayments). What is left is the short missing list.
+// Sales VAT comes from the owner's invoices (workbook + app). The figures are a CHECK for the owner, never the return:
+// the accountant prepares and files it.
+//
+// Records (settings rows, merge per record across devices, owner only):
+//   kind 'vatLine'  one bank line: { date, desc, out, in, src 'csv'|'book', status, payee, note, rcptIds, driveFile, period }
+//   kind 'vatRcpt'  one receipt:   { date, supplier, total, vat, invNo, rtype invoice|receipt|payment|other, fileIds, lineId, readBy, note }
+// Two-month periods: Revenue, "VAT returns and payment" (bi-monthly taxable periods; VAT Consolidation Act 2010, s.76 –
+// section to be confirmed). No VAT on insurance: VAT Consolidation Act 2010, Schedule 1 (exempt activities – paragraph to
+// be confirmed). Everything else here is FSCF practice (owner, 23 Dec 2026).
+import { loadJsPdf } from './report.js';
+import { capsPdf } from './caps.js';
+import { stampDoc } from './doccontrol.js';
+import { COMPANY } from './compdocs.js';
+
+export const VAT_REF = 'Two-month VAT periods: Revenue, VAT returns (VAT Consolidation Act 2010, s.76 – section to be confirmed). Insurance has no VAT: VAT Consolidation Act 2010, Schedule 1 (paragraph to be confirmed). Matching rules: FSCF practice.';
+export const VAT_FOLDER = 'Receipts';
+export const FINANCE_FOLDER = '1RYPp3oYfcQgeT_s8jjfSE8x-2rh-9XCo'; // Drive › 04 FINANCE
+// the 2026 folders made on 23 Dec 2026 (Drive › 04 FINANCE › 2026 ALL VAT RETURN FOLDERS)
+export const VAT_FOLDERS_2026 = {
+  root: '1quzpz1ryKwWL98UoB1fJyKDechHgcf-L',
+  '2026-1': '1Vi6oUa02fB2WUMzJxSJy-5kFk7UJbQOn', '2026-2': '10nYQcFBpoHgC1dZVVpTiN10VMna8ZyN0', '2026-3': '1a13po8bM0qt6UlBmirRN98SMxgUV0j0J',
+  '2026-4': '1mc2oG0fFdHDn_Zyr5-3iqtMCL1XO-ysL', '2026-5': '1E-v9SG1UfCoJEUF13on3TcjDXf2N-8Lw', '2026-6': '1kSp11AiadzkMQYMkw9S1LqOVsNjda1Al',
+};
+
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const periodOf = (iso) => { const [y, m] = String(iso || '').split('-').map(Number); return y && m ? `${y}-${Math.ceil(m / 2)}` : ''; };
+export const periodLabel = (k) => { const [y, p] = k.split('-').map(Number); return `${MON[p * 2 - 2]}–${MON[p * 2 - 1]} ${y}`; };
+export const periodShort = (k) => { const [y, p] = k.split('-').map(Number); return `${MON[p * 2 - 2].toUpperCase()}-${MON[p * 2 - 1].toUpperCase()} ${y}`; };
+export const periodRange = (k) => { const [y, p] = k.split('-').map(Number); const a = `${y}-${String(p * 2 - 1).padStart(2, '0')}-01`; const e = new Date(y, p * 2, 0); return [a, `${y}-${String(p * 2).padStart(2, '0')}-${String(e.getDate()).padStart(2, '0')}`]; };
+// return due: the 23rd of the month after the period for ROS filers (Revenue – to be confirmed with the accountant)
+export const periodDue = (k) => { const [y, p] = k.split('-').map(Number); return p < 6 ? `${y}-${String(p * 2 + 1).padStart(2, '0')}-23` : `${y + 1}-01-23`; };
+export const prevPeriod = (k) => { const [y, p] = k.split('-').map(Number); return p > 1 ? `${y}-${p - 1}` : `${y - 1}-6`; };
+export const nextPeriod = (k) => { const [y, p] = k.split('-').map(Number); return p < 6 ? `${y}-${p + 1}` : `${y + 1}-1`; };
+
+export const VAT_STATUS = {
+  have: ['Invoice / receipt', 'ok'],
+  rcpt: ['Payment receipt only', 'warn'],
+  missing: ['Missing', 'bad'],
+  novat: ['No receipt needed', 'grey'],
+  personal: ['Personal', 'grey'],
+  in: ['Money in', 'in'],
+};
+
+// Bank names that are not the supplier's name (found 23 Dec 2026), and payments with no VAT to claim.
+// [pattern, name shown, status (optional), note]
+export const VAT_ALIASES = [
+  [/BAMBI BINS/i, 'Oxigen skip hire', '', 'The bank shows Oxigen card payments as "Bambi Bins"'],
+  [/CHADWICKS/i, 'Proline (Chadwicks Group)', '', 'Chadwicks owns Proline'],
+  [/KINGSCOURT FIL/i, 'Diesel (Kingscourt filling station)', '', ''],
+  [/PAYZONE/i, 'Payzone parking', '', ''],
+  [/D\/D FUEL CARD|RADIUS/i, 'Radius fuel card', '', 'One Radius invoice per month'],
+  [/INSURANCE|\bAXA\b|HISCOX|PREMIUM CREDIT|GOUDSE|QUOTE ?DEVIL|JV HUTTON/i, 'Insurance', 'novat', 'Insurance has no VAT: give the accountant the policy schedule'],
+  [/MOTOR ?T(AX)?\b|ONLINE MOTOR/i, 'Motor tax', 'novat', 'Motor tax has no VAT'],
+  [/REVENUE|RCT PAYMENT|\bROS\b/i, 'Revenue', 'novat', 'Tax payment, not a purchase'],
+  [/FIRST CITIZEN|VAN LOAN/i, 'Van finance', 'novat', 'Finance repayment: VAT (if any) is on the finance agreement – give the accountant one copy'],
+  [/\bAIB\b.*(FEE|CHARGE|INTEREST)|FEES? ?(QTR|QUARTER)|STAMP DUTY|GOVT STAMP/i, 'Bank charges', 'novat', 'Bank charges have no VAT'],
+  [/\*MOBI|\bMOBI\b/i, '', '', 'AIB mobile banking payment'],
+];
+export const cleanDesc = (d) => String(d || '').replace(/^(VDP|VDC|VDA|POS|D\/D|DD|SO|BP|\*INET|\*MOBI)[-\s]+/i, '').replace(/\s+/g, ' ').trim();
+export function aliasOf(desc, own = []) {
+  for (const a of own || []) if (a?.w && String(desc).toUpperCase().includes(String(a.w).toUpperCase())) return { name: a.name || '', status: a.status || '', note: a.note || '' };
+  for (const [re, name, status, note] of VAT_ALIASES) if (re.test(desc)) return { name, status, note };
+  return null;
+}
+
+// ---- AIB statement (CSV) ----
+// AIB online banking › Statements / Transactions › Export (CSV): Posted Account, Posted Transactions Date,
+// Description1–3, Debit Amount, Credit Amount, Balance… Other banks: any CSV with a date column and either
+// Debit / Credit columns or one signed Amount column.
+export function parseCsv(text) {
+  const rows = []; let row = []; let cell = ''; let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((x) => String(x).trim()));
+}
+const num = (s) => { const t = String(s ?? '').replace(/[€,\s]/g, ''); if (!t) return 0; const n = Number(t.replace(/^\((.*)\)$/, '-$1')); return Number.isFinite(n) ? n : 0; };
+function isoDate(s) {
+  const t = String(s || '').trim();
+  let m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/.exec(t);
+  if (m) { const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]); return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
+  m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = /^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})$/.exec(t);
+  if (m) { const mi = MON.findIndex((x) => x.toLowerCase() === m[2].toLowerCase()); if (mi >= 0) return `${m[3]}-${String(mi + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
+  return '';
+}
+export function bankLinesFromCsv(text) {
+  const rows = parseCsv(text);
+  const hi = rows.findIndex((r) => r.some((c) => /date/i.test(c)) && r.some((c) => /debit|amount|credit/i.test(c)));
+  if (hi < 0) throw new Error('This file has no Date and Debit / Amount columns. In AIB online banking export the transactions as CSV.');
+  const h = rows[hi].map((c) => c.trim().toLowerCase());
+  const col = (re) => h.findIndex((c) => re.test(c));
+  const di = col(/transaction.*date|posted.*date|^date/) >= 0 ? col(/transaction.*date|posted.*date|^date/) : col(/date/);
+  const descs = h.map((c, i) => (/desc|details|narrative|payee|reference/.test(c) ? i : -1)).filter((i) => i >= 0);
+  const dbi = col(/debit/); const cri = col(/credit/); const ami = dbi < 0 ? col(/^amount|amount$/) : -1;
+  const out = [];
+  for (const r of rows.slice(hi + 1)) {
+    const date = isoDate(r[di]);
+    if (!date) continue;
+    let o = 0; let n = 0;
+    if (dbi >= 0 || cri >= 0) { o = Math.abs(num(r[dbi])); n = Math.abs(num(r[cri])); }
+    else { const a = num(r[ami]); if (a < 0) o = -a; else n = a; }
+    if (!o && !n) continue;
+    out.push({ date, desc: descs.map((i) => String(r[i] || '').trim()).filter(Boolean).join(' ') || '(no description)', out: r2(o), in: r2(n) });
+  }
+  if (!out.length) throw new Error('No payments were found in this file.');
+  return out;
+}
+export const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+// a line's id comes from its content, so loading the same statement twice (or on two devices) never doubles it
+export function lineId(l, n = 1) {
+  const s = `${l.date}|${Math.round((l.out || 0) * 100)}|${Math.round((l.in || 0) * 100)}|${String(l.desc).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 40)}|${n}`;
+  let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return 'vatln-' + l.date.replace(/-/g, '') + '-' + (h >>> 0).toString(36);
+}
+export function keyLines(lines) {
+  const seen = {};
+  return lines.map((l) => { const k = lineId(l, 1); seen[k] = (seen[k] || 0) + 1; return { ...l, id: seen[k] > 1 ? lineId(l, seen[k]) : k }; });
+}
+
+// ---- matching ----
+const days = (a, b) => Math.abs(Date.parse(a + 'T12:00:00') - Date.parse(b + 'T12:00:00')) / 864e5;
+// amounts and dates in Drive file names: "SAFETYSIGNS SS20-16268 - 23-07-2026 - 68.27.pdf"
+export function nameFacts(title) {
+  const t = String(title || '');
+  const amts = [...t.matchAll(/(?<![\d.])(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})(?![\d])/g)].map((m) => Number(m[1].replace(/,/g, '') + '.' + m[2]));
+  const dm = /(\d{1,2})[-.](\d{1,2})[-.](20\d{2})/.exec(t) || null;
+  const di = /(20\d{2})-(\d{2})-(\d{2})/.exec(t);
+  const date = dm ? `${dm[3]}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}` : di ? `${di[1]}-${di[2]}-${di[3]}` : '';
+  return { amts, date };
+}
+// work out each line's status. Hand-set statuses (line.hand) are kept.
+export function matchLines(lines, rcpts, driveFiles = [], own = []) {
+  const usedR = new Set(); const usedF = new Set();
+  const byLine = {};
+  for (const r of rcpts) if (r.lineId && !r.deleted) { (byLine[r.lineId] ||= []).push(r); usedR.add(r.id); }
+  for (const l of lines) if (l.driveFile?.id) usedF.add(l.driveFile.id);
+  return lines.map((l) => {
+    const al = aliasOf(l.desc, own);
+    const x = { ...l, alias: al, payee: l.payee || al?.name || '', rcpts: byLine[l.id] || [] };
+    if (l.in && !l.out) { x.st = 'in'; return x; }
+    if (l.hand && l.status) { x.st = l.status; return x; }
+    if (!x.rcpts.length) {
+      const r = rcpts.find((r) => !r.deleted && !usedR.has(r.id) && !r.lineId && Math.abs((Number(r.total) || 0) - l.out) < 0.005 && (!r.date || days(r.date, l.date) <= 10));
+      if (r) { usedR.add(r.id); x.rcpts = [r]; x.auto = true; }
+    }
+    if (x.rcpts.length) { x.st = x.rcpts.some((r) => r.rtype === 'payment') && !x.rcpts.some((r) => r.rtype !== 'payment') ? 'rcpt' : 'have'; return x; }
+    if (l.driveFile) { x.st = 'have'; return x; }
+    const f = driveFiles.find((f) => !usedF.has(f.id) && f.amts.some((a) => Math.abs(a - l.out) < 0.005) && (!f.date || days(f.date, l.date) <= 45));
+    if (f) { usedF.add(f.id); x.driveFile = { id: f.id, title: f.title, url: f.url }; x.driveNew = true; x.st = 'have'; return x; }
+    x.st = al?.status || 'missing';
+    return x;
+  });
+}
+
+// sales invoices in the period, from the Business ledger (workbook + app invoices); WIP / PROC are not sent yet
+export function salesIn(ledger, key) {
+  const [a, b] = periodRange(key);
+  return (ledger || []).filter((e) => e.kind === 'INV' && e.date >= a && e.date <= b && !['WIP', 'PROC'].includes(e.status))
+    .map((e) => ({ ref: e.ref, date: e.date, cust: e.cust, site: e.site, net: r2(e.subtotal), vat: r2((e.total || 0) - (e.subtotal || 0)), total: r2(e.total) }))
+    .sort((x, y) => x.date.localeCompare(y.date));
+}
+
+export function periodSums(ms, sales) {
+  const out = ms.filter((x) => x.out);
+  const c = (s) => out.filter((x) => x.st === s);
+  const sum = (xs, f) => r2(xs.reduce((t, x) => t + (f(x) || 0), 0));
+  const vatKnown = sum(out, (x) => x.rcpts.reduce((t, r) => t + (Number(r.vat) || 0), 0));
+  const noVatRead = out.filter((x) => x.st === 'have' && !x.rcpts.some((r) => Number(r.vat) > 0)).length;
+  return {
+    lines: out.length, paidOut: sum(out, (x) => x.out), moneyIn: sum(ms.filter((x) => x.in), (x) => x.in),
+    have: c('have').length, rcpt: c('rcpt').length, missing: c('missing').length, novat: c('novat').length, personal: c('personal').length,
+    missingEur: sum(c('missing'), (x) => x.out), rcptEur: sum(c('rcpt'), (x) => x.out),
+    salesNet: sum(sales, (s) => s.net), salesVat: sum(sales, (s) => s.vat), purchVat: vatKnown, noVatRead,
+  };
+}
+
+// ---- PDFs ----
+const CHAR = [35, 40, 45]; const COPPER = [194, 103, 44]; const INK = [30, 30, 30]; const GREY = [90, 90, 90];
+const euro = (n) => ((Number(n) || 0) < 0 ? '-€' : '€') + Math.abs(Number(n) || 0).toLocaleString('en-IE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (d) => (d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('en-IE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
+function head(doc, title, sub, W) {
+  doc.setFillColor(...CHAR); doc.rect(0, 0, W, 20, 'F');
+  doc.setFillColor(...COPPER); doc.rect(0, 20, W, 1.2, 'F');
+  doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(COMPANY.name, 12, 13);
+  doc.setFontSize(12); doc.text(title, W - 12, 13, { align: 'right' });
+  doc.setTextColor(...GREY); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(sub, 12, 28);
+}
+function foot(doc, W, H, note) {
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) {
+    doc.setPage(i); doc.setFontSize(7.2); doc.setTextColor(...GREY);
+    doc.text(doc.splitTextToSize(note, W - 60), 12, H - 9);
+    doc.text(`Page ${i} of ${n}`, W - 12, H - 9, { align: 'right' });
+  }
+}
+const tbl = (doc, y, headRow, body, cols = {}) => doc.autoTable({ head: [headRow], body, startY: y, margin: { left: 12, right: 12, bottom: 18 }, theme: 'grid',
+  styles: { fontSize: 8, cellPadding: 1.4, textColor: INK, lineColor: [170, 170, 170], lineWidth: 0.15, valign: 'top', overflow: 'linebreak' },
+  headStyles: { fillColor: CHAR, textColor: 255 }, columnStyles: cols });
+
+// the period pack for the accountant: summary, sales, every payment with its status, the short missing list
+export async function vatPackPdf({ key, ms, sales, sums, notes = '' }) {
+  const JsPDF = await loadJsPdf();
+  const doc = new JsPDF({ unit: 'mm', format: 'a4' });
+  capsPdf(doc);
+  const W = 210; const H = 297;
+  head(doc, `VAT ${periodShort(key)}`, `Made ${fmt(new Date().toISOString())} · for checking by the accountant, who prepares and files the return`, W);
+  let y = 34;
+  tbl(doc, y, ['Summary', ''], [
+    ['Sales invoices (ex VAT)', euro(sums.salesNet)], ['VAT on sales invoices', euro(sums.salesVat)],
+    ['VAT on purchase receipts read so far', euro(sums.purchVat) + (sums.noVatRead ? ` (${sums.noVatRead} receipt${sums.noVatRead === 1 ? '' : 's'} with the VAT not typed in)` : '')],
+    ['Estimate only: sales VAT less purchase VAT read', euro(sums.salesVat - sums.purchVat)],
+    ['Payments out', `${sums.lines} · ${euro(sums.paidOut)}`], ['With invoice / receipt', String(sums.have)], ['Payment receipt only', `${sums.rcpt} · ${euro(sums.rcptEur)}`],
+    ['Missing', `${sums.missing} · ${euro(sums.missingEur)}`], ['No receipt needed (insurance, motor tax, Revenue, loans, bank charges)', String(sums.novat)], ['Personal', String(sums.personal)],
+  ], { 1: { halign: 'right', cellWidth: 70 } });
+  y = doc.lastAutoTable.finalY + 6;
+  if (notes) { doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...INK); doc.text('Notes for the accountant', 12, y); y += 5; doc.setFont('helvetica', 'normal'); doc.setFontSize(9); const t = doc.splitTextToSize(notes, W - 24); doc.text(t, 12, y); y += t.length * 4.2 + 4; }
+  const miss = ms.filter((x) => x.st === 'missing');
+  if (miss.length) { tbl(doc, y, ['Still missing', 'Date', '€ paid'], miss.map((x) => [`${x.payee || cleanDesc(x.desc)}${x.note ? ' – ' + x.note : ''}`, fmt(x.date), euro(x.out)]), { 1: { cellWidth: 24 }, 2: { halign: 'right', cellWidth: 26 } }); y = doc.lastAutoTable.finalY + 6; }
+  if (sales.length) { tbl(doc, y, ['Sales invoice', 'Date', 'Customer / site', 'Net', 'VAT', 'Total'], sales.map((s) => [s.ref, fmt(s.date), [s.cust, s.site].filter(Boolean).join(' · '), euro(s.net), euro(s.vat), euro(s.total)]), { 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } }); y = doc.lastAutoTable.finalY + 6; }
+  const st = (x) => (VAT_STATUS[x.st] || [x.st])[0];
+  tbl(doc, y, ['Date', 'Bank description', 'Paid to', '€ out', '€ in', 'Status', 'Receipt / file'], ms.map((x) => [fmt(x.date), x.desc, x.payee || '', x.out ? euro(x.out) : '', x.in ? euro(x.in) : '', st(x),
+    [...x.rcpts.map((r) => [r.supplier, r.invNo, r.vat ? 'VAT ' + euro(r.vat) : ''].filter(Boolean).join(' ')), x.driveFile?.title, x.note].filter(Boolean).join(' · ')]),
+  { 0: { cellWidth: 18 }, 1: { cellWidth: 44 }, 3: { halign: 'right', cellWidth: 18 }, 4: { halign: 'right', cellWidth: 18 }, 5: { cellWidth: 22 } });
+  foot(doc, W, H, `Figures from the bank lines, receipts and invoices recorded in the FSCF app. An estimate for checking, not a VAT return. ${VAT_REF}`);
+  stampDoc(doc, 'oth-vat');
+  return doc.output('blob');
+}
+// one page: only what is still missing (the owner: "I want the list … to be very small")
+export async function vatMissingPdf({ key, ms }) {
+  const JsPDF = await loadJsPdf();
+  const doc = new JsPDF({ unit: 'mm', format: 'a4' });
+  capsPdf(doc);
+  const W = 210; const H = 297;
+  const miss = ms.filter((x) => x.st === 'missing'); const rc = ms.filter((x) => x.st === 'rcpt');
+  head(doc, `MISSING ${periodShort(key)}`, `${miss.length} missing · ${euro(miss.reduce((t, x) => t + x.out, 0))} · made ${fmt(new Date().toISOString())}`, W);
+  tbl(doc, 34, ['Paid to', 'Date', '€ paid', 'Note'], [...miss.map((x) => [x.payee || cleanDesc(x.desc), fmt(x.date), euro(x.out), x.note || '']), ...rc.map((x) => [x.payee || cleanDesc(x.desc), fmt(x.date), euro(x.out), 'Payment receipt only: ask for the VAT invoice'])],
+    { 1: { cellWidth: 24 }, 2: { halign: 'right', cellWidth: 24 } });
+  foot(doc, W, H, 'Bank payments with no invoice or receipt found yet. FSCF practice.');
+  stampDoc(doc, 'oth-vatmiss');
+  return doc.output('blob');
+}

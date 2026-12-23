@@ -152,6 +152,12 @@ const TOOLS = {
       fd.append('file', blob);
       return { payload: await gjson('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name', { method: 'POST', body: fd }) };
     },
+    // the connector's query words (parentId = 'x', title contains 'y') turned into Drive API v3 words (VAT section)
+    async search_files(i) {
+      const q = String(i.query || '').replace(/parentId\s*=\s*('[^']+')/g, '$1 in parents').replace(/\btitle\b/g, 'name') + (/trashed/.test(i.query || '') ? '' : ' and trashed = false');
+      const r = await gjson(`https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&includeItemsFromAllDrives=true&pageSize=${Math.min(1000, i.pageSize || 200)}${i.pageToken ? '&pageToken=' + encodeURIComponent(i.pageToken) : ''}&q=${encodeURIComponent(q)}&fields=nextPageToken,files(id,name,mimeType,webViewLink)`);
+      return { payload: { files: (r.files || []).map((f) => ({ id: f.id, title: f.name, mimeType: f.mimeType, viewUrl: f.webViewLink })), nextPageToken: r.nextPageToken || '' } };
+    },
     async download_file_content(i) {
       const meta = await gjson(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(i.fileId)}?supportsAllDrives=true&fields=name,mimeType`);
       const blob = await (await gfetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(i.fileId)}?alt=media&supportsAllDrives=true`)).blob();

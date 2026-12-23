@@ -2433,9 +2433,9 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .po-st.po-cancelled { background: #fbe4e4; color: #9b1c1c; border-color: #eab0b0; text-decoration: line-through; }
 .po-row, .po-mini { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; }
 .po-row .q-main, .po-mini .q-main { flex: 1; min-width: 0; }
-.po-seg { display: flex; flex-wrap: wrap; gap: 6px; border: 0; grid-template-columns: none; overflow: visible; margin: 10px 0; }
-.po-seg button { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 13px; color: var(--ink-2); }
-.po-seg button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+.po-seg, .vat-seg, .vat-years { display: flex; flex-wrap: wrap; gap: 6px; border: 0; grid-template-columns: none; overflow: visible; margin: 10px 0; }
+.po-seg button, .vat-seg button, .vat-years button { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 13px; color: var(--ink-2); }
+.po-seg button.on, .vat-seg button.on, .vat-years button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
 .po-seg button small { opacity: .75; margin-left: 2px; }
 .po-nodrive { color: #b45309; font-weight: 700; }
 .po-line { border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin: 8px 0; background: var(--surface); }
@@ -2965,3 +2965,25 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .rk-score.rk-medium { background: #e08a1e; }
 .rk-score.rk-high { background: #c0392b; }
 .au-item { margin-bottom: 10px; }
+
+/* v0.130.0 VAT returns */
+.vat-chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; white-space: nowrap; background: var(--line, #e3e3e3); color: var(--ink); }
+.vat-chip.ok { background: #e3f3e6; color: #1d6b31; }
+.vat-chip.warn { background: #fdf0dc; color: #8a5300; }
+.vat-chip.bad { background: #fbe3e1; color: #a3261c; }
+.vat-chip.grey { background: rgba(127, 127, 127, 0.15); color: var(--muted, #666); }
+.vat-chip.in { background: #e3ecf8; color: #1f4f8a; }
+.vat-prow .vat-chip, .vat-lrow .vat-chip { margin-top: 4px; }
+.vat-lrow .q-amt, .vat-rrow .q-amt { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+.vat-lrow .q-main, .vat-rrow .q-main, .vat-prow .q-main { min-width: 0; overflow-wrap: anywhere; }
+.vat-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 640px) { .vat-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.vat-tiles > div { border: 1px solid var(--line, #ddd); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.vat-tiles > div b { font-size: 18px; }
+.vat-tiles > div small { font-size: 11px; color: var(--muted, #666); }
+.vat-tiles > div.bad b { color: #a3261c; }
+.vat-pics { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.vat-pics img { width: 88px; height: 110px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line, #ddd); cursor: zoom-in; }
+.vat-nav { justify-content: space-between; }
+.vat-sales summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+.modal .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

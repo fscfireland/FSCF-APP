@@ -75,6 +75,8 @@ STATIC_DOCS.push({ key: 'tn-01', no: 'FSCF-TN-01', group: 'oth', title: 'Technic
 STATIC_DOCS.push({ key: 'hs-vehicle', no: 'FSCF-HS-02', group: 'hs', title: 'Van daily walk-around check', revs: [[0, '2026-12-22', 'First controlled issue (HSA / RSA / Garda Van / LGV Driver Walk-Around Check Sheet)']] });
 STATIC_DOCS.push({ key: 'oth-po', no: 'FSCF-PUR-01', group: 'oth', title: 'Purchase order', revs: [[0, '2026-12-18', 'First controlled issue']] });
 STATIC_DOCS.push({ key: 'oth-poreg', no: 'FSCF-PUR-02', group: 'oth', title: 'Purchase order register', revs: [[0, '2026-12-18', 'First controlled issue']] });
+STATIC_DOCS.push({ key: 'oth-vat', no: 'FSCF-FIN-01', group: 'oth', title: 'VAT period pack (for the accountant)', revs: [[0, '2026-12-23', 'First controlled issue']] });
+STATIC_DOCS.push({ key: 'oth-vatmiss', no: 'FSCF-FIN-02', group: 'oth', title: 'VAT period: missing receipts list', revs: [[0, '2026-12-23', 'First controlled issue']] });
 STATIC_DOCS.push({ key: 'qms-ncr', no: 'FSCF-QMS-02', group: 'qms', title: 'Nonconformity / complaint and corrective action record', revs: [[0, '2026-12-23', 'First controlled issue']] });
 STATIC_DOCS.push({ key: 'qms-ncrreg', no: 'FSCF-QMS-03', group: 'qms', title: 'Nonconformity, complaints and corrective action register', revs: [[0, '2026-12-23', 'First controlled issue']] });
 STATIC_DOCS.push({ key: 'qms-fb', no: 'FSCF-QMS-04', group: 'qms', title: 'Customer feedback summary', revs: [[0, '2026-12-23', 'First controlled issue']] });

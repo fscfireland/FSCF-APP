@@ -63,7 +63,9 @@ import {
   collLabel, listCollections, activeCollection, plansIn, suggestName, copyCollection, renameCollection, deleteCollection,
   splitColl, joinColl, isFolderPick, inColl, listFolders, sectionLabel, renameFolder,
 } from './collections.js';
-import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, fileToDrive, driveDownload, driveError, DRIVE_REASONS } from './backup.js';
+import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, fileToDrive, driveDownload, driveError, DRIVE_REASONS, driveStatus } from './backup.js';
+import { VAT_REF, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf } from './vat.js';
+import { COMPANY as CO_INFO } from './compdocs.js';
 import { readChecklistFile, guessDefect, downloadChecklist } from './checkimport.js';
 import { readFieldwire, ratingToType } from './fieldwire.js';
 import { textDoors, readerEstimate, readerGrid } from './drawingtext.js';
@@ -544,7 +546,7 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr'].includes(state.view)) {
+    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr', 'vat', 'vatPeriod'].includes(state.view)) {
       // the business side is the owner's only (roadmap 3)
       app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
       $('#back').onclick = back;
@@ -577,6 +579,8 @@ async function render() {
     else if (state.view === 'onboard') await renderOnboard();
     else if (state.view === 'onboarder') await renderOnboarder();
     else if (state.view === 'quality') await renderQuality();
+    else if (state.view === 'vat') await renderVat();
+    else if (state.view === 'vatPeriod') await renderVatPeriod();
     else if (state.view === 'qpolicy') await renderQPolicy();
     else if (state.view === 'qfeedback') await renderQFeedback();
     else if (state.view === 'qsuppliers') await renderQSuppliers();
@@ -2610,6 +2614,7 @@ async function renderBizHub() {
       <button type="button" class="lib-card" id="bh-portal">${icon('shield')}<span><b>Customer portal</b><small>Who can see which sites · sign-ins, views and downloads</small></span>${icon('more')}</button>
       ${priced() ? `
         <button class="lib-card" id="bh-business">${icon('sheet')}<span><b>Business</b><small>Invoices, customers, reminders</small></span>${icon('more')}</button>
+        <button class="lib-card" id="bh-vat">${icon('camera')}<span><b>VAT returns</b><small>Two-month periods · receipt photos · bank lines matched · pack for the accountant</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-pos">${icon('file')}<span><b>Purchase orders</b><small>FSCF-PO numbers · supplier, job, site, quote, items · saved in Drive</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-spend">${icon('list')}<span><b>Suppliers &amp; subcontractors</b><small>What you spent with each this year · RCT</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-quotes">${icon('report')}<span><b>Quotes &amp; invoices</b><small>Make, send, add to workbook</small></span>${icon('more')}</button>
@@ -2629,6 +2634,7 @@ async function renderBizHub() {
   $('#bh-quotes')?.addEventListener('click', () => go({ view: 'quotes' }));
   $('#bh-spend')?.addEventListener('click', () => go({ view: 'spend' }));
   $('#bh-pos')?.addEventListener('click', () => go({ view: 'pos' }));
+  $('#bh-vat')?.addEventListener('click', () => go({ view: 'vat' }));
   $('#bh-costing')?.addEventListener('click', () => go({ view: 'costing' }));
   $('#bh-onboard')?.addEventListener('click', () => go({ view: 'onboard' }));
   $('#bh-quality')?.addEventListener('click', () => go({ view: 'quality' }));
@@ -7788,6 +7794,333 @@ async function renderCustomers() {
   const qi = $('#cu-q');
   qi.oninput = () => { state.custQ = qi.value; const pos = qi.selectionStart; renderCustomers().then(() => { const n = $('#cu-q'); n.focus(); n.setSelectionRange(pos, pos); }); };
   $$('.cu-row').forEach((b) => (b.onclick = async () => { if (await editCustomer(shown[+b.dataset.i])) refresh(); }));
+}
+
+// ---------- VAT returns (owner, 23 Dec 2026) ----------
+// Two-month periods: bank lines (AIB CSV) matched to receipt photos, files in the period's Drive folder, or no receipt
+// needed. Rules and sources in vat.js. Owner only (priced()).
+async function vatData() {
+  const all = await db.all('settings');
+  return { lines: all.filter((x) => x.kind === 'vatLine' && !x.deleted), rcpts: all.filter((x) => x.kind === 'vatRcpt' && !x.deleted) };
+}
+const vatDrive = () => lists.vatDrive || {};
+const vatFolderId = (key) => vatDrive()[key] || VAT_FOLDERS_2026[key] || '';
+const vatLocked = (title, again) => {
+  app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>${esc(title)}</b></div></header>
+    <main class="page"><section class="panel"><p><b>Owner only</b></p><p class="small muted">VAT, bank lines and receipts are for the owner: unlock with your owner PIN.</p><button class="btn primary" id="vat-unlock">${icon('shield')} Unlock</button></section></main>`;
+  $('#back').onclick = back; $('#vat-unlock').onclick = async () => { if (await unlockOwner({ redraw: false })) again(); };
+};
+// bank statement (CSV) → vatLine rows; a line already loaded (same id) is left as it is
+async function loadBankCsv(file) {
+  let rows;
+  try { rows = keyLines(bankLinesFromCsv(await file.text())); } catch (e) { toast(e.message, 'error'); return null; }
+  let added = 0; const per = {};
+  for (const l of rows) {
+    if (await db.getRaw('settings', l.id)) continue;
+    await db.put('settings', { id: l.id, kind: 'vatLine', date: l.date, desc: l.desc, out: l.out, in: l.in, src: 'csv', file: file.name, period: periodOf(l.date) });
+    added++; per[periodOf(l.date)] = (per[periodOf(l.date)] || 0) + 1;
+  }
+  const ps = Object.keys(per).sort();
+  toast(added ? `${added} bank line${added === 1 ? '' : 's'} added (${ps.map(periodLabel).join(', ')})` : `All ${rows.length} lines were already in the app`, 'ok');
+  return ps;
+}
+// photos → receipts. Several photos at once: one receipt with pages, or one receipt each.
+async function addReceipts(files, { lineId = '', date = '' } = {}) {
+  files = [...(files || [])].filter(Boolean);
+  if (!files.length) return [];
+  let split = false;
+  if (files.length > 1) {
+    const r = await dialog({ title: `${files.length} photos`, body: '<p>Are these pages of one receipt, or separate receipts?</p>', buttons: [{ label: 'Separate receipts', value: 'sep' }, { label: 'One receipt', value: 'one', kind: 'primary' }] });
+    if (!r.value) return [];
+    split = r.value === 'sep';
+  }
+  const bz = busy('Saving the receipt photos…');
+  const groups = split ? files.map((f) => [f]) : [files];
+  const out = [];
+  try {
+    for (const g of groups) {
+      const ids = [];
+      for (const f of g) {
+        let blob = f;
+        if (/^image\//.test(f.type)) blob = (await compressImage(f, 1800, 0.85)).blob;
+        const rec = await addBlob(LIB, blob, `Receipt ${date || today()}${/pdf/.test(f.type) ? '.pdf' : '.jpg'}`, VAT_FOLDER, { receipt: true });
+        ids.push(rec.id);
+      }
+      const rc = { id: 'vatrc-' + db.uid(), kind: 'vatRcpt', date: date || '', supplier: '', invNo: '', total: '', vat: '', rtype: 'invoice', fileIds: ids, lineId, note: '', at: new Date().toISOString() };
+      await db.put('settings', rc); out.push(rc);
+    }
+  } finally { bz.done(); }
+  return out;
+}
+// one receipt: photo, details, Read with Claude
+async function editReceipt(rc, { lines = [] } = {}) {
+  const files = []; for (const id of rc.fileIds || []) { const f = await db.get('files', id); if (f) files.push(f); }
+  const urls = files.filter((f) => /^image\//.test(f.type || f.blob?.type || '')).map((f) => URL.createObjectURL(f.blob));
+  const near = lines.filter((l) => l.out).sort((a, b) => a.date.localeCompare(b.date));
+  const r = await dialog({
+    title: rc.supplier ? `Receipt · ${rc.supplier}` : 'Receipt',
+    body: `<div class="vat-pics">${urls.map((u, i) => `<img src="${u}" alt="Receipt page ${i + 1}" data-i="${i}">`).join('')}${files.filter((f) => !/^image\//.test(f.type || '')).map((f) => `<button type="button" class="btn sm vat-openf" data-id="${esc(f.id)}">${icon('file')} ${esc(f.name)}</button>`).join('')}</div>
+      ${lists.aiKey ? `<button type="button" class="btn sm" id="rc-read">${icon('spark')} Read it with Claude</button><p class="cost-note">${icon('spark')} <span><b>Cost will be charged to your account.</b> Check what it reads.</span></p>` : '<p class="small muted">Type the details in, or add your Anthropic key in Settings › Drawing reader and Claude can read receipts for you.</p>'}
+      <label class="field"><span>Supplier / shop</span><input name="supplier" class="keep-case" value="${esc(rc.supplier || '')}" autocomplete="off"></label>
+      <div class="two"><label class="field"><span>Date</span><input type="date" name="date" value="${esc(rc.date || '')}"></label>
+      <label class="field"><span>Invoice / receipt no.</span><input name="invNo" class="keep-case" value="${esc(rc.invNo || '')}" autocomplete="off"></label></div>
+      <div class="two"><label class="field"><span>Total paid € (inc VAT)</span><input name="total" inputmode="decimal" value="${esc(rc.total ?? '')}"></label>
+      <label class="field"><span>VAT €</span><input name="vat" inputmode="decimal" value="${esc(rc.vat ?? '')}"></label></div>
+      <label class="field"><span>What is it?</span><select name="rtype">${[['invoice', 'VAT invoice'], ['receipt', 'Till receipt'], ['payment', 'Payment receipt only (no VAT shown)'], ['other', 'Other']].map(([v, t]) => `<option value="${v}"${rc.rtype === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label class="field"><span>Bank payment it goes with</span><select name="lineId"><option value="">Match by amount and date</option>${near.map((l) => `<option value="${esc(l.id)}"${rc.lineId === l.id ? ' selected' : ''}>${esc(fmtDate(l.date))} · ${esc(euro(l.out))} · ${esc(cleanDesc(l.desc).slice(0, 34))}</option>`).join('')}</select></label>
+      <label class="field"><span>Note</span><input name="note" value="${esc(rc.note || '')}" autocomplete="off"></label>`,
+    buttons: [{ label: 'Delete', value: 'del', kind: 'danger' }, { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
+    onOpen: (f) => {
+      $$('.vat-pics img', f).forEach((im) => (im.onclick = () => openFile(files.filter((x) => /^image\//.test(x.type || x.blob?.type || ''))[+im.dataset.i])));
+      $$('.vat-openf', f).forEach((b) => (b.onclick = () => openFile(files.find((x) => x.id === b.dataset.id))));
+      const rd = $('#rc-read', f);
+      if (rd) rd.onclick = async () => {
+        const img = files.find((x) => /^image\//.test(x.type || x.blob?.type || ''));
+        if (!img) { toast('Claude reads photos only', 'error'); return; }
+        rd.disabled = true; rd.textContent = 'Reading…';
+        try {
+          const x = await (await reader()).readReceipt(img.blob, lists.aiKey);
+          if (x.supplier) f.elements.supplier.value = x.supplier;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(x.date || '')) f.elements.date.value = x.date;
+          if (x.invNo) f.elements.invNo.value = x.invNo;
+          if (x.total) f.elements.total.value = x.total;
+          if (x.vat) f.elements.vat.value = x.vat;
+          if (x.kind) f.elements.rtype.value = x.kind;
+          if (x.items && !f.elements.note.value) f.elements.note.value = x.items.slice(0, 120);
+          rd.textContent = 'Read: check the figures' + (priced() && x.costUsd ? ` (about $${x.costUsd.toFixed(3)})` : '');
+          rc.readBy = 'Claude';
+        } catch (e) { rd.disabled = false; rd.textContent = 'Read it with Claude'; toast('Could not read it: ' + e.message, 'error'); }
+      };
+    },
+  });
+  urls.forEach((u) => URL.revokeObjectURL(u));
+  if (r.value === 'del') {
+    if (!(await confirmBox('Delete this receipt?', 'The photo is deleted from My files › Receipts too.', 'Delete', true))) return false;
+    for (const id of rc.fileIds || []) await db.remove('files', id).catch(() => {});
+    await db.remove('settings', rc.id); return true;
+  }
+  if (r.value !== true) return false;
+  const n = (v) => { const t = String(v || '').replace(/[€,\s]/g, ''); return t === '' ? '' : Math.round(Number(t) * 100) / 100 || 0; };
+  await db.put('settings', { ...rc, supplier: r.data.supplier.trim(), date: r.data.date, invNo: r.data.invNo.trim(), total: n(r.data.total), vat: n(r.data.vat), rtype: r.data.rtype, lineId: r.data.lineId, note: r.data.note.trim() });
+  return true;
+}
+async function pickReceiptPhotos(after, opts = {}) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
+  wireCamera(inp, async (fs) => { const rs = await addReceipts(fs, opts); if (rs.length === 1) await editReceipt(rs[0], opts); after(); }, { title: 'Receipt' });
+  inp.click();
+}
+async function renderVat() {
+  if (!priced()) return vatLocked('VAT returns', renderVat);
+  const { lines, rcpts } = await vatData();
+  const thisY = new Date().getFullYear();
+  const ys = [...new Set([thisY, ...lines.map((l) => Number(l.date.slice(0, 4))), ...rcpts.filter((r) => r.date).map((r) => Number(r.date.slice(0, 4)))])].sort((a, b) => b - a);
+  const y = state.vatY || (lines.length ? Number(lines.map((l) => l.date).sort().pop().slice(0, 4)) : thisY);
+  const free = rcpts.filter((r) => !r.lineId);
+  const row = (p) => {
+    const key = `${y}-${p}`; const ls = lines.filter((l) => periodOf(l.date) === key);
+    const ms = matchLines(ls, rcpts, [], lists.vatAliases); const s = periodSums(ms, []);
+    const chip = !ls.length ? '<span class="vat-chip grey">No bank lines yet</span>' : s.missing ? `<span class="vat-chip bad">${s.missing} missing</span>` : s.rcpt ? `<span class="vat-chip warn">${s.rcpt} receipt only</span>` : '<span class="vat-chip ok">All matched</span>';
+    return `<button type="button" class="doc-row vat-prow" data-k="${key}"><span class="q-main"><b>${esc(periodLabel(key))}</b><small>${ls.length ? `${s.lines} payments · ${esc(euro(s.paidOut))}` : 'Load the bank statement'} · return due ${esc(fmtDate(periodDue(key)))}</small></span>${chip}</button>`;
+  };
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>VAT returns</b><small>Two-month periods · receipts · bank lines</small></div></header>
+    <main class="page">
+      <div class="row-btns"><button type="button" class="btn primary" id="vat-photo">${icon('camera')} Receipt photo</button>
+        <label class="btn">${icon('image')} From gallery<input type="file" id="vat-gal" accept="image/*,application/pdf" multiple hidden></label>
+        <label class="btn">${icon('upload')} Bank statement (CSV)<input type="file" id="vat-csv" accept=".csv,text/csv" hidden></label></div>
+      ${ys.length > 1 ? `<div class="seg vat-years">${ys.map((v) => `<button type="button" class="${v === y ? 'on' : ''}" data-y="${v}">${v}</button>`).join('')}</div>` : ''}
+      <div class="doc-list">${[1, 2, 3, 4, 5, 6].map(row).join('')}</div>
+      ${free.length ? `<h3 class="sec-h">Receipts not matched yet (${free.length})</h3><div class="doc-list">${free.sort((a, b) => (b.date || b.at).localeCompare(a.date || a.at)).slice(0, 40).map((r) => `<button type="button" class="doc-row vat-rrow" data-id="${esc(r.id)}"><span class="q-main"><b>${esc(r.supplier || 'Receipt: fill in the details')}</b><small>${esc([r.date && fmtDate(r.date), r.invNo, r.vat !== '' && r.vat != null && 'VAT ' + euro(r.vat)].filter(Boolean).join(' · ') || 'Tap to add the date and total')}</small></span><span class="q-amt"><b>${r.total ? esc(euro(r.total)) : ''}</b></span></button>`).join('')}</div>` : ''}
+      <p class="small muted">How it works: load the AIB statement (online banking › export transactions as CSV) and take a photo of each receipt. The app matches receipts to payments by amount and date, checks the period's Google Drive folder, and lists what is still missing. Figures are a check for you; your accountant prepares and files the return.</p>
+      <p class="small muted keep-case">${esc(VAT_REF)}</p>
+    </main>`;
+  $('#back').onclick = back;
+  $$('.vat-years button').forEach((b) => (b.onclick = () => { state.vatY = Number(b.dataset.y); renderVat(); }));
+  $$('.vat-prow').forEach((b) => (b.onclick = () => go({ view: 'vatPeriod', vatP: b.dataset.k })));
+  $$('.vat-rrow').forEach((b) => (b.onclick = async () => { if (await editReceipt(rcpts.find((r) => r.id === b.dataset.id), { lines })) renderVat(); }));
+  $('#vat-photo').onclick = () => pickReceiptPhotos(renderVat, { lines });
+  $('#vat-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; if (rs.length === 1) await editReceipt(rs[0], { lines }); renderVat(); };
+  $('#vat-csv').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const ps = await loadBankCsv(f); if (ps?.length) { state.vatY = Number(ps[ps.length - 1].slice(0, 4)); go({ view: 'vatPeriod', vatP: ps[ps.length - 1] }); } };
+}
+// the period's Google Drive folder: 2026 folders are known; later years are made on first use
+async function vatDriveFolder(key, make) {
+  const id = vatFolderId(key);
+  if (id || !make) return id;
+  const st = await driveStatus();
+  if (!st.mcp) return '';
+  const y = key.slice(0, 4); const d = { ...vatDrive() };
+  if (!d['root-' + y]) d['root-' + y] = (await st.mcp.callTool('Google Drive', 'create_file', { title: `${y} ALL VAT RETURN FOLDERS`, parentId: FINANCE_FOLDER, contentMimeType: 'application/vnd.google-apps.folder' }))?.payload?.id || '';
+  if (!d['root-' + y]) return '';
+  d[key] = (await st.mcp.callTool('Google Drive', 'create_file', { title: `${key.slice(5)} VAT ${periodShort(key).replace(/ \d+$/, '')} ${y}`, parentId: d['root-' + y], contentMimeType: 'application/vnd.google-apps.folder' }))?.payload?.id || '';
+  await saveLists({ vatDrive: d });
+  return d[key];
+}
+// file names in the period folder (and its sub-folders, one level down) with the amounts and dates in them
+async function vatDriveFiles(key) {
+  const id = vatFolderId(key); if (!id) return { files: [], why: 'nofolder' };
+  const st = await driveStatus(); if (!st.mcp) return { files: [], why: st.reason };
+  const list = async (pid) => { const r = await st.mcp.callTool('Google Drive', 'search_files', { query: `parentId = '${pid}'`, pageSize: 200, excludeContentSnippets: true }); const p = r?.payload || {}; return p.files || p.items || []; };
+  const out = [];
+  const top = await list(id);
+  for (const f of top) {
+    if (/folder/.test(f.mimeType || '')) { for (const g of await list(f.id)) if (!/folder/.test(g.mimeType || '')) out.push(g); } else out.push(f);
+  }
+  return { files: out.map((f) => ({ id: f.id, title: f.title || f.name || '', url: f.viewUrl || f.url || `https://drive.google.com/file/d/${f.id}/view`, ...nameFacts(f.title || f.name) })) };
+}
+async function renderVatPeriod() {
+  if (!priced()) return vatLocked('VAT period', renderVatPeriod);
+  const key = state.vatP || periodOf(today());
+  const [a, b] = periodRange(key);
+  const { lines: allLines, rcpts } = await vatData();
+  const ls = allLines.filter((l) => periodOf(l.date) === key).sort((x, y) => x.date.localeCompare(y.date) || (y.out - x.out));
+  const drv = state.vatDrv?.key === key ? state.vatDrv.files : [];
+  const ms = matchLines(ls, rcpts, drv, lists.vatAliases);
+  let sales = [];
+  try { sales = salesIn((await businessData()).ledger, key); } catch { /* no workbook */ }
+  const s = periodSums(ms, sales);
+  const f = state.vatF || (s.missing ? 'missing' : 'all');
+  const inF = (x) => f === 'all' || (f === 'missing' ? x.st === 'missing' : f === 'rcpt' ? x.st === 'rcpt' : f === 'have' ? x.st === 'have' : f === 'novat' ? ['novat', 'personal'].includes(x.st) : x.st === 'in');
+  const shown = ms.filter(inF);
+  const pRcpts = rcpts.filter((r) => !r.lineId && r.date && r.date >= a && r.date <= b && !ms.some((x) => x.rcpts.includes(r)));
+  const chip = (x) => { const [t, c] = VAT_STATUS[x.st] || [x.st, 'grey']; return `<span class="vat-chip ${c}">${esc(t)}</span>`; };
+  const row = (x) => `<button type="button" class="doc-row vat-lrow" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.payee || cleanDesc(x.desc))}</b><small><span class="keep-case">${esc(fmtDate(x.date))} · ${esc(x.desc)}</span>${x.rcpts.length ? ` · ${x.rcpts.length} receipt${x.rcpts.length === 1 ? '' : 's'}${x.auto ? ' (matched by amount)' : ''}` : ''}${x.driveFile ? ` · in Drive: <span class="keep-case">${esc(x.driveFile.title)}</span>` : ''}${x.note ? ` · ${esc(x.note)}` : ''}</small></span><span class="q-amt"><b>${esc(euro(x.out || x.in))}</b>${chip(x)}</span></button>`;
+  const segs = [['missing', 'Missing', s.missing], ['rcpt', 'Receipt only', s.rcpt], ['have', 'Matched', s.have], ['novat', 'No receipt', s.novat + s.personal], ['in', 'Money in', ms.filter((x) => x.st === 'in').length], ['all', 'All', ms.length]];
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>VAT ${esc(periodLabel(key))}</b><small>Return due ${esc(fmtDate(periodDue(key)))} (check the date with your accountant)</small></div></header>
+    <main class="page">
+      <div class="row-btns vat-nav"><button type="button" class="btn sm" id="vp-prev">‹ ${esc(periodLabel(prevPeriod(key)))}</button><button type="button" class="btn sm" id="vp-next">${esc(periodLabel(nextPeriod(key)))} ›</button></div>
+      <section class="panel vat-sum">
+        <div class="vat-tiles">
+          <div><small>VAT on sales</small><b>${esc(euro(s.salesVat))}</b><small>${sales.length} invoice${sales.length === 1 ? '' : 's'}</small></div>
+          <div><small>VAT on receipts read</small><b>${esc(euro(s.purchVat))}</b><small>${s.noVatRead ? `${s.noVatRead} with no VAT typed in` : 'from receipt photos'}</small></div>
+          <div><small>Estimate to pay</small><b>${esc(euro(s.salesVat - s.purchVat))}</b><small>a check only</small></div>
+          <div class="${s.missing ? 'bad' : ''}"><small>Still missing</small><b>${s.missing}</b><small>${esc(euro(s.missingEur))}</small></div>
+        </div>
+        <p class="small muted">${s.lines} payments out (${esc(euro(s.paidOut))}): ${s.have} matched · ${s.rcpt} payment receipt only · ${s.missing} missing · ${s.novat} no receipt needed${s.personal ? ` · ${s.personal} personal` : ''}.</p>
+      </section>
+      <div class="row-btns"><button type="button" class="btn primary" id="vp-photo">${icon('camera')} Receipt photo</button>
+        <label class="btn">${icon('image')} Gallery<input type="file" id="vp-gal" accept="image/*,application/pdf" multiple hidden></label>
+        <label class="btn">${icon('upload')} Bank statement (CSV)<input type="file" id="vp-csv" accept=".csv,text/csv" hidden></label></div>
+      <div class="row-btns"><button type="button" class="btn" id="vp-drive">${icon('cloud')} ${drv.length ? `Drive folder checked (${drv.length} files)` : 'Check the Drive folder'}</button>
+        <button type="button" class="btn" id="vp-miss">${icon('file')} Missing list PDF</button>
+        <button type="button" class="btn" id="vp-pack">${icon('mail')} Send to the accountant</button></div>
+      ${ls.length ? `<div class="seg vat-seg">${segs.filter(([k, , n]) => n || k === 'all' || k === f).map(([k, t, n]) => `<button type="button" class="${k === f ? 'on' : ''}" data-f="${k}">${t} ${n}</button>`).join('')}</div>
+        <div class="doc-list">${shown.map(row).join('') || '<p class="small muted">Nothing here.</p>'}</div>` : `<section class="panel"><p><b>No bank lines for ${esc(periodLabel(key))} yet.</b></p><p class="small muted">In AIB online banking open the account, pick the dates ${esc(fmtDate(a))} to ${esc(fmtDate(b))} and export the transactions as CSV, then tap Bank statement (CSV) here.</p></section>`}
+      ${pRcpts.length ? `<h3 class="sec-h">Receipts dated in this period with no payment (${pRcpts.length})</h3><div class="doc-list">${pRcpts.map((r) => `<button type="button" class="doc-row vat-rrow" data-id="${esc(r.id)}"><span class="q-main"><b class="keep-case">${esc(r.supplier || 'Receipt')}</b><small>${esc([fmtDate(r.date), r.invNo, r.vat ? 'VAT ' + euro(r.vat) : ''].filter(Boolean).join(' · '))}</small></span><span class="q-amt"><b>${r.total ? esc(euro(r.total)) : ''}</b></span></button>`).join('')}</div><p class="small muted">Paid by cash or another card, or the amount differs from the bank line: open it and pick the payment.</p>` : ''}
+      ${sales.length ? `<details class="vat-sales"><summary>Sales invoices (${sales.length}) · net ${esc(euro(s.salesNet))} · VAT ${esc(euro(s.salesVat))}</summary><div class="doc-list">${sales.map((x) => `<div class="doc-row"><span class="q-main"><b>${esc(x.ref)}</b><small>${esc([fmtDate(x.date), x.cust, x.site].filter(Boolean).join(' · '))}</small></span><span class="q-amt"><b>${esc(euro(x.total))}</b><small>VAT ${esc(euro(x.vat))}</small></span></div>`).join('')}</div><p class="small muted">From your invoices (workbook and app). Invoices not sent yet (WIP) are left out.</p></details>` : ''}
+    </main>`;
+  $('#back').onclick = back;
+  $('#vp-prev').onclick = () => go({ view: 'vatPeriod', vatP: prevPeriod(key) }, { replace: true });
+  $('#vp-next').onclick = () => go({ view: 'vatPeriod', vatP: nextPeriod(key) }, { replace: true });
+  $$('.vat-seg button').forEach((x) => (x.onclick = () => { state.vatF = x.dataset.f; renderVatPeriod(); }));
+  $$('.vat-lrow').forEach((x) => (x.onclick = async () => { if (await editVatLine(ms.find((m) => m.id === x.dataset.id), allLines)) renderVatPeriod(); }));
+  $$('.vat-rrow').forEach((x) => (x.onclick = async () => { if (await editReceipt(rcpts.find((r) => r.id === x.dataset.id), { lines: ls })) renderVatPeriod(); }));
+  $('#vp-photo').onclick = () => pickReceiptPhotos(renderVatPeriod, { lines: ls });
+  $('#vp-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; if (rs.length === 1) await editReceipt(rs[0], { lines: ls }); renderVatPeriod(); };
+  $('#vp-csv').onchange = async (e) => { const fl = e.target.files[0]; e.target.value = ''; if (fl && (await loadBankCsv(fl))) renderVatPeriod(); };
+  $('#vp-drive').onclick = async () => {
+    if (!vatFolderId(key)) {
+      if (!(await confirmBox(`Make a Drive folder for ${periodLabel(key)}?`, `Made in Drive › 04 FINANCE › ${key.slice(0, 4)} ALL VAT RETURN FOLDERS.`, 'Make it', false))) return;
+      try { await vatDriveFolder(key, true); } catch (e) { toast(driveError(e), 'error'); return; }
+      if (!vatFolderId(key)) { toast('Google Drive can\'t be reached from here', 'error'); return; }
+    }
+    const bz = busy('Reading the Drive folder…');
+    try {
+      const r = await vatDriveFiles(key); bz.done();
+      if (r.why) { toast(r.why === 'google' ? 'Sign in with Google first (Settings › Google)' : DRIVE_REASONS[r.why] || 'Google Drive can\'t be reached from here', 'error'); return; }
+      state.vatDrv = { key, files: r.files };
+      // keep what was found, so it holds on the other devices and next time
+      for (const m of matchLines(ls, rcpts, r.files, lists.vatAliases)) if (m.driveNew) await db.put('settings', { ...allLines.find((l) => l.id === m.id), driveFile: m.driveFile });
+      toast(`${r.files.length} files in the Drive folder`, 'ok');
+      renderVatPeriod();
+    } catch (e) { bz.done(); toast(driveError(e), 'error'); }
+  };
+  $('#vp-miss').onclick = async () => {
+    const blob = await vatMissingPdf({ key, ms });
+    const rec = await addBlob(LIB, blob, `VAT missing ${periodShort(key)} ${today()}.pdf`, VAT_FOLDER, { vatKey: key });
+    toastAction('Missing list made (My files › Receipts)', 'Open', () => openFile(rec));
+  };
+  $('#vp-pack').onclick = () => sendVatPack(key, ms, sales, s);
+}
+async function editVatLine(x, allLines) {
+  if (!x) return false;
+  const words = cleanDesc(x.desc).split(/\s+/).filter((w) => /[A-Z]{3,}/i.test(w) && !/^(INV|LTD|THE|IRL|LIMITED|PAYMENT)$/i.test(w)).slice(0, 2).join(' ');
+  const q = `${words || ''} ${x.out ? `"${x.out.toFixed(2)}"` : ''} after:${x.date.replace(/-/g, '/').slice(0, 8)}01`.trim();
+  const r = await dialog({
+    title: `${fmtDate(x.date)} · ${euro(x.out || x.in)}`,
+    body: `<p class="small keep-case">${esc(x.desc)}</p>${x.alias?.note ? `<p class="small muted">${esc(x.alias.note)}</p>` : ''}
+      ${x.rcpts.length ? `<div class="doc-list">${x.rcpts.map((rc) => `<button type="button" class="doc-row vl-rc" data-id="${esc(rc.id)}"><span class="q-main"><b class="keep-case">${esc(rc.supplier || 'Receipt')}</b><small>${esc([rc.date && fmtDate(rc.date), rc.invNo, rc.vat ? 'VAT ' + euro(rc.vat) : ''].filter(Boolean).join(' · '))}${x.auto ? ' · matched by amount' : ''}</small></span><span class="q-amt"><b>${rc.total ? esc(euro(rc.total)) : ''}</b></span></button>`).join('')}</div>` : ''}
+      ${x.driveFile ? `<p class="small">In Drive: <a href="${esc(/^https:\/\//.test(x.driveFile.url || '') ? x.driveFile.url : 'https://drive.google.com/file/d/' + x.driveFile.id + '/view')}" target="_blank" rel="noopener" class="keep-case">${esc(x.driveFile.title)}</a></p>` : ''}
+      <div class="row-btns"><button type="button" class="btn sm primary" id="vl-photo">${icon('camera')} Receipt photo</button><label class="btn sm">${icon('image')} Gallery<input type="file" id="vl-gal" accept="image/*,application/pdf" multiple hidden></label><button type="button" class="btn sm" id="vl-mail">${icon('mail')} Find in email</button></div>
+      <label class="field"><span>Paid to</span><input name="payee" class="keep-case" value="${esc(x.payee || '')}" autocomplete="off"></label>
+      <label class="field"><span>Status</span><select name="status"><option value="">Auto${x.hand ? '' : ': ' + esc((VAT_STATUS[x.st] || [''])[0])}</option>${['have', 'rcpt', 'missing', 'novat', 'personal'].map((k) => `<option value="${k}"${x.hand && x.status === k ? ' selected' : ''}>${esc(VAT_STATUS[k][0])}</option>`).join('')}</select></label>
+      <label class="field"><span>Note (shows on the accountant's list)</span><input name="note" value="${esc(x.note || '')}" autocomplete="off"></label>
+      <label class="check-line"><input type="checkbox" name="remember" value="1"> <span>Remember: bank lines with "${esc(words || cleanDesc(x.desc).slice(0, 20))}" are this payee, with this status</span></label>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
+    onOpen: (f) => {
+      const close = () => f.closest('.modal-wrap')?.remove();
+      $$('.vl-rc', f).forEach((b) => (b.onclick = async () => { close(); await editReceipt(x.rcpts.find((r) => r.id === b.dataset.id), { lines: allLines.filter((l) => periodOf(l.date) === periodOf(x.date)) }); renderVatPeriod(); }));
+      $('#vl-photo', f).onclick = () => { close(); pickReceiptPhotos(renderVatPeriod, { lineId: x.id, date: x.date }); };
+      $('#vl-gal', f).onchange = async (e) => { const fs = [...e.target.files]; close(); const rs = await addReceipts(fs, { lineId: x.id, date: x.date }); if (rs.length === 1) await editReceipt(rs[0]); renderVatPeriod(); };
+      $('#vl-mail', f).onclick = () => openMailbox({ title: 'Find the invoice', query: q });
+    },
+  });
+  if (r.value !== true) return false;
+  const rec = allLines.find((l) => l.id === x.id);
+  if (x.auto) for (const rc of x.rcpts) await db.put('settings', { ...rc, lineId: x.id }); // keep the amount match
+  await db.put('settings', { ...rec, payee: r.data.payee.trim() === (x.alias?.name || '') ? rec.payee || '' : r.data.payee.trim(), status: r.data.status, hand: !!r.data.status, note: r.data.note.trim() });
+  if (r.data.remember && (words || cleanDesc(x.desc))) {
+    const own = (lists.vatAliases || []).filter((a) => a.w !== (words || cleanDesc(x.desc).slice(0, 20)));
+    own.push({ w: words || cleanDesc(x.desc).slice(0, 20), name: r.data.payee.trim(), status: r.data.status, note: '' });
+    await saveLists({ vatAliases: own });
+  }
+  return true;
+}
+// PDF pack for the accountant: into the period's Drive folder and a Gmail draft (never sent)
+async function sendVatPack(key, ms, sales, sums) {
+  const r = await dialog({
+    title: `Send ${periodLabel(key)} to the accountant`,
+    body: `<p class="small">Makes the period pack (summary, still missing, sales invoices, every payment and its receipt), saves it in My files › Receipts${vatFolderId(key) ? ' and the period\'s Google Drive folder' : ''}, and makes a Gmail draft for you to check and send. Nothing is sent by the app.</p>
+      ${sums.missing ? `<p class="small"><b>${sums.missing} payments still have no receipt</b> (${esc(euro(sums.missingEur))}). You can still send it: they are listed for the accountant.</p>` : ''}
+      <label class="field"><span>Accountant's email</span><input name="to" type="email" class="keep-case" value="${esc(lists.vatTo || '')}" autocomplete="off"></label>
+      <label class="field"><span>Notes for the accountant</span><textarea name="notes" rows="3">${esc((lists.vatNotes || {})[key] || '')}</textarea></label>
+      <label class="check-line"><input type="checkbox" name="photos" value="1" checked> Attach the receipt photos to the email</label>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Make it', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true) return;
+  await saveLists({ vatTo: r.data.to.trim(), vatNotes: { ...(lists.vatNotes || {}), [key]: r.data.notes.trim() } });
+  const bz = busy('Making the VAT pack…');
+  try {
+    const blob = await vatPackPdf({ key, ms, sales, sums, notes: r.data.notes.trim() });
+    const name = `VAT ${periodShort(key)} - PACK FOR ACCOUNTANT ${today()}.pdf`;
+    const rec = await addBlob(LIB, blob, name, VAT_FOLDER, { vatKey: key });
+    let inDrive = false;
+    const fid = vatFolderId(key);
+    if (fid) { try { const d = await fileToDrive(blob, name, fid); inDrive = !!d.id; } catch { /* below */ } }
+    const files = [{ blob, name, type: 'application/pdf' }];
+    if (r.data.photos) {
+      let size = blob.size;
+      for (const x of ms) for (const rc of x.rcpts) for (const id of rc.fileIds || []) {
+        const fr = await db.get('files', id); if (!fr?.blob || size + fr.blob.size > 18e6) continue;
+        size += fr.blob.size;
+        files.push({ blob: fr.blob, name: `${x.date} ${safeName(rc.supplier || x.payee || 'receipt')} ${(x.out || 0).toFixed(2)}${/pdf/.test(fr.blob.type) ? '.pdf' : '.jpg'}`, type: fr.blob.type || 'image/jpeg' });
+      }
+    }
+    const subject = `${CO_INFO.name}: VAT ${periodLabel(key)}`;
+    const body = `Hi,\n\nPlease find the VAT pack for ${periodLabel(key)} attached${inDrive ? ' (also in the shared Google Drive folder)' : ''}.\n\nPayments out: ${sums.lines}, ${euro(sums.paidOut)}\nStill missing: ${sums.missing} (${euro(sums.missingEur)})\nSales invoices: ${sales.length}, VAT ${euro(sums.salesVat)}\n${r.data.notes.trim() ? '\n' + r.data.notes.trim() + '\n' : ''}\nThanks,\n${lists.inspector || 'Mark Crosby'}\n${CO_INFO.name}`;
+    const conn = await connectorStatus();
+    bz.update?.('Making the Gmail draft…');
+    if (conn.mcp && conn.gmail === 'ok') {
+      const lt = await conn.mcp.listTools().catch(() => null);
+      const d = await gmailDraft(conn.mcp, { to: r.data.to.trim() ? [r.data.to.trim()] : [], subject, body, files: lt?.fileArgs === false ? null : files });
+      bz.done();
+      toastAction(`Gmail draft made${inDrive ? ', pack saved in Drive' : ''}. Check it and send it from Gmail.`, d.link ? 'Open' : 'PDF', () => (d.link ? window.open(d.link, '_blank', 'noopener') : openFile(rec)));
+    } else {
+      bz.done();
+      window.open(gmailCompose([r.data.to.trim()].filter(Boolean), subject, body), '_blank', 'noopener');
+      toastAction(`Pack made${inDrive ? ' and saved in Drive' : ''}. Gmail opened: attach the PDF from Downloads.`, 'PDF', () => openFile(rec));
+    }
+  } catch (e) { bz.done(); toast('Could not make the pack: ' + e.message, 'error'); }
 }
 
 // ---------- Business ----------
@@ -13994,9 +14327,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.129.1';
+const VERSION_TAG = 'app v0.130.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Stock list: two Proline items added from your 2026 Proline invoices (Norseal 1000mm drop seal, E-0 blank escutcheon).';
+const WHATS_NEW = 'VAT returns (Business tab): two-month periods, receipt photos, AIB statement matched to receipts and your Drive folders, missing list and a pack for the accountant.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

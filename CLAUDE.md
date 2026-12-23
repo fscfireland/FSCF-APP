@@ -2235,3 +2235,25 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   the accountant = Drive period folder + summary + notes PDF + Gmail draft (never sends). Mock-up first (owner asked to see
   big changes first). 2026 year-end work: Drive › 04 FINANCE › 2026 ALL VAT RETURN FOLDERS, short list "STILL MISSING -
   2026 RECEIPTS (SHORT LIST).pdf" in 0 READ FIRST (generator in the session scratchpad, not kept).
+- v0.130.0 (23 Dec 2026, owner: "adding pics of receipts would be great to add to the app and a bi-monthly VAT section, start
+  the work"): VAT RETURNS (Business tab card #bh-vat, priced() block; views `vat` + `vatPeriod`, owner guard list). `src/vat.js`:
+  periods 'YYYY-p' (p 1–6 = Jan–Feb … Nov–Dec), periodDue = 23rd of the next month (to confirm with the accountant); AIB CSV
+  parser (bankLinesFromCsv: header row with Date + Debit / Credit or Amount; Description1–3 joined); lineId from content (fnv) so a
+  statement loaded twice / on two devices never doubles; VAT_ALIASES (Bambi Bins = Oxigen, Chadwicks = Proline, Kingscourt Fil =
+  diesel, Payzone, Radius; insurance / Premium Credit / motor tax / Revenue / First Citizen van finance / bank charges = 'novat'; *MOBI
+  note) + own aliases lists.vatAliases [{w, name, status}] ("Remember" tick on a line); matchLines: receipt with lineId, else same
+  amount ±1c within 10 days, else a file in the period's Drive folder whose NAME carries the amount (nameFacts; within 45 days), else
+  alias status or missing; hand status (line.hand) kept. salesIn = Business ledger invoices dated in the period (WIP / PROC left out).
+  Settings rows kind 'vatLine' {date, desc, out, in, src, file, period, payee, status, hand, note, driveFile} and 'vatRcpt' {date,
+  supplier, invNo, total, vat, rtype invoice / receipt / payment / other, fileIds (My files › Receipts), lineId, note, readBy}; both in
+  sync.js OWNER_KINDS; supabase/vat.sql adds them to the owner-only settings policy (OWNER TO RUN IT, after prices.sql).
+  Receipt photo = wireCamera (several photos → one receipt with pages or separate), Gallery (images / PDF), editReceipt (photos,
+  Read it with Claude = drawingai.js readReceipt (own system prompt, RECEIPT_SCHEMA, effort low; cost note; amount only priced()),
+  supplier, date, inv no., total, VAT, type, bank payment it goes with). Period page: tiles (VAT on sales, VAT on receipts read, estimate,
+  still missing), filters, line dialog (receipt photo / gallery for that payment, Find in email = openMailbox with words + amount,
+  paid to, status, note, Remember), Check the Drive folder (search_files "parentId = '<id>'" + one level of sub-folders; Drive
+  connector inside Claude, google.js search_files on the web address; 2026 folders VAT_FOLDERS_2026, later years made under 04 FINANCE
+  (lists.vatDrive) on first use; matches stored as line.driveFile), Missing list PDF (FSCF-FIN-02), Send to the accountant (pack PDF
+  FSCF-FIN-01 → My files › Receipts + the Drive period folder + Gmail draft with receipts attached up to 18 MB; lists.vatTo, vatNotes;
+  never sends). Artifact capabilities: Google Drive search_files added (scripts/artifact-capabilities.json). VAT_REF: VAT Consolidation
+  Act 2010 s.76 / Schedule 1 (to be confirmed); matching rules FSCF practice. GUIDE_REV 118.

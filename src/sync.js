@@ -164,7 +164,7 @@ export async function status() {
 // holds (or its ownerMoney row) is put back where the arriving copy has none. Whole kinds that are owner only
 // (purchase orders, payees, bank spend rows, the costing record) are refused by the database for operatives and ignored here.
 export const MONEY_KEYS = new Set(['cost', 'labour', 'supPrices', 'newValue', 'usedValue']);
-const OWNER_KINDS = new Set(['ownerMoney', 'po', 'payee', 'spendRow', 'costing', 'bookArchive']);
+const OWNER_KINDS = new Set(['ownerMoney', 'po', 'payee', 'spendRow', 'costing', 'bookArchive', 'vatLine', 'vatRcpt']);
 const OWNER_IDS = new Set(['quoteBook', 'bizMarks', 'bizNames', 'calSync', 'costing']);
 const moneyScope = (store, rec) => store === 'doors' || (store === 'settings' && (rec?.id === 'lists' || ['stock', 'tool', 'stockUse'].includes(rec?.kind)));
 const moneyId = (store, id) => `$m:${store}:${id}`;

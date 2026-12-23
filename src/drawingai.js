@@ -308,3 +308,44 @@ export async function readPlanPhoto(blob, apiKey, onProgress = () => {}) {
   const costUsd = usage.in * PRICE_IN + usage.out * PRICE_OUT;
   return { ...out, aspect, costUsd };
 }
+
+// ---------- Receipt reader (VAT section, owner 23 Dec 2026) ----------
+// Reads a photo of a receipt / invoice: who, when, invoice number, total, VAT. Only what is printed: never guesses.
+const RECEIPT_SCHEMA = {
+  type: 'object',
+  properties: {
+    supplier: { type: 'string', description: 'Business that issued it, as printed (trading name). Empty if not readable.' },
+    date: { type: 'string', description: 'Invoice / receipt date as YYYY-MM-DD. Empty if not printed.' },
+    invNo: { type: 'string', description: 'Invoice or receipt number as printed. Empty if none.' },
+    total: { type: 'number', description: 'Total paid, including VAT, in euro. 0 if not readable.' },
+    vat: { type: 'number', description: 'Total VAT shown, in euro. 0 if no VAT amount is printed.' },
+    vatNo: { type: 'string', description: "Supplier's VAT number as printed (e.g. IE1234567X). Empty if none." },
+    kind: { type: 'string', enum: ['invoice', 'receipt', 'payment', 'other'], description: 'invoice = VAT invoice; receipt = till receipt; payment = only a payment confirmation (no items or VAT); other.' },
+    items: { type: 'string', description: 'Short list of what was bought, as printed (one line).' },
+  },
+  required: ['supplier', 'date', 'invNo', 'total', 'vat', 'vatNo', 'kind', 'items'],
+  additionalProperties: false,
+};
+export async function readReceipt(blob, apiKey) {
+  const bm = await createImageBitmap(blob);
+  const img = await crop(bm, 0, 0, bm.width, bm.height, 1800);
+  bm.close?.();
+  const api = client(apiKey);
+  const res = await api.beta.messages.create({
+    model: AI_MODEL,
+    max_tokens: 2000,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    system: 'You read photos of Irish business receipts and invoices for the bookkeeping of a small fire safety company. Copy only what is printed on the receipt. Never guess or work out a figure that is not printed: leave it empty or 0.',
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: RECEIPT_SCHEMA } },
+    messages: [{ role: 'user', content: [
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img } },
+      { type: 'text', text: 'Read this receipt / invoice.' },
+    ] }],
+  });
+  if (res.stop_reason === 'refusal') throw new Error('The receipt reader declined this photo.');
+  const t = res.content.find((b) => b.type === 'text');
+  const out = JSON.parse(t?.text || '{}');
+  const costUsd = (res.usage?.input_tokens || 0) * PRICE_IN + (res.usage?.output_tokens || 0) * PRICE_OUT;
+  return { ...out, costUsd };
+}
