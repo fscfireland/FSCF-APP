@@ -2275,3 +2275,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.130.4 (23 Dec 2026, owner: "the arrows at the top go nowhere"): VAT period ‹ / › buttons did nothing because viewKey has no vatP
   (same key → render() does not redraw). They now set state.vatP and call renderVatPeriod directly. RULE: moving between two pages of
   the SAME view with a key that viewKey doesn't include needs a direct re-render (or add the key to viewKey).
+  Live version 1798055131-2245 (next base_version).
