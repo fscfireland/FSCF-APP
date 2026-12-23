@@ -2988,7 +2988,7 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .vat-sales summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .modal .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .vat-prow .vat-month { display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
-.vat-prow .vat-month b { display: inline-block; min-width: 76px; color: var(--ink); font-weight: 600; }
+.vat-prow .vat-month b { display: inline-block; min-width: 38px; color: var(--ink); font-weight: 600; }
 .vat-prow .vat-miss { color: #a3261c; font-weight: 600; }
 .vat-prow.vat-now { border-color: var(--accent, #c2672c); box-shadow: inset 3px 0 0 var(--accent, #c2672c); }
 .vat-mh { margin-top: 14px; }

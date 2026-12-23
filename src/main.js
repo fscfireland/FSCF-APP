@@ -7962,9 +7962,9 @@ async function renderVat() {
     const month = (m) => {
       const mm = `${y}-${String(m).padStart(2, '0')}`; const xs = ms.filter((x) => x.date.startsWith(mm) && x.out);
       const miss = xs.filter((x) => x.st === 'missing').length;
-      return `<span class="vat-month"><b>${MONTHS[m - 1]}</b> ${xs.length ? `${xs.length} payments · ${esc(euro(xs.reduce((t, x) => t + x.out, 0)))}${miss ? ` · <span class="vat-miss">${miss} missing</span>` : ''}` : '<span class="muted">no bank lines</span>'}</span>`;
+      return `<span class="vat-month"><b>${MONTHS[m - 1].slice(0, 3)}</b> ${xs.length ? `${xs.length} payments · ${esc(euro(xs.reduce((t, x) => t + x.out, 0)))}${miss ? ` · <span class="vat-miss">${miss} missing</span>` : ''}` : '<span class="muted">—</span>'}</span>`;
     };
-    return `<button type="button" class="doc-row vat-prow${key === nowKey ? ' vat-now' : ''}" data-k="${key}"><span class="q-main"><b>Period ${p} · ${esc(periodLabel(key))}${key === nowKey ? ' · now' : ''}</b><span class="vat-pchip">${chip}</span>${month(p * 2 - 1)}${month(p * 2)}<small>Return due ${esc(fmtDate(periodDue(key)))}</small></span></button>`;
+    return `<button type="button" class="doc-row vat-prow${key === nowKey ? ' vat-now' : ''}" data-k="${key}"><span class="q-main"><b>${esc(periodLabel(key))}${key === nowKey ? ' · now' : ''}</b>${month(p * 2 - 1)}${month(p * 2)}<small>Return due ${esc(fmtDate(periodDue(key)))}</small></span>${chip}</button>`;
   };
   app.innerHTML = `
     <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>VAT returns</b><small>Two-month periods · receipts · bank lines</small></div></header>
@@ -14372,9 +14372,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.130.2';
+const VERSION_TAG = 'app v0.130.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns: pick several receipt photos at once from the gallery, then Read all with Claude or go through them one by one.';
+const WHATS_NEW = 'VAT returns: period cards back to the earlier layout (status on the right), with the two months listed under each period.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
