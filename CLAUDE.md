@@ -2301,3 +2301,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   search_files pageSize 100. Tested with the REAL Sep–Oct Drive tree + real FSCF tab rows through a stand-in connector
   ($S/vt/t10.cjs): 108 payments → 90 matched, 7 missing (Exitex 07/09, Microsoft ×2, Amazon, Wesco ×2, Kingscourt Fil).
   GUIDE_REV 123 (text). Live version 1798059493-db39 (next base_version).
+- v0.131.3 (23 Dec 2026, owner: "check the folder and update it, it's still the same"): VAT_DRIVE_2026 (src/vat-drive-2026.js; the data,
+  586 file titles + folder paths of the 2026 VAT Drive folders read 23 Dec 2026, is in private/vat-drive-2026.json, gitignored, built in
+  via the __VAT_DRIVE__ define; a build without it has no list) so matching works with no Drive connection. periodDrive: live read if
+  done, else built-in, plus the previous / next period's files marked `away` (used for amount, number and word matches only). matchLines
+  also matches a 5+ digit number from the FSCF tab line, or every 4+ letter word of the bank line, in a file name. vatDriveFiles reads
+  even when driveStatus says 'nofiles'. Missing on real data: Jan–Feb 3, Mar–Apr 13, May–Jun 7, Jul–Aug 20, Sep–Oct 5, Nov–Dec 17.
+  Live version 1798059817-07ff (next base_version).
