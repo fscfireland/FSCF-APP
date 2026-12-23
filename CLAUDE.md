@@ -1978,3 +1978,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   = pin held ~0.45 s and let go without moving (hold + drag still moves it); main.js `pinHoldMenu(id)` (not in move mode / markup):
   Duplicate here / Copy to another drawing (duplicateDoor, same visit lock as the pin buttons: live visit with RAMS or Office edit)
   / Delete (confirm, Undo on the drawing). Drawing tip text updated. GUIDE_REV 99 (text only).
+- v0.121.1 (23 Dec 2026, owner: "on a drawing the paused / resume / RAMS card is very big; you cannot start a service without RAMS so
+  it's not needed; pause / resume could be 1 button on the add door row"): renderPlan drawSvc: while a service is live / paused the
+  floating #plan-svc holds only a small End service button; #svc-tgl (.svc-tgl) on the plan toolbar before Add = Pause (green
+  dot + pause icon) / Resume (orange, play icon), via bindSvc data-act. Not started = Start service pill, closed = Closed / Report
+  pill (svcControls, unchanged). Timer and RAMS chip stay on the site's Plans tab drawing cards. ui.js icon 'pause'. Phones ≤ 380 px:
+  tighter toolbar, Add button says just "Add" (.tb-item hidden). GUIDE_REV 100 (text only).

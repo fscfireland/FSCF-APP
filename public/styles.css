@@ -2704,3 +2704,17 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .hs-red .hs-dot { background: var(--st-fail); }
 .hs-amber .hs-dot { background: #e08a1e; }
 .hs-al-more { display: block; width: 100%; background: none; border: 0; border-top: 1px solid var(--line); color: var(--accent); font-weight: 600; font-size: 13px; padding: 10px 2px; min-height: 40px; text-align: left; cursor: pointer; }
+
+
+/* v0.121.1 drawing: Pause / Resume on the Add row, End service as a small button (owner, 23 Dec 2026) */
+.plan-toolbar .svc-tgl.is-live { border-color: var(--st-pass, #2e7d32); color: var(--st-pass, #2e7d32); }
+.plan-toolbar .svc-tgl.is-paused { border-color: #e08a1e; color: #b8650f; background: #fff7ec; }
+.plan-toolbar .svc-tgl .live-dot { margin-right: 2px; }
+.plan-toolbar .svc-tgl .svc-pz { font-size: 15px; line-height: 1; }
+.plan-svc-pill:has(> .btn.primary.sm:only-child) { padding: 0; background: transparent; box-shadow: none; }
+@media (max-width: 380px) {
+  .plan-toolbar { gap: 6px; padding: 0 6px; }
+  .plan-toolbar .btn.big:not(.primary) { min-width: 44px; padding: 0 10px; }
+  .plan-toolbar .btn.primary.big { padding: 0 12px; }
+}
+@media (max-width: 380px) { .plan-toolbar .tb-item { display: none; } }

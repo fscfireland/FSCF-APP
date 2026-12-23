@@ -11258,7 +11258,8 @@ async function renderPlan() {
         <button class="btn big ${state.repair ? 'is-on' : ''}" id="rep-toggle" aria-label="Repairs" aria-pressed="${state.repair ? 'true' : 'false'}">${icon('check')}<span class="tb-txt"> Repairs</span></button>
         <button class="btn big" id="sel-toggle" aria-label="Select">${icon('cursor')}<span class="tb-txt"> Select</span></button>
         <button class="btn big" id="mk-toggle" aria-label="Markup">${icon('pencil')}<span class="tb-txt"> Markup</span></button>
-        <button class="btn primary big" id="add-door">${icon('pin')} Add ${esc(kitOf(planKind).item.toLowerCase())}</button>
+        <button class="btn big svc-act svc-tgl" id="svc-tgl" data-plan="${esc(plan.id)}" hidden></button>
+        <button class="btn primary big" id="add-door">${icon('pin')} Add<span class="tb-item"> ${esc(kitOf(planKind).item.toLowerCase())}</span></button>
         <button class="btn big" id="place-list" hidden>${icon('list')} Place <span id="place-n"></span></button>
       </div>
       <div class="mk-panel" id="mk-panel" hidden></div>
@@ -11269,8 +11270,30 @@ async function renderPlan() {
     const pr = await db.get('projects', state.projectId);
     const el = $('#plan-svc');
     if (!el || !pr) return;
-    el.innerHTML = svcControls(pr, plan);
+    // live / paused service on the drawing (owner, 23 Dec 2026): no big card (a service can't start without its RAMS, so the
+    // RAMS chip isn't needed here); Pause / Resume is one button on the Add row, End service a small button above it.
+    // The site's Plans tab keeps the full controls (timer, RAMS, Report).
+    const key = planKey(plan.id);
+    const sv = pr.services?.[key];
+    const tg = $('#svc-tgl');
+    if (sv && !pr.closeouts?.[key]) {
+      const run = isRunning(sv);
+      el.innerHTML = `<button class="btn primary sm svc-act" data-act="end" data-plan="${esc(plan.id)}">${icon('check')} End service</button>`;
+      if (tg) {
+        tg.hidden = false;
+        tg.dataset.act = run ? 'pause' : 'resume';
+        tg.classList.toggle('is-live', run);
+        tg.classList.toggle('is-paused', !run);
+        tg.setAttribute('aria-label', run ? 'Service live: tap to pause' : 'Service paused: tap to resume');
+        tg.title = tg.getAttribute('aria-label');
+        tg.innerHTML = run ? `<span class="live-dot" aria-hidden="true"></span>${icon('pause')}<span class="tb-txt"> Pause</span>` : `${icon('play')}<span class="tb-txt"> Resume</span>`;
+      }
+    } else {
+      if (tg) tg.hidden = true;
+      el.innerHTML = svcControls(pr, plan);
+    }
     bindSvc(el, pr, [plan], drawSvc);
+    if (tg && !tg.hidden) bindSvc(tg.parentElement, pr, [plan], drawSvc);
   };
   drawSvc();
   db.get('projects', state.projectId).then((pr) => {
@@ -12210,7 +12233,7 @@ function setMode(m, doorId = null) {
   } else {
     banner.hidden = true;
     add.classList.remove('is-on');
-    add.innerHTML = `${icon('pin')} Add ${esc(kitOf(planKind).item.toLowerCase())}`;
+    add.innerHTML = `${icon('pin')} Add<span class="tb-item"> ${esc(kitOf(planKind).item.toLowerCase())}</span>`;
   }
   $('#cancel-mode')?.addEventListener('click', () => { placingQueue = []; placingId = null; setMode(null); });
   $('#place-skip')?.addEventListener('click', () => placeNextInQueue());
@@ -12398,9 +12421,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.121.0';
+const VERSION_TAG = 'app v0.121.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Drawings: press and hold a pin, then let go, for Duplicate here, Copy to another drawing or Delete. Hold and drag still moves it.';
+const WHATS_NEW = 'Drawings: the big service card is gone. Pause / Resume is one button on the Add row (green = live, orange = paused) and End service is a small button above it.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
