@@ -2322,3 +2322,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.131.6 (23 Dec 2026): Microsoft 365 invoices 15/08 (€15) and 15/09/2026 (€22) uploaded by the owner, filed (Jul–Aug, Sept–Oct
   folders) and added to private/vat-drive-2026.json. Microsoft still needed: Excel €10 on 07/04, 05/05, 03/06/2026.
   Live version 1798061311-094d (next base_version).
+- v0.131.7 (23 Dec 2026, owner: "yes"): Thomas Reilly invoices 396 (03/07, €790), 397 (02/07, €270), 398 (02/07, €120), 399 (14/07,
+  €636) from his email 15/07/2026 (photos → PDF) and Marcello Antolovi (MAPD) invoice 159 (13/07, €450, emailed 13/07 as .docx →
+  PDF) filed in Drive › VAT JULY AUG; all paid 15/07/2026 (TR at 80 %, 20 % RCT; file names carry invoice and paid amounts so the
+  app matches them). Added to private/vat-drive-2026.json. Jul–Aug missing now 13. Live version 1798061454-0073 (next base_version).
