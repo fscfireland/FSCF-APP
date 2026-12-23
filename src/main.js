@@ -64,7 +64,7 @@ import {
   splitColl, joinColl, isFolderPick, inColl, listFolders, sectionLabel, renameFolder,
 } from './collections.js';
 import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, fileToDrive, driveDownload, driveError, DRIVE_REASONS, driveStatus } from './backup.js';
-import { VAT_REF, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf } from './vat.js';
+import { VAT_REF, RC_NOTE, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf } from './vat.js';
 import { COMPANY as CO_INFO } from './compdocs.js';
 import { readChecklistFile, guessDefect, downloadChecklist } from './checkimport.js';
 import { readFieldwire, ratingToType } from './fieldwire.js';
@@ -7913,14 +7913,23 @@ async function renderVat() {
   if (!priced()) return vatLocked('VAT returns', renderVat);
   const { lines, rcpts } = await vatData();
   const thisY = new Date().getFullYear();
-  const ys = [...new Set([thisY, ...lines.map((l) => Number(l.date.slice(0, 4))), ...rcpts.filter((r) => r.date).map((r) => Number(r.date.slice(0, 4)))])].sort((a, b) => b - a);
-  const y = state.vatY || (lines.length ? Number(lines.map((l) => l.date).sort().pop().slice(0, 4)) : thisY);
+  // every year from 2026 (the first year in the app) to next year, so the coming year's periods are ready (owner, 23 Dec 2026)
+  const maxY = Math.max(thisY + 1, ...lines.map((l) => Number(l.date.slice(0, 4))), ...rcpts.filter((r) => r.date).map((r) => Number(r.date.slice(0, 4))));
+  const ys = []; for (let v = Math.min(2026, thisY); v <= maxY; v++) ys.push(v);
+  const y = state.vatY || thisY;
+  const nowKey = periodOf(today());
   const free = rcpts.filter((r) => !r.lineId);
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const row = (p) => {
     const key = `${y}-${p}`; const ls = lines.filter((l) => periodOf(l.date) === key);
     const ms = matchLines(ls, rcpts, [], lists.vatAliases); const s = periodSums(ms, []);
-    const chip = !ls.length ? '<span class="vat-chip grey">No bank lines yet</span>' : s.missing ? `<span class="vat-chip bad">${s.missing} missing</span>` : s.rcpt ? `<span class="vat-chip warn">${s.rcpt} receipt only</span>` : '<span class="vat-chip ok">All matched</span>';
-    return `<button type="button" class="doc-row vat-prow" data-k="${key}"><span class="q-main"><b>${esc(periodLabel(key))}</b><small>${ls.length ? `${s.lines} payments · ${esc(euro(s.paidOut))}` : 'Load the bank statement'} · return due ${esc(fmtDate(periodDue(key)))}</small></span>${chip}</button>`;
+    const chip = !ls.length ? (key > nowKey ? '<span class="vat-chip grey">Not started</span>' : '<span class="vat-chip grey">No bank lines yet</span>') : s.missing ? `<span class="vat-chip bad">${s.missing} missing</span>` : s.rcpt ? `<span class="vat-chip warn">${s.rcpt} receipt only</span>` : '<span class="vat-chip ok">All matched</span>';
+    const month = (m) => {
+      const mm = `${y}-${String(m).padStart(2, '0')}`; const xs = ms.filter((x) => x.date.startsWith(mm) && x.out);
+      const miss = xs.filter((x) => x.st === 'missing').length;
+      return `<span class="vat-month"><b>${MONTHS[m - 1]}</b> ${xs.length ? `${xs.length} payments · ${esc(euro(xs.reduce((t, x) => t + x.out, 0)))}${miss ? ` · <span class="vat-miss">${miss} missing</span>` : ''}` : '<span class="muted">no bank lines</span>'}</span>`;
+    };
+    return `<button type="button" class="doc-row vat-prow${key === nowKey ? ' vat-now' : ''}" data-k="${key}"><span class="q-main"><b>Period ${p} · ${esc(periodLabel(key))}${key === nowKey ? ' · now' : ''}</b><span class="vat-pchip">${chip}</span>${month(p * 2 - 1)}${month(p * 2)}<small>Return due ${esc(fmtDate(periodDue(key)))}</small></span></button>`;
   };
   app.innerHTML = `
     <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>VAT returns</b><small>Two-month periods · receipts · bank lines</small></div></header>
@@ -7928,7 +7937,7 @@ async function renderVat() {
       <div class="row-btns"><button type="button" class="btn primary" id="vat-photo">${icon('camera')} Receipt photo</button>
         <label class="btn">${icon('image')} From gallery<input type="file" id="vat-gal" accept="image/*,application/pdf" multiple hidden></label>
         <label class="btn">${icon('upload')} Bank statement (CSV)<input type="file" id="vat-csv" accept=".csv,text/csv" hidden></label></div>
-      ${ys.length > 1 ? `<div class="seg vat-years">${ys.map((v) => `<button type="button" class="${v === y ? 'on' : ''}" data-y="${v}">${v}</button>`).join('')}</div>` : ''}
+      <div class="seg vat-years">${ys.map((v) => `<button type="button" class="${v === y ? 'on' : ''}" data-y="${v}">${v}</button>`).join('')}</div>
       <div class="doc-list">${[1, 2, 3, 4, 5, 6].map(row).join('')}</div>
       ${free.length ? `<h3 class="sec-h">Receipts not matched yet (${free.length})</h3><div class="doc-list">${free.sort((a, b) => (b.date || b.at).localeCompare(a.date || a.at)).slice(0, 40).map((r) => `<button type="button" class="doc-row vat-rrow" data-id="${esc(r.id)}"><span class="q-main"><b>${esc(r.supplier || 'Receipt: fill in the details')}</b><small>${esc([r.date && fmtDate(r.date), r.invNo, r.vat !== '' && r.vat != null && 'VAT ' + euro(r.vat)].filter(Boolean).join(' · ') || 'Tap to add the date and total')}</small></span><span class="q-amt"><b>${r.total ? esc(euro(r.total)) : ''}</b></span></button>`).join('')}</div>` : ''}
       <p class="small muted">How it works: load the AIB statement (online banking › export transactions as CSV) and take a photo of each receipt. The app matches receipts to payments by amount and date, checks the period's Google Drive folder, and lists what is still missing. Figures are a check for you; your accountant prepares and files the return.</p>
@@ -7991,9 +8000,10 @@ async function renderVatPeriod() {
       <div class="row-btns vat-nav"><button type="button" class="btn sm" id="vp-prev">‹ ${esc(periodLabel(prevPeriod(key)))}</button><button type="button" class="btn sm" id="vp-next">${esc(periodLabel(nextPeriod(key)))} ›</button></div>
       <section class="panel vat-sum">
         <div class="vat-tiles">
-          <div><small>VAT on sales</small><b>${esc(euro(s.salesVat))}</b><small>${sales.length} invoice${sales.length === 1 ? '' : 's'}</small></div>
+          <div><small>VAT you charged</small><b>${esc(euro(s.salesVat))}</b><small>${sales.length - s.rcCount} invoice${sales.length - s.rcCount === 1 ? '' : 's'} with VAT</small></div>
+          <div class="pc"><small>Principal contractor pays</small><b>${esc(euro(s.pcVat))}</b><small>${s.rcCount} reverse charge invoice${s.rcCount === 1 ? '' : 's'} · net ${esc(euro(s.rcNet))}</small></div>
           <div><small>VAT on receipts read</small><b>${esc(euro(s.purchVat))}</b><small>${s.noVatRead ? `${s.noVatRead} with no VAT typed in` : 'from receipt photos'}</small></div>
-          <div><small>Estimate to pay</small><b>${esc(euro(s.salesVat - s.purchVat))}</b><small>a check only</small></div>
+          <div class="owe"><small>What you owe (estimate)</small><b>${esc(euro(s.owe))}</b><small>${s.owe < 0 ? 'a refund due to you' : 'charged less receipts'}</small></div>
           <div class="${s.missing ? 'bad' : ''}"><small>Still missing</small><b>${s.missing}</b><small>${esc(euro(s.missingEur))}</small></div>
         </div>
         <p class="small muted">${s.lines} payments out (${esc(euro(s.paidOut))}): ${s.have} matched · ${s.rcpt} payment receipt only · ${s.missing} missing · ${s.novat} no receipt needed${s.personal ? ` · ${s.personal} personal` : ''}.</p>
@@ -8005,9 +8015,9 @@ async function renderVatPeriod() {
         <button type="button" class="btn" id="vp-miss">${icon('file')} Missing list PDF</button>
         <button type="button" class="btn" id="vp-pack">${icon('mail')} Send to the accountant</button></div>
       ${ls.length ? `<div class="seg vat-seg">${segs.filter(([k, , n]) => n || k === 'all' || k === f).map(([k, t, n]) => `<button type="button" class="${k === f ? 'on' : ''}" data-f="${k}">${t} ${n}</button>`).join('')}</div>
-        <div class="doc-list">${shown.map(row).join('') || '<p class="small muted">Nothing here.</p>'}</div>` : `<section class="panel"><p><b>No bank lines for ${esc(periodLabel(key))} yet.</b></p><p class="small muted">In AIB online banking open the account, pick the dates ${esc(fmtDate(a))} to ${esc(fmtDate(b))} and export the transactions as CSV, then tap Bank statement (CSV) here.</p></section>`}
+        ${shown.length ? [a.slice(0, 7), b.slice(0, 7)].map((mm) => { const xs = shown.filter((x) => x.date.startsWith(mm)); return `<h3 class="sec-h vat-mh">${esc(new Date(mm + '-15T12:00:00').toLocaleDateString('en-IE', { month: 'long', year: 'numeric' }))} <small>${xs.length}</small></h3><div class="doc-list">${xs.map(row).join('') || '<p class="small muted">Nothing here for this month.</p>'}</div>`; }).join('') : '<p class="small muted">Nothing here.</p>'}` : `<section class="panel"><p><b>No bank lines for ${esc(periodLabel(key))} yet.</b></p><p class="small muted">In AIB online banking open the account, pick the dates ${esc(fmtDate(a))} to ${esc(fmtDate(b))} and export the transactions as CSV, then tap Bank statement (CSV) here.</p></section>`}
       ${pRcpts.length ? `<h3 class="sec-h">Receipts dated in this period with no payment (${pRcpts.length})</h3><div class="doc-list">${pRcpts.map((r) => `<button type="button" class="doc-row vat-rrow" data-id="${esc(r.id)}"><span class="q-main"><b class="keep-case">${esc(r.supplier || 'Receipt')}</b><small>${esc([fmtDate(r.date), r.invNo, r.vat ? 'VAT ' + euro(r.vat) : ''].filter(Boolean).join(' · '))}</small></span><span class="q-amt"><b>${r.total ? esc(euro(r.total)) : ''}</b></span></button>`).join('')}</div><p class="small muted">Paid by cash or another card, or the amount differs from the bank line: open it and pick the payment.</p>` : ''}
-      ${sales.length ? `<details class="vat-sales"><summary>Sales invoices (${sales.length}) · net ${esc(euro(s.salesNet))} · VAT ${esc(euro(s.salesVat))}</summary><div class="doc-list">${sales.map((x) => `<div class="doc-row"><span class="q-main"><b>${esc(x.ref)}</b><small>${esc([fmtDate(x.date), x.cust, x.site].filter(Boolean).join(' · '))}</small></span><span class="q-amt"><b>${esc(euro(x.total))}</b><small>VAT ${esc(euro(x.vat))}</small></span></div>`).join('')}</div><p class="small muted">From your invoices (workbook and app). Invoices not sent yet (WIP) are left out.</p></details>` : ''}
+      ${sales.length ? `<details class="vat-sales"><summary>Sales invoices (${sales.length}) · net ${esc(euro(s.salesNet))} · VAT charged ${esc(euro(s.salesVat))}${s.rcCount ? ` · principal contractor ${esc(euro(s.pcVat))}` : ''}</summary><div class="doc-list">${sales.map((x) => `<div class="doc-row"><span class="q-main"><b>${esc(x.ref)}</b><small>${esc([fmtDate(x.date), x.cust, x.site].filter(Boolean).join(' · '))}</small></span><span class="q-amt"><b>${esc(euro(x.total))}</b><small>${x.rc ? `Principal contractor pays ${esc(euro(x.pcVat))}` : 'VAT ' + esc(euro(x.vat))}</small></span></div>`).join('')}</div><p class="small muted">From your invoices (workbook and app). Invoices not sent yet (WIP) are left out.</p><p class="small muted">${esc(RC_NOTE)}</p></details>` : ''}
     </main>`;
   $('#back').onclick = back;
   $('#vp-prev').onclick = () => go({ view: 'vatPeriod', vatP: prevPeriod(key) }, { replace: true });
@@ -14327,9 +14337,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.130.0';
+const VERSION_TAG = 'app v0.130.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns (Business tab): two-month periods, receipt photos, AIB statement matched to receipts and your Drive folders, missing list and a pack for the accountant.';
+const WHATS_NEW = 'VAT returns: year tabs 2026 and 2027, each period shows its two months; principal contractor VAT (reverse charge) shown apart from what you owe.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

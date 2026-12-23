@@ -2257,3 +2257,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   FSCF-FIN-01 → My files › Receipts + the Drive period folder + Gmail draft with receipts attached up to 18 MB; lists.vatTo, vatNotes;
   never sends). Artifact capabilities: Google Drive search_files added (scripts/artifact-capabilities.json). VAT_REF: VAT Consolidation
   Act 2010 s.76 / Schedule 1 (to be confirmed); matching rules FSCF practice. GUIDE_REV 118. Live version 1798054268-b636 (next base_version).
+- v0.130.1 (23 Dec 2026, owner: "the VAT returns should have the year 2026 and on to 2027 with all the months divided into correct
+  sections" + "a principal contractor VAT paid and what I owe type of thing"): VAT page year chips always 2026 → next year; each period
+  card "Period n · Jan–Feb 2026" with its status chip and a line per month (payments, €, missing); current period outlined copper;
+  period page lists bank lines under month headings. Business ledger entries carry rc (app doc vatMode 'rct', workbook register
+  vatRate 0) and rcRate (doc vatRate, else 0.135); salesIn gives vat 0 + pcVat = net × rcRate for rc invoices; periodSums rcNet /
+  pcVat / rcCount / owe (= VAT charged − receipt VAT). Tiles: VAT you charged · Principal contractor pays · VAT on receipts read ·
+  What you owe (estimate) · Still missing; pack PDF rows the same, RC marked. RC_NOTE cites Revenue VAT on construction services / RCT,
+  VATCA 2010 s.16 (to be confirmed). NOT done: FSCF as principal contractor (subcontractor invoices to FSCF under reverse charge: FSCF
+  self-accounts VAT and claims it back, normally net nil) – offered to the owner. GUIDE_REV 119.

@@ -60,6 +60,7 @@ export function buildLedger(book, appDocs, marks = {}, extra = {}, ownNames = {}
       src: 'wb', id: r.sheet, ref: r.kind === 'INV' ? r.inv : r.quote, kind: r.kind, part: r.part || '', quote: r.quote, inv: r.inv,
       cust: r.cust, site: (r.siteLines?.[0] || r.location || '').trim(), date: r.date || '', due: r.due || '', days: 30,
       subtotal: r2(sub), total: r2(r.total ?? sub), status: m.status || r.status || '', paidOn: m.paidOn || r.paidOn || '', workType: r.workType || '', sentOn: m.sentOn || '',
+      rc: r.vatRate === 0, rcRate: 0.135,
       pd: '', cost: null, contact: (r.custLines?.[0] || '').trim(), emails: emailsOf([...(r.custLines || []), ...(r.siteLines || [])]),
     };
     out.set('wb|' + r.sheet, e); // each workbook tab once, even if two share a number
@@ -71,6 +72,7 @@ export function buildLedger(book, appDocs, marks = {}, extra = {}, ownNames = {}
       src: 'app', id: d.id, ref: d.kind === 'INV' ? d.inv : d.quote, kind: d.kind === 'INV' ? 'INV' : 'Q', part: d.part || '', quote: d.quote, inv: d.inv,
       cust: d.cust?.id || '', site: (d.site?.lines?.[0] || '').trim(), date: d.date || '', due: '', days: Number(d.days) || 30,
       subtotal: r2(t.subtotal + t.preLims + t.fuel), total: t.total, status: d.status || '', paidOn: d.paidOn || '', workType: d.workType || '', sentOn: d.sentOn || '',
+      rc: d.vatMode === 'rct', rcRate: Number(d.vatRate) || 0.135,
       contact: (d.cust?.lines?.[0] || '').trim(), emails: emailsOf([...(d.cust?.lines || []), ...(d.site?.lines || [])]), pd: d.pd || '', projectId: d.projectId || null, fromQuoteId: d.fromQuoteId || null,
       cost: d.matCost != null || d.labCost != null ? { materials: r2(d.matCost), labour: r2((d.labCost || 0) + (d.preLimsCost || 0)), from: d.pd || 'app quote' } : (extra[d.id] || null),
     };

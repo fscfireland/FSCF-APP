@@ -2987,3 +2987,15 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .vat-nav { justify-content: space-between; }
 .vat-sales summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .modal .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vat-prow .vat-month { display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.vat-prow .vat-month b { display: inline-block; min-width: 76px; color: var(--ink); font-weight: 600; }
+.vat-prow .vat-miss { color: #a3261c; font-weight: 600; }
+.vat-prow.vat-now { border-color: var(--accent, #c2672c); box-shadow: inset 3px 0 0 var(--accent, #c2672c); }
+.vat-mh { margin-top: 14px; }
+.vat-mh small { font-weight: 400; color: var(--ink-2); margin-left: 4px; }
+.vat-prow .vat-pchip { display: block; margin: 2px 0 4px; }
+.vat-prow .vat-pchip .vat-chip { margin-top: 0; }
+.vat-tiles > div.pc { background: rgba(31, 79, 138, 0.06); }
+.vat-tiles > div.owe { border-color: var(--accent, #c2672c); }
+.vat-tiles > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 640px) { .vat-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } .vat-tiles > div:last-child:nth-child(odd) { grid-column: auto; } }

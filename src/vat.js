@@ -16,6 +16,7 @@ import { capsPdf } from './caps.js';
 import { stampDoc } from './doccontrol.js';
 import { COMPANY } from './compdocs.js';
 
+export const RC_NOTE = 'Principal contractor (reverse charge): on construction services to a principal contractor under RCT, the principal contractor accounts for the VAT, so the invoice carries no VAT and it is not in what you owe (Revenue, VAT on construction services / RCT; VAT Consolidation Act 2010 s.16 – section to be confirmed). The figure shown is the invoice net × the rate on the invoice (13.5 % where none is given) – for checking.';
 export const VAT_REF = 'Two-month VAT periods: Revenue, VAT returns (VAT Consolidation Act 2010, s.76 – section to be confirmed). Insurance has no VAT: VAT Consolidation Act 2010, Schedule 1 (paragraph to be confirmed). Matching rules: FSCF practice.';
 export const VAT_FOLDER = 'Receipts';
 export const FINANCE_FOLDER = '1RYPp3oYfcQgeT_s8jjfSE8x-2rh-9XCo'; // Drive › 04 FINANCE
@@ -168,7 +169,7 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
 export function salesIn(ledger, key) {
   const [a, b] = periodRange(key);
   return (ledger || []).filter((e) => e.kind === 'INV' && e.date >= a && e.date <= b && !['WIP', 'PROC'].includes(e.status))
-    .map((e) => ({ ref: e.ref, date: e.date, cust: e.cust, site: e.site, net: r2(e.subtotal), vat: r2((e.total || 0) - (e.subtotal || 0)), total: r2(e.total) }))
+    .map((e) => ({ ref: e.ref, date: e.date, cust: e.cust, site: e.site, net: r2(e.subtotal), vat: e.rc ? 0 : r2((e.total || 0) - (e.subtotal || 0)), total: r2(e.total), rc: !!e.rc, rcRate: e.rcRate || 0.135, pcVat: e.rc ? r2((e.subtotal || 0) * (e.rcRate || 0.135)) : 0 }))
     .sort((x, y) => x.date.localeCompare(y.date));
 }
 
@@ -183,6 +184,8 @@ export function periodSums(ms, sales) {
     have: c('have').length, rcpt: c('rcpt').length, missing: c('missing').length, novat: c('novat').length, personal: c('personal').length,
     missingEur: sum(c('missing'), (x) => x.out), rcptEur: sum(c('rcpt'), (x) => x.out),
     salesNet: sum(sales, (s) => s.net), salesVat: sum(sales, (s) => s.vat), purchVat: vatKnown, noVatRead,
+    rcNet: sum(sales.filter((x) => x.rc), (x) => x.net), pcVat: sum(sales, (x) => x.pcVat), rcCount: sales.filter((x) => x.rc).length,
+    owe: r2(sum(sales, (x) => x.vat) - vatKnown),
   };
 }
 
@@ -218,9 +221,10 @@ export async function vatPackPdf({ key, ms, sales, sums, notes = '' }) {
   head(doc, `VAT ${periodShort(key)}`, `Made ${fmt(new Date().toISOString())} · for checking by the accountant, who prepares and files the return`, W);
   let y = 34;
   tbl(doc, y, ['Summary', ''], [
-    ['Sales invoices (ex VAT)', euro(sums.salesNet)], ['VAT on sales invoices', euro(sums.salesVat)],
+    ['Sales invoices (ex VAT)', euro(sums.salesNet)], ['VAT charged on sales invoices', euro(sums.salesVat)],
+    ['Invoices to principal contractors (reverse charge)', `${sums.rcCount} · net ${euro(sums.rcNet)} · VAT the principal contractors account for ${euro(sums.pcVat)} (not owed by FSCF)`],
     ['VAT on purchase receipts read so far', euro(sums.purchVat) + (sums.noVatRead ? ` (${sums.noVatRead} receipt${sums.noVatRead === 1 ? '' : 's'} with the VAT not typed in)` : '')],
-    ['Estimate only: sales VAT less purchase VAT read', euro(sums.salesVat - sums.purchVat)],
+    ['Estimate only: what you owe (VAT charged less purchase VAT read)', euro(sums.owe)],
     ['Payments out', `${sums.lines} · ${euro(sums.paidOut)}`], ['With invoice / receipt', String(sums.have)], ['Payment receipt only', `${sums.rcpt} · ${euro(sums.rcptEur)}`],
     ['Missing', `${sums.missing} · ${euro(sums.missingEur)}`], ['No receipt needed (insurance, motor tax, Revenue, loans, bank charges)', String(sums.novat)], ['Personal', String(sums.personal)],
   ], { 1: { halign: 'right', cellWidth: 70 } });
@@ -228,12 +232,12 @@ export async function vatPackPdf({ key, ms, sales, sums, notes = '' }) {
   if (notes) { doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...INK); doc.text('Notes for the accountant', 12, y); y += 5; doc.setFont('helvetica', 'normal'); doc.setFontSize(9); const t = doc.splitTextToSize(notes, W - 24); doc.text(t, 12, y); y += t.length * 4.2 + 4; }
   const miss = ms.filter((x) => x.st === 'missing');
   if (miss.length) { tbl(doc, y, ['Still missing', 'Date', '€ paid'], miss.map((x) => [`${x.payee || cleanDesc(x.desc)}${x.note ? ' – ' + x.note : ''}`, fmt(x.date), euro(x.out)]), { 1: { cellWidth: 24 }, 2: { halign: 'right', cellWidth: 26 } }); y = doc.lastAutoTable.finalY + 6; }
-  if (sales.length) { tbl(doc, y, ['Sales invoice', 'Date', 'Customer / site', 'Net', 'VAT', 'Total'], sales.map((s) => [s.ref, fmt(s.date), [s.cust, s.site].filter(Boolean).join(' · '), euro(s.net), euro(s.vat), euro(s.total)]), { 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } }); y = doc.lastAutoTable.finalY + 6; }
+  if (sales.length) { tbl(doc, y, ['Sales invoice', 'Date', 'Customer / site', 'Net', 'VAT', 'Total'], sales.map((s) => [s.ref + (s.rc ? ' (RC)' : ''), fmt(s.date), [s.cust, s.site].filter(Boolean).join(' · '), euro(s.net), s.rc ? `PC pays ${euro(s.pcVat)}` : euro(s.vat), euro(s.total)]), { 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } }); y = doc.lastAutoTable.finalY + 6; }
   const st = (x) => (VAT_STATUS[x.st] || [x.st])[0];
   tbl(doc, y, ['Date', 'Bank description', 'Paid to', '€ out', '€ in', 'Status', 'Receipt / file'], ms.map((x) => [fmt(x.date), x.desc, x.payee || '', x.out ? euro(x.out) : '', x.in ? euro(x.in) : '', st(x),
     [...x.rcpts.map((r) => [r.supplier, r.invNo, r.vat ? 'VAT ' + euro(r.vat) : ''].filter(Boolean).join(' ')), x.driveFile?.title, x.note].filter(Boolean).join(' · ')]),
   { 0: { cellWidth: 18 }, 1: { cellWidth: 44 }, 3: { halign: 'right', cellWidth: 18 }, 4: { halign: 'right', cellWidth: 18 }, 5: { cellWidth: 22 } });
-  foot(doc, W, H, `Figures from the bank lines, receipts and invoices recorded in the FSCF app. An estimate for checking, not a VAT return. ${VAT_REF}`);
+  foot(doc, W, H, `Figures from the bank lines, receipts and invoices recorded in the FSCF app. An estimate for checking, not a VAT return. RC = principal contractor accounts for the VAT. ${VAT_REF}`);
   stampDoc(doc, 'oth-vat');
   return doc.output('blob');
 }
