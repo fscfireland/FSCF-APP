@@ -2465,3 +2465,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   24 px, words 11 px; status dots gone (::after display none; the classes stay, backup age still in the button's title).
   GUIDE_REV 132 (text only). Crash: not reproduced here (Home idle 12 s on the S9+: no redraw loop, heap steady ~21 MB, no
   errors); asked the owner where (Claude app or web address) and what he was doing.
+  Live version 1798114855-f099 (next base_version).
