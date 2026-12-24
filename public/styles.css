@@ -5,6 +5,7 @@
 :root {
   --bg: #f3f5f7;
   --surface: #ffffff;
+  --card: #ffffff;
   --surface-2: #e9edf1;
   --line: #d5dce3;
   --ink: #15212c;
@@ -35,6 +36,7 @@
   :root:not([data-theme="light"]) {
     --bg: #0f161d;
     --surface: #17212b;
+    --card: #17212b;
     --surface-2: #213040;
     --line: #2c3c4c;
     --ink: #e7edf2;
@@ -57,6 +59,7 @@
 :root[data-theme="dark"] {
   --bg: #0f161d;
   --surface: #17212b;
+  --card: #17212b;
   --surface-2: #213040;
   --line: #2c3c4c;
   --ink: #e7edf2;

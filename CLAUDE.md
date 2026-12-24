@@ -2351,3 +2351,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   confirm with the accountant); periodSums(ms, sales, subs) → subCount / subNet / subVat, also on the accountant's pack PDF.
   __qa.matsToPo for tests. GUIDE_REV 126. Every roadmap item that needs no input from the owner is now done; what is left
   needs him (see docs/FSCF-APP-FINISH-ROADMAP.pdf). Live version 1798098258-e14a (next base_version).
+- v0.133.1 (24 Dec 2026, owner: Checks due card "in white"): --card was never defined, so every `var(--card, #fff)` box (Checks
+  due on Home, forms, delivery rows, categories…) stayed white in dark mode with light writing. --card now set in the light and
+  both dark :root blocks (= --surface). Live version 1798098555-23bc (next base_version).
