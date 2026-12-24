@@ -2480,3 +2480,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   settings + quotes as before) sent and dropped before the next; parts named _part1, _part2… (a single part has no suffix);
   `parts` count only known at the end. Test ($S/vt/bk.cjs): 80 MB of files → 10 parts, heap peak ~41 MB. backupFile / Save a
   file (manual, failure box only) still builds in memory. __qa.bkDrive.
+  Live version 1798115207-bf8a (next base_version).
