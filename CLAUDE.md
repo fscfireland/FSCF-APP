@@ -2429,4 +2429,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Live version 1798106163-4f46 (next base_version).
 - v0.134.6 (24 Dec 2026, owner: "the HERE INV-001 created in the app is a test, remove it"): `removeTestInvoice` in main.js
   (at start and after every sync, owner devices) deletes (tombstone, syncs to every device) app invoices numbered INV-001
-  whose customer / site text has the word HERE. Nothing else is touched.
+  whose customer / site text has the word HERE. Nothing else is touched. Live version 1798107168-37c7 (next base_version).
