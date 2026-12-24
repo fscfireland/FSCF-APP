@@ -2472,3 +2472,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   with no <label> sets input._live, so Home › Receipt and the VAT Receipt photo open the app's own camera on the web address
   (before, they opened the phone's camera app, and Android can close Chrome's page in the background while it is open → reload
   / Aw, Snap). Asked the owner which screen he was on when it happened.
+  Live version 1798115054-6f11 (next base_version).
