@@ -2437,3 +2437,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   capital names (supplier - invoice no. - date - amount (what)); the built-in Drive list (private/vat-drive-2026.json) uses the
   new names. Files the owner uploaded can't be renamed through the connector, so the renames are done by an Apps Script the owner
   runs (kept in the session scratchpad, not in the repo: it holds file names). Matching checked: same result as before.
+  Live version 1798108831-e5a1 (next base_version).
