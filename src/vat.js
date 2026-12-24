@@ -55,6 +55,7 @@ export const VAT_STATUS = {
 export const ACCT_RULES = [
   [/\bKSA\b/i, 'Accountant\'s fees (KSA): no receipt or invoice received – for the accountant'],
   [/(^|[^A-Z])SHED\b/i, 'Shed: should not have been paid from this account – for the accountant'],
+  [/PHOTO ?ME/i, 'Photo-Me booth: ID badge photo for work, no receipt from the machine (owner, 24/12/2026)'],
   [/VAN PLY LIN/i, 'Van ply lining: paid from your own money; you are chasing the invoice (owner, 24/12/2026)'],
 ];
 export const acctNote = (l) => (l.acct ? (l.acctNote || 'Flagged for the accountant') : (ACCT_RULES.find(([re]) => re.test(`${l.desc} ${l.tab || ''}`)) || [])[1] || '');

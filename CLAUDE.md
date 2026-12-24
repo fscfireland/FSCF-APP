@@ -2372,3 +2372,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   ply lining payment as "owner chasing the invoice". LESSON: never put a second amount (e.g. a foreign-currency price) in a
   receipt's Drive file name: the app matches amounts in names, so it ticked off unrelated payments of that amount.
   Owner's Sept–Oct pack (zip upload) checked: every receipt in it was already in Drive. Live version 1798100821-4200 (next base_version).
+- v0.133.7 (24 Dec 2026, owner): Photo-Me payment flagged for the accountant (ID badge photo, no receipt; vat.js ACCT_RULES).
+  Live version 1798100954-4f8d (next base_version).
