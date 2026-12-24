@@ -2443,3 +2443,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   lines) beside Paid from your own money; that page gets a "Your money in and out" panel (costs paid, capital in, total put in, capital
   returned, still owed = put in − returned, estimate) with folds listing each capital / returned line. Status 'novat' renamed "No VAT
   charged" (insurance, tax, loans, bank charges: the policy / statement is the proof) everywhere incl. the year report and pack PDF.
+  Live version 1798110037-931e (next base_version).
