@@ -2528,3 +2528,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   steps written at the top. Kept in private/FSCF-DRIVE-TIDY-2026.gs (gitignored: holds file names) and uploaded to Drive › 0 READ
   FIRST as "FSCF DRIVE TIDY SCRIPT 2026 (COPY INTO SCRIPT.GOOGLE.COM).txt" (1lmIzS8UNkCXrA8gzbo3VCYDSF0rly_S5). Moves keep file ids, so
   the app's VAT matching is unaffected.
+- 24 Dec 2026 (owner: "create a tab called FSCF APP PRICING … using the large PD … new door types … side panels need extra framing
+  and fixings … 30 and 60 min"): INVOICES AND QUOTES REV 78 made from REV 77 (package edit, his styles and tabs untouched; new tab after
+  LARGE PD, 504 formulas checked with a LibreOffice recalc). Price list: types 1–28 (FSCF-DT-01) × E30Sa4 / E60Sa4; doorset materials
+  linked live to the matching LARGE PD model row (DX), labour input, margin input, acute / non-acute residential multipliers as LARGE PD
+  columns H / I. Extra-over build-ups (LARGE PD item columns + row 3 unit prices; quantities FSCF estimate, yellow): side panel, over
+  panel single / wide / extra wide, small vision per leaf, leaf and a half. Generator: session scratchpad dp/build.py (not kept). Copies
+  in private/ (gitignored). Workbook too big for the Drive connector (10 MB): owner to upload it; review PDF is in the Pricing Hub folder.
+  Not yet in the app (ask before linking door type prices into quotes).
