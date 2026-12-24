@@ -2358,3 +2358,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   TIM-013 shaker skirting, TIM-014 / 015 white deal 3x2 / 6x2, from Drive "FSCF Ireland Stock List.xlsx", Frazers preferred, qty 0,
   last price ex VAT; 012–015 marked bought per job; flag stockSeed5. Nothing left on the roadmap that can be done without the
   owner. Live version 1798098876-c73c (next base_version).
+- v0.133.3 (24 Dec 2026): more 2026 receipts from the owner's uploads filed in the Drive VAT folders (named copies so the app can
+  match them) and added to private/vat-drive-2026.json. Live version 1798099570-f065 (next base_version).

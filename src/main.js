@@ -14645,9 +14645,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.133.2';
+const VERSION_TAG = 'app v0.133.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Stock list: the 5 Frazers timber items (TIM-011 to TIM-015) added at 0 with their last prices ex VAT.';
+const WHATS_NEW = 'VAT returns: more receipts found in your Drive folders for Jan–Feb and Mar–Apr.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
