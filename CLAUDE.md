@@ -2409,3 +2409,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   report), missing red / flagged orange / wages blue rows + legend, end lists (missing, flagged, wages & drawings by month + lines).
   The accountant only opens the links once the owner shares the year folder with him in Drive. GUIDE_REV 129.
   Live version 1798103561-ea82 (next base_version).
+- v0.134.3 (24 Dec 2026, owner uploaded his personal credit card statements): business lines found on them are kept in
+  private/card-paid-2026.json (gitignored, built in as __CARD_PAID__, copied once into the synced owner-only settings row
+  vatdrv-card kind 'vatDrive' so the web address has it). vatData ties each to its FSCF tab line (amount ± 3 days): counted as
+  own money, row shows "card statement line on file". Per-period extracts (business lines only, cut from the statements; personal
+  spending left out) are in the Jan–Feb, Mar–Apr and May–Jun Drive VAT folders and listed with Open in Drive on the year report
+  contents. A card line is proof of payment only, not a VAT invoice.

@@ -18,13 +18,15 @@ let payeeDetails = null; // payees' contact details (personal data, never in the
 try { payeeDetails = JSON.parse(readFileSync('private/payee-details.json', 'utf8')); } catch { /* none here */ }
 let vatDrive = null; // the owner's 2026 VAT Drive file list (financial file names, never in the repo)
 try { vatDrive = JSON.parse(readFileSync('private/vat-drive-2026.json', 'utf8')); } catch { /* none here */ }
+let cardPaid = null; // business lines found on the owner's personal credit card statements (private, never in the repo)
+try { cardPaid = JSON.parse(readFileSync('private/card-paid-2026.json', 'utf8')); } catch { /* none here */ }
 
 await build({
   entryPoints: ['src/main.js'],
   bundle: true,
   format: 'iife',
   target: ['es2020', 'safari14'],
-  define: { __GMAIL_CONTACTS__: JSON.stringify(gmailContacts), __PAYEE_DETAILS__: JSON.stringify(payeeDetails), __VAT_DRIVE__: JSON.stringify(vatDrive) },
+  define: { __GMAIL_CONTACTS__: JSON.stringify(gmailContacts), __PAYEE_DETAILS__: JSON.stringify(payeeDetails), __VAT_DRIVE__: JSON.stringify(vatDrive), __CARD_PAID__: JSON.stringify(cardPaid) },
   outfile: join(out, 'app.js'),
   minify: !process.env.NOMIN, // NOMIN=1 npm run build: readable names for speed profiling
   sourcemap: false,

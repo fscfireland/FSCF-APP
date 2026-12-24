@@ -7818,6 +7818,10 @@ async function renderCustomers() {
 // Two-month periods: bank lines (AIB CSV) matched to receipt photos, files in the period's Drive folder, or no receipt
 // needed. Rules and sources in vat.js. Owner only (priced()).
 async function vatData() {
+  // the private built-in card list goes into a synced owner-only row once, so the web address gets it too
+  if (typeof __CARD_PAID__ !== 'undefined' && __CARD_PAID__ && !isOperative() && !(await db.getRaw('settings', 'vatdrv-card'))) {
+    await db.put('settings', { id: 'vatdrv-card', kind: 'vatDrive', ...__CARD_PAID__ });
+  }
   const all = await db.all('settings');
   const stored = all.filter((x) => x.kind === 'vatLine' && !x.deleted);
   // Drive folder lists read on any device (kind 'vatDrive', synced): the web address has no built-in list, so it uses these
@@ -7861,6 +7865,20 @@ async function vatData() {
     }
     if (l) ownAt.set(l, o);
   }
+  // business lines found on his personal credit card statements (owner, 24 Dec 2026): paid from his own money, with a
+  // statement extract (business lines only) in the period's Drive folder. Kept in a synced owner-only row so the web
+  // address has it too (the built-in copy is private, never in the repo).
+  const card = all.find((x) => x.id === 'vatdrv-card' && !x.deleted) || (typeof __CARD_PAID__ !== 'undefined' && __CARD_PAID__) || null;
+  if (card?.lines) {
+    for (const c of card.lines) {
+      const hit = wbl.find((x) => !x.cardFile && Math.abs((x.out || 0) - c.amount) < 0.011 && near(x.date, c.date));
+      if (!hit) continue;
+      hit.cardFile = card.files?.[c.period] || card.files?.[periodOf(c.date)] || null;
+      hit.cardLine = `${c.cdesc} ${c.card.toFixed(2)} on ${c.cdate.split('-').reverse().join('/')}`;
+      if (!ownAt.has(hit)) ownAt.set(hit, { source: card.source || 'Personal credit card' });
+    }
+  }
+  state.vatCard = card;
   for (const l of every) { const o = ownAt.get(l); l.own = o ? o.source || 'Own money' : ''; }
   const isOwn = (l) => l.own && !l.ownKeep && !isDrawing(l);
   const draws = every.filter(isDrawing);
@@ -8159,6 +8177,8 @@ async function renderVat() {
       const WHAT = (f) => (f.packKey ? `Every supplier invoice / receipt held for ${periodShort(f.packKey)}, in payment order` : /BANK LINES/.test(f.name) ? 'Every bank line of the year, numbered, with its status; missing / flagged / wages lines highlighted and listed at the end' : /SALES/.test(f.name) ? 'A copy of every sales invoice of the year' : '');
       contents.push({ name: `VAT year report ${y} (this report)`, what: 'Figures by period, missing and flagged lines, sales list, how it was made', url: '' });
       for (const f of made) contents.push({ name: f.name, what: WHAT(f), url: f.driveUrl || '' });
+      const cf = state.vatCard?.files || {};
+      for (const k of Object.keys(cf).filter((k) => k.startsWith(String(y))).sort()) contents.push({ name: cf[k][1], what: `Business purchases paid on the personal credit card, ${periodShort(k)}: those statement lines only, cut from the statements (personal spending left out)`, url: `https://drive.google.com/file/d/${cf[k][0]}/view` });
       const drawsBy = {}; for (const l of draws.filter(inY)) { const k = periodOf(l.date); drawsBy[k] ||= { out: 0, in: 0 }; drawsBy[k].out += l.out || 0; drawsBy[k].in += l.in || 0; }
       const blob = await vatYearPdf({ year: y, periods, links, contents, yearFolder, notes: yNotes, drawsBy, draws: dr.reduce((t, l) => t + (l.out || 0), 0), drawN: dr.length, own: ow.reduce((t, l) => t + (l.out || 0), 0), ownN: ow.length,
         bank: y === 2026 ? 'AIB business statements 11/03–03/12/2026 checked line by line against the FSCF tab on 24/12/2026: every line is in' : null });
@@ -8263,7 +8283,7 @@ async function renderOwnPaid() {
   const ok = ms.filter((x) => ['have', 'rcpt', 'novat', 'noclaim'].includes(x.st));
   const miss = ms.filter((x) => x.st === 'missing');
   const chip = (x) => { const [t, c] = VAT_STATUS[x.st] || [x.st, 'grey']; return `<span class="vat-chip ${c}">${esc(t)}</span>`; };
-  const row = (x) => `<button type="button" class="doc-row vat-lrow own-row" data-id="${esc(x.id)}"><span class="q-main"><b class="keep-case">${esc(cleanDesc(x.desc))}</b><small><span class="keep-case">${esc(fmtDate(x.date))} · ${esc(x.own)}</span>${x.rcpts.length ? ` · ${x.rcpts.length} receipt${x.rcpts.length === 1 ? '' : 's'}` : ''}${x.driveFile ? ` · in Drive: <span class="keep-case">${esc(x.driveFile.title)}</span>` : ''}${x.note ? ` · ${esc(x.note)}` : ''}</small></span><span class="q-amt"><b>${esc(euro(x.out || x.in))}</b>${chip(x)}</span></button>`;
+  const row = (x) => `<button type="button" class="doc-row vat-lrow own-row" data-id="${esc(x.id)}"><span class="q-main"><b class="keep-case">${esc(cleanDesc(x.desc))}</b><small><span class="keep-case">${esc(fmtDate(x.date))} · ${esc(x.own)}</span>${x.rcpts.length ? ` · ${x.rcpts.length} receipt${x.rcpts.length === 1 ? '' : 's'}` : ''}${x.driveFile ? ` · in Drive: <span class="keep-case">${esc(x.driveFile.title)}</span>` : ''}${x.cardFile ? ' · card statement line on file' : ''}${x.note ? ` · ${esc(x.note)}` : ''}</small></span><span class="q-amt"><b>${esc(euro(x.out || x.in))}</b>${chip(x)}</span></button>`;
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const months = MONTHS.map((m, i) => [m, ms.filter((x) => Number(x.date.slice(5, 7)) === i + 1)]).filter(([, xs]) => xs.length);
   app.innerHTML = `
@@ -14790,9 +14810,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.134.2';
+const VERSION_TAG = 'app v0.134.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns: full end of year file for the accountant – contents and download links for each period\'s receipts in Drive, numbered bank lines (missing, flagged, wages highlighted), notes, and how each figure was made.';
+const WHATS_NEW = 'VAT returns: business purchases found on your personal credit card statements are now with your own-money payments, with the statement lines in Drive and linked from the year report.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
