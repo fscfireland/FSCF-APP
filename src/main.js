@@ -611,6 +611,7 @@ async function renderProjects() {
     handTimer = setInterval(() => handCheck().catch(() => {}), 60e3);
     seedLadders().catch((err) => console.error(err));
     setTimeout(() => seedVehicles().catch((err) => console.error(err)), 5000);
+    removeTestInvoice().catch(() => {});
     setTimeout(() => seedTools().then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).then(() => seedQMats()).then(() => seedDmpStock()).then(() => ashPrice()).then(() => seedCosting()).then(() => toolPrices()).then(() => toolUsedValues()).catch((err) => console.error(err)), 7000);
   }
   const projects = (await db.all('projects')).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt.localeCompare(a.updatedAt));
@@ -5293,6 +5294,16 @@ let syncTimer = null;
 // old door type names → new (E30Sa (FD30S) → E30Sa). Written with putRaw so the door keeps its own change time: a migration
 // must never make an old copy look newer than an edit made on another device (owner's room 303, 22 Dec 2026). Run at start
 // and after every sync (rows pulled from a device still on an older version).
+// The owner's test invoice INV-001 "HERE" made in the app (owner, 24 Dec 2026: a test, never to appear anywhere).
+// Deleted (tombstone, so it goes from every device) at start and after every sync.
+async function removeTestInvoice() {
+  if (isOperative()) return;
+  for (const d of await db.all('quotes')) {
+    if (d.kind !== 'INV' || !/^INV-?0*1$/i.test(String(d.inv || '').trim())) continue;
+    const words = [d.cust?.id, ...(d.cust?.lines || []), ...(d.site?.lines || []), d.cust?.name].filter(Boolean).join(' ');
+    if (/\bHERE\b/i.test(words)) await db.remove('quotes', d.id);
+  }
+}
 async function fixOldDoorTypes() {
   for (const d of await db.allRaw('doors')) {
     if (!d.deleted && OLD_DOOR_TYPES[d.doorType]) await db.putRaw('doors', { ...d, doorType: OLD_DOOR_TYPES[d.doorType] });
@@ -5320,6 +5331,7 @@ async function runSync(loud = false) {
     const openId = state.doorId, openAt = openId ? (await db.get('doors', openId))?.updatedAt : '';
     const r = await sync.syncNow((m) => bz?.update(m));
     await fixOldDoorTypes().catch(() => {});
+    await removeTestInvoice().catch(() => {});
     bz?.done();
     const role = (await sync.status()).role;
     if (role !== myRole) { myRole = role; if (!r.got) render(); }
@@ -14826,9 +14838,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.134.5';
+const VERSION_TAG = 'app v0.134.6';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Zero-value invoices that were never sent are left out. The VAT year report now shows your money in and out of the business.';
+const WHATS_NEW = 'The test invoice INV-001 (HERE) has been removed.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
