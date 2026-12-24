@@ -2374,3 +2374,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Owner's Sept–Oct pack (zip upload) checked: every receipt in it was already in Drive. Live version 1798100821-4200 (next base_version).
 - v0.133.7 (24 Dec 2026, owner): Photo-Me payment flagged for the accountant (ID badge photo, no receipt; vat.js ACCT_RULES).
   Live version 1798100954-4f8d (next base_version).
+- v0.133.8 (24 Dec 2026, owner: receipts "counted as missing on the website"): the web address build has no private built-in Drive
+  list, so every payment showed missing there. A live Drive read now saves the folder list as a synced settings row
+  (id vatdrv-<period>, kind 'vatDrive', owner-only kind in sync.js; supabase/vat2.sql adds it to the owner-only policy: OWNER
+  MUST RUN IT); builtinDrive falls back to it. VAT page on the web address: "Sign in with Google and read Drive" banner when a
+  year's lists are missing or over 12 h old; signed in → every folder of the year read once per session. Tested with a
+  web-like build ($S/vt/t27.cjs): 38–87 missing per period before, 1–5 after. One more email invoice filed in Drive.
