@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Talk to the FSCF app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#c2672c}a:hover{color:#9a4f1f}
+@keyframes pulse{from{box-shadow:0 0 0 0 rgba(194,103,44,.55)}to{box-shadow:0 0 0 18px rgba(194,103,44,0)}}
+.mic{animation:pulse 1.4s ease-out infinite}
+@media (prefers-reduced-motion: reduce){.mic{animation:none}}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#f4f2ef;display:flex;flex-direction:column;color:#23282d">
+
+<div style="background:#23282d;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;border-bottom:3px solid #c2672c">
+<div style="width:30px;height:30px;border-radius:50%;background:#c2672c;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px">FS</div>
+<div style="flex:1">
+<div style="font-weight:800;font-size:15px;letter-spacing:.3px">FSCF IRELAND LTD</div>
+<div style="font-size:11px;color:#e9c3a6">VOICE · ASK THE APP ANYTHING</div>
+</div>
+<button onClick="{{reset}}" aria-label="Close" style="background:none;border:0;color:#fff;width:44px;height:44px;font-size:22px">×</button>
+</div>
+
+<div style="flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px">
+
+<sc-if value="{{isIdle}}" hint-placeholder-val="{{true}}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="font-size:13px;color:#5a5f63;line-height:1.45">TAP THE MIC AND SAY WHAT YOU WANT IN YOUR OWN WORDS. CLAUDE WORKS OUT WHAT YOU MEAN, SHOWS YOU WHAT IT WILL DO, AND ASKS BEFORE IT CHANGES ANYTHING.</div>
+<div style="font-size:11px;font-weight:800;color:#c2672c;letter-spacing:.6px;margin-top:6px">TRY SAYING</div>
+<sc-for list="{{items}}" as="item" hint-placeholder-count="5">
+<button onClick="{{item.pick}}" style="text-align:left;background:#fff;border:1px solid #e2ddd7;border-radius:12px;padding:12px 14px;font-size:14px;color:#23282d;line-height:1.35;min-height:44px">“{{item.said}}”</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{hasCur}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="align-self:flex-end;max-width:85%;background:#23282d;color:#fff;border-radius:16px 16px 4px 16px;padding:12px 14px;font-size:14px;line-height:1.4">
+<div style="font-size:10px;color:#e9c3a6;font-weight:700;margin-bottom:4px">YOU SAID</div>“{{cur.said}}”</div>
+
+<div style="background:#fff;border-radius:14px;padding:14px;border:1px solid #e2ddd7">
+<div style="font-size:11px;font-weight:800;color:#c2672c;letter-spacing:.6px;margin-bottom:8px">WHAT I WILL DO</div>
+<sc-for list="{{steps}}" as="st" hint-placeholder-count="3">
+<div style="display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:13px;line-height:1.4">
+<div style="flex:none;width:20px;height:20px;border-radius:50%;background:#f3e3d7;color:#9a4f1f;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center">{{st.n}}</div>
+<div>{{st.t}}</div>
+</div>
+</sc-for>
+<sc-if value="{{cur.change}}" hint-placeholder-val="{{false}}">
+<div style="margin-top:8px;font-size:12px;color:#9a4f1f;background:#fbf1ea;border-radius:8px;padding:8px 10px">THIS CHANGES YOUR RECORDS, SO I'LL ASK FIRST.</div>
+</sc-if>
+</div>
+
+<sc-if value="{{isPlan}}" hint-placeholder-val="{{false}}">
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<button onClick="{{reset}}" style="min-height:48px;border-radius:12px;border:1px solid #c9c3bc;background:#fff;color:#23282d;font-weight:700;font-size:14px">CANCEL</button>
+<button onClick="{{confirm}}" style="min-height:48px;border-radius:12px;border:0;background:#23282d;color:#fff;font-weight:700;font-size:14px">DO IT</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isDone}}" hint-placeholder-val="{{false}}">
+<div style="background:#fff;border-radius:14px;padding:14px;border:2px solid #2f7d4f">
+<div style="font-size:11px;font-weight:800;color:#2f7d4f;letter-spacing:.6px;margin-bottom:6px">{{cur.doneHead}}</div>
+<div style="font-weight:800;font-size:15px;margin-bottom:8px">{{cur.resTitle}}</div>
+<sc-for list="{{lines}}" as="ln" hint-placeholder-count="3">
+<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #eee9e3;font-size:13px">
+<span>{{ln.a}}</span><span style="font-weight:700;color:{{ln.c}};text-align:right">{{ln.b}}</span>
+</div>
+</sc-for>
+<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+<button style="min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #c2672c;background:#fff;color:#9a4f1f;font-weight:700;font-size:13px">{{cur.btn}}</button>
+<sc-if value="{{cur.change}}" hint-placeholder-val="{{false}}">
+<button onClick="{{reset}}" style="min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #c9c3bc;background:#fff;color:#23282d;font-weight:700;font-size:13px">UNDO</button>
+</sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+
+<div style="background:#fff;border-top:1px solid #e2ddd7;padding:12px 16px 18px;display:flex;flex-direction:column;align-items:center;gap:6px">
+<button onClick="{{speak}}" class="mic" aria-label="Speak" style="width:68px;height:68px;border-radius:50%;border:0;background:#c2672c;display:flex;align-items:center;justify-content:center">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path></svg>
+</button>
+<div style="font-size:11px;color:#5a5f63;font-weight:700">TAP AND SPEAK</div>
+<div style="font-size:10px;color:#6f7478;text-align:center;line-height:1.35">USES CLAUDE · WORKS INSIDE THE CLAUDE APP WITH NO API KEY</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const EX = [
+ { said: 'Show me the doors that failed at St Mary\'s last month', change: false,
+   steps: ['Open site ST MARY\'S CASTLEBLAYNEY', 'Go to the Doors tab', 'Show only FAIL, service NOVEMBER 2026'],
+   doneHead: 'HERE YOU GO', resTitle: '3 DOORS FAILED · NOVEMBER 2026', btn: 'OPEN THE LIST',
+   lines: [['004 · DAY ROOM', 'FAIL'], ['011 · CORRIDOR CROSS DOOR', 'FAIL'], ['017 · STORE', 'FAIL']] },
+ { said: 'Mark question 3 as a fail on this door and add a note that the closer is leaking', change: true,
+   steps: ['Door 014 · BEDROOM 6 (the pin you have open)', 'Question 3, DOOR CLOSER: answer FAIL', 'Add note: CLOSER LEAKING OIL'],
+   doneHead: 'DONE', resTitle: 'DOOR 014 UPDATED', btn: 'OPEN THE PIN',
+   lines: [['Q3 DOOR CLOSER', 'FAIL'], ['NOTE', 'CLOSER LEAKING OIL'], ['MATERIALS', 'CLS-001 × 1']] },
+ { said: 'Book an inspection at Dunboyne for next Tuesday at half eight', change: true,
+   steps: ['Site DUNBOYNE HEALTH CENTRE · 18 doors due', 'Book a visit TUE 29 DEC 2026, 08:30, 2 hours', 'Add it to your Google Calendar'],
+   doneHead: 'BOOKED', resTitle: 'INSPECTION · DUNBOYNE', btn: 'OPEN THE SCHEDULE',
+   lines: [['WHEN', 'TUE 29 DEC · 08:30'], ['HOW LONG', '2 HOURS'], ['CALENDAR', 'ADDED']] },
+ { said: 'How many repairs are still open at Kells?', change: false,
+   steps: ['Open site KELLS', 'Count repair items not ticked done'],
+   doneHead: 'ANSWER', resTitle: '7 REPAIRS STILL OPEN AT KELLS', btn: 'OPEN REPAIRS',
+   lines: [['DOORS WITH REPAIRS', '4'], ['OLDEST', '15/10/2026'], ['READY TO CHECK', '2']] },
+ { said: 'Sign me in at Dunboyne and start the service on the ground floor', change: true,
+   steps: ['Timesheet: sign in at DUNBOYNE HEALTH CENTRE', 'Open drawing GROUND FLOOR', 'Start service (your RAMS is asked for first)'],
+   doneHead: 'DONE', resTitle: 'SIGNED IN · SERVICE STARTED', btn: 'OPEN THE DRAWING',
+   lines: [['SIGNED IN', '08:31'], ['DRAWING', 'GROUND FLOOR'], ['RAMS', 'SIGN NOW']] }
+];
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sel: null, phase: 'idle' }; }
+  renderVals() {
+    const s = this.state;
+    const pick = (i) => this.setState({ sel: i, phase: EX[i].change ? 'plan' : 'done' });
+    const e = s.sel == null ? null : EX[s.sel];
+    const cur = e ? { said: e.said.toUpperCase(), change: e.change, doneHead: e.doneHead, resTitle: e.resTitle, btn: e.btn } : { said: '', change: false, doneHead: '', resTitle: '', btn: '' };
+    return {
+      items: EX.map((x, i) => ({ said: x.said.toUpperCase(), pick: () => pick(i) })),
+      cur,
+      hasCur: !!e,
+      isIdle: !e,
+      isPlan: !!e && s.phase === 'plan',
+      isDone: !!e && s.phase === 'done',
+      steps: e ? e.steps.map((t, i) => ({ n: i + 1, t: t.toUpperCase() })) : [],
+      lines: e ? e.lines.map(([a, b]) => ({ a, b, c: b === 'FAIL' ? '#b3261e' : '#23282d' })) : [],
+      speak: () => pick(s.sel == null ? 0 : (s.sel + 1) % EX.length),
+      confirm: () => this.setState({ phase: 'done' }),
+      reset: () => this.setState({ sel: null, phase: 'idle' })
+    };
+  }
+}
+</script>
+</body>
+</html>

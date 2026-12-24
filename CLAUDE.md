@@ -2579,3 +2579,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   LARGE PD have their own seals (owner: "60 doesn't keep the same seals"), kept as they are. Flush leaf columns AG / AH ignored (owner).
   src/dtprices.js regenerated from REV 3 (scratchpad dp/dtgen.py). Type 1 E30Sa €1,955.40, E60Sa €2,181.53.
   Live version 1798128749-2c83 (next base_version).
+- VOICE COMMANDS MOCK-UP (24 Dec 2026, owner: "build the free mock up"): free-speech voice commands (Claude works out what was
+  said, shows the steps, asks "Do it" before any change, Undo). Canvas https://claude.ai/artifact/B9ri2RmdtENAnk9WLB2VFx (not the
+  app), source mockups/voice-commands/. Inside the Claude app = sample capability (no API key); web address = API key. Awaiting verdict.
