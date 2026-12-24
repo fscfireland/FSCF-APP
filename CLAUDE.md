@@ -2381,3 +2381,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   year's lists are missing or over 12 h old; signed in → every folder of the year read once per session. Tested with a
   web-like build ($S/vt/t27.cjs): 38–87 missing per period before, 1–5 after. One more email invoice filed in Drive.
   Live version 1798101428-6216 (next base_version).
+- v0.133.9 (24 Dec 2026, owner: "one last thorough sweep of my mails"): every item still missing was searched in Gmail (names,
+  amounts, suppliers, both July–Aug packs sent to the accountant incl. the REV 1 resend) and Drive; one email invoice and one
+  receipt on a combined scan filed as named copies (details in private/vat-drive-2026.json). What is left is not in his email
+  or Drive (paper shop receipts, a subcontractor invoice he holds, one online receipt sent to another mailbox).
+  Live version 1798101750-3525 (next base_version).
