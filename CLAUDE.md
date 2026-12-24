@@ -2570,4 +2570,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Live version 1798127604-3913 (next base_version).
 - v0.138.1 (24 Dec 2026, owner: "the JOHN quote A-001 on the app should be removed and deleted"): removeTestInvoice also deletes
   (tombstone, syncs) app quotes numbered A-001 whose customer / site / title has the word JOHN. Workbook quotes not touched.
-  Live version: see the next note (next base_version).
+  Live version 1798128162-6b1d (next base_version).
