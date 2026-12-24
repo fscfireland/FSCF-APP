@@ -143,6 +143,7 @@ const SPEC = [
   ['Business tab › Quotes & invoices', { go: { view: 'bizhub' }, sel: '#bh-quotes' }],
   ['Business tab › Customers', { go: { view: 'bizhub' }, sel: '#bh-customers' }],
   ['Business tab › Suppliers & subcontractors', { go: { view: 'bizhub' }, sel: '#bh-spend' }],
+  ['Business tab › Team receipts', { go: { view: 'bizhub' }, sel: '#bh-claims' }],
   ['Business tab › VAT returns', { go: { view: 'bizhub' }, sel: '#bh-vat' }],
   ['Business tab › VAT returns › Period page', { go: { view: 'vat' }, sel: '#vat-photo' }],
   ['Business tab › Purchase orders', { go: { view: 'bizhub' }, sel: '#bh-pos' }],

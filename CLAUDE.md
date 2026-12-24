@@ -2508,3 +2508,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   a site resumes every paused, not-ended service of that site; toast says how many floors. Manual Pause / Resume unchanged.
   __qa.svcFollow; tested ($S/vt/svc.cjs). GUIDE_REV 134 (text only).
   Live version 1798116271-2b0c (next base_version).
+- v0.137.0 (24 Dec 2026, owner: operatives' receipts for review; "I won't be getting an API key for some time"): TEAM RECEIPTS.
+  Operatives: Home Receipt button (now shown to everyone) → view `claims` "My receipts": Snap a receipt / Gallery → newClaim
+  (photos = files projectId 'expenses' folder Receipts, byUid) → editClaim: shop, date, paid with (own card / cash / other), total
+  (required), VAT, what for, site → settings row kind 'expense' {by, byUid, byName, status sent / back / ok / paid, backNote, okAt,
+  rcptId, paidAt, paidHow, log}. Only their own shown (claimList). Owner: Business tab card #bh-claims "Team receipts" (n to check)
+  → same view (priced guard): To check / Sent back / Approved: to pay back (totals per person) / Paid back; reviewClaim: photo +
+  figures, Read it with Claude, Send back (reason), Save, Approve (photos copied into My files › Receipts, new vatRcpt with claimId,
+  note "Paid by X · … · to pay back", receiptToDrive), Mark paid back (date, how). supabase/claims.sql (restrictive policies:
+  operatives only read / write their own 'expense' rows and 'expenses' files): OWNER MUST RUN IT before operatives use it.
+  READ WITH CLAUDE WITH NO API KEY: receiptReader() = 'key' (lists.aiKey) or 'plan' (inside the Claude app: artifact capability
+  sample {images: true}, declared 24 Dec 2026, in scripts/artifact-capabilities.json) → readReceiptAny (sample.json + RECEIPT_PROMPT);
+  used by the owner's own receipts too (editReceipt, fillReceipts). Not on the web address without a key (team receipts sync only
+  there, so the owner reads them by typing there, or opens the Claude app after they reach that device — the Claude app can't sync).
+  GUIDE_REV 135. Tested ($S/vt/cl.cjs, stand-in Claude). Live version 1798118020-a0ca (next base_version).

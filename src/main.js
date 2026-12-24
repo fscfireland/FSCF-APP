@@ -150,7 +150,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), pdf: async (p, o) => exportProjectPdf(p, {}, { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, claims: () => ({ newClaim, reviewClaim, readReceiptAny }), pdf: async (p, o) => exportProjectPdf(p, {}, { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -585,6 +585,7 @@ async function render() {
     else if (state.view === 'vatPeriod') await renderVatPeriod();
     else if (state.view === 'drawings') await renderDrawings();
     else if (state.view === 'ownpaid') await renderOwnPaid();
+    else if (state.view === 'claims') await renderClaims();
     else if (state.view === 'qpolicy') await renderQPolicy();
     else if (state.view === 'qfeedback') await renderQFeedback();
     else if (state.view === 'qsuppliers') await renderQSuppliers();
@@ -720,7 +721,7 @@ async function renderProjects() {
       <div class="round-row" aria-label="Shortcuts">
         <button type="button" class="rnd-btn" id="qk-note" title="Voice notes" aria-label="Voice notes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Notes</span></button>
         <button type="button" class="rnd-btn" id="scan-door" title="Scan a door label" aria-label="Scan a door label">${SCAN_ICON}<span>Scan</span></button>
-        ${isOperative() ? '' : `<button type="button" class="rnd-btn rnd-rcpt" id="qk-rcpt" title="Snap a receipt" aria-label="Snap a receipt"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg><span>Receipt</span></button>`}
+        ${`<button type="button" class="rnd-btn rnd-rcpt" id="qk-rcpt" title="Snap a receipt" aria-label="Snap a receipt"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg><span>Receipt</span></button>`}
         ${googleHere() && !isOperative() ? (() => { const g = googleState(); return `<button type="button" class="rnd-btn rnd-google ${g.signedIn ? 'gg-on' : 'gg-off'}" id="home-google" title="${g.signedIn ? esc('Signed in to Google' + (g.email ? ' as ' + g.email : '')) : 'Sign in with Google'}" aria-label="${g.signedIn ? 'Signed in to Google' : 'Sign in with Google'}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20.5 12.2c0-.6-.1-1.2-.2-1.7H12v3.3h4.8a4.2 4.2 0 0 1-1.8 2.7"/><path d="M15 16.5A6.5 6.5 0 1 1 16.4 7"/></svg><span>Google</span></button>`; })() : ''}
         ${(() => {
           // owner, 16 Dec 2026: Notes, Scan, Lock and Backup as evenly spaced round copper buttons across the top
@@ -807,7 +808,7 @@ async function renderProjects() {
   $('#qk-new')?.addEventListener('click', () => newProjectMenu());
   $('#scan-door')?.addEventListener('click', () => scanDoor());
   $('#qk-note')?.addEventListener('click', () => go({ view: 'notes' }));
-  $('#qk-rcpt')?.addEventListener('click', () => snapReceipt());
+  $('#qk-rcpt')?.addEventListener('click', () => (isOperative() ? go({ view: 'claims' }) : snapReceipt()));
   $('#home-google')?.addEventListener('click', () => homeGoogle());
   fitRoundRow();
   $('#qk-quote')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) quoteFromReport(null); });
@@ -2624,6 +2625,7 @@ async function renderBizHub() {
       <button type="button" class="lib-card" id="bh-portal">${icon('shield')}<span><b>Customer portal</b><small>Who can see which sites · sign-ins, views and downloads</small></span>${icon('more')}</button>
       ${priced() ? `
         <button class="lib-card" id="bh-business">${icon('sheet')}<span><b>Business</b><small>Invoices, customers, reminders</small></span>${icon('more')}</button>
+        <button class="lib-card" id="bh-claims">${icon('camera')}<span><b>Team receipts</b><small id="bh-claims-sub">Receipts your operatives paid for · check, approve, pay back</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-vat">${icon('camera')}<span><b>VAT returns</b><small>Two-month periods · receipt photos · bank lines matched · pack for the accountant</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-pos">${icon('file')}<span><b>Purchase orders</b><small>FSCF-PO numbers · supplier, job, site, quote, items · saved in Drive</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-spend">${icon('list')}<span><b>Suppliers &amp; subcontractors</b><small>What you spent with each this year · RCT</small></span>${icon('more')}</button>
@@ -2645,6 +2647,8 @@ async function renderBizHub() {
   $('#bh-spend')?.addEventListener('click', () => go({ view: 'spend' }));
   $('#bh-pos')?.addEventListener('click', () => go({ view: 'pos' }));
   $('#bh-vat')?.addEventListener('click', () => go({ view: 'vat' }));
+  $('#bh-claims')?.addEventListener('click', () => go({ view: 'claims' }));
+  if ($('#bh-claims-sub')) claimsToReview().then((n) => { if (n && $('#bh-claims-sub')) $('#bh-claims-sub').textContent = `${n} to check · approve, send back, pay back`; });
   $('#bh-costing')?.addEventListener('click', () => go({ view: 'costing' }));
   $('#bh-onboard')?.addEventListener('click', () => go({ view: 'onboard' }));
   $('#bh-quality')?.addEventListener('click', () => go({ view: 'quality' }));
@@ -7983,13 +7987,14 @@ async function addReceipts(files, { lineId = '', date = '' } = {}) {
 }
 // one receipt: photo, details, Read with Claude
 async function editReceipt(rc, { lines = [] } = {}) {
+  const how = await receiptReader();
   const files = []; for (const id of rc.fileIds || []) { const f = await db.get('files', id); if (f) files.push(f); }
   const urls = files.filter((f) => /^image\//.test(f.type || f.blob?.type || '')).map((f) => URL.createObjectURL(f.blob));
   const near = lines.filter((l) => l.out).sort((a, b) => a.date.localeCompare(b.date));
   const r = await dialog({
     title: rc.supplier ? `Receipt · ${rc.supplier}` : 'Receipt',
     body: `<div class="vat-pics">${urls.map((u, i) => `<img src="${u}" alt="Receipt page ${i + 1}" data-i="${i}">`).join('')}${files.filter((f) => !/^image\//.test(f.type || '')).map((f) => `<button type="button" class="btn sm vat-openf" data-id="${esc(f.id)}">${icon('file')} ${esc(f.name)}</button>`).join('')}</div>
-      ${lists.aiKey ? `<button type="button" class="btn sm" id="rc-read">${icon('spark')} Read it with Claude</button><p class="cost-note">${icon('spark')} <span><b>Cost will be charged to your account.</b> Check what it reads.</span></p>` : '<p class="small muted">Type the details in, or add your Anthropic key in Settings › Drawing reader and Claude can read receipts for you.</p>'}
+      ${how ? `<button type="button" class="btn sm" id="rc-read">${icon('spark')} Read it with Claude</button>${readerNote(how)}` : '<p class="small muted">Type the details in. Inside the Claude app, Claude can read receipts for you with your Claude plan (no API key needed).</p>'}
       <label class="field"><span>Supplier / shop</span><input name="supplier" class="keep-case" value="${esc(rc.supplier || '')}" autocomplete="off"></label>
       <div class="two"><label class="field"><span>Date</span><input type="date" name="date" value="${esc(rc.date || '')}"></label>
       <label class="field"><span>Invoice / receipt no.</span><input name="invNo" class="keep-case" value="${esc(rc.invNo || '')}" autocomplete="off"></label></div>
@@ -8008,7 +8013,7 @@ async function editReceipt(rc, { lines = [] } = {}) {
         if (!img) { toast('Claude reads photos only', 'error'); return; }
         rd.disabled = true; rd.textContent = 'Reading…';
         try {
-          const x = await (await reader()).readReceipt(img.blob, lists.aiKey);
+          const x = await readReceiptAny(img.blob);
           if (x.supplier) f.elements.supplier.value = x.supplier;
           if (/^\d{4}-\d{2}-\d{2}$/.test(x.date || '')) f.elements.date.value = x.date;
           if (x.invNo) f.elements.invNo.value = x.invNo;
@@ -8037,22 +8042,22 @@ async function editReceipt(rc, { lines = [] } = {}) {
 async function fillReceipts(rs, opts = {}) {
   if (!rs?.length) return;
   if (rs.length === 1) { await editReceipt(rs[0], opts); return; }
+  const how = await receiptReader();
   const r = await dialog({
     title: `${rs.length} receipts added`,
-    body: `<p>They are saved in My files › Receipts. Fill in the shop, date, total and VAT now, or later from the list.</p>${lists.aiKey ? `<p class="cost-note">${icon('spark')} <span><b>Cost will be charged to your account.</b> Read all with Claude reads each photo; check the figures after.</span></p>` : ''}`,
-    buttons: [{ label: 'Later', value: false }, { label: 'One by one', value: 'step' }, ...(lists.aiKey ? [{ label: 'Read all with Claude', value: 'read', kind: 'primary' }] : [])],
+    body: `<p>They are saved in My files › Receipts. Fill in the shop, date, total and VAT now, or later from the list.</p>${how ? readerNote(how) : ''}`,
+    buttons: [{ label: 'Later', value: false }, { label: 'One by one', value: 'step' }, ...(how ? [{ label: 'Read all with Claude', value: 'read', kind: 'primary' }] : [])],
   });
   if (!r.value) return;
   if (r.value === 'read') {
     const bz = busy(`Reading receipt 1 of ${rs.length}…`); let ok = 0; let usd = 0;
     try {
-      const rd = await reader();
       for (let i = 0; i < rs.length; i++) {
         bz.update?.(`Reading receipt ${i + 1} of ${rs.length}…`);
         const f = await db.get('files', (rs[i].fileIds || [])[0]);
         if (!f?.blob || !/^image\//.test(f.blob.type || f.type || '')) continue;
         try {
-          const x = await rd.readReceipt(f.blob, lists.aiKey); usd += x.costUsd || 0;
+          const x = await readReceiptAny(f.blob); usd += x.costUsd || 0;
           const cur = await db.get('settings', rs[i].id) || rs[i];
           rs[i] = { ...cur, supplier: x.supplier || cur.supplier, date: /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') ? x.date : cur.date, invNo: x.invNo || cur.invNo, total: x.total || cur.total, vat: x.vat || cur.vat, rtype: x.kind || cur.rtype, note: cur.note || (x.items || '').slice(0, 120), readBy: 'Claude' };
           await db.put('settings', rs[i]); ok++;
@@ -8146,6 +8151,225 @@ async function receiptsToDrive() {
   for (const rc of rs) { if ((await receiptToDrive(rc).catch(() => 'nodrive')) === 'ok') n++; else break; }
   return n;
 }
+// ---------- Reading receipts with Claude: own API key, or (inside the Claude app) the owner's Claude plan, no key ----------
+let claudeRdr = null;
+async function receiptReader() {
+  if (lists.aiKey) return 'key';
+  if (claudeRdr !== null) return claudeRdr;
+  claudeRdr = '';
+  if (!window.claude?.use) return claudeRdr;
+  const s = await window.claude.use('sample').catch(() => null);
+  const lim = s ? await s.limits().catch(() => null) : null;
+  claudeRdr = lim?.images ? 'plan' : '';
+  return claudeRdr;
+}
+const readerNote = (how) => (how === 'key'
+  ? `<p class="cost-note">${icon('spark')} <span><b>Cost will be charged to your account.</b> Check what it reads.</span></p>`
+  : `<p class="cost-note">${icon('spark')} <span><b>Uses your Claude plan</b> (no API key needed, only inside the Claude app). Check what it reads.</span></p>`);
+const RECEIPT_PROMPT = `You are reading a photo of an Irish business receipt or invoice for the bookkeeping of a small fire safety company.
+Copy only what is printed. Never guess or work out a figure that is not printed: leave text empty and numbers 0.
+Reply with only this JSON object:
+{"supplier": "business that issued it, as printed", "date": "YYYY-MM-DD or empty", "invNo": "invoice / receipt number or empty",
+ "total": 0, "vat": 0, "vatNo": "supplier VAT number or empty", "kind": "invoice | receipt | payment | other", "items": "one short line of what was bought"}
+total = total paid including VAT in euro; vat = total VAT printed in euro (0 if none); kind: invoice = VAT invoice, receipt = till receipt, payment = only a payment confirmation.`;
+async function readReceiptAny(blob) {
+  if (lists.aiKey) return (await reader()).readReceipt(blob, lists.aiKey);
+  const s = await window.claude?.use?.('sample').catch(() => null);
+  if (!s) throw new Error('Claude is not available here');
+  let x;
+  try { x = await s.json(RECEIPT_PROMPT, { images: [blob], cache: false }); } catch (e) {
+    if (e?.code === 'not_granted' || e?.code === 'sampling_disabled' || e?.code === 'images_unavailable') claudeRdr = '';
+    throw new Error(e?.code === 'not_granted' ? 'Claude was not allowed for this app' : e?.code === 'rate_limited' ? 'Claude is busy or your plan limit is reached: try later' : (e?.message || 'Claude could not read it'));
+  }
+  const num = (v) => { const n = Number(String(v ?? '').replace(/[€,\s]/g, '')); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0; };
+  return { supplier: String(x?.supplier || ''), date: String(x?.date || ''), invNo: String(x?.invNo || ''), total: num(x?.total), vat: num(x?.vat), vatNo: String(x?.vatNo || ''),
+    kind: ['invoice', 'receipt', 'payment', 'other'].includes(x?.kind) ? x.kind : '', items: String(x?.items || ''), costUsd: 0 };
+}
+
+// ---------- Team receipts (owner, 24 Dec 2026) ----------
+// An operative snaps a receipt they paid for themselves and types the supplier, date, total and VAT. It syncs to the owner
+// (settings rows kind 'expense', photos = files in project 'expenses'), who checks it against the photo, approves it (it then
+// becomes one of his VAT receipts, filed in My files › Receipts and the VAT Drive folder, marked to pay back) or sends it back.
+// Operatives only see their own (on screen, and in the database once supabase/claims.sql is run).
+const EXP = 'expenses';
+const CLAIM_ST = { sent: ['Sent to the office', 'amber'], back: ['Sent back: needs a change', 'red'], ok: ['Approved: to pay back', 'green'], paid: ['Paid back', 'grey'] };
+const PAID_WITH = [['own', 'Own card'], ['cash', 'Cash'], ['other', 'Other']];
+async function claimMe() { const u = (await sync.status()).user; return { uid: u?.id || '', email: u?.email || '', name: lists.inspector || u?.email || 'Me' }; }
+async function claimList() {
+  const all = (await db.all('settings')).filter((x) => x.kind === 'expense' && !x.deleted);
+  if (!isOperative()) return all;
+  const me = await claimMe();
+  return all.filter((x) => (me.uid && x.byUid === me.uid) || (!x.byUid && !me.uid) || (me.email && x.by === me.email));
+}
+const claimWho = (c) => c.byName || c.by || 'Someone';
+const claimChip = (c) => { const [t, k] = CLAIM_ST[c.status] || [c.status, 'grey']; return `<span class="vat-chip ${k}">${esc(t)}</span>`; };
+async function claimPhotos(c) { const fs = []; for (const id of c.fileIds || []) { const f = await db.get('files', id); if (f) fs.push(f); } return fs; }
+async function snapClaim(after) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
+  wireCamera(inp, async (fs) => { await newClaim(fs); after?.(); }, { title: 'Receipt' });
+  if (inp._live) inp._live(); else inp.click();
+}
+async function newClaim(files) {
+  files = [...(files || [])].filter(Boolean); if (!files.length) return null;
+  const me = await claimMe();
+  const bz = busy('Saving the receipt…'); const ids = [];
+  try {
+    for (const f of files) {
+      let blob = f; if (/^image\//.test(f.type)) blob = (await compressImage(f, 1800, 0.85)).blob;
+      ids.push((await addBlob(EXP, blob, `Receipt ${today()}${/pdf/.test(f.type) ? '.pdf' : '.jpg'}`, 'Receipts', { claim: true, byUid: me.uid })).id);
+    }
+  } finally { bz.done(); }
+  const c = { id: 'exp-' + db.uid(), kind: 'expense', status: 'draft', by: me.email, byUid: me.uid, byName: me.name, date: today(), supplier: '', total: '', vat: '', what: '', projectId: '', paidWith: 'own', fileIds: ids, at: new Date().toISOString() };
+  await db.put('settings', c);
+  const done = await editClaim(c, { fresh: true });
+  if (!done) { for (const id of ids) await db.remove('files', id).catch(() => {}); await db.remove('settings', c.id); }
+  return done;
+}
+// the operative's own dialog: type the details and send (or change and send again after it came back)
+async function editClaim(c, { fresh = false } = {}) {
+  const files = await claimPhotos(c);
+  const urls = files.filter((f) => /^image\//.test(f.type || f.blob?.type || '')).map((f) => URL.createObjectURL(f.blob));
+  const sites = (await db.all('projects')).filter((p) => !p.deleted && !p.archived).sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+  const locked = c.status === 'ok' || c.status === 'paid';
+  const me = await claimMe();
+  const r = await dialog({
+    title: fresh ? 'Receipt to claim back' : `Receipt · ${c.supplier || 'to claim back'}`,
+    body: `<div class="vat-pics">${urls.map((u, i) => `<img src="${u}" alt="Receipt page ${i + 1}" data-i="${i}">`).join('')}</div>
+      ${c.status === 'back' ? `<div class="warn-box">${icon('info')} <span><b>Sent back by the office:</b> ${esc(c.backNote || 'please check the details')}</span></div>` : ''}
+      ${locked ? `<p>${claimChip(c)}</p>` : '<p class="small muted">Type what is printed on the receipt. The office checks it against the photo.</p>'}
+      <label class="field"><span>Shop / supplier</span><input name="supplier" class="keep-case" value="${esc(c.supplier || '')}" autocomplete="off"${locked ? ' disabled' : ''}></label>
+      <div class="two"><label class="field"><span>Date on the receipt</span><input type="date" name="date" value="${esc(c.date || '')}"${locked ? ' disabled' : ''}></label>
+      <label class="field"><span>Paid with</span><select name="paidWith"${locked ? ' disabled' : ''}>${PAID_WITH.map(([v, t]) => `<option value="${v}"${c.paidWith === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <div class="two"><label class="field"><span>Total paid € (inc VAT)</span><input name="total" inputmode="decimal" value="${esc(c.total ?? '')}"${locked ? ' disabled' : ''}></label>
+      <label class="field"><span>VAT € (if shown)</span><input name="vat" inputmode="decimal" value="${esc(c.vat ?? '')}"${locked ? ' disabled' : ''}></label></div>
+      <label class="field"><span>What was it for?</span><input name="what" value="${esc(c.what || '')}" placeholder="e.g. screws for the Dunboyne job" autocomplete="off"${locked ? ' disabled' : ''}></label>
+      <label class="field"><span>Site (optional)</span><select name="projectId"${locked ? ' disabled' : ''}><option value="">No site</option>${sites.map((p) => `<option value="${esc(p.id)}"${c.projectId === p.id ? ' selected' : ''}>${esc(p.name || 'Site')}</option>`).join('')}</select></label>
+      ${me.uid ? '' : `<p class="small muted">${icon('info')} You are not signed in, so this receipt stays on this phone. Sign in (Settings › Online sync, on the web address) and it goes to the office.</p>`}`,
+    buttons: locked ? [{ label: 'Close', value: false, kind: 'primary' }]
+      : [...(fresh || c.status === 'draft' ? [] : [{ label: 'Delete', value: 'del', kind: 'danger' }]), { label: 'Cancel', value: false }, { label: c.status === 'back' ? 'Send again' : 'Send to the office', value: true, kind: 'primary' }],
+    onOpen: (f) => { $$('.vat-pics img', f).forEach((im) => (im.onclick = () => openFile(files.filter((x) => /^image\//.test(x.type || x.blob?.type || ''))[+im.dataset.i]))); },
+  });
+  urls.forEach((u) => URL.revokeObjectURL(u));
+  if (r.value === 'del') {
+    if (!(await confirmBox('Delete this receipt?', 'It is taken off your list and the office list.', 'Delete', true))) return false;
+    for (const id of c.fileIds || []) await db.remove('files', id).catch(() => {});
+    await db.remove('settings', c.id); return true;
+  }
+  if (r.value !== true) return false;
+  const n = (v) => { const t = String(v || '').replace(/[€,\s]/g, ''); return t === '' ? '' : Math.round(Number(t) * 100) / 100 || 0; };
+  const total = n(r.data.total);
+  if (!total) { toast('Type the total paid first', 'error'); return editClaim({ ...c, ...r.data, total: '' }, { fresh }); }
+  const cur = await db.get('settings', c.id) || c;
+  const p = sites.find((x) => x.id === r.data.projectId);
+  await db.put('settings', { ...cur, supplier: r.data.supplier.trim(), date: r.data.date, paidWith: r.data.paidWith, total, vat: n(r.data.vat), what: r.data.what.trim(), projectId: r.data.projectId, site: p?.name || '',
+    status: 'sent', sentAt: new Date().toISOString(), log: [...(cur.log || []), { at: new Date().toISOString(), what: cur.status === 'back' ? 'sent again' : 'sent' }] });
+  toast(me.uid ? 'Sent to the office. It goes with the next sync.' : 'Saved on this phone (sign in to send it)', 'ok');
+  if (me.uid) runSync(false).catch(() => {});
+  return true;
+}
+// the owner's check: photo beside the figures, Read with Claude, approve / send back / paid back
+async function reviewClaim(c) {
+  const files = await claimPhotos(c);
+  const imgs = files.filter((f) => /^image\//.test(f.type || f.blob?.type || ''));
+  const urls = imgs.map((f) => URL.createObjectURL(f.blob));
+  const how = await receiptReader();
+  const st = c.status;
+  const r = await dialog({
+    title: `${claimWho(c)} · receipt`,
+    body: `<div class="vat-pics">${urls.map((u, i) => `<img src="${u}" alt="Receipt page ${i + 1}" data-i="${i}">`).join('')}</div>
+      <p>${claimChip(c)} <span class="small muted">${esc([c.sentAt && 'sent ' + fmtDate(c.sentAt.slice(0, 10)), c.site].filter(Boolean).join(' · '))}</span></p>
+      ${how && imgs.length && st !== 'paid' ? `<button type="button" class="btn sm" id="cl-read">${icon('spark')} Read it with Claude</button>${readerNote(how)}` : ''}
+      <label class="field"><span>Shop / supplier</span><input name="supplier" class="keep-case" value="${esc(c.supplier || '')}" autocomplete="off"></label>
+      <div class="two"><label class="field"><span>Date</span><input type="date" name="date" value="${esc(c.date || '')}"></label>
+      <label class="field"><span>Invoice / receipt no.</span><input name="invNo" class="keep-case" value="${esc(c.invNo || '')}" autocomplete="off"></label></div>
+      <div class="two"><label class="field"><span>Total paid € (inc VAT)</span><input name="total" inputmode="decimal" value="${esc(c.total ?? '')}"></label>
+      <label class="field"><span>VAT €</span><input name="vat" inputmode="decimal" value="${esc(c.vat ?? '')}"></label></div>
+      <label class="field"><span>What is it?</span><select name="rtype">${[['invoice', 'VAT invoice'], ['receipt', 'Till receipt'], ['payment', 'Payment receipt only (no VAT shown)'], ['other', 'Other']].map(([v, t]) => `<option value="${v}"${(c.rtype || 'receipt') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label class="field"><span>What it was for</span><input name="what" value="${esc(c.what || '')}" autocomplete="off"></label>
+      <p class="small muted">Paid with: ${esc((PAID_WITH.find(([v]) => v === c.paidWith) || [, 'Not said'])[1])}${c.paidAt ? ` · paid back ${esc(fmtDate(c.paidAt))}${c.paidHow ? ' (' + esc(c.paidHow) + ')' : ''}` : ''}</p>`,
+    buttons: st === 'paid' ? [{ label: 'Not paid back yet', value: 'unpaid' }, { label: 'Close', value: false, kind: 'primary' }]
+      : st === 'ok' ? [{ label: 'Save', value: 'save' }, { label: 'Close', value: false }, { label: 'Mark paid back', value: 'paid', kind: 'primary' }]
+        : [{ label: 'Send back', value: 'back', kind: 'danger' }, { label: 'Save', value: 'save' }, { label: 'Approve', value: 'ok', kind: 'primary' }],
+    onOpen: (f) => {
+      $$('.vat-pics img', f).forEach((im) => (im.onclick = () => openFile(imgs[+im.dataset.i])));
+      const rd = $('#cl-read', f);
+      if (rd) rd.onclick = async () => {
+        rd.disabled = true; rd.textContent = 'Reading…';
+        try {
+          const x = await readReceiptAny(imgs[0].blob);
+          if (x.supplier) f.elements.supplier.value = x.supplier;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(x.date || '')) f.elements.date.value = x.date;
+          if (x.invNo) f.elements.invNo.value = x.invNo;
+          if (x.total) f.elements.total.value = x.total;
+          if (x.vat) f.elements.vat.value = x.vat;
+          if (x.kind) f.elements.rtype.value = x.kind;
+          const typed = Number(c.total) || 0;
+          rd.textContent = 'Read: check the figures' + (typed && x.total && Math.abs(typed - x.total) > 0.009 ? ` (${claimWho(c)} typed ${euro(typed)})` : '');
+        } catch (e) { rd.disabled = false; rd.textContent = 'Read it with Claude'; toast('Could not read it: ' + e.message, 'error'); }
+      };
+    },
+  });
+  urls.forEach((u) => URL.revokeObjectURL(u));
+  if (!r.value) return false;
+  const n = (v) => { const t = String(v || '').replace(/[€,\s]/g, ''); return t === '' ? '' : Math.round(Number(t) * 100) / 100 || 0; };
+  const cur = await db.get('settings', c.id) || c;
+  const at = new Date().toISOString();
+  const fields = r.data ? { supplier: r.data.supplier.trim(), date: r.data.date, invNo: r.data.invNo.trim(), total: n(r.data.total), vat: n(r.data.vat), rtype: r.data.rtype, what: r.data.what.trim() } : {};
+  const log = (what) => [...(cur.log || []), { at, what }];
+  if (r.value === 'save') { await db.put('settings', { ...cur, ...fields }); return true; }
+  if (r.value === 'unpaid') { await db.put('settings', { ...cur, status: 'ok', paidAt: '', paidHow: '', log: log('marked not paid back') }); return true; }
+  if (r.value === 'back') {
+    const b = await dialog({ title: 'Send it back', body: '<label class="field"><span>What needs changing?</span><input name="why" value="" placeholder="e.g. the photo is blurred, take it again" autocomplete="off"></label>', buttons: [{ label: 'Cancel', value: false }, { label: 'Send back', value: true, kind: 'primary' }] });
+    if (b.value !== true) return false;
+    await db.put('settings', { ...cur, ...fields, status: 'back', backNote: b.data.why.trim() || 'Please check the details', log: log('sent back') });
+    toast('Sent back. They see it next time they sync.'); return true;
+  }
+  if (r.value === 'paid') {
+    const p = await dialog({ title: 'Paid back', body: `<div class="two"><label class="field"><span>Date paid</span><input type="date" name="d" value="${today()}"></label><label class="field"><span>How</span><select name="how"><option>Bank transfer</option><option>Cash</option><option>With wages</option><option>Other</option></select></label></div>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Mark paid back', value: true, kind: 'primary' }] });
+    if (p.value !== true) return false;
+    await db.put('settings', { ...cur, ...fields, status: 'paid', paidAt: p.data.d, paidHow: p.data.how, log: log('paid back') });
+    if (cur.rcptId) { const rc = await db.get('settings', cur.rcptId); if (rc) await db.put('settings', { ...rc, note: [String(rc.note || '').replace(/\s*· to pay back$/, ''), `paid back ${fmtDate(p.data.d)}`].filter(Boolean).join(' · ') }); }
+    toast('Marked paid back', 'ok'); return true;
+  }
+  if (r.value === 'ok') {
+    if (!fields.total) { toast('Type the total first', 'error'); return false; }
+    // the photos are copied into My files › Receipts (owner only) and become one of your VAT receipts
+    const ids = [];
+    for (const f of files) if (f.blob) ids.push((await addBlob(LIB, f.blob, `Receipt ${fields.date || today()} ${claimWho(c)}${/pdf/.test(f.type || '') ? '.pdf' : '.jpg'}`, VAT_FOLDER, { receipt: true })).id);
+    const rc = { id: cur.rcptId || 'vatrc-' + db.uid(), kind: 'vatRcpt', date: fields.date, supplier: fields.supplier, invNo: fields.invNo, total: fields.total, vat: fields.vat, rtype: fields.rtype, fileIds: ids, lineId: '',
+      note: [`Paid by ${claimWho(c)}`, fields.what, 'to pay back'].filter(Boolean).join(' · '), claimId: c.id, at };
+    await db.put('settings', rc);
+    await db.put('settings', { ...cur, ...fields, status: 'ok', okAt: at, rcptId: rc.id, log: log('approved') });
+    const d = rc.date ? await receiptToDrive(rc).catch(() => 'nodrive') : 'skip';
+    toast(`Approved: in My files › Receipts${d === 'ok' ? ' and the Google Drive VAT folder' : ''}. Marked to pay back to ${claimWho(c)}.`, 'ok');
+    return true;
+  }
+  return false;
+}
+async function renderClaims() {
+  const own = isOperative();
+  if (!own && !priced()) return vatLocked('Team receipts', renderClaims);
+  const all = (await claimList()).filter((c) => c.status !== 'draft');
+  const groups = own ? [['back', 'Sent back to you'], ['sent', 'With the office'], ['ok', 'Approved: to be paid back'], ['paid', 'Paid back']]
+    : [['sent', 'To check'], ['back', 'Sent back'], ['ok', 'Approved: to pay back'], ['paid', 'Paid back']];
+  const row = (c) => `<button type="button" class="doc-row cl-row" data-id="${esc(c.id)}"><span class="q-main"><b class="keep-case">${esc(c.supplier || 'Receipt')}</b><small>${esc([own ? '' : claimWho(c), c.date && fmtDate(c.date), c.what, c.site].filter(Boolean).join(' · '))}</small></span><span class="q-amt"><b>${c.total ? esc(euro(c.total)) : ''}</b>${claimChip(c)}</span></button>`;
+  const owed = {}; for (const c of all.filter((x) => x.status === 'ok')) owed[claimWho(c)] = (owed[claimWho(c)] || 0) + (Number(c.total) || 0);
+  app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>${own ? 'My receipts' : 'Team receipts'}</b><small>${own ? 'Receipts you paid for, to be paid back' : 'Receipts your team paid for · check, approve, pay back'}</small></div></header>
+    <main class="page">
+      ${own ? `<div class="row-btns"><button type="button" class="btn primary" id="cl-snap">${icon('camera')} Snap a receipt</button><label class="btn">${icon('image')} Gallery<input type="file" id="cl-gal" accept="image/*,application/pdf" multiple hidden></label></div>
+        <p class="small muted">Take a photo, type the shop, date, total and VAT, and send it. The office checks it and pays you back.</p>` : ''}
+      ${!own && Object.keys(owed).length ? `<section class="panel"><h3 class="sec-h" style="margin-top:0">To pay back</h3>${Object.entries(owed).map(([w, v]) => `<div class="doc-row"><span class="q-main"><b class="keep-case">${esc(w)}</b></span><span class="q-amt"><b>${esc(euro(v))}</b></span></div>`).join('')}</section>` : ''}
+      ${groups.map(([k, t]) => { const xs = all.filter((c) => c.status === k).sort((a, b) => String(b.sentAt || b.at).localeCompare(String(a.sentAt || a.at))); return xs.length ? `<h3 class="sec-h">${t} (${xs.length})</h3><div class="doc-list">${xs.map(row).join('')}</div>` : ''; }).join('')}
+      ${all.length ? '' : `<p class="muted">${own ? 'No receipts yet.' : 'No receipts from your team yet. Operatives send them with the Receipt button on their Home screen.'}</p>`}
+      ${own ? '' : '<p class="small muted">Approving a receipt copies its photo into My files › Receipts and the Google Drive VAT folder, as one of your VAT receipts noted "paid by … to pay back". Your accountant confirms how the VAT on staff receipts is treated.</p>'}
+    </main>`;
+  $('#back').onclick = back;
+  const again = () => renderClaims();
+  $('#cl-snap')?.addEventListener('click', () => snapClaim(again));
+  $('#cl-gal')?.addEventListener('change', async (e) => { const fs = [...e.target.files]; e.target.value = ''; for (const f of fs) await newClaim([f]); again(); });
+  $$('.cl-row').forEach((b) => (b.onclick = async () => { const c = all.find((x) => x.id === b.dataset.id); if (!c) return; if (await (own ? editClaim(c) : reviewClaim(c))) again(); }));
+}
+async function claimsToReview() { if (isOperative()) return 0; return (await db.all('settings')).filter((x) => x.kind === 'expense' && !x.deleted && x.status === 'sent').length; }
 async function pickReceiptPhotos(after, opts = {}) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
   wireCamera(inp, async (fs) => { const rs = await addReceipts(fs, opts); await fillReceipts(rs, opts); after(); }, { title: 'Receipt' });
@@ -14968,9 +15192,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.136.1';
+const VERSION_TAG = 'app v0.137.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Service timers pause on every floor when you sign out or switch to other work, and carry on when you sign back in to that site.';
+const WHATS_NEW = 'Team receipts: operatives snap receipts they paid for and send them to you to check, approve and pay back. Claude can read receipts with no API key inside the Claude app.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

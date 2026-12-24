@@ -3,9 +3,34 @@
   "downloads": {},
   "mcp": {
     "servers": [
-      { "server": "Google Drive", "tools": ["create_file", "download_file_content", "search_files"] },
-      { "server": "Google Calendar", "tools": ["create_event", "list_events", "update_event", "delete_event"] },
-      { "server": "Gmail", "tools": ["create_draft", "search_threads", "get_thread"] }
+      {
+        "server": "Google Drive",
+        "tools": [
+          "create_file",
+          "download_file_content",
+          "search_files"
+        ]
+      },
+      {
+        "server": "Google Calendar",
+        "tools": [
+          "create_event",
+          "list_events",
+          "update_event",
+          "delete_event"
+        ]
+      },
+      {
+        "server": "Gmail",
+        "tools": [
+          "create_draft",
+          "search_threads",
+          "get_thread"
+        ]
+      }
     ]
+  },
+  "sample": {
+    "images": true
   }
 }
