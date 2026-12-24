@@ -2523,3 +2523,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   there, so the owner reads them by typing there, or opens the Claude app after they reach that device — the Claude app can't sync).
   GUIDE_REV 135. Tested ($S/vt/cl.cjs, stand-in Claude). Live version 1798118020-a0ca (next base_version).
 - 24 Dec 2026: owner ran supabase/claims.sql ("that's done and fine"): team receipts are private per operative in the database.
+- 24 Dec 2026 (owner: "a script to tidy my Drive and a step by step guide"): one combined Apps Script = docs/tools/drive-tidy-2026.gs moves
+  (not yet run: period folders were still in the old VAT RETURNS 2026 folder) + the 142 receipt renames, functions preview / tidyAll,
+  steps written at the top. Kept in private/FSCF-DRIVE-TIDY-2026.gs (gitignored: holds file names) and uploaded to Drive › 0 READ
+  FIRST as "FSCF DRIVE TIDY SCRIPT 2026 (COPY INTO SCRIPT.GOOGLE.COM).txt" (1lmIzS8UNkCXrA8gzbo3VCYDSF0rly_S5). Moves keep file ids, so
+  the app's VAT matching is unaffected.
