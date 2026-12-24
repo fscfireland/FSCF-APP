@@ -384,13 +384,17 @@ export async function vatPackPdf({ key, ms, sales, sums, notes = '' }) {
 }
 // the whole year in one report: every period's figures side by side, totals, what is still missing, for the accountant
 // (owner, 24 Dec 2026: "can a report be generated from that VAT returns page")
-export async function vatYearPdf({ year, periods, draws = 0, drawN = 0, own = 0, ownN = 0, bank = null }) {
+export async function vatYearPdf({ year, periods, links = {}, contents = [], yearFolder = '', drawsBy = {}, draws = 0, drawN = 0, own = 0, ownN = 0, bank = null, notes = '' }) {
   const JsPDF = await loadJsPdf();
   const doc = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
   capsPdf(doc);
   const W = 297; const H = 210;
   const T = (f) => r2(periods.reduce((t, p) => t + (Number(f(p.sums)) || 0), 0));
-  head(doc, `VAT YEAR REPORT ${year}`, `Made ${fmt(new Date().toISOString())} · six two-month periods · for checking by the accountant, who prepares and files the returns`, W);
+  head(doc, `END OF YEAR VAT REPORT ${year}`, `Made ${fmt(new Date().toISOString())} · six two-month periods · audit file: every figure traces to a numbered bank line and a receipt`, W);
+  const linkCell = (text, url) => (url ? { content: text, url, styles: { textColor: [20, 80, 170], fontStyle: 'bold' } } : { content: '–', styles: { textColor: GREY } });
+  const linkTbl = (y0, headRow, body, cols) => doc.autoTable({ head: [headRow], body, startY: y0, margin: { left: 12, right: 12, bottom: 18 }, theme: 'grid',
+    styles: { fontSize: 8, cellPadding: 1.4, textColor: INK, lineColor: [170, 170, 170], lineWidth: 0.15, valign: 'top', overflow: 'linebreak' }, headStyles: { fillColor: CHAR, textColor: 255 }, columnStyles: cols,
+    didDrawCell: (d) => { if (d.section === 'body' && d.cell.raw?.url) doc.link(d.cell.x, d.cell.y, d.cell.width, d.cell.height, { url: d.cell.raw.url }); } });
   const rows = [
     ['Sales invoices (ex VAT)', (s) => euro(s.salesNet), () => euro(T((s) => s.salesNet))],
     ['VAT charged on sales', (s) => euro(s.salesVat), () => euro(T((s) => s.salesVat))],
@@ -407,28 +411,58 @@ export async function vatYearPdf({ year, periods, draws = 0, drawN = 0, own = 0,
     ['For the accountant (flagged)', (s) => String(s.acct), () => String(T((s) => s.acct))],
     ['Still missing', (s) => `${s.missing} · ${euro(s.missingEur)}`, () => `${T((s) => s.missing)} · ${euro(T((s) => s.missingEur))}`],
   ];
+  const dRow = ['Wages & drawings (not VAT)', ...periods.map((p) => { const d = drawsBy[p.key]; return d && (d.out || d.in) ? `${euro(d.out)}${d.in ? ` · in ${euro(d.in)}` : ''}` : '–'; }),
+    (() => { const o = Object.values(drawsBy).reduce((t, d) => t + d.out, 0); const i = Object.values(drawsBy).reduce((t, d) => t + d.in, 0); return `${euro(o)}${i ? ` · in ${euro(i)}` : ''}`; })()];
   const num = { halign: 'right' };
-  tbl(doc, 34, ['', ...periods.map((p) => periodShort(p.key)), 'Year'], rows.map(([l, f, t]) => [l, ...periods.map((p) => (p.sums.lines || p.sums.salesNet ? f(p.sums) : '–')), t()]),
+  let y0 = 34;
+  if (contents.length) {
+    linkTbl(y0, ['No.', 'In this audit file', 'What it is', 'Open'], contents.map((c, i) => [String(i + 1), c.name, c.what, linkCell('Open in Drive', c.url)]),
+      { 0: { cellWidth: 12, halign: 'right' }, 1: { cellWidth: 92, fontStyle: 'bold' }, 3: { cellWidth: 34 } });
+    y0 = doc.lastAutoTable.finalY + 5;
+  }
+  const lk = periods.map((p) => [periodShort(p.key), linkCell('Drive folder (all receipts)', links[p.key]?.folder), linkCell('Receipts in one PDF', links[p.key]?.pack), `${p.sums.have} matched · ${p.sums.missing} missing · ${p.sums.acct} flagged`]);
+  if (yearFolder) lk.push(['Whole year', linkCell('Year folder in Drive', yearFolder), '', 'every period folder is inside it']);
+  linkTbl(y0, ['VAT period', 'Download the receipts (tap)', '', 'Receipts'], lk, { 0: { cellWidth: 32, fontStyle: 'bold' }, 1: { cellWidth: 60 }, 2: { cellWidth: 50 } });
+  y0 = doc.lastAutoTable.finalY + 3;
+  doc.setFontSize(7.5); doc.setTextColor(...GREY); doc.text('The links open in Google Drive. The accountant needs access to the folders: share the year folder with them in Drive (the app does not share files).', 12, y0 + 2);
+  doc.addPage(); head(doc, `END OF YEAR VAT REPORT ${year}`, 'Figures by VAT period', W);
+  tbl(doc, 34, ['', ...periods.map((p) => periodShort(p.key)), 'Year'], [...rows.map(([l, f, t]) => [l, ...periods.map((p) => (p.sums.lines || p.sums.salesNet ? f(p.sums) : '–')), t()]), dRow],
     Object.fromEntries([[0, { cellWidth: 62, fontStyle: 'bold' }], ...periods.map((_, i) => [i + 1, num]), [periods.length + 1, { ...num, fontStyle: 'bold' }]]));
   let y = doc.lastAutoTable.finalY + 6;
-  const kept = [['Wages & drawings (kept out of the VAT returns)', `${drawN} · ${euro(draws)}`], ['Paid from your own money (kept to one side)', `${ownN} · ${euro(own)}`]];
+  if (notes) { tbl(doc, y, ['Notes for the accountant'], [[notes]], {}); y = doc.lastAutoTable.finalY + 6; }
+  const kept = [['Wages & drawings (kept out of the VAT returns; listed in the bank lines report)', `${drawN} · ${euro(draws)}`], ['Paid from your own money (kept to one side)', `${ownN} · ${euro(own)}`]];
   if (bank) kept.push(['Bank statement check', bank]);
   tbl(doc, y, ['Not in the VAT figures', ''], kept, { 1: { halign: 'right', cellWidth: 110 } });
   y = doc.lastAutoTable.finalY + 6;
-  const acc = periods.flatMap((p) => p.ms.filter((x) => x.acctNote).map((x) => [periodShort(p.key), `${x.payee || cleanDesc(x.desc)} – ${x.acctNote}`, fmt(x.date), euro(x.out)]));
-  if (acc.length) { tbl(doc, y, ['Period', 'For the accountant', 'Date', '€ paid'], acc, { 0: { cellWidth: 26 }, 2: { cellWidth: 24 }, 3: { halign: 'right', cellWidth: 26 } }); y = doc.lastAutoTable.finalY + 6; }
-  const miss = periods.flatMap((p) => p.ms.filter((x) => x.st === 'missing').map((x) => [periodShort(p.key), `${x.payee || cleanDesc(x.desc)}${x.note ? ' – ' + x.note : ''}`, fmt(x.date), euro(x.out)]));
-  tbl(doc, y, ['Period', 'Still missing an invoice or receipt', 'Date', '€ paid'], miss.length ? miss : [['', 'Nothing missing', '', '']], { 0: { cellWidth: 26 }, 2: { cellWidth: 24 }, 3: { halign: 'right', cellWidth: 26 } });
+  const no = (x) => (x.lineNo ? String(x.lineNo) : '');
+  const acc = periods.flatMap((p) => p.ms.filter((x) => x.acctNote).map((x) => [no(x), periodShort(p.key), `${x.payee || cleanDesc(x.desc)} – ${x.acctNote}`, fmt(x.date), euro(x.out)]));
+  if (acc.length) { tbl(doc, y, ['Bank line', 'Period', 'For the accountant', 'Date', '€ paid'], acc, { 0: { cellWidth: 18, halign: 'right' }, 1: { cellWidth: 26 }, 3: { cellWidth: 24 }, 4: { halign: 'right', cellWidth: 26 } }); y = doc.lastAutoTable.finalY + 6; }
+  const miss = periods.flatMap((p) => p.ms.filter((x) => x.st === 'missing').map((x) => [no(x), periodShort(p.key), `${x.payee || cleanDesc(x.desc)}${x.note ? ' – ' + x.note : ''}`, fmt(x.date), euro(x.out)]));
+  tbl(doc, y, ['Bank line', 'Period', 'Still missing an invoice or receipt', 'Date', '€ paid'], miss.length ? miss : [['', '', 'Nothing missing', '', '']], { 0: { cellWidth: 18, halign: 'right' }, 1: { cellWidth: 26 }, 3: { cellWidth: 24 }, 4: { halign: 'right', cellWidth: 26 } });
   y = doc.lastAutoTable.finalY + 6;
   const sales = periods.flatMap((p) => p.sales);
   if (sales.length) tbl(doc, y, ['Sales invoice', 'Date', 'Customer / site', 'Net', 'VAT', 'Total'], sales.map((s) => [s.ref + (s.rc ? ' (RC)' : ''), fmt(s.date), [s.cust, s.site].filter(Boolean).join(' · '), euro(s.net), s.rc ? `PC pays ${euro(s.pcVat)}` : euro(s.vat), euro(s.total)]), { 3: num, 4: num, 5: num });
-  foot(doc, W, H, `Figures from the bank lines (FSCF tab of your workbook and any statements loaded), receipts and invoices recorded in the FSCF app. An estimate for checking, not a VAT return. RC = reverse charge. ${VAT_REF}`);
+  doc.addPage(); head(doc, `END OF YEAR VAT REPORT ${year}`, 'How this report was made (for an audit)', W);
+  tbl(doc, 34, ['Item', 'How it was done'], [
+    ['Bank lines', 'Every payment and receipt of the year from the FSCF tab of the owner\'s invoices and quotes workbook (his bank ledger) and any AIB statements loaded as CSV. Each line has a number (No.) in the bank lines report, in date order; the same numbers are used in this report.'],
+    ['Bank check', bank || 'Not recorded for this year.'],
+    ['Matching a receipt', 'A payment is matched to: a receipt photo saved in the app against it; else a receipt of the same amount (±1c) within 10 days; else a file in that period\'s Google Drive VAT folder whose name carries the amount, the invoice number or the supplier name; else a known supplier folder or count rule (fuel, parking, tolls, food). (FSCF practice)'],
+    ['Statuses', 'Invoice / receipt = a copy is held. Payment receipt only = a payment confirmation, not a VAT invoice. No receipt needed = insurance, motor tax, Revenue, loans, bank charges (no VAT). No VAT to claim = food / hotel. For the accountant = flagged with a reason. Missing = no copy found yet.'],
+    ['Kept out of the VAT figures', 'Wages and drawings (FSCF tab category EQUITY / CAPITAL / DRAWINGS or wages words) and purchases paid from personal money (owner-funded table of the FSCF tab). They are still listed, numbered, in the bank lines report.'],
+    ['Sales', 'Sales invoices from the workbook register and invoices made in the app, dated in the period. Work for principal contractors under the reverse charge (RCT) shows no VAT charged: the principal contractor accounts for it.'],
+    ['Subcontractors', 'Invoices from subcontractors under RCT: VAT at 13.5 % is due and claimed back in the same return (net nil, to check with the accountant).'],
+    ['VAT on receipts', 'Only the VAT typed in or read from receipts in the app is added up, so purchase VAT is usually under-counted: the accountant works it out from the receipts.'],
+    ['Copies', 'Receipt PDFs per period are the receipt photos saved in the app plus the matched files downloaded from Drive, merged in date order of the payments. Sales invoice copies are the owner\'s own copy where one was added, else made by the app from the workbook tab or the app invoice.'],
+    ['Records', 'Keep this file and the receipts for at least 6 years (Revenue record keeping, to be confirmed with the accountant).'],
+    ['References', VAT_REF],
+  ], { 0: { cellWidth: 46, fontStyle: 'bold' } });
+  foot(doc, W, H, 'From the FSCF tab bank lines and the receipts / invoices in the FSCF app. An estimate for checking, not a VAT return. RC = reverse charge.');
   stampDoc(doc, 'oth-vatyear');
   return doc.output('blob');
 }
 // every bank line of the year (FSCF tab of the workbook + any statements loaded), month by month with totals
 // (owner, 24 Dec 2026: "and a report of my bank statements or FSCF tab")
-export async function vatBankPdf({ year, rows, note = '' }) {
+export async function vatBankPdf({ year, rows, note = '', notes = '' }) {
   const JsPDF = await loadJsPdf();
   const doc = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
   capsPdf(doc);
@@ -439,18 +473,45 @@ export async function vatBankPdf({ year, rows, note = '' }) {
   const bold = { fontStyle: 'bold', fillColor: [240, 232, 225] };
   for (const m of months) {
     const xs = rows.filter((x) => x.date.startsWith(m));
-    for (const x of xs) body.push([fmt(x.date), x.desc || '', x.tab || '', x.payee || '', x.out ? euro(x.out) : '', x.in ? euro(x.in) : '', x.status || '']);
+    for (const x of xs) {
+      const fill = x.flag === 'missing' ? [255, 214, 214] : x.flag === 'acct' ? [255, 228, 196] : x.flag === 'draw' ? [218, 232, 248] : null;
+      const cells = [String(x.no), fmt(x.date), x.desc || '', x.tab || '', x.payee || '', x.out ? euro(x.out) : '', x.in ? euro(x.in) : '', x.status || ''];
+      body.push(fill ? cells.map((c, i) => ({ content: c, styles: { fillColor: fill, ...(i === 0 || i === 7 ? { fontStyle: 'bold' } : {}), ...(i === 5 || i === 6 ? { halign: 'right' } : {}) } })) : cells);
+    }
     const lbl = new Date(m + '-15T12:00:00').toLocaleDateString('en-IE', { month: 'long', year: 'numeric' });
-    body.push([{ content: `${lbl}: ${xs.length} lines`, colSpan: 4, styles: bold }, { content: euro(sum(xs, 'out')), styles: { ...bold, halign: 'right' } }, { content: euro(sum(xs, 'in')), styles: { ...bold, halign: 'right' } }, { content: '', styles: bold }]);
+    body.push([{ content: `${lbl}: ${xs.length} lines`, colSpan: 5, styles: bold }, { content: euro(sum(xs, 'out')), styles: { ...bold, halign: 'right' } }, { content: euro(sum(xs, 'in')), styles: { ...bold, halign: 'right' } }, { content: '', styles: bold }]);
   }
   const by = {}; for (const x of rows) { const k = x.status || 'Other'; by[k] ||= { n: 0, out: 0, in: 0 }; by[k].n++; by[k].out += x.out || 0; by[k].in += x.in || 0; }
   tbl(doc, 34, ['Status', 'Lines', '€ out', '€ in'], [...Object.entries(by).map(([k, v]) => [k, String(v.n), euro(v.out), euro(v.in)]), [{ content: 'Year', styles: { fontStyle: 'bold' } }, String(rows.length), euro(sum(rows, 'out')), euro(sum(rows, 'in'))]],
     { 1: { halign: 'right', cellWidth: 20 }, 2: { halign: 'right', cellWidth: 34 }, 3: { halign: 'right', cellWidth: 34 } });
   let y = doc.lastAutoTable.finalY + 6;
+  if (notes) { tbl(doc, y, ['Notes for the accountant'], [[notes]], {}); y = doc.lastAutoTable.finalY + 5; }
   if (note) { doc.setFontSize(8.5); doc.setTextColor(...GREY); const t = doc.splitTextToSize(note, W - 24); doc.text(t, 12, y); y += t.length * 4 + 3; }
-  tbl(doc, y, ['Date', 'Bank description', 'FSCF tab (category · ref · note)', 'Paid to', '€ out', '€ in', 'Status'], body,
-    { 0: { cellWidth: 20 }, 1: { cellWidth: 62 }, 2: { cellWidth: 60 }, 4: { halign: 'right', cellWidth: 22 }, 5: { halign: 'right', cellWidth: 22 }, 6: { cellWidth: 34 } });
-  foot(doc, W, H, `Bank lines from the FSCF tab of your workbook (and any AIB statements loaded as CSV), with the status the app gives each one. ${VAT_REF}`);
+  doc.setFontSize(8.5); doc.setTextColor(...INK);
+  doc.setFillColor(255, 214, 214); doc.rect(12, y - 3, 6, 4, 'F'); doc.text('Missing an invoice or receipt', 20, y);
+  doc.setFillColor(255, 228, 196); doc.rect(82, y - 3, 6, 4, 'F'); doc.text('Flagged for the accountant', 90, y);
+  doc.setFillColor(218, 232, 248); doc.rect(140, y - 3, 6, 4, 'F'); doc.text('Wages & drawings (not VAT)', 148, y);
+  y += 5; doc.setTextColor(...GREY); doc.text('Each line has a number (No.): the lists at the end (missing, flagged, wages & drawings) give the same numbers.', 12, y); y += 5;
+  tbl(doc, y, ['No.', 'Date', 'Bank description', 'FSCF tab (category · ref · note)', 'Paid to', '€ out', '€ in', 'Status'], body,
+    { 0: { cellWidth: 12, halign: 'right' }, 1: { cellWidth: 20 }, 2: { cellWidth: 58 }, 3: { cellWidth: 56 }, 5: { halign: 'right', cellWidth: 22 }, 6: { halign: 'right', cellWidth: 22 }, 7: { cellWidth: 32 } });
+  const endList = (title, xs, fill) => {
+    if (!xs.length) return;
+    doc.addPage(); head(doc, `BANK LINES ${year}`, `${title}: ${xs.length} lines · ${euro(sum(xs, 'out'))}`, W);
+    tbl(doc, 34, ['No.', 'Date', 'Paid to / bank description', '€ paid', 'Note'], xs.map((x) => [String(x.no), fmt(x.date), [x.payee, x.desc].filter(Boolean).join(' – '), euro(x.out), x.why || '']),
+      { 0: { cellWidth: 14, halign: 'right', fontStyle: 'bold', fillColor: fill }, 1: { cellWidth: 22 }, 3: { halign: 'right', cellWidth: 24 }, 4: { cellWidth: 90 } });
+  };
+  endList('Missing an invoice or receipt', rows.filter((x) => x.flag === 'missing'), [255, 214, 214]);
+  endList('Flagged for the accountant', rows.filter((x) => x.flag === 'acct'), [255, 228, 196]);
+  const dr = rows.filter((x) => x.flag === 'draw');
+  if (dr.length) {
+    doc.addPage(); head(doc, `BANK LINES ${year}`, `Wages & drawings: ${dr.length} lines · out ${euro(sum(dr, 'out'))} · in ${euro(sum(dr, 'in'))} (kept out of the VAT returns)`, W);
+    const ms = [...new Set(dr.map((x) => x.date.slice(0, 7)))].sort();
+    tbl(doc, 34, ['Month', 'Lines', '€ out (wages / drawings)', '€ in (money put in)'], [...ms.map((m) => { const xs = dr.filter((x) => x.date.startsWith(m)); return [new Date(m + '-15T12:00:00').toLocaleDateString('en-IE', { month: 'long', year: 'numeric' }), String(xs.length), euro(sum(xs, 'out')), euro(sum(xs, 'in'))]; }), [{ content: 'Year', styles: { fontStyle: 'bold' } }, String(dr.length), euro(sum(dr, 'out')), euro(sum(dr, 'in'))]],
+      { 1: { halign: 'right', cellWidth: 20 }, 2: { halign: 'right', cellWidth: 50 }, 3: { halign: 'right', cellWidth: 50 } });
+    tbl(doc, doc.lastAutoTable.finalY + 6, ['No.', 'Date', 'Bank description', 'FSCF tab', '€ out', '€ in'], dr.map((x) => [String(x.no), fmt(x.date), x.desc || '', x.tab || '', x.out ? euro(x.out) : '', x.in ? euro(x.in) : '']),
+      { 0: { cellWidth: 14, halign: 'right', fontStyle: 'bold', fillColor: [218, 232, 248] }, 1: { cellWidth: 22 }, 4: { halign: 'right', cellWidth: 24 }, 5: { halign: 'right', cellWidth: 24 } });
+  }
+  foot(doc, W, H, 'Bank lines from the FSCF tab of your workbook (and any AIB statements loaded as CSV), with the status the app gives each one.');
   stampDoc(doc, 'oth-vatbank');
   return doc.output('blob');
 }

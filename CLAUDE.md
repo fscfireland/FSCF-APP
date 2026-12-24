@@ -2399,3 +2399,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   status totals), all sales invoices (salesAllPdf) and supplier invoices / receipts per period (receipt photos in the app + matched
   Drive files via driveDownload, merged; Drive not reachable → said once). Files in My files › Receipts; done dialog lists them.
   GUIDE_REV 127. Live version 1798103064-52c1 (next base_version).
+- v0.134.2 (24 Dec 2026, owner: notes for the accountant, numbered bank lines with the missing ones highlighted and listed, wages &
+  drawings, "a full end of year report … if it was ever audited", "a link to download all the receipts … by VAT return period"):
+  year report dialog: Notes for the accountant (lists.vatYearNotes[y], printed at the top of both reports), tick "Save the whole file
+  in Google Drive" (each period's receipts PDF → its period folder via vatDriveFolder, the rest → the year root folder; fileToDrive).
+  vatYearPdf page 1 = contents of the audit file with Open in Drive links + per-period links (Drive folder, receipts in one PDF,
+  year folder; autoTable didDrawCell doc.link); then figures (+ Wages & drawings row per period), lists with bank line numbers;
+  last page "How this report was made (for an audit)" + references. vatBankPdf: No. column (date order, same numbers in the year
+  report), missing red / flagged orange / wages blue rows + legend, end lists (missing, flagged, wages & drawings by month + lines).
+  The accountant only opens the links once the owner shares the year folder with him in Drive. GUIDE_REV 129.
+  Live version 1798103561-ea82 (next base_version).
