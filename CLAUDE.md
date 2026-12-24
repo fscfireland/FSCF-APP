@@ -2568,3 +2568,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   connector: owner uploads it) and FSCF PRICING HUB 2027 REV 3 (REV 2 + the tab after its LARGE PD, identical to REV 77's; Drive
   Pricing Hub 1lab_XUbNxl_hQCqbz9CDOxj8aIGiO6TG); both by scratchpad dp/build3.py, LibreOffice recalc 0 differences, prices = REV 2.
   Live version 1798127604-3913 (next base_version).
+- v0.138.1 (24 Dec 2026, owner: "the JOHN quote A-001 on the app should be removed and deleted"): removeTestInvoice also deletes
+  (tombstone, syncs) app quotes numbered A-001 whose customer / site / title has the word JOHN. Workbook quotes not touched.
+  Live version: see the next note (next base_version).

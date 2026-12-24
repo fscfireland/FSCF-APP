@@ -5314,6 +5314,12 @@ async function removeTestInvoice() {
     const words = [d.cust?.id, ...(d.cust?.lines || []), ...(d.site?.lines || []), d.cust?.name].filter(Boolean).join(' ');
     if (/\bHERE\b/i.test(words)) await db.remove('quotes', d.id);
   }
+  // Owner, 24 Dec 2026: the JOHN quote A-001 made in the app is a test: remove it
+  for (const d of await db.all('quotes')) {
+    if (d.kind !== 'Q' || !/^A-?0*1$/i.test(String(d.quote || '').trim())) continue;
+    const words = [d.cust?.id, ...(d.cust?.lines || []), ...(d.site?.lines || []), d.cust?.name, d.title].filter(Boolean).join(' ');
+    if (/\bJOHN\b/i.test(words)) await db.remove('quotes', d.id);
+  }
 }
 async function fixOldDoorTypes() {
   for (const d of await db.allRaw('doors')) {
@@ -15231,9 +15237,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.138.0';
+const VERSION_TAG = 'app v0.138.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Replacement doorset prices: a door marked for door and frame replacement shows its price from your FSCF APP PRICING (door style + 30 / 60 min), and the quote from report prices it. Change them on the Costing page.';
+const WHATS_NEW = 'Test quote A-001 (JOHN) removed';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
