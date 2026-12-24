@@ -151,8 +151,33 @@ export async function backupToDrive(projects, { library = false, folderId = '', 
   if (!st.mcp) return { unavailable: st.reason };
   const mcp = st.mcp;
   onProgress('Gathering your sites, drawings, photos and files…');
-  const { data, videosLeftOut } = await collectBackup(projects, { library });
-  const parts = splitBackup(data, 12 * 1048576);
+  // v0.135.4 (owner's phone went "Aw, Snap" while idle = the daily backup ran out of memory): the backup is no longer
+  // built whole in memory. Records are read and turned into text one at a time, and each part (up to 12 MB) is sent to
+  // Drive and dropped before the next is made, so only one part is ever held.
+  const LIMIT = 12 * 1048576;
+  let videosLeftOut = 0;
+  const settings = await db.all('settings');
+  const quotes = library ? await db.all('quotes') : undefined;
+  const extra = JSON.stringify(settings).length + (quotes ? JSON.stringify(quotes).length : 0);
+  const exportedAt = new Date().toISOString();
+  const blank = () => ({ format: FORMAT, version: 1, exportedAt, projects: [], plans: [], doors: [], photos: [], files: [], settings, quotes, size: extra });
+  async function* records() {
+    for (const p of projects) {
+      yield ['projects', p];
+      for (const store of ['plans', 'doors', 'photos', 'files']) {
+        for (const r of await db.byIndex(store, 'projectId', p.id)) {
+          if ((store === 'photos' && r.kind === 'video') || (store === 'files' && r.size > 50 * 1048576)) { videosLeftOut++; continue; }
+          yield [store, r];
+        }
+      }
+    }
+    if (library) {
+      for (const r of await db.byIndex('files', 'projectId', 'library')) {
+        if (r.size > 50 * 1048576) { videosLeftOut++; continue; }
+        yield ['files', r];
+      }
+    }
+  }
   const stamp = new Date().toISOString().slice(0, 16).replace('T', '_').replace(':', '-');
   const name = projects.length === 1 ? safeName(projects[0].site || projects[0].client) : 'all-sites';
   const newFolder = async () => {
@@ -165,9 +190,12 @@ export async function backupToDrive(projects, { library = false, folderId = '', 
   // made only if that folder has been deleted
   let folder = DRIVE_FOLDER_ID || folderId || (await newFolder());
   let first = null;
-  for (const [i, part] of parts.entries()) {
-    const title = `FSCF_backup_${name}_${stamp}${parts.length > 1 ? `_part${i + 1}of${parts.length}` : ''}.json`;
-    onProgress(parts.length > 1 ? `Sending part ${i + 1} of ${parts.length} to Google Drive…` : 'Sending to Google Drive…');
+  let i = 0;
+  const sendPart = async (cur, last) => {
+    const { size, ...part } = cur;
+    part.part = i + 1;
+    const title = `FSCF_backup_${name}_${stamp}${last && i === 0 ? '' : `_part${i + 1}`}.json`;
+    onProgress(`Sending part ${i + 1} to Google Drive…`);
     const blob = new Blob([JSON.stringify(part)], { type: 'application/json' });
     const send = (parentId) => mcp.callTool(DRIVE, 'create_file', {
       title,
@@ -191,8 +219,18 @@ export async function backupToDrive(projects, { library = false, folderId = '', 
       } else throw e;
     }
     first ||= r?.payload;
+    i++;
+  };
+  let cur = blank();
+  for await (const [store, rec] of records()) {
+    const r = await serialise(rec);
+    const n = JSON.stringify(r).length;
+    if (cur.size + n > LIMIT && cur.size > extra) { await sendPart(cur, false); cur = blank(); }
+    cur[store].push(r);
+    cur.size += n;
   }
-  return { parts: parts.length, videosLeftOut, folderId: folder, folderUrl: `https://drive.google.com/drive/folders/${folder}` };
+  await sendPart(cur, true);
+  return { parts: i, videosLeftOut, folderId: folder, folderUrl: `https://drive.google.com/drive/folders/${folder}` };
 }
 
 // Plain-language message for a Drive backup that failed

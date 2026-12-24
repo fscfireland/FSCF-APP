@@ -2473,3 +2473,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (before, they opened the phone's camera app, and Android can close Chrome's page in the background while it is open → reload
   / Aw, Snap). Asked the owner which screen he was on when it happened.
   Live version 1798115054-6f11 (next base_version).
+- v0.135.4 (24 Dec 2026, owner: "Aw, Snap" on the web address "sitting idle"): CAUSE = the once-a-day automatic Drive backup
+  (autoBackupTick every 15 min, runs once signed in to Google, i.e. after the new Home Google button) built the WHOLE backup in
+  memory (every photo / receipt / library PDF as base64, then JSON copies) → the phone ran out of memory; it retried 15 min later.
+  backup.js backupToDrive now streams: records read and serialised one at a time (async generator), each part (≤ 12 MB, with
+  settings + quotes as before) sent and dropped before the next; parts named _part1, _part2… (a single part has no suffix);
+  `parts` count only known at the end. Test ($S/vt/bk.cjs): 80 MB of files → 10 parts, heap peak ~41 MB. backupFile / Save a
+  file (manual, failure box only) still builds in memory. __qa.bkDrive.
