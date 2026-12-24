@@ -2415,3 +2415,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   own money, row shows "card statement line on file". Per-period extracts (business lines only, cut from the statements; personal
   spending left out) are in the Jan–Feb, Mar–Apr and May–Jun Drive VAT folders and listed with Open in Drive on the year report
   contents. A card line is proof of payment only, not a VAT invoice. Live version 1798104547-6c14 (next base_version).
+- v0.134.4 (24 Dec 2026, owner: some payments the owner-funded table calls "Tesco credit card" were paid from the business
+  account): private/card-paid-2026.json carries the business AIB statement lines (bizLines, date + amount, rev 2); vatData drops
+  the own-money mark from any FSCF tab line found on the business statement (± 3 days), unless it is a confirmed card line. The
+  synced row vatdrv-card is re-copied when the built-in rev is newer. Three supplier invoices from his email filed in the May–Jun
+  Drive VAT folder (details in private/vat-drive-2026.json).

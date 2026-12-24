@@ -7819,7 +7819,7 @@ async function renderCustomers() {
 // needed. Rules and sources in vat.js. Owner only (priced()).
 async function vatData() {
   // the private built-in card list goes into a synced owner-only row once, so the web address gets it too
-  if (typeof __CARD_PAID__ !== 'undefined' && __CARD_PAID__ && !isOperative() && !(await db.getRaw('settings', 'vatdrv-card'))) {
+  if (typeof __CARD_PAID__ !== 'undefined' && __CARD_PAID__ && !isOperative() && ((await db.getRaw('settings', 'vatdrv-card'))?.rev || 0) < (__CARD_PAID__.rev || 1)) {
     await db.put('settings', { id: 'vatdrv-card', kind: 'vatDrive', ...__CARD_PAID__ });
   }
   const all = await db.all('settings');
@@ -7876,6 +7876,15 @@ async function vatData() {
       hit.cardFile = card.files?.[c.period] || card.files?.[periodOf(c.date)] || null;
       hit.cardLine = `${c.cdesc} ${c.card.toFixed(2)} on ${c.cdate.split('-').reverse().join('/')}`;
       if (!ownAt.has(hit)) ownAt.set(hit, { source: card.source || 'Personal credit card' });
+    }
+  }
+  // a payment that is on the business AIB statement left the business account, so it is never own money, whatever
+  // the owner-funded table says (owner, 24 Dec 2026: Inniskeen, Caulfields, Homescapes were wrongly in it)
+  const biz = card?.bizLines || [];
+  if (biz.length) {
+    for (const [l] of [...ownAt]) {
+      const a = l.out || -(l.in || 0);
+      if (!l.cardFile && biz.some(([d, v]) => Math.abs(v - a) < 0.011 && near(d, l.date))) ownAt.delete(l);
     }
   }
   state.vatCard = card;
@@ -14810,9 +14819,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.134.3';
+const VERSION_TAG = 'app v0.134.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns: business purchases found on your personal credit card statements are now with your own-money payments, with the statement lines in Drive and linked from the year report.';
+const WHATS_NEW = 'VAT returns: payments that went through the business account are no longer counted as paid from your own money.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
