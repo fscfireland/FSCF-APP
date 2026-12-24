@@ -2536,3 +2536,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   panel single / wide / extra wide, small vision per leaf, leaf and a half. Generator: session scratchpad dp/build.py (not kept). Copies
   in private/ (gitignored). Workbook too big for the Drive connector (10 MB): owner to upload it; review PDF is in the Pricing Hub folder.
   Not yet in the app (ask before linking door type prices into quotes).
+- 24 Dec 2026 (owner: "PDF breakdown is good but I need it in Excel very much like my LARGE PD so I can check you have all elements"):
+  INVOICES AND QUOTES REV 79 (made from REV 77, replaces REV 78): FSCF APP PRICING tab rebuilt in the LARGE PD layout (same
+  columns, styles and widths): rows 1–6 = LARGE PD headers, row 3 unit prices linked to 'LARGE PD'!J3:DV3; rows 7–34 E30Sa4
+  types 1–28, rows 35–62 E60Sa4; every quantity = ='LARGE PD'!<col><model row> (white) or + n × extra-over row (peach);
+  DX SUMPRODUCT, DY = 600 + extra-over labour, EH, EI, EJ ×1.3, F / G / H ×1.2 / I ×1.15. Rows 65–76 = extra-over build-ups
+  EO-SP / OPS / OPW / OPX / SV / BL per rating (yellow quantity + labour inputs). Notes 78–86. 3,035 formulas, LibreOffice recalc
+  0 differences; prices equal REV 78. Generator: session scratchpad dp/build2.py (reuses build.py's tables). Copy in private/.
