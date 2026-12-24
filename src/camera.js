@@ -26,7 +26,9 @@ export function snapPhotos({ title = 'Photos' } = {}) {
     const video = wrap.querySelector('video');
     const shots = [];
     let stream = null;
-    const finish = (val) => { stream?.getTracks().forEach((t) => t.stop()); wrap.remove(); resolve(val); };
+    const urls = [];
+    // stop the camera, free the thumbnails (v0.135.3: the web address crashed with "Aw, Snap" on the owner's phone)
+    const finish = (val) => { stream?.getTracks().forEach((t) => t.stop()); video.srcObject = null; urls.forEach((u) => URL.revokeObjectURL(u)); wrap.remove(); resolve(val); };
     wrap.querySelector('.cam-cancel').onclick = () => finish([]);
     wrap.querySelector('.cam-done').onclick = () => finish(shots);
     wrap.querySelector('.cam-shoot').onclick = () => {
@@ -36,12 +38,13 @@ export function snapPhotos({ title = 'Photos' } = {}) {
       c.getContext('2d').drawImage(video, 0, 0);
       wrap.classList.add('cam-flash'); setTimeout(() => wrap.classList.remove('cam-flash'), 120);
       c.toBlob((b) => {
+        c.width = 0; c.height = 0; // free the full-size canvas straight away
         if (!b) return;
         const f = new File([b], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
         shots.push(f);
         wrap.querySelector('.cam-n').textContent = `${shots.length} taken`;
         const im = document.createElement('img');
-        im.src = URL.createObjectURL(b); im.alt = `Photo ${shots.length}`;
+        im.src = URL.createObjectURL(b); urls.push(im.src); im.alt = `Photo ${shots.length}`;
         wrap.querySelector('.cam-thumbs').prepend(im);
       }, 'image/jpeg', 0.9);
     };
@@ -61,12 +64,14 @@ export function wireCamera(input, onFiles, { title } = {}) {
     toastAction(`Photo added`, 'Take another', () => input.click());
   };
   input.onchange = (e) => { const files = [...e.target.files]; e.target.value = ''; if (files.length) fallback(files); };
-  label?.addEventListener('click', (e) => {
+  const live = () => snapPhotos({ title }).then((files) => {
+    if (files === null) { toastAction('The camera could not start here', 'Use the camera app', () => input.click()); return; }
+    if (files.length) onFiles(files);
+  });
+  if (!label) { input._live = liveOk() ? live : null; return; }
+  label.addEventListener('click', (e) => {
     if (e.target === input || !liveOk()) return; // phone's camera app (inside the Claude app)
     e.preventDefault();
-    snapPhotos({ title }).then((files) => {
-      if (files === null) { toastAction('The camera could not start here', 'Use the camera app', () => input.click()); return; }
-      if (files.length) onFiles(files);
-    });
+    live();
   });
 }

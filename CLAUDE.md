@@ -2466,3 +2466,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   GUIDE_REV 132 (text only). Crash: not reproduced here (Home idle 12 s on the S9+: no redraw loop, heap steady ~21 MB, no
   errors); asked the owner where (Claude app or web address) and what he was doing.
   Live version 1798114855-f099 (next base_version).
+- v0.135.3 (24 Dec 2026, owner: the web address on his phone went white with "Aw, Snap" twice = Chrome ran out of memory): not
+  reproduced; Home idle and the automatic App guide PDFs measured fine (heap peak ~30 MB). Memory fixes in camera.js: each shot's
+  full-size canvas freed at once, thumbnails' object URLs revoked and the stream detached on Done / Cancel; wireCamera on an input
+  with no <label> sets input._live, so Home › Receipt and the VAT Receipt photo open the app's own camera on the web address
+  (before, they opened the phone's camera app, and Android can close Chrome's page in the background while it is open → reload
+  / Aw, Snap). Asked the owner which screen he was on when it happened.

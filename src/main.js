@@ -8116,7 +8116,7 @@ async function snapReceipt() {
       undated ? 'add the date to file it in Drive' : ''].filter(Boolean).join(' · ');
     toast(msg, ok && !no ? 'ok' : undefined);
   }, { title: 'Receipt' });
-  inp.click();
+  if (inp._live) inp._live(); else inp.click(); // web address: the app's own camera (Chrome stays in front, uses less memory)
 }
 // receipts with a date that are not in Drive yet go when Drive can be reached (after a Drive backup, or on the VAT page)
 async function receiptsToDrive() {
@@ -8129,7 +8129,7 @@ async function receiptsToDrive() {
 async function pickReceiptPhotos(after, opts = {}) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
   wireCamera(inp, async (fs) => { const rs = await addReceipts(fs, opts); await fillReceipts(rs, opts); after(); }, { title: 'Receipt' });
-  inp.click();
+  if (inp._live) inp._live(); else inp.click();
 }
 // a year whose Drive folder lists are neither built in nor saved within the last 12 hours
 const vatNeedsDrive = (y) => [1, 2, 3, 4, 5, 6].map((p) => `${y}-${p}`).some((k) => vatFolderId(k) && !(VAT_DRIVE_2026[k] || []).length && !(state.vatStore?.[k] && Date.now() - Date.parse(state.vatStore[k].at || 0) < 12 * 3600e3));
@@ -14948,9 +14948,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.135.2';
+const VERSION_TAG = 'app v0.135.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Home bar: status dots removed and buttons spaced evenly on the laptop.';
+const WHATS_NEW = 'Camera uses less memory; on the web address the Receipt button opens the app camera so the page is not closed.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
