@@ -2501,3 +2501,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   about €20 / year. Photos ~0.4 MB each after the app's compression; a busy operative ~10,000 photos a year ≈ 4–5 GB / year,
   so 5 users ≈ 25 GB / year, inside 100 GB for about 4 years. (3) OPERATIVE RECEIPTS for the owner's review (asked 24 Dec 2026).
   (4) SERVICE TIMER follows sign in / out on all floors of a visit (asked 24 Dec 2026).
+  v0.136.0 live version 1798116205-5d53 (next base_version).
