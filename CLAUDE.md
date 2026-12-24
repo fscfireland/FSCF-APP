@@ -2571,3 +2571,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.138.1 (24 Dec 2026, owner: "the JOHN quote A-001 on the app should be removed and deleted"): removeTestInvoice also deletes
   (tombstone, syncs) app quotes numbered A-001 whose customer / site / title has the word JOHN. Workbook quotes not touched.
   Live version 1798128162-6b1d (next base_version).
+- v0.138.2 (24 Dec 2026, owner: "only €50 difference between 30 and 60 … 30 min leaf €200, 60 min leaf €290, update everything"):
+  his LARGE PD had FD30 M.T.O (AI3) and FD60 M.T.O (AJ3) both at €310. Set to €200 / €290 (owner) in LARGE PD row 3 by scratchpad
+  dp/leaf.py (package edit, fullCalcOnLoad), then build3.py / sep.py again: FSCF APP PRICING REV 3 (Drive Pricing Hub
+  1WVbmlRASxAIKorymALj9X5BrUYmcRZ8H), FSCF PRICING HUB 2027 REV 4 (10vf-WObDmZtAaSFsh0FH6-1u6OCO2ZBP), INVOICES AND QUOTES REV 81
+  (8.7 MB: owner uploads it); copies in private/. LibreOffice recalc 0 differences (2,987 formulas each). Seals: 60 min rows in his
+  LARGE PD have their own seals (owner: "60 doesn't keep the same seals"), kept as they are. Flush leaf columns AG / AH ignored (owner).
+  src/dtprices.js regenerated from REV 3 (scratchpad dp/dtgen.py). Type 1 E30Sa €1,955.40, E60Sa €2,181.53.
+  Live version 1798128749-2c83 (next base_version).
