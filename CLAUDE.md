@@ -2502,3 +2502,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   so 5 users ≈ 25 GB / year, inside 100 GB for about 4 years. (3) OPERATIVE RECEIPTS for the owner's review (asked 24 Dec 2026).
   (4) SERVICE TIMER follows sign in / out on all floors of a visit (asked 24 Dec 2026).
   v0.136.0 live version 1798116205-5d53 (next base_version).
+- v0.136.1 (24 Dec 2026, owner: "only time logged against a service should show on its clock … logging out to do another task
+  would pause the timer and logging back in would continue it on all floors"): signInOut → `svcFollowsSignIn(siteId)`: sign out
+  or switch to other time / another site pauses every running live service of the other sites (all floors); sign in / switch to
+  a site resumes every paused, not-ended service of that site; toast says how many floors. Manual Pause / Resume unchanged.
+  __qa.svcFollow; tested ($S/vt/svc.cjs). GUIDE_REV 134 (text only).
