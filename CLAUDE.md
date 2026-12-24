@@ -2459,3 +2459,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   one column per button via --rnd-n set by fitRoundRow, copper bottom edge, thin dividers), copper icons, white words; states as a
   small dot (::after): Lock grey / green unlocked, Google grey / green, Sync grey / green / orange, Backup green / orange / red.
   Same ids and taps as before. CSS block "v0.135.1" at the end of styles.css. GUIDE_REV 131 (text only).
+  Live version 1798113888-4cbd (next base_version).
