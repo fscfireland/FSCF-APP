@@ -2380,3 +2380,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   MUST RUN IT); builtinDrive falls back to it. VAT page on the web address: "Sign in with Google and read Drive" banner when a
   year's lists are missing or over 12 h old; signed in → every folder of the year read once per session. Tested with a
   web-like build ($S/vt/t27.cjs): 38–87 missing per period before, 1–5 after. One more email invoice filed in Drive.
+  Live version 1798101428-6216 (next base_version).
