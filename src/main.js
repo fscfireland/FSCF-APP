@@ -8059,6 +8059,10 @@ async function renderVat() {
   const maxY = Math.max(thisY + 1, ...lines.map((l) => Number(l.date.slice(0, 4))), ...rcpts.filter((r) => r.date).map((r) => Number(r.date.slice(0, 4))));
   const ys = []; for (let v = Math.min(2026, thisY); v <= maxY; v++) ys.push(v);
   const y = state.vatY || thisY;
+  const vbk = await quoteBook().catch(() => null);
+  const vIn = (c) => !c.date || c.date.startsWith(String(y));
+  const vatCapIn = (vbk?.capitalIn || []).filter((c) => c.amount && vIn(c));
+  const vatBack = (vbk?.ledgerRows || []).filter((r) => /MONIES RETURNED|RETURN(ED)? MONIE/i.test(r.desc || '') && r.paid && vIn(r)).map((r) => ({ amount: r.paid }));
   const nowKey = periodOf(today());
   const free = rcpts.filter((r) => !r.lineId);
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -8084,7 +8088,9 @@ async function renderVat() {
       ${vatWebNote(y)}
       <div class="row-btns"><button type="button" class="btn" id="vat-chkall">${icon('cloud')} Check all ${y} Drive folders</button><button type="button" class="btn" id="vat-year">${icon('file')} ${y} year report (PDF)</button></div>
       <div class="doc-list"><button type="button" class="doc-row" id="vat-draws"><span class="q-main"><b>Wages & drawings</b><small>${draws.filter((l) => l.date.startsWith(String(y))).length} payments in ${y}, kept out of the VAT returns</small></span><span class="q-amt"><b>${esc(euro(draws.filter((l) => l.date.startsWith(String(y))).reduce((t, l) => t + (l.out || 0), 0)))}</b></span></button>
-        ${own.length ? `<button type="button" class="doc-row" id="vat-own"><span class="q-main"><b>Paid from your own money</b><small>${own.filter((l) => l.date.startsWith(String(y))).length} business costs in ${y} (personal account, credit card, cash), kept to one side</small></span><span class="q-amt"><b>${esc(euro(own.filter((l) => l.date.startsWith(String(y))).reduce((t, l) => t + (l.out || 0), 0)))}</b></span></button>` : ''}</div>
+        ${own.length ? `<button type="button" class="doc-row" id="vat-own"><span class="q-main"><b>Paid from your own money</b><small>${own.filter((l) => l.date.startsWith(String(y))).length} business costs in ${y} (personal account, credit card, cash), kept to one side</small></span><span class="q-amt"><b>${esc(euro(own.filter((l) => l.date.startsWith(String(y))).reduce((t, l) => t + (l.out || 0), 0)))}</b></span></button>` : ''}
+        ${vatCapIn.length ? `<button type="button" class="doc-row vat-cap" id="vat-cap"><span class="q-main"><b>Capital you put in</b><small>${vatCapIn.length} payments in ${y} (money put straight into the business)</small></span><span class="q-amt"><b>${esc(euro(vatCapIn.reduce((t, c) => t + c.amount, 0)))}</b></span></button>` : ''}
+        ${vatCapIn.length || vatBack.length ? `<button type="button" class="doc-row vat-cap" id="vat-back"><span class="q-main"><b>Capital returned to you</b><small>${vatBack.length} payments in ${y} (MONIES RETURNED on the FSCF tab)</small></span><span class="q-amt"><b>${esc(euro(vatBack.reduce((t, c) => t + c.amount, 0)))}</b></span></button>` : ''}</div>
       ${free.length ? `<h3 class="sec-h">Receipts not matched yet (${free.length})</h3><div class="doc-list">${free.sort((a, b) => (b.date || b.at).localeCompare(a.date || a.at)).slice(0, 40).map((r) => `<button type="button" class="doc-row vat-rrow" data-id="${esc(r.id)}"><span class="q-main"><b>${esc(r.supplier || 'Receipt: fill in the details')}</b><small>${esc([r.date && fmtDate(r.date), r.invNo, r.vat !== '' && r.vat != null && 'VAT ' + euro(r.vat)].filter(Boolean).join(' · ') || 'Tap to add the date and total')}</small></span><span class="q-amt"><b>${r.total ? esc(euro(r.total)) : ''}</b></span></button>`).join('')}</div>` : ''}
       <p class="small muted">How it works: load the AIB statement (online banking › export transactions as CSV) and take a photo of each receipt. The app matches receipts to payments by amount and date, checks the period's Google Drive folder, and lists what is still missing. Figures are a check for you; your accountant prepares and files the return.</p>
       <p class="small muted keep-case">${esc(VAT_REF)}</p>
@@ -8097,6 +8103,7 @@ async function renderVat() {
   $('#vat-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; await fillReceipts(rs, { lines }); renderVat(); };
   $('#vat-draws').onclick = () => go({ view: 'drawings' });
   if ($('#vat-own')) $('#vat-own').onclick = () => go({ view: 'ownpaid' });
+  $$('.vat-cap').forEach((b) => (b.onclick = () => { state.ownY = y; go({ view: 'ownpaid' }); }));
   const checkAll = async (quiet) => {
     const keys = [1, 2, 3, 4, 5, 6].map((p) => `${y}-${p}`).filter((k) => vatFolderId(k) && lines.some((l) => periodOf(l.date) === k));
     const bz = quiet ? null : busy('Reading the Drive folders…'); let found = 0; let err = '';
@@ -8302,7 +8309,11 @@ async function renderDrawings() {
 async function renderOwnPaid() {
   if (!priced()) return vatLocked('Paid from your own money', renderOwnPaid);
   const { own, rcpts } = await vatData();
-  const ys = [...new Set(own.map((l) => Number(l.date.slice(0, 4))))].sort();
+  // capital put straight in and money paid back to him (FSCF tab), beside the costs he paid (owner, 24 Dec 2026)
+  const bk = await quoteBook().catch(() => null);
+  const capAll = (bk?.capitalIn || []).filter((c) => c.amount);
+  const backAll = (bk?.ledgerRows || []).filter((r) => /MONIES RETURNED|RETURN(ED)? MONIE/i.test(r.desc || '') && r.paid).map((r) => ({ date: r.date || '', desc: r.desc, amount: r.paid }));
+  const ys = [...new Set([...own, ...capAll, ...backAll].map((l) => Number((l.date || '').slice(0, 4))).filter(Boolean))].sort();
   const y = state.ownY || ys[ys.length - 1] || new Date().getFullYear();
   const ls = own.filter((l) => l.date.startsWith(String(y))).sort((a, b) => a.date.localeCompare(b.date));
   const keys = [...new Set(ls.map((l) => periodOf(l.date)))];
@@ -8314,6 +8325,21 @@ async function renderOwnPaid() {
   const row = (x) => `<button type="button" class="doc-row vat-lrow own-row" data-id="${esc(x.id)}"><span class="q-main"><b class="keep-case">${esc(cleanDesc(x.desc))}</b><small><span class="keep-case">${esc(fmtDate(x.date))} · ${esc(x.own)}</span>${x.rcpts.length ? ` · ${x.rcpts.length} receipt${x.rcpts.length === 1 ? '' : 's'}` : ''}${x.driveFile ? ` · in Drive: <span class="keep-case">${esc(x.driveFile.title)}</span>` : ''}${x.cardFile ? ' · card statement line on file' : ''}${x.note ? ` · ${esc(x.note)}` : ''}</small></span><span class="q-amt"><b>${esc(euro(x.out || x.in))}</b>${chip(x)}</span></button>`;
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const months = MONTHS.map((m, i) => [m, ms.filter((x) => Number(x.date.slice(5, 7)) === i + 1)]).filter(([, xs]) => xs.length);
+  const inYr = (c) => !c.date || c.date.startsWith(String(y));
+  const cap = capAll.filter(inYr); const bck = backAll.filter(inYr);
+  const sum = (xs) => xs.reduce((t, c) => t + (c.amount || 0), 0);
+  const putIn = tot(ms) + sum(cap);
+  const mRow = (c, neg) => `<div class="doc-row"><span class="q-main"><b class="keep-case">${esc(cleanDesc(c.desc || ''))}</b><small><span class="keep-case">${esc(c.date ? fmtDate(c.date) : 'No date')}${c.source ? ' · ' + esc(c.source) : ''}</span></small></span><span class="q-amt"><b>${neg ? '- ' : ''}${esc(euro(c.amount))}</b></span></div>`;
+  const moneyCards = `<section class="panel vat-sum"><h3 class="sec-h" style="margin-top:0">Your money in and out ${y}</h3><div class="vat-tiles">
+        <div><small>Costs you paid</small><b>${esc(euro(tot(ms)))}</b><small>${ms.length} payments</small></div>
+        <div><small>Capital you put in</small><b>${esc(euro(sum(cap)))}</b><small>${cap.length} payments</small></div>
+        <div><small>Total you put in</small><b>${esc(euro(putIn))}</b><small>costs + capital</small></div>
+        <div><small>Capital returned to you</small><b>${esc(euro(sum(bck)))}</b><small>${bck.length} payments</small></div>
+        <div><small>Still owed to you (estimate)</small><b>${esc(euro(putIn - sum(bck)))}</b><small>put in − returned</small></div>
+      </div><p class="small muted">Capital = the capital table beside the owner-funded table on your FSCF tab (money put straight into the business). Returned = FSCF tab lines with MONIES RETURNED. Wages and drawings are separate (Wages & drawings page). Your accountant confirms the final figure.</p>
+      <details class="fold"><summary><b>Capital you put in (${cap.length})</b></summary>${cap.length ? `<div class="doc-list">${cap.map((c) => mRow(c)).join('')}</div>` : '<p class="small muted">None found for this year.</p>'}</details>
+      <details class="fold"><summary><b>Capital returned to you (${bck.length})</b></summary>${bck.length ? `<div class="doc-list">${bck.map((c) => mRow(c, true)).join('')}</div>` : '<p class="small muted">None found for this year.</p>'}</details>
+    </section>`;
   app.innerHTML = `
     <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Paid from your own money</b><small>Business costs · kept out of the VAT periods for now</small></div></header>
     <main class="page">
@@ -8323,6 +8349,7 @@ async function renderOwnPaid() {
         <div><small>Receipt found</small><b>${ok.length}</b><small>${esc(euro(tot(ok)))}</small></div>
         <div class="${miss.length ? 'bad' : ''}"><small>No receipt yet</small><b>${miss.length}</b><small>${esc(euro(tot(miss)))}</small></div>
       </div><p class="small muted">From the owner-funded table under your FSCF tab (funding source: personal AIB account, Tesco credit card, cash). They are kept to one side, not counted in the VAT periods, until your accountant says how to treat them. Their receipts still go in the period's Drive VAT folder and are matched here the same way. Tap a line to add a receipt photo or a note.</p></section>
+      ${moneyCards}
       ${months.length ? months.map(([m, xs]) => `<h3 class="sec-h">${m} · ${esc(euro(tot(xs)))}</h3><div class="doc-list">${xs.map(row).join('')}</div>`).join('') : `<section class="panel"><p class="small muted">Nothing found for this year. These come from the owner-funded table of your workbook's FSCF tab: re-import the workbook (Quotes & invoices › Import the workbook).</p></section>`}
     </main>`;
   $('#back').onclick = back;
@@ -8388,7 +8415,7 @@ async function renderVatPeriod() {
           <div class="${s.missing ? 'bad' : ''}"><small>Still missing</small><b>${s.missing}</b><small>${esc(euro(s.missingEur))}</small></div>
         </div>
         ${ls.length ? `<p class="small muted">Bank lines: ${ls.filter((x) => x.src === 'wb').length} from your FSCF tab, ${ls.filter((x) => x.src !== 'wb').length} from bank statements (CSV). A statement line and the same payment in the FSCF tab are shown once. Re-import the workbook and this page updates.</p>` : ''}
-        <p class="small muted">${s.lines} payments out (${esc(euro(s.paidOut))}): ${s.have} matched · ${s.rcpt} payment receipt only · ${s.missing} missing · ${s.novat} no receipt needed or no VAT to claim${s.personal ? ` · ${s.personal} personal` : ''}.</p>
+        <p class="small muted">${s.lines} payments out (${esc(euro(s.paidOut))}): ${s.have} matched · ${s.rcpt} payment receipt only · ${s.missing} missing · ${s.novat} no VAT charged or no VAT to claim${s.personal ? ` · ${s.personal} personal` : ''}.</p>
         ${ms.some((x) => x.st === 'noclaim') ? `<p class="small muted">${esc(NOCLAIM_REF)}</p>` : ''}
         ${s.subCount ? `<details class="small"><summary>Subcontractors (reverse charge): ${s.subCount}</summary>${subs.map((x) => `<p class="small">${esc(fmtDate(x.date))} · ${esc(x.name)} · ${esc(euro(x.net))} · VAT ${esc(euro(x.vat))}</p>`).join('')}<p class="small muted">${esc(SUB_RC_NOTE)}</p></details>` : ''}
         ${s.missing && !drv.length ? '<p class="small"><b>Most receipts are filed in the Drive folder by supplier or by type (FUEL, FOOD, PARKING…) with no amount in the file name: tap Check the Drive folder to match them.</b></p>' : ''}
@@ -14838,9 +14865,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.134.8';
+const VERSION_TAG = 'app v0.134.9';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Receipt names in Drive tidied into capitals (supplier, invoice, date, amount).';
+const WHATS_NEW = 'VAT: capital you put in and capital returned to you now shown beside money paid from your own pocket.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

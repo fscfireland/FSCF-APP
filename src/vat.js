@@ -43,7 +43,7 @@ export const VAT_STATUS = {
   have: ['Invoice / receipt', 'ok'],
   rcpt: ['Payment receipt only', 'warn'],
   missing: ['Missing', 'bad'],
-  novat: ['No receipt needed', 'grey'],
+  novat: ['No VAT charged', 'grey'],
   personal: ['Personal', 'grey'],
   noclaim: ['No VAT to claim (food / hotel)', 'grey'],
   acct: ['For the accountant', 'acct'],
@@ -365,7 +365,7 @@ export async function vatPackPdf({ key, ms, sales, sums, notes = '' }) {
     ['VAT on purchase receipts read so far', euro(sums.purchVat) + (sums.noVatRead ? ` (${sums.noVatRead} receipt${sums.noVatRead === 1 ? '' : 's'} with the VAT not typed in)` : '')],
     ['Estimate only: what you owe (VAT charged less purchase VAT read)', euro(sums.owe)],
     ['Payments out', `${sums.lines} · ${euro(sums.paidOut)}`], ['With invoice / receipt', String(sums.have)], ['Payment receipt only', `${sums.rcpt} · ${euro(sums.rcptEur)}`],
-    ['Missing', `${sums.missing} · ${euro(sums.missingEur)}`], ['No receipt needed (insurance, motor tax, Revenue, loans, bank charges)', String(sums.novat)], ['Personal', String(sums.personal)],
+    ['Missing', `${sums.missing} · ${euro(sums.missingEur)}`], ['No VAT charged (insurance, motor tax, Revenue, loans, bank charges: keep the policy or statement as proof)', String(sums.novat)], ['Personal', String(sums.personal)],
   ], { 1: { halign: 'right', cellWidth: 70 } });
   y = doc.lastAutoTable.finalY + 6;
   if (notes) { doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...INK); doc.text('Notes for the accountant', 12, y); y += 5; doc.setFont('helvetica', 'normal'); doc.setFontSize(9); const t = doc.splitTextToSize(notes, W - 24); doc.text(t, 12, y); y += t.length * 4.2 + 4; }
@@ -407,7 +407,7 @@ export async function vatYearPdf({ year, periods, links = {}, contents = [], yea
     ['Money in (€)', (s) => euro(s.moneyIn), () => euro(T((s) => s.moneyIn))],
     ['With invoice / receipt', (s) => String(s.have), () => String(T((s) => s.have))],
     ['Payment receipt only', (s) => String(s.rcpt), () => String(T((s) => s.rcpt))],
-    ['No receipt needed', (s) => String(s.novat), () => String(T((s) => s.novat))],
+    ['No VAT charged (insurance, tax, loans, bank)', (s) => String(s.novat), () => String(T((s) => s.novat))],
     ['For the accountant (flagged)', (s) => String(s.acct), () => String(T((s) => s.acct))],
     ['Still missing', (s) => `${s.missing} · ${euro(s.missingEur)}`, () => `${T((s) => s.missing)} · ${euro(T((s) => s.missingEur))}`],
   ];
@@ -462,7 +462,7 @@ export async function vatYearPdf({ year, periods, links = {}, contents = [], yea
     ['Bank lines', 'Every payment and receipt of the year from the FSCF tab of the owner\'s invoices and quotes workbook (his bank ledger) and any AIB statements loaded as CSV. Each line has a number (No.) in the bank lines report, in date order; the same numbers are used in this report.'],
     ['Bank check', bank || 'Not recorded for this year.'],
     ['Matching a receipt', 'A payment is matched to: a receipt photo saved in the app against it; else a receipt of the same amount (±1c) within 10 days; else a file in that period\'s Google Drive VAT folder whose name carries the amount, the invoice number or the supplier name; else a known supplier folder or count rule (fuel, parking, tolls, food). (FSCF practice)'],
-    ['Statuses', 'Invoice / receipt = a copy is held. Payment receipt only = a payment confirmation, not a VAT invoice. No receipt needed = insurance, motor tax, Revenue, loans, bank charges (no VAT). No VAT to claim = food / hotel. For the accountant = flagged with a reason. Missing = no copy found yet.'],
+    ['Statuses', 'Invoice / receipt = a copy is held. Payment receipt only = a payment confirmation, not a VAT invoice. No VAT charged = insurance, motor tax, Revenue, loans, bank charges: no VAT is charged on these, so there is no VAT to claim; the policy schedule, tax disc or bank statement is the proof of the cost. No VAT to claim = food / hotel. For the accountant = flagged with a reason. Missing = no copy found yet.'],
     ['Kept out of the VAT figures', 'Wages and drawings (FSCF tab category EQUITY / CAPITAL / DRAWINGS or wages words) and purchases paid from personal money (owner-funded table of the FSCF tab). They are still listed, numbered, in the bank lines report.'],
     ['Sales', 'Sales invoices from the workbook register and invoices made in the app, dated in the period. Work for principal contractors under the reverse charge (RCT) shows no VAT charged: the principal contractor accounts for it.'],
     ['Subcontractors', 'Invoices from subcontractors under RCT: VAT at 13.5 % is due and claimed back in the same return (net nil, to check with the accountant).'],

@@ -2438,3 +2438,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   new names. Files the owner uploaded can't be renamed through the connector, so the renames are done by an Apps Script the owner
   runs (kept in the session scratchpad, not in the repo: it holds file names). Matching checked: same result as before.
   Live version 1798108831-e5a1 (next base_version).
+- v0.134.9 (24 Dec 2026, owner: "paid from my own money only has the one number … should also have a capital returned card"; "no receipt
+  needed is deceptive"): VAT page has cards "Capital you put in" and "Capital returned to you" (FSCF tab capital table / MONIES RETURNED
+  lines) beside Paid from your own money; that page gets a "Your money in and out" panel (costs paid, capital in, total put in, capital
+  returned, still owed = put in − returned, estimate) with folds listing each capital / returned line. Status 'novat' renamed "No VAT
+  charged" (insurance, tax, loans, bank charges: the policy / statement is the proof) everywhere incl. the year report and pack PDF.
