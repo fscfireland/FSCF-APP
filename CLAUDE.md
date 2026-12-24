@@ -2543,3 +2543,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   DX SUMPRODUCT, DY = 600 + extra-over labour, EH, EI, EJ ×1.3, F / G / H ×1.2 / I ×1.15. Rows 65–76 = extra-over build-ups
   EO-SP / OPS / OPW / OPX / SV / BL per rating (yellow quantity + labour inputs). Notes 78–86. 3,035 formulas, LibreOffice recalc
   0 differences; prices equal REV 78. Generator: session scratchpad dp/build2.py (reuses build.py's tables). Copy in private/.
+- 24 Dec 2026 (owner: "I want it separate" → own Excel file): FSCF APP PRICING REV 1.xlsx (390 KB) = two tabs, FSCF APP PRICING (the
+  REV 79 tab) + a copy of LARGE PD (from REV 77); made by session scratchpad dp/sep.py (keeps only those two sheets, styles, shared
+  strings, theme). LibreOffice recalc: 3,035 + 418 formulas, 0 differences. Drive › Pricing Hub folder (file 1oIKlxPn5F8KQWf9DM80TZ9fFbH-6La7j);
+  copy in private/. INVOICES AND QUOTES stays at REV 77 (REV 78 / 79 with the tab inside are not needed). Its LARGE PD is now a copy:
+  unit price changes go in this file's LARGE PD tab.
