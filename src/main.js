@@ -720,7 +720,7 @@ async function renderProjects() {
         <button type="button" class="rnd-btn" id="qk-note" title="Voice notes" aria-label="Voice notes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Notes</span></button>
         <button type="button" class="rnd-btn" id="scan-door" title="Scan a door label" aria-label="Scan a door label">${SCAN_ICON}<span>Scan</span></button>
         ${isOperative() ? '' : `<button type="button" class="rnd-btn rnd-rcpt" id="qk-rcpt" title="Snap a receipt" aria-label="Snap a receipt"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg><span>Receipt</span></button>`}
-        ${googleHere() && !isOperative() ? (() => { const g = googleState(); return `<button type="button" class="rnd-btn rnd-google ${g.signedIn ? 'gg-on' : 'gg-off'}" id="home-google" title="${g.signedIn ? esc('Signed in to Google' + (g.email ? ' as ' + g.email : '')) : 'Sign in with Google'}" aria-label="${g.signedIn ? 'Signed in to Google' : 'Sign in with Google'}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20.5 12.2c0-.6-.1-1.2-.2-1.7H12v3.3h4.8a4.2 4.2 0 0 1-1.8 2.7"/><path d="M15 16.5A6.5 6.5 0 1 1 16.4 7"/></svg><span>${g.signedIn ? 'Google ✓' : 'Google'}</span></button>`; })() : ''}
+        ${googleHere() && !isOperative() ? (() => { const g = googleState(); return `<button type="button" class="rnd-btn rnd-google ${g.signedIn ? 'gg-on' : 'gg-off'}" id="home-google" title="${g.signedIn ? esc('Signed in to Google' + (g.email ? ' as ' + g.email : '')) : 'Sign in with Google'}" aria-label="${g.signedIn ? 'Signed in to Google' : 'Sign in with Google'}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20.5 12.2c0-.6-.1-1.2-.2-1.7H12v3.3h4.8a4.2 4.2 0 0 1-1.8 2.7"/><path d="M15 16.5A6.5 6.5 0 1 1 16.4 7"/></svg><span>Google</span></button>`; })() : ''}
         ${(() => {
           // owner, 16 Dec 2026: Notes, Scan, Lock and Backup as evenly spaced round copper buttons across the top
           const driveAt = lists.lastDriveAt || (lists.driveBackupFolder ? lists.lastBackupAt : '');
@@ -8048,11 +8048,11 @@ async function fillReceipts(rs, opts = {}) {
     await editReceipt(cur, opts);
   }
 }
-// Home round buttons: 3 a row (owner, 24 Dec 2026: "3 across the top and 3 under it, keeping the same size"); 7 buttons = 4 + 3
+// Home shortcuts = one charcoal bar, one column per button (owner picked mock-up B, 24 Dec 2026)
 function fitRoundRow() {
   const row = document.querySelector('.round-row'); if (!row) return;
   const n = row.querySelectorAll('.rnd-btn').length;
-  row.style.setProperty('--rnd-cols', String(Math.max(3, Math.ceil(n / 2))));
+  row.style.setProperty('--rnd-n', String(n));
 }
 // Google on Home (web address only): sign in from the tap, or show who is signed in
 async function homeGoogle() {
@@ -14948,9 +14948,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.135.0';
+const VERSION_TAG = 'app v0.135.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Home: Receipt button (snap a receipt, filed in the VAT Drive folder) and Google sign-in button; round buttons in rows of 3.';
+const WHATS_NEW = 'Home: the shortcut buttons are now one neat charcoal bar; a small dot shows backup, sync, Google and lock state.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

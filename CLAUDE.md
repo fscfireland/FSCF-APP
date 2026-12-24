@@ -2454,3 +2454,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (receipts from 24 Dec 2026 on). Google (#home-google, web address only, owner): grey = sign in from the tap; green = dialog
   (account, Sign out, Sign in again). GUIDE_REV 130 (Receipt, Google entries, OWNER_ONLY, guide-shots SPEC). __qa.rcptDrive / rcptName.
   Live version 1798113019-2cc6 (next base_version).
+- v0.135.1 (24 Dec 2026, owner: the round buttons "look bad … not aesthetic"; picked option B of mock-up
+  https://claude.ai/artifact/5pGuqCzCo93hjiMShjZhhr, mockups/home-buttons.html): Home shortcuts = ONE charcoal bar (.round-row grid,
+  one column per button via --rnd-n set by fitRoundRow, copper bottom edge, thin dividers), copper icons, white words; states as a
+  small dot (::after): Lock grey / green unlocked, Google grey / green, Sync grey / green / orange, Backup green / orange / red.
+  Same ids and taps as before. CSS block "v0.135.1" at the end of styles.css. GUIDE_REV 131 (text only).
