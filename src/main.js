@@ -35,7 +35,7 @@ import { TOOL_PRICES, TOOL_PRICES2, TOOL_PRICES3, TOOL_ADDS, TOOL_PRICE_DATE, JO
 import { QM_Q, QM_STOCK, QM_RECODE, QM_SRC } from './qmats.js';
 import { DMP_Q, DMP_STOCK, DMP_SRC, FAEM_Q, FAEM_STOCK, FAEM_SRC, EXFS_Q, EXFS_STOCK, EXFS_SRC } from './qmats-dmp.js';
 Object.assign(QM_Q, DMP_Q, FAEM_Q, EXFS_Q); // damper check materials per question (owner, 23 Dec 2026)
-import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SEED_STOCK4, STOCK4_SRC, SUP_DETAILS, RT_STOCK, RT_SUPPLIER, RT_ITEMS, RT_PRICES, RT_SRC, STOCK_CATS, guessStockCat, NAME_ORDER } from './stock-seed.js';
+import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SEED_STOCK4, STOCK4_SRC, SEED_STOCK5, STOCK5_SRC, SUP_DETAILS, RT_STOCK, RT_SUPPLIER, RT_ITEMS, RT_PRICES, RT_SRC, STOCK_CATS, guessStockCat, NAME_ORDER } from './stock-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
@@ -4194,7 +4194,7 @@ async function seedStock() {
     if (moved) toast(`Stock list: ${moved} of your items moved into their categories${left ? `, ${left} left in Other (open one and pick its Category)` : ''}`);
     if (moved && state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
   }
-  const runs = [[SEED_STOCK, STOCK_SEED_SRC, 'stockSeed1'], [SEED_STOCK2, STOCK2_SRC, 'stockSeed2'], [SEED_STOCK3, STOCK3_SRC, 'stockSeed3'], [SEED_STOCK4, STOCK4_SRC, 'stockSeed4']].filter((r) => !lists[r[2]]);
+  const runs = [[SEED_STOCK, STOCK_SEED_SRC, 'stockSeed1'], [SEED_STOCK2, STOCK2_SRC, 'stockSeed2'], [SEED_STOCK3, STOCK3_SRC, 'stockSeed3'], [SEED_STOCK4, STOCK4_SRC, 'stockSeed4'], [SEED_STOCK5, STOCK5_SRC, 'stockSeed5']].filter((r) => !lists[r[2]]);
   if ((!runs.length && lists.supDetails1 && lists.supDetails2) || isOperative()) return;
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
@@ -4205,7 +4205,7 @@ async function seedStock() {
   const key = (n) => low(n).replace(/\(.*?\)/g, ' ').replace(/\b(ltd|limited|group|ireland|architectural|hardware)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim().split(' ')[0];
   const supId = {};
   let newSups = 0, supFilled = 0;
-  const supNames = [...new Set([...SEED_STOCK, ...SEED_STOCK2, ...SEED_STOCK3, ...SEED_STOCK4].map((r) => r[5]).filter(Boolean))];
+  const supNames = [...new Set([...SEED_STOCK, ...SEED_STOCK2, ...SEED_STOCK3, ...SEED_STOCK4, ...SEED_STOCK5].map((r) => r[5]).filter(Boolean))];
   for (const name of supNames) {
     const k = key(name);
     const nick = (name.match(/\(([^)]+)\)/) || [])[1];
@@ -4251,7 +4251,7 @@ async function seedStock() {
     await db.put('settings', { id, kind: 'stock', name, cat, unit, code, supCode, qty: 0, min: 0, kept: '', photos: [], supplierId: sid, supplier2Id: '', supplier3Id: '', supPrices: sid && cost ? { [sid]: cost } : {}, notes: line });
     added++;
   }
-  await saveLists({ stockSeed1: true, stockSeed2: true, stockSeed3: true, stockSeed4: true, supDetails1: true, supDetails2: true });
+  await saveLists({ stockSeed1: true, stockSeed2: true, stockSeed3: true, stockSeed4: true, stockSeed5: true, supDetails1: true, supDetails2: true });
   if (added || filled || supFilled) toast(`Stock list: ${added} items added at 0${filled ? `, ${filled} already there filled in` : ''}${newSups ? `, ${newSups} suppliers added` : ''}${supFilled ? `, ${supFilled} suppliers' details filled in` : ''}`);
   if (state.view === 'stock' && !document.querySelector('.modal-wrap')) renderStock();
 }
@@ -14645,9 +14645,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.133.1';
+const VERSION_TAG = 'app v0.133.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Dark mode: the Checks due card on Home (and a few other boxes) had white writing on a white card. Fixed.';
+const WHATS_NEW = 'Stock list: the 5 Frazers timber items (TIM-011 to TIM-015) added at 0 with their last prices ex VAT.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

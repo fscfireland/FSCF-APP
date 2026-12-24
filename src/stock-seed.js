@@ -2306,3 +2306,13 @@ export const NAME_ORDER = [
 "Fitters gloves size 10 – Jefferson"
 ]
 ];
+
+// Frazers timber from the owner's Drive stock list "FSCF Ireland Stock List.xlsx" (owner, 24 Dec 2026: "load Frazers"). Prices ex VAT.
+export const STOCK5_SRC = 'FSCF Ireland Stock List.xlsx (Frazers timber, TIM-011 to TIM-015)';
+export const SEED_STOCK5 = [
+  ['TIM-011', 'Timber & lippings', 'Rigid angle 25 x 25 – Frazers', 'length', false, FRZ, 'RA-25', 5.58, '2026-09-03', 'I01587537', ''],
+  ['TIM-012', 'Timber & lippings', 'Cloaking profile 60mm – Frazers', 'length', true, FRZ, 'CP-60', 8.28, '2026-08-27', 'I01585705', 'The one bought on 27/08/2026 was returned on a credit note'],
+  ['TIM-013', 'Timber & lippings', 'Shaker primed skirting, 5.4m length – Frazers', 'length', true, FRZ, 'DPSS', 17.88, '2026-10-30', 'I01602350', ''],
+  ['TIM-014', 'Timber & lippings', 'White deal rough 3x2 (75x50), 4.8m length – Frazers', 'length', true, FRZ, 'WR32', 5.70, '2026-10-21', 'I01599838', 'Sold by m³: €360/m³'],
+  ['TIM-015', 'Timber & lippings', 'White deal rough 6x2 (150x50), 5.4m length – Frazers', 'length', true, FRZ, 'WR62', 12.21, '2026-04-18', 'I01549320', 'Sold by m³: €342.70/m³'],
+];

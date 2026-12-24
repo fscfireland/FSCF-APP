@@ -2354,3 +2354,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.133.1 (24 Dec 2026, owner: Checks due card "in white"): --card was never defined, so every `var(--card, #fff)` box (Checks
   due on Home, forms, delivery rows, categories…) stayed white in dark mode with light writing. --card now set in the light and
   both dark :root blocks (= --surface). Live version 1798098555-23bc (next base_version).
+- v0.133.2 (24 Dec 2026, owner: "yes load Frazers"): SEED_STOCK5 (stock-seed.js) = TIM-011 rigid angle, TIM-012 cloaking profile,
+  TIM-013 shaker skirting, TIM-014 / 015 white deal 3x2 / 6x2, from Drive "FSCF Ireland Stock List.xlsx", Frazers preferred, qty 0,
+  last price ex VAT; 012–015 marked bought per job; flag stockSeed5. Nothing left on the roadmap that can be done without the
+  owner. Live version 1798098876-c73c (next base_version).
