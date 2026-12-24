@@ -2426,3 +2426,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   "Your money in and out of the business": own-money costs, each capital line, total put in, each "monies returned" ledger
   line, still owed (estimate), wages & drawings. INVOICES AND QUOTES REV 76 (made in the session from REV 75 for the owner to
   upload): own-money table corrected (business-account lines out, missing card lines in). __qa.importBook for tests.
+  Live version 1798106163-4f46 (next base_version).
