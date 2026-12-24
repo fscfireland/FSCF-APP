@@ -2507,3 +2507,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   or switch to other time / another site pauses every running live service of the other sites (all floors); sign in / switch to
   a site resumes every paused, not-ended service of that site; toast says how many floors. Manual Pause / Resume unchanged.
   __qa.svcFollow; tested ($S/vt/svc.cjs). GUIDE_REV 134 (text only).
+  Live version 1798116271-2b0c (next base_version).
