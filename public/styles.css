@@ -3042,3 +3042,13 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
   .round-row .rnd-btn { font-size: 11px; gap: 5px; }
   .round-row .rnd-btn .ico, .round-row .rnd-btn svg { width: 24px; height: 24px; }
 }
+/* v0.136.0 notifications panel: every tick box the same size */
+#s-notif .check-line { display: flex; align-items: flex-start; gap: 10px; }
+#s-notif .check-line input { flex: none; width: 20px; height: 20px; margin-top: 2px; }
+/* v0.136.0 (owner: laptop pin "massive drawing on the right … the pin just needs a green ring"): on wide screens the drawing
+   is already beside the pin panel, so the panel's own drawing picture is hidden and the open pin gets a green ring */
+@media (min-width: 900px) {
+  body.sheet-open .sheet .door-map { display: none !important; }
+  body.sheet-open .pin.is-selected .pin-head { outline: none; box-shadow: 0 0 0 3px #fff, 0 0 0 7px #1f9d55, 0 0 14px 6px rgba(31,157,85,.45); }
+}
+@media (min-width: 900px) { body.sheet-open .sheet-backdrop { background: transparent; } }

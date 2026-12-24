@@ -100,6 +100,7 @@ import { wireCamera } from './camera.js';
 import { matStandard, matStdText } from './matstd.js';
 import { googleHere, googleState, googleSignIn, googleSignOut, googleHasScope, gTasksApi, gCalEvents, gCalInsert, gCalPatch, gCalDelete } from './google.js';
 import { allTasks, saveTask, tickTask, deleteTask, syncGoogleTasks } from './tasks.js';
+import { NOTIF_KINDS, notifSupported, notifOn, buildPlan, savePlan, fireDue, testNotif, registerPeriodic } from './notify.js';
 import { QMS_FOLDER, QREF, QMS_PRACTICE, QMS_DRAFT, OBJ_STATUS, NCR_TYPES, NCR_STATUS, NCR_SEV, ncrType, ncrStatusName, nextNcrRef, ncrLate, ncrStats, objAuto, qmsSnap, qmsPdf, ncrPdf, ncrRegisterPdf, TBC, FB_QS, FB_SCALE, FB_VIA, FB_PRACTICE, nextFbRef, fbAvg, fbLow, fbStats, fbEmail, feedbackPdf, APV_STATUS, apvStatusName, APV_CHECKS, APV_SCORES, APV_PRACTICE, apvLastReview, apvDue, apvNextDue, approvedListPdf, TRAIN_SKILLS, skillName, TRAIN_WARN, TRAIN_PRACTICE, trainStatus, trainingPdf, RISK_PRACTICE, RISK_STARTERS, riskScore, riskBand, riskPdf, AUDIT_ITEMS, AUDIT_RES, AUDIT_PRACTICE, auditPdf, MR_INPUTS, MR_PRACTICE, reviewPdf } from './quality.js';
 
 const app = document.getElementById('app');
@@ -149,7 +150,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), pdf: async (p, o) => exportProjectPdf(p, {}, { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), pdf: async (p, o) => exportProjectPdf(p, {}, { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -14948,9 +14949,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.135.4';
+const VERSION_TAG = 'app v0.136.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Fix: the Google Drive backup now sends one piece at a time, so the phone no longer runs out of memory (the white Aw, Snap page).';
+const WHATS_NEW = 'Phone notifications (and on your Samsung watch): Settings › Notifications on the web address.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -17432,6 +17433,70 @@ const KIND_CATS = {
   ext: ['Extinguishers', 'Signs'],
   fstop: ['Fire stopping'],
 };
+// ---------- Phone notifications (v0.136.0, owner: Samsung watch -> "notifications yes"; src/notify.js) ----------
+function addDaysIso(day, n) { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+async function notifPlanData() {
+  const { ladders, checks } = await ladderData();
+  const { vehicles, checks: vc } = await vehicleData();
+  const projects = new Map((await db.all('projects')).filter((p) => !p.demo).map((p) => [p.id, p]));
+  const today = localDay();
+  const soon = addDaysIso(today, 31);
+  const byP = new Map();
+  for (const d of await db.all('doors')) {
+    if (!d.nextDue || d.nextDue > soon || !projects.has(d.projectId)) continue;
+    const k = d.projectId + '|' + (d.nextDue < today ? 'over' : d.nextDue);
+    const p = projects.get(d.projectId);
+    const g = byP.get(k) || { projectId: d.projectId, site: p.site || p.client || 'Site', date: d.nextDue, n: 0 };
+    if (d.nextDue < g.date) g.date = d.nextDue;
+    g.n++; byP.set(k, g);
+  }
+  return {
+    vehicles: vehicles.map((v) => ({ v, st: vehicleStatus(v, vc).st })),
+    vdates: vehicles.flatMap((v) => VEH_DATES.filter(([k]) => v[k]).map(([k, label]) => ({ v, k, label, date: v[k] }))),
+    ladders: ladders.map((l) => { const x = ladderStatus(l, checks); return { l, st: x.st, next: x.next }; }),
+    tasks: await allTasks(),
+    doorsDue: [...byP.values()],
+    lastDrive: lists.lastDriveAt || '',
+    owner: !isOperative(),
+  };
+}
+let notifBusy = false;
+async function notifTick() {
+  if (notifBusy || !notifOn()) return;
+  notifBusy = true;
+  try { await savePlan(buildPlan(await notifPlanData(), lists.notifKinds || {})); await fireDue(); } catch (e) { console.error(e); } finally { notifBusy = false; }
+}
+function notifGo(g) {
+  if (document.querySelector('.gate-page, #pt-main')) return;
+  if (g === 'hs') go({ view: 'hs' });
+  else if (g === 'tasks') { lastSchedTab = 'tasks'; go({ view: 'schedule' }); }
+  else if (g === 'sched') { lastSchedTab = 'insp'; go({ view: 'schedule' }); }
+  else if (g === 'home') go({ view: 'home' });
+}
+function drawNotifPanel() {
+  const el = $('#s-notif');
+  if (!el) return;
+  if (!notifSupported()) { el.innerHTML = `<p class="small">Notifications work in the app on its web address, added to your phone's Home screen (not inside the Claude app).</p>`; return; }
+  const perm = Notification.permission;
+  const k = lists.notifKinds || {};
+  el.innerHTML = `<p class="small">Reminders on this phone (and your Samsung watch, which shows the phone's notifications): the daily van check at 7:30, ladder checks, van dates 30 and 7 days before, tasks and inspections due, and a backup not done for 3 days. Each is shown once.</p>
+    <p class="small"><b>${perm === 'granted' ? 'On for this device.' : perm === 'denied' ? 'Blocked: allow notifications for this site in Chrome (address bar › padlock › Notifications), then come back.' : 'Off.'}</b></p>
+    ${perm === 'granted' ? Object.entries(NOTIF_KINDS).filter(([key]) => key !== 'backup' || !isOperative()).map(([key, label]) => `<label class="check-line"><input type="checkbox" class="nt-k" data-k="${key}" ${k[key] === false ? '' : 'checked'}> ${esc(label)}</label>`).join('') : ''}
+    <div class="row-btns">${perm === 'granted' ? '<button class="btn" id="nt-test">Send a test</button>' : perm === 'default' ? '<button class="btn primary" id="nt-on">Turn on notifications</button>' : ''}</div>
+    <p class="muted small">When the app is closed, Chrome wakes it to show reminders only now and then (about once or twice a day, Chrome decides), so a reminder can come later than its time. For an exact time, booked visits and the Saturday timesheet reminder go in your calendar. On the watch: Galaxy Wearable › Notifications › make sure Chrome is allowed.</p>`;
+  $('#nt-on', el)?.addEventListener('click', async () => {
+    const r = await Notification.requestPermission();
+    if (r === 'granted') {
+      const pr = await registerPeriodic();
+      toast(pr === 'notinstalled' ? 'On. For reminders while the app is closed, add it to your Home screen (Chrome menu › Add to Home screen) and open it from there.' : 'Notifications on');
+      await notifTick();
+    }
+    drawNotifPanel();
+  });
+  $('#nt-test', el)?.addEventListener('click', () => testNotif().then(() => toast('Test sent: look at the top of the screen (and your watch)')).catch((e) => toast(e.message, 'error')));
+  $$('.nt-k', el).forEach((b) => (b.onchange = async () => { await saveLists({ notifKinds: { ...(lists.notifKinds || {}), [b.dataset.k]: b.checked } }); notifTick(); }));
+}
+
 async function renderSettings() {
   kindNow = state.setKind || 'fd';
   const est = await db.storageEstimate();
@@ -17568,6 +17633,8 @@ async function renderSettings() {
       <section class="panel" id="s-fields"></section>
       ${googleHere() && !isOperative() ? `<div class="set-group"><h2>Google</h2></div>
       <section class="panel" id="s-google"></section>` : ''}
+      <div class="set-group"><h2>Notifications</h2></div>
+      <section class="panel" id="s-notif"></section>
       <div class="set-group"><h2>Online sync</h2></div>
       <section class="panel" id="s-sync"><p class="muted small">Loading…</p></section>
       <div class="set-group"><h2>App guide</h2></div>
@@ -17591,6 +17658,7 @@ async function renderSettings() {
   $('#back').onclick = back;
   drawSyncPanel().catch((err) => console.error(err));
   drawGooglePanel();
+  drawNotifPanel();
   $('#s-gps').onchange = (e) => saveLists({ gps: e.target.checked });
   $('#s-aikey-save').onclick = async () => {
     const k = $('#s-aikey').value.trim();
@@ -18410,7 +18478,7 @@ async function start() {
   else if (authLink?.type === 'recovery') setTimeout(() => newPassword().catch((err) => console.error(err)), 700);
   // a document shared to the installed app from another app (Android share sheet): file it
   // phone icon shortcuts (manifest "shortcuts": press and hold the app icon): ?go=newsite | scan | time
-  { const g = new URLSearchParams(location.search).get('go'); if (g) { history.replaceState(history.state, '', location.pathname); setTimeout(() => { if (document.querySelector('.gate-page, #pt-main')) return; if (g === 'newsite') newProjectMenu(); else if (g === 'scan') scanDoor(); else if (g === 'time') go({ view: 'time' }); }, 1600); } }
+  { const g = new URLSearchParams(location.search).get('go'); if (g) { history.replaceState(history.state, '', location.pathname); setTimeout(() => { if (document.querySelector('.gate-page, #pt-main')) return; if (g === 'newsite') newProjectMenu(); else if (g === 'scan') scanDoor(); else if (g === 'time') go({ view: 'time' }); else notifGo(g); }, 1600); } }
   { const sh = new URLSearchParams(location.search).get('share'); if (sh) { history.replaceState(history.state, '', location.pathname); setTimeout(() => takeShared(sh).catch((e) => toast(e.message, 'error')), 1500); } }
   // a door label scanned with the phone's own camera opens the app at <web address>#door=<id>
   { const tg = tagFrom(location.hash); if (tg) { history.replaceState(history.state, '', location.pathname + location.search); pendingPortalTag = tg; setTimeout(() => { if (myRole !== 'customer') { pendingPortalTag = ''; openTag(tg); } }, 1200); } }
@@ -18459,6 +18527,10 @@ async function start() {
 }
 setTimeout(() => autoBackupTick().catch(() => {}), 20000);
 setInterval(() => autoBackupTick().catch(() => {}), 15 * 60000);
+// reminders: make the plan and show any that are due, soon after opening and every minute (also in the background)
+setTimeout(() => notifTick(), 25000);
+setInterval(() => notifTick(), 60000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.go) notifGo(e.data.go); });
 window.addEventListener('pagehide', flushSave);
 document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushSave());
 start();

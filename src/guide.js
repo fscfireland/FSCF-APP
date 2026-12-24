@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '132';
+export const GUIDE_REV = '133';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -200,6 +200,7 @@ export const GUIDE = [
     ['Drawing reader', 'Your Claude key for reading drawings and tidying voice notes. Cost is charged to your account.'],
     ['Fields', 'Replacement fields and extra fields on a door.'],
     ['Google', 'Only on the web address. Sign in with Google: then Gmail drafts, reading a site\'s or customer\'s emails, Drive backups and files from your Drive, and Calendar reminders work there too (inside the Claude app they use Claude\'s connectors). The sign-in lasts about an hour on this device; tap Sign in again when asked. Sign out of Google removes it from this device. The app never sends email, it makes drafts.'],
+    ['Notifications', 'Only on the web address added to your Home screen. Turn on notifications: reminders on this phone, and on a paired Samsung watch, for the daily van check (7:30), ladder checks, van dates (30 and 7 days before), tasks and inspections due, and a backup not done for 3 days. Tick which ones you want; Send a test. With the app closed Chrome shows them only when it wakes the app (about once or twice a day), so times are not exact.'],
     ['Online sync', 'Sign in so your phone, tablet and laptop share the same data. People: add operatives. Owner: Space used online shows about how much of the 1 GB of file space on Supabase\'s free plan your photos, videos, files and drawings take, with a warning when it is nearly full. Prices stay with the owner: cost prices, labour and values are sent in owner-only records, so operatives\' phones never receive them (run supabase/prices.sql once).'],
     ['Backup', 'Back up to Google Drive, Restore from file(s) (pick a backup downloaded from Drive).'],
     ['App guide', 'This guide as a PDF, plus the three short guides: for you (owner), for an operative and for a client. The three are also saved in My files › App guides and made again by themselves each time the app changes.'],

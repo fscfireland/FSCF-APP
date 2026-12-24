@@ -177,6 +177,7 @@ const SPEC = [
   ['Settings › Drawing reader', { go: { view: 'settings' }, sel: '#s-aikey' }],
   ['Settings › Fields', { go: { view: 'settings' }, sel: '#s-fields' }],
   ['Settings › Google', { go: { view: 'settings' }, sel: '#s-google' }],
+  ['Settings › Notifications', { go: { view: 'settings' }, sel: '#s-notif' }],
   ['Settings › Online sync', { go: { view: 'settings' }, sel: '#s-sync' }],
   ['Settings › Backup', { go: { view: 'settings' }, sel: '#s-backup-drive' }],
   ['Settings › App guide', { go: { view: 'settings' }, sel: '#s-guide' }],

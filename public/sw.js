@@ -1,6 +1,6 @@
 // Service worker: keeps the app (and the PDF/Excel libraries) on the phone
 // so it opens and works with no signal. Your data is in IndexedDB, not here.
-const VERSION = 'fscf-doors-v0.135.4';
+const VERSION = 'fscf-doors-v0.136.0';
 const SHELL = ['./', 'index.html', 'app.js', 'styles.css', 'manifest.webmanifest', 'icon.svg', 'favicon.png', 'apple-touch-icon.png', 'fscf-icon-192.png', 'fscf-icon-512.png', 'fscf-maskable-192.png', 'fscf-maskable-512.png'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
@@ -22,7 +22,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== SHARE).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== SHARE && k !== 'fscf-notif').map((k) => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
 
@@ -64,4 +64,36 @@ self.addEventListener('fetch', (e) => {
       return hit || net;
     })
   );
+});
+
+// Reminders (v0.136.0): the app keeps a plan of reminders in the 'fscf-notif' cache; when Chrome wakes the installed app
+// (periodic background sync) the ones whose time has come are shown, once each. Tapping one opens the app.
+const NOTIF = 'fscf-notif';
+async function notifJson(c, path, val) {
+  if (val === undefined) { const r = await c.match(path); return r ? r.json() : null; }
+  await c.put(path, new Response(JSON.stringify(val), { headers: { 'content-type': 'application/json' } }));
+}
+async function fireDue() {
+  const c = await caches.open(NOTIF);
+  const p = (await notifJson(c, './__notif/plan')) || { plan: [] };
+  const seen = (await notifJson(c, './__notif/seen')) || {};
+  const now = Date.now();
+  for (const x of p.plan) {
+    if (x.t > now || seen[x.key]) continue;
+    if (now - x.t > 3 * 864e5) { seen[x.key] = now; continue; }
+    await self.registration.showNotification(x.title, { body: x.body, tag: x.key, icon: 'fscf-icon-192.png', badge: 'fscf-icon-192.png', data: { go: x.go } });
+    seen[x.key] = now;
+  }
+  await notifJson(c, './__notif/seen', seen);
+}
+self.addEventListener('periodicsync', (e) => { if (e.tag === 'fscf-notif') e.waitUntil(fireDue()); });
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const go = e.notification.data?.go || 'home';
+  const url = new URL('./?go=' + go, self.registration.scope).href;
+  e.waitUntil((async () => {
+    const wins = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of wins) { if ('focus' in w) { await w.focus(); w.postMessage({ go }); return; } }
+    await clients.openWindow(url);
+  })());
 });

@@ -2481,3 +2481,23 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   `parts` count only known at the end. Test ($S/vt/bk.cjs): 80 MB of files → 10 parts, heap peak ~41 MB. backupFile / Save a
   file (manual, failure box only) still builds in memory. __qa.bkDrive.
   Live version 1798115207-bf8a (next base_version).
+- v0.136.0 (24 Dec 2026, owner: Samsung watch → "notifications yes"): PHONE NOTIFICATIONS, no server. `src/notify.js`: buildPlan
+  (next 30 days: daily van check 07:30 for 14 days, van dates 30 / 7 / 0 days before 09:00, ladder checks 07:30, tasks 08:00,
+  inspections due per site 08:30, owner: backup 3 days after the last Drive backup; times FSCF practice), kept in Cache Storage
+  'fscf-notif' (./__notif/plan, ./__notif/seen = keys shown once, kept by sw activate). main.js notifTick (25 s after start,
+  every minute, also in the background) rebuilds the plan (notifPlanData) and fireDue → reg.showNotification. sw.js periodicsync
+  'fscf-notif' (registerPeriodic minInterval 6 h; installed web-address app on Chrome Android only; Chrome decides timing) runs the
+  same fireDue; notificationclick focuses / opens ./?go=hs|tasks|sched|home (notifGo; postMessage when a window is open).
+  Settings › Notifications (#s-notif, drawNotifPanel): Turn on, kinds (lists.notifKinds, backup owner only), Send a test, watch
+  note (Galaxy Wearable must allow Chrome). Not inside the Claude app. Tested ($S/vt/nt.cjs, permission stubbed): van, 2 ladders,
+  task, backup shown; second run shows none. GUIDE_REV 133. LAPTOP PIN (owner: "massive drawing on the right … green ring"):
+  ≥ 900 px with a pin open, the pin panel's own drawing picture (.door-map) is hidden, the open pin has a green ring
+  (.pin.is-selected .pin-head box-shadow) and the drawing is no longer greyed (backdrop transparent). Phone unchanged.
+- ROADMAP (owner, 24 Dec 2026): (1) SAMSUNG WATCH APP (Wear OS, Play Store; Google Play developer fee about $25 once; company
+  account needs a free D-U-N-S number): sign in / out of the timesheet, next visit, van check, quick voice note. (2) OWN APP:
+  the FSCF app as a real Android app (Play Store, $25 once; iPhone App Store $99 / year if ever needed) and on his own domain.
+  Running cost estimate given to the owner 24 Dec 2026 (prices to check when built): Supabase Pro about $25 / month (100 GB file
+  storage, 250 GB download included; extra about $0.021 / GB / month stored, $0.09 / GB downloaded), Cloudflare free, domain
+  about €20 / year. Photos ~0.4 MB each after the app's compression; a busy operative ~10,000 photos a year ≈ 4–5 GB / year,
+  so 5 users ≈ 25 GB / year, inside 100 GB for about 4 years. (3) OPERATIVE RECEIPTS for the owner's review (asked 24 Dec 2026).
+  (4) SERVICE TIMER follows sign in / out on all floors of a visit (asked 24 Dec 2026).
