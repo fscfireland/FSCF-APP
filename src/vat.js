@@ -384,7 +384,7 @@ export async function vatPackPdf({ key, ms, sales, sums, notes = '' }) {
 }
 // the whole year in one report: every period's figures side by side, totals, what is still missing, for the accountant
 // (owner, 24 Dec 2026: "can a report be generated from that VAT returns page")
-export async function vatYearPdf({ year, periods, links = {}, contents = [], yearFolder = '', drawsBy = {}, draws = 0, drawN = 0, own = 0, ownN = 0, bank = null, notes = '' }) {
+export async function vatYearPdf({ year, periods, links = {}, contents = [], yearFolder = '', drawsBy = {}, draws = 0, drawN = 0, own = 0, ownN = 0, bank = null, notes = '', money = null }) {
   const JsPDF = await loadJsPdf();
   const doc = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
   capsPdf(doc);
@@ -434,6 +434,21 @@ export async function vatYearPdf({ year, periods, links = {}, contents = [], yea
   if (bank) kept.push(['Bank statement check', bank]);
   tbl(doc, y, ['Not in the VAT figures', ''], kept, { 1: { halign: 'right', cellWidth: 110 } });
   y = doc.lastAutoTable.finalY + 6;
+  if (money && (money.capital.length || money.back.length || money.own)) {
+    const cin = money.capital.reduce((t, c) => t + c.amount, 0); const out = money.back.reduce((t, c) => t + c.amount, 0);
+    const rowsM = [
+      ['Business costs you paid from your own money (personal card / account, cash)', '', `${money.ownN} payments`, euro(money.own)],
+      ...money.capital.map((c) => ['Money you put in', fmt(c.date), [c.desc, c.source].filter(Boolean).join(' · ').replace(/\s+/g, ' '), euro(c.amount)]),
+      ['Total you put in', '', '', euro(money.own + cin)],
+      ...money.back.map((c) => ['Paid back to you', fmt(c.date), c.desc, `- ${euro(c.amount)}`]),
+      ['Still owed to you by the business (estimate)', '', '', euro(money.own + cin - out)],
+      ['Wages & drawings (separate, not part of the above)', '', `${drawN} payments`, euro(draws)],
+    ];
+    tbl(doc, y, ['Your money in and out of the business (FSCF tab)', 'Date', 'Details', '€'], rowsM, { 0: { cellWidth: 90, fontStyle: 'bold' }, 1: { cellWidth: 24 }, 3: { halign: 'right', cellWidth: 30 } });
+    y = doc.lastAutoTable.finalY + 2;
+    doc.setFontSize(7.5); doc.setTextColor(...GREY); doc.text('From the owner-funded and capital tables of the FSCF tab; payments that went through the business account are not counted as own money. The accountant decides how the balance is treated.', 12, y + 2);
+    y += 8;
+  }
   const no = (x) => (x.lineNo ? String(x.lineNo) : '');
   const acc = periods.flatMap((p) => p.ms.filter((x) => x.acctNote).map((x) => [no(x), periodShort(p.key), `${x.payee || cleanDesc(x.desc)} – ${x.acctNote}`, fmt(x.date), euro(x.out)]));
   if (acc.length) { tbl(doc, y, ['Bank line', 'Period', 'For the accountant', 'Date', '€ paid'], acc, { 0: { cellWidth: 18, halign: 'right' }, 1: { cellWidth: 26 }, 3: { cellWidth: 24 }, 4: { halign: 'right', cellWidth: 26 } }); y = doc.lastAutoTable.finalY + 6; }

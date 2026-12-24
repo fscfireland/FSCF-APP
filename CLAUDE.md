@@ -2420,3 +2420,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   the own-money mark from any FSCF tab line found on the business statement (± 3 days), unless it is a confirmed card line. The
   synced row vatdrv-card is re-copied when the built-in rev is newer. Three supplier invoices from his email filed in the May–Jun
   Drive VAT folder (details in private/vat-drive-2026.json). Live version 1798105118-58c4 (next base_version).
+- v0.134.5 (24 Dec 2026, owner: "remove the Sunbeam 0 invoices, I never sent them"): business.js leaves out every workbook
+  invoice tab with no value whose status is not P / UP (never sent), everywhere (Business, VAT sales, reports). readWorkbook
+  reads the FSCF tab capital table beside the owner-funded one (J–O) into book.capitalIn. The VAT year report has a table
+  "Your money in and out of the business": own-money costs, each capital line, total put in, each "monies returned" ledger
+  line, still owed (estimate), wages & drawings. INVOICES AND QUOTES REV 76 (made in the session from REV 75 for the owner to
+  upload): own-money table corrected (business-account lines out, missing card lines in). __qa.importBook for tests.

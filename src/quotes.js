@@ -212,7 +212,7 @@ export async function readWorkbook(file, onProgress = () => {}) {
   };
 
   // the FSCF tab: the owner's bank ledger (every payment out and money in) → spend by supplier / subcontractor
-  const ledgerRows = []; const ownFunded = [];
+  const ledgerRows = []; const ownFunded = []; const capitalIn = [];
   if (wb.Sheets.FSCF) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets.FSCF, { header: 1, raw: true, defval: null });
     rows.forEach((r, i) => {
@@ -231,11 +231,20 @@ export async function readWorkbook(file, onProgress = () => {}) {
         if (/^EQUITY$/i.test(str(r[4]))) continue;
         ownFunded.push({ row: r[0], source: str(r[3]), amount: num(r[7]) || 0, desc: str(r[2]) });
       }
+      // the capital table beside it (J–O: Ledger Row | Date | Description | Funding Source | Account Category | Amount):
+      // money he put straight into the business (van savings, transfers). For the year report (owner, 24 Dec 2026).
+      if (/^ledger row$/i.test(str(rows[h]?.[9])) && /funding source/i.test(str(rows[h]?.[12]))) {
+        for (const r of rows.slice(h + 1)) {
+          if (/total/i.test(str(r?.[9]))) break;
+          if (num(r?.[14]) == null) continue;
+          capitalIn.push({ row: r[9], date: typeof r[10] === 'number' ? excelDate(r[10]) : '', desc: str(r[11]), source: str(r[12]), amount: num(r[14]) || 0 });
+        }
+      }
     }
   }
 
   return {
-    sourceName: file.name, importedAt: new Date().toISOString(), seq, ledgerRows, ownFunded,
+    sourceName: file.name, importedAt: new Date().toISOString(), seq, ledgerRows, ownFunded, capitalIn,
     customers: Object.values(customers).sort((a, b) => a.id.localeCompare(b.id)),
     register, pastLines: [...pastLines.values()].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 4000),
     rates, terms, company, pds,

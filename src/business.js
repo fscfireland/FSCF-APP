@@ -56,6 +56,9 @@ export function buildLedger(book, appDocs, marks = {}, extra = {}, ownNames = {}
   for (const r of book?.register || []) {
     const m = marks[r.sheet] || {};
     const sub = r.subtotal ?? (r.total != null && r.vatRate != null ? r.total / (1 + r.vatRate) : r.total);
+    // an invoice tab with no value that was never sent (WIP / PROC / no status) is left out everywhere (owner, 24 Dec 2026:
+    // the zero Sunbeam invoices INV-096, 099–104 were never sent)
+    if (r.kind === 'INV' && !Number(r.total) && !Number(sub) && !['P', 'UP'].includes(String(m.status || r.status || '').toUpperCase())) continue;
     const e = {
       src: 'wb', id: r.sheet, ref: r.kind === 'INV' ? r.inv : r.quote, kind: r.kind, part: r.part || '', quote: r.quote, inv: r.inv,
       cust: r.cust, site: (r.siteLines?.[0] || r.location || '').trim(), date: r.date || '', due: r.due || '', days: 30,
