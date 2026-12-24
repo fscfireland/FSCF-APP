@@ -2522,3 +2522,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   used by the owner's own receipts too (editReceipt, fillReceipts). Not on the web address without a key (team receipts sync only
   there, so the owner reads them by typing there, or opens the Claude app after they reach that device — the Claude app can't sync).
   GUIDE_REV 135. Tested ($S/vt/cl.cjs, stand-in Claude). Live version 1798118020-a0ca (next base_version).
+- 24 Dec 2026: owner ran supabase/claims.sql ("that's done and fine"): team receipts are private per operative in the database.
