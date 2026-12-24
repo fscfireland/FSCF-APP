@@ -2548,3 +2548,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   strings, theme). LibreOffice recalc: 3,035 + 418 formulas, 0 differences. Drive › Pricing Hub folder (file 1oIKlxPn5F8KQWf9DM80TZ9fFbH-6La7j);
   copy in private/. INVOICES AND QUOTES stays at REV 77 (REV 78 / 79 with the tab inside are not needed). Its LARGE PD is now a copy:
   unit price changes go in this file's LARGE PD tab.
+- 24 Dec 2026 (owner: "side or over panels included in each type … DADD should include a single or double floor spring … extra labour
+  180 euro per spring"): FSCF APP PRICING REV 2.xlsx (Drive Pricing Hub, file 1_9vGUJoFaOOl-vfXBTD9XQP0WCbGJy2R; copy in private/).
+  The separate extra-over rows are gone: each type row is complete, peach cells = ='LARGE PD'!<cell>+<panel amount> written in,
+  column D names what is included. DY = 600 + 180 × AP (floor springs, as the LARGE PD: DASD 1, DADD 2 at €900 each in AP)
+  + panel labour (side €200, over €100 / €150 / €200). Only double acting types changed (+€234 per spring with ×1.3). Generator:
+  scratchpad dp/build3.py (made by mk3.py from build2.py) + sep.py. LibreOffice recalc 0 differences.
