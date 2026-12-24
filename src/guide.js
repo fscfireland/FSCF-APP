@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '135';
+export const GUIDE_REV = '136';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -121,6 +121,7 @@ export const GUIDE = [
     ['Check type (first button in the row across the top)', 'Works for any type of check. Tap it to see which check this pin uses and to change it for this pin only. The drawing and other pins keep theirs.'],
     ['Info', 'A summary card (the pin ref and location are in the title bar above): the fire rating (e.g. E30Sa, or FD30S: separate ratings), door style with its hand, FA zone, access (N/A, Swipe or the door code itself; codes never go in reports) and label number. Tap Edit to change them (Done closes); a new pin opens on the boxes. Once a door style is picked, only the hand (LH / RH) is asked. What the door type and leaf letters mean is printed on the PDF report for the client.'],
     ['Replacement (below Photos)', 'Replacement drop-down and its fields, and Fire door status: Nominal, Notional, Evidenced or Certificated (shown on the report).'],
+    ['Replacement › Doorset price', 'Owner only, with prices unlocked: a door marked Replacement – door and frame, with its door style and a 30 or 60 minute door type, shows the doorset price ex VAT (× 1.2 / × 1.15 on acute / non-acute residential drawings). The quote from report prices the door with it as one doorset line, instead of its repair materials.'],
     ['Replacement › Clear opening at 90°', 'On a door marked for replacement: Work it out opens the clear opening calculator with the door\'s width filled in; Save keeps the answer (mm, Pass / Fail and the minimum) on the door, the PDF report, the door logbook and the production list.'],
     ['Result, category and risk (above History)', 'Not inspected / Pass / Fail and the other results, the Category and the Risk rating.'],
     ['Work done (Call-out)', 'Only on the Call-out check (pick Call-out as the site\'s type of work, or as the check for a door with no drawing). No questions: type each job you did, e.g. Repair to panic bar system, tap Add, and tick it when it is done (date, time and your name are kept). The cross takes an item off. Items you typed before are offered as you type. Photos, notes, result and history stay; inspection questions, replacement, defects, recommendations, signs and materials are hidden. The PDF report and the door logbook list the items and whether each is done.'],
@@ -149,6 +150,7 @@ export const GUIDE = [
     ['Business page', 'Invoices overdue / unpaid / paid, totals by month, customers, sites, work types, costs, quote win rate, reminders. Not sent yet (WIP): Mark sent on an invoice once you have sent it; it then counts as invoiced and owed (Not sent undoes it). Your Excel file is not changed.'],
     ['Pricing Hub', 'Your workbook and price lists; Fail item costs.'],
     ['Costing', 'Material and labour (ex VAT, per unit) for every FSCF code, once: To cost / All, search, folds by category; each code shows where its price comes from now and the customer price with your margin. Labour items: Routing and Ironmongery maintenance. Fill blank labour from PD master copies your SERV PD MASTER rates as a start. Costing sheet (Excel) to fill on the laptop, then Load filled sheet. Fail items (optional): a price for a fail item you always charge for. Pricing docs and quotes from reports use these first, marked Confirmed. Also in the Pricing Hub.'],
+    ['Costing › Replacement doorsets', 'Material and labour (ex VAT) for every door style (FSCF-DT-01 types 1–28) at 30 and 60 minutes, from your FSCF APP PRICING workbook (side / over panels and floor springs included). Customer price = × 1.3, × 1.2 acute and × 1.15 non-acute residential. Type over a grey figure to change one.'],
     ['Quotes & invoices', 'Make quotes and invoices; add them to your workbook (FSCF PRICING HUB 2027 or INVOICES AND QUOTES). A quote made from a report also brings its pricing doc: a SERV PD tab in your PD layout, placed after your last PD, and the quote\'s door lines read their prices from it. The new revision is saved on this device and, if ticked, in Google Drive.'],
     ['Customers', 'Your customer list with codes, contacts and emails.'],
     ['Customers: Recent emails', 'In a customer\'s details, Recent emails lists your Gmail emails to and from that customer (inside the Claude app), to read, save to a site or reply to as a draft.'],
@@ -231,6 +233,7 @@ export const OWNER_ONLY = [
   'Settings › Lists used on every project',
   'Settings › Drawing reader',
   'Settings › Fields',
+  'A pin (door) › Replacement › Doorset price',
 ];
 // The customer portal, as a customer sees it on the web address (renderGate, renderPortal)
 export const CLIENT_GUIDE = [

@@ -93,6 +93,7 @@ import { fmtSize as fmtBytes } from './media.js';
 import { newSketch, renderSketch, openSketchEditor, roomsFromReader } from './sketch.js';
 import { GAP_FIELDS, GAP_NOTE, gapCheck, isPair, isSmokeDoor, NA_REASONS } from './gaps.js';
 import { THEME_BG } from './themebg.js';
+import { doorsetPrice, DT_SOURCE, DT_PRICES, DT_MARGIN, DT_BUILDING, dtMinutes } from './dtprices.js';
 import { doorTypesPdf, DOOR_TYPES, typeByNo, typeCaption, typeGlazed, typeLeaf, typeSvg } from './doortypes.js';
 document.documentElement.style.setProperty('--theme-bg', `url("${THEME_BG}")`);
 import { icon, $, $$, $ as uiQ, $$ as uiQA, esc, toast, toastAction, dialog, confirmBox, busy, fmtDate, today, makeSortable } from './ui.js';
@@ -5443,16 +5444,23 @@ async function pdExtra(doors) {
   const tagOf = (qty, k) => `${+qty === 1 ? '1no' : `${+qty}no`}_${k}`;
   const out = {};
   for (const d of doors || []) {
-    const kit = kitOf(kindOfDoor(d, plans.find((p) => p.id === d.planId)));
+    const plan = plans.find((p) => p.id === d.planId);
+    const kit = kitOf(kindOfDoor(d, plan));
     const qs = questionsFor(d, kit.questions || []);
     const rows = [];
     let route = 0;
+    // door and frame replacement with a doorset price (owner, 24 Dec 2026): one doorset line at its own margin (1.3, × 1.2 acute /
+    // × 1.15 non-acute residential, FSCF APP PRICING); the repair materials of a door being replaced are not priced
+    const ds = d.replacement === 'df' && kit.base === 'fd' && !kit.callout ? doorsetPrice(d.dtype, d.doorType, plan?.building || '', cr.dt) : null;
+    if (ds) rows.push({ tag: `1no_DOORSET_TYPE_${ds.no}_${ds.rating}`, key: `DOORSET TYPE ${ds.no} ${ds.rating}${ds.building ? ' ' + ds.building.toUpperCase() : ''}`, qty: 1, from: 'doorset', m: ds.m,
+      name: `Replacement doorset, door style type ${ds.no} (FSCF-DT-01) at ${ds.rating}${ds.fd ? ` (${d.doorType} priced as ${ds.rating})` : ''}`, own: { cost: ds.mat, labour: ds.lab } });
     qs.forEach((q, i) => {
       const c = d.checks?.[q.id];
       if (c?.answer !== 'fail') return;
       const def = (d.defects || []).find((f) => f.fromQ === q.id);
       const text = String(def?.label || c.text || q.text || q.id).replace(/\s*\([^)]*\)\s*$/, '').trim();
-      rows.push({ tag: `Q${i + 1} fail item`, key: `FAIL Q${i + 1}: ${text}`, qty: 1, from: 'fail', own: cr.fail?.[q.id] });
+      rows.push({ tag: `Q${i + 1} fail item`, key: `FAIL Q${i + 1}: ${text}`, qty: 1, from: 'fail', own: ds ? null : cr.fail?.[q.id] });
+      if (ds) return;
       for (const m of qmFor(d, q.id, byCode)) {
         const qty = Number(m.qty) || 0;
         if (!(qty > 0)) continue;
@@ -5466,7 +5474,7 @@ async function pdExtra(doors) {
         rows.push({ tag: tagOf(qty, code), key: code, qty, from: 'code', name, link: pdLink(code, name), appCost: x ? stockCost(x) : 0, own: x && numOrNull(x.labour) != null ? { labour: numOrNull(x.labour) } : null });
       }
     });
-    for (const m of doorAdded(d)) {
+    for (const m of ds ? [] : doorAdded(d)) {
       const qty = Number(m.qty) || 0;
       if (!(qty > 0)) continue;
       if (m.free != null) { const nm = String(m.free).trim() || 'Item with no stock code'; rows.push({ tag: tagOf(qty, nm.replace(/\s+/g, '_')), key: `NO CODE: ${nm}`, qty, from: 'code', name: nm, appCost: 0 }); continue; }
@@ -5477,7 +5485,7 @@ async function pdExtra(doors) {
       rows.push({ tag: tagOf(qty, code), key: code, qty, from: 'code', name, link: pdLink(code, name), appCost: x ? stockCost(x) : 0, own: x && numOrNull(x.labour) != null ? { labour: numOrNull(x.labour) } : null });
     }
     if (route) rows.push({ tag: tagOf(route, 'ROUTING'), key: 'ROUTING', qty: route, from: 'route', name: 'Routing required (labour)', own: cr.route });
-    if (kit.base === 'fd' && !kit.callout && d.ironMaint !== false && rows.length) rows.push({ tag: 'MAINT', key: 'MAINT', qty: 1, from: 'maint', name: 'Ironmongery maintenance', link: 'ironmongery_maintenance', appCost: 0, own: cr.maint });
+    if (!ds && kit.base === 'fd' && !kit.callout && d.ironMaint !== false && rows.length) rows.push({ tag: 'MAINT', key: 'MAINT', qty: 1, from: 'maint', name: 'Ironmongery maintenance', link: 'ironmongery_maintenance', appCost: 0, own: cr.maint });
     if (rows.length) out[d.id] = rows;
   }
   return out;
@@ -5560,6 +5568,9 @@ async function renderCosting() {
       ${lineHtml('route', 'ROUTING', 'Routing required, per routing (seals, hinges, drop seals)', rec.route, '')}
       ${lineHtml('maint', 'MAINT', 'Ironmongery maintenance per doorset (incl. TLS-015 degreaser, TLS-016 paper towels)', rec.maint, 'ironmongery_maintenance')}
     </div>
+    <h2 class="h2">Replacement doorsets <span class="muted">FSCF-DT-01 types</span></h2>
+    <p class="small muted">Door and frame replacements on the quote from report use these (door style + 30 / 60 min door type on the pin). ${esc(DT_SOURCE)}. Customer price = (material + labour) × ${DT_MARGIN}; × ${DT_BUILDING.acute_res[0]} on acute residential and × ${DT_BUILDING.nonacute_res[0]} on non-acute residential drawings. Grey figures are the workbook's: type over them only to change one.</p>
+    ${['30', '60'].map((mn) => `<details class="panel cst-dt" data-m="${mn}"><summary><b>${mn} minute doorsets</b> <span class="muted">${mn === '30' ? 'E30Sa4 · FD30 / FD30S' : 'E60Sa4 · FD60 / FD60S'}</span></summary><div class="cst-list"></div></details>`).join('')}
     <h2 class="h2">FSCF codes</h2>
     <div class="po-seg cst-seg"><button type="button" data-f="todo" class="${f === 'todo' ? 'on' : ''}">To cost ${items.length - done}</button><button type="button" data-f="all" class="${f === 'all' ? 'on' : ''}">All ${items.length}</button></div>
     <label class="field"><span>Search</span><input type="search" id="cst-q" value="${esc(state.cstQ || '')}" placeholder="Code, item or category"></label>
@@ -5583,9 +5594,37 @@ async function renderCosting() {
     box.innerHTML = (kit.questions || []).map((qq, i) => lineHtml('f:' + qq.id, `Q${i + 1}`, String(qq.text || '').replace(/\s*\([^)]*\)\s*$/, ''), r0.fail?.[qq.id], '')).join('');
     wireRows(box);
   }));
+  const dtSell = (m, l, b) => `= ${money(((+m || 0) + (+l || 0)) * DT_MARGIN)} to the customer${b ? '' : ''}`;
+  $$('.cst-dt').forEach((d) => d.addEventListener('toggle', async () => {
+    const box = d.querySelector('.cst-list');
+    if (!d.open || box.children.length) return;
+    const r0 = await costingRec();
+    box.innerHTML = DT_PRICES.filter(([k]) => k.endsWith('-' + d.dataset.m)).map(([k, m0, l0]) => {
+      const t = typeByNo(k.split('-')[0]); const o = r0.dt?.[k] || {};
+      const m = numOrNull(o.mat); const l = numOrNull(o.lab);
+      return `<div class="cst-row cst-fixed is-done" data-dt="${esc(k)}">
+        <div class="cst-name"><b>TYPE ${esc(t?.no ?? k)}</b> ${esc(t ? typeCaption(t) : '')}<small>${m != null || l != null ? 'your own figures' : 'from FSCF APP PRICING'}</small></div>
+        <div class="cst-in">
+          <label><span>Material €</span><input type="number" step="0.01" min="0" inputmode="decimal" class="cst-m" value="${m ?? ''}" placeholder="${ph(m0)}"></label>
+          <label><span>Labour €</span><input type="number" step="0.01" min="0" inputmode="decimal" class="cst-l" value="${l ?? ''}" placeholder="${ph(l0)}"></label>
+          <span class="cst-sell" data-m0="${m0}" data-l0="${l0}">${dtSell(m ?? m0, l ?? l0)}</span>
+        </div></div>`;
+    }).join('');
+    wireRows(box);
+  }));
   const wireRows = (root) => root.querySelectorAll('.cst-row').forEach((row) => row.querySelectorAll('input').forEach((inp) => inp.addEventListener('change', () => saveRow(row))));
   const saveRow = async (row) => {
     const m = numOrNull(row.querySelector('.cst-m').value); const l = numOrNull(row.querySelector('.cst-l').value);
+    if (row.dataset.dt) {
+      const r0 = await costingRec(); const k = row.dataset.dt;
+      r0.dt = { ...(r0.dt || {}) };
+      if (m == null && l == null) delete r0.dt[k]; else r0.dt[k] = { mat: m, lab: l };
+      await db.put('settings', r0);
+      const sp = row.querySelector('.cst-sell');
+      sp.textContent = dtSell(m ?? +sp.dataset.m0, l ?? +sp.dataset.l0);
+      row.querySelector('.cst-name small').textContent = m != null || l != null ? 'your own figures' : 'from FSCF APP PRICING';
+      return;
+    }
     if (row.dataset.fixed) {
       const r0 = await costingRec(); const key = row.dataset.fixed; const v = { cost: m, labour: l };
       if (key.startsWith('f:')) { r0.fail = { ...(r0.fail || {}) }; if (m == null && l == null) delete r0.fail[key.slice(2)]; else r0.fail[key.slice(2)] = v; } else r0[key] = v;
@@ -9538,7 +9577,7 @@ async function pricingStep(project, pd, pdNo) {
       const upd = () => {
         const fd = Object.fromEntries(new FormData(form).entries());
         const mult = marginMult(fd.mg, fd.pct);
-        const sell = pd.doors.reduce((a, d) => a + Math.round(d.exMargin * mult * 100) / 100, 0);
+        const sell = pd.doors.reduce((a, d) => a + Math.round(d.rows.reduce((t, x) => t + x.qty * (x.cost + x.labour) * (x.m || mult), 0) * 100) / 100, 0); // doorset rows keep their own margin
         const plCost = Number(fd.pl) || 0;
         const pl = Math.round(plCost * mult * 100) / 100;
         const allCost = cost + plCost;
@@ -15192,9 +15231,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.137.0';
+const VERSION_TAG = 'app v0.138.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Team receipts: operatives snap receipts they paid for and send them to you to check, approve and pay back. Claude can read receipts with no API key inside the Claude app.';
+const WHATS_NEW = 'Replacement doorset prices: a door marked for door and frame replacement shows its price from your FSCF APP PRICING (door style + 30 / 60 min), and the quote from report prices it. Change them on the Costing page.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -15353,6 +15392,7 @@ async function drawSheet(door) {
           <select id="f-fds" data-k="fdStatus">${['', ...FD_STATUSES.map(([v]) => v)].map((v) => `<option value="${esc(v)}" ${v === (door.fdStatus || '') ? 'selected' : ''}>${esc(v || 'Select…')}</option>`).join('')}</select>
           <small class="muted" id="f-fds-note">${esc(fdStatusNote(door.fdStatus))}</small></label>` : ''}
         <div id="rep-switches"></div>
+        <div id="rep-dset" hidden></div>
         <div id="rep-fields"></div>
         <div id="rep-clear"></div>
       </section>
@@ -15768,7 +15808,7 @@ async function drawSheet(door) {
     if (t) { const lf = typeLeaf(t, current.leaf || ''); if (lf !== (current.leaf || '')) { patch.leaf = lf; if (!lf) toast('Pick the hand (LH / RH)'); } }
     queue(patch);
     $('#f-dtype').innerHTML = dtButton(current);
-    drawLeafField(); drawInfoSum();
+    drawLeafField(); drawInfoSum(); drawDset?.();
     $('#f-dsolid-w').hidden = !(t?.side || t?.over);
     drawQuestions();
   });
@@ -17121,8 +17161,25 @@ async function drawSheet(door) {
       drawFsDoc();
     };
   };
+  // Replacement doorset price (owner, 24 Dec 2026): door and frame replacement + door style + 30 / 60 min door type → the
+  // price from FSCF APP PRICING (dtprices.js), owner only (priced()), ex VAT; acute / non-acute residential from the drawing
+  const drawDset = async () => {
+    const box = $('#rep-dset');
+    if (!box) return;
+    const on = priced() && current.replacement === 'df' && kitOf(kindNow).base === 'fd' && !kitOf(kindNow).callout;
+    box.hidden = !on;
+    if (!on) return;
+    const t = typeByNo(current.dtype);
+    const ds = doorsetPrice(current.dtype, current.doorType, plan?.building || '', (await costingRec()).dt);
+    const why = !t ? 'Pick the door style (type no.) in the door details to see the doorset price.'
+      : !dtMinutes(current.doorType) ? 'Doorset prices are for 30 and 60 minute doors: pick the door type (E30… / E60… / FD30… / FD60…).' : '';
+    box.innerHTML = `<div class="co-pin dset-pin"><span><small>Replacement doorset price (ex VAT)</small>${ds ? `<b>${esc(euro(ds.price))}</b>
+      <small class="muted">Type ${ds.no} at ${esc(ds.rating)}${ds.fd ? ' (FD door: priced as ' + esc(ds.rating) + ')' : ''} · materials ${esc(euro(ds.mat))} + labour ${esc(euro(ds.lab))} × ${ds.m}${ds.building ? ' (' + esc(ds.building) + ')' : ''}${ds.own ? ' · your own figures' : ''}</small>
+      <small class="muted">${esc(DT_SOURCE)}. Goes on the quote from report.</small>` : `<small class="muted">${esc(why)}</small>`}</span></div>`;
+  };
   const drawRep = () => {
     drawClear();
+    drawDset();
     drawFsDoc();
     const box = $('#rep-fields');
     if (!box) return;

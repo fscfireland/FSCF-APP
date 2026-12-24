@@ -645,6 +645,12 @@ export function priceDoors(doors, book, rule = 'x1.4', extra = {}) {
           : { key: t.key, cost: 0, labour: 0, status: 'Not costed', source: 'Fail item from the inspection: put a price here if wanted, or delete the row' };
         items.set(k, it);
       }
+      if (!it && t.from === 'doorset') {
+        // replacement doorset (FSCF APP PRICING): its own margin rides on the row (t.m), not the PD multiplier
+        it = { key: t.key, cost: +t.own.cost || 0, labour: +t.own.labour || 0, status: 'Confirmed', m: t.m,
+          source: `${t.name} · FSCF APP PRICING (your LARGE PD) · margin × ${t.m} on this row` };
+        items.set(k, it);
+      }
       if (!it && (t.from === 'code' || t.from === 'maint' || t.from === 'route')) {
         const r = t.link ? rateOf(t.link) : null;
         // your costing page first (owner, 22 Dec 2026), then the stock list cost, then the SERV PD MASTER tag
@@ -663,15 +669,16 @@ export function priceDoors(doors, book, rule = 'x1.4', extra = {}) {
           : { key: t.key, cost: 0, labour: 0, status: 'MISSING', source: 'Not in SERV PD MASTER' };
         items.set(k, it);
       }
-      return { tag: t.tag, qty: t.qty, key: it.key, cost: it.cost, labour: it.labour };
+      return { tag: t.tag, qty: t.qty, key: it.key, cost: it.cost, labour: it.labour, ...(it.m ? { m: it.m } : {}) };
     });
     const exMargin = rows.reduce((a, x) => a + x.qty * (x.cost + x.labour), 0);
+    const withMargin = rows.reduce((a, x) => a + x.qty * (x.cost + x.labour) * (x.m || mult), 0);
     const matCost = rows.reduce((a, x) => a + x.qty * x.cost, 0);
     const rating = /Door rating:\s*(.+)/i.exec(d.notes || '')?.[1] || d.doorType || '';
     const notes = (/(?:^|\n)Notes:\s*(.+)/.exec(d.notes || '')?.[1] || '').split(' · ').filter(Boolean);
     return {
       doorId: d.id, label: `ID: ${d.pinNo} - ${(d.location || d.ref || '').toUpperCase()}`.trim(),
-      rows, rating, recs: d.actions || [], notes, exMargin: r2(exMargin), price: r2(exMargin * mult), materials: r2(matCost), labour: r2(exMargin - matCost),
+      rows, rating, recs: d.actions || [], notes, exMargin: r2(exMargin), price: r2(withMargin), materials: r2(matCost), labour: r2(exMargin - matCost),
     };
   });
   const list = [...items.values()];
@@ -701,7 +708,7 @@ export function pdSheet(XLSX, doc, pd) {
     r++;
     const first = r;
     const tagRows = [];
-    for (const t of d.rows) { put(r, 0, t.tag); put(r, 1, t.qty); put(r, 2, t.key); tagRows.push(r); r++; }
+    for (const t of d.rows) { put(r, 0, t.tag); put(r, 1, t.qty); put(r, 2, t.key); tagRows.push([r, t.m]); r++; }
     put(r, 0, 'Door spec'); put(r, 1, d.rating ? `Door Rating: ${d.rating}` : 'Door Rating:'); r++;
     const recRows = [];
     d.recs.forEach((t, i) => { put(r, 0, `Recommendation ${i + 1}`); put(r, 1, `Not set: ${t}`); put(r, 5, 0); recRows.push(r); r++; });
@@ -728,11 +735,11 @@ export function pdSheet(XLSX, doc, pd) {
   const lastDoorRow = blocks.length ? blocks[blocks.length - 1].totRow : 6;
   pd.items.forEach((_, i) => { f[`D${rateFirst + i}`] = `SUMIF($C$${firstDoorRow}:$C$${lastDoorRow},A${rateFirst + i},$B$${firstDoorRow}:$B$${lastDoorRow})`; });
   for (const bl of blocks) {
-    for (const tr of bl.tagRows) {
+    for (const [tr, own] of bl.tagRows) {
       f[`D${tr}`] = `IFERROR(INDEX($B$${rateFirst}:$B$${rateLast},MATCH(C${tr},$A$${rateFirst}:$A$${rateLast},0)),0)`;
       f[`E${tr}`] = `IFERROR(INDEX($C$${rateFirst}:$C$${rateLast},MATCH(C${tr},$A$${rateFirst}:$A$${rateLast},0)),0)`;
       f[`F${tr}`] = `B${tr}*(D${tr}+E${tr})`;
-      f[`G${tr}`] = `F${tr}*$B$2`;
+      f[`G${tr}`] = own ? `F${tr}*${own}` : `F${tr}*$B$2`;
     }
     for (const rr of bl.recRows) f[`G${rr}`] = `IF(F${rr}="","",F${rr}*$B$2)`;
     for (const c of 'DEFG') f[`${c}${bl.totRow}`] = `SUM(${c}${bl.first}:${c}${bl.totRow - 1})`;

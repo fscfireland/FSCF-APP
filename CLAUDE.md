@@ -2554,3 +2554,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   column D names what is included. DY = 600 + 180 × AP (floor springs, as the LARGE PD: DASD 1, DADD 2 at €900 each in AP)
   + panel labour (side €200, over €100 / €150 / €200). Only double acting types changed (+€234 per spring with ×1.3). Generator:
   scratchpad dp/build3.py (made by mk3.py from build2.py) + sep.py. LibreOffice recalc 0 differences.
+- v0.138.0 (24 Dec 2026, owner: "go with these prices, add to the app and to the REV 79 Excel and the FSCF PRICING HUB 2027"):
+  REPLACEMENT DOORSET PRICES. `src/dtprices.js` DT_PRICES ['type-30|60', material, labour] = the 56 rows of FSCF APP PRICING REV 2
+  (DX, EH; full precision), DT_MARGIN 1.3, DT_BUILDING acute_res ×1.2 / nonacute_res ×1.15 (LARGE PD H / I), dtMinutes(doorType)
+  (E / EW / EI / FD 30 or 60; FD rows priced as E30Sa4 / E60Sa4, to confirm), doorsetPrice(dtype, doorType, plan.building,
+  costing.dt). Pin › Replacement `#rep-dset` (drawDset): priced() + replacement 'df' + fd kit → price, materials + labour × m.
+  pdExtra: such a door gets ONE row "DOORSET TYPE n E30Sa4 [ACUTE RESIDENTIAL]" (from 'doorset', own cost / labour, m = margin on
+  the row) and its repair materials / routing / MAINT are not priced (fail item rows stay at €0). priceDoors / pdSheet / bookwriter:
+  a row with `m` uses F × m instead of the PD multiplier; the quote set-up "Doors at selling price" too. Costing page: "Replacement
+  doorsets" folds (30 / 60 min), material / labour overrides in costing.dt {key: {mat, lab}}. GUIDE_REV 136 (Costing › Replacement
+  doorsets; A pin › Replacement › Doorset price in OWNER_ONLY). Tested $S/dtp/t.cjs (Type 7 acute €7,299.24; Type 1 FD60S
+  €2,207.53). WORKBOOKS: INVOICES AND QUOTES REV 80 (REV 77 + FSCF APP PRICING tab after LARGE PD; 8.7 MB, too big for the Drive
+  connector: owner uploads it) and FSCF PRICING HUB 2027 REV 3 (REV 2 + the tab after its LARGE PD, identical to REV 77's; Drive
+  Pricing Hub 1lab_XUbNxl_hQCqbz9CDOxj8aIGiO6TG); both by scratchpad dp/build3.py, LibreOffice recalc 0 differences, prices = REV 2.
+  Live version 1798127604-3913 (next base_version).

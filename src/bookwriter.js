@@ -160,14 +160,14 @@ export function buildPdSheet(tplXml, shared, doc, pd, title) {
     let sums = { d: 0, e: 0, f: 0, g: 0 };
     for (const x of d.rows) {
       const it = rateBy.get(x.key) || { cost: x.cost, labour: x.labour };
-      const q = Number(x.qty) || 0; const ex = r2(q * (it.cost + it.labour)); const wm = r2(ex * mult);
+      const q = Number(x.qty) || 0; const ex = r2(q * (it.cost + it.labour)); const wm = r2(ex * (x.m || mult));
       sums = { d: sums.d + q * it.cost, e: sums.e + q * it.labour, f: sums.f + ex, g: sums.g + wm };
       row(r, st.tag);
       put('A' + r, { v: x.tag }, st.tag); put('B' + r, { v: q }, st.tag); put('C' + r, { v: x.key }, st.tag);
       put('D' + r, { f: `IFERROR(INDEX($B$${rateFirst}:$B$${rateLast},MATCH(C${r},$A$${rateFirst}:$A$${rateLast},0)),0)`, v: it.cost }, st.tag);
       put('E' + r, { f: `IFERROR(INDEX($C$${rateFirst}:$C$${rateLast},MATCH(C${r},$A$${rateFirst}:$A$${rateLast},0)),0)`, v: it.labour }, st.tag);
       put('F' + r, { f: `B${r}*(D${r}+E${r})`, v: ex }, st.tag);
-      put('G' + r, { f: `F${r}*${multF}`, v: wm }, st.tag);
+      put('G' + r, { f: x.m ? `F${r}*${x.m}` : `F${r}*${multF}`, v: wm }, st.tag);
       r++;
     }
     const last = Math.max(first, r - 1);
