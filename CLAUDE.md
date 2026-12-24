@@ -2419,4 +2419,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   account): private/card-paid-2026.json carries the business AIB statement lines (bizLines, date + amount, rev 2); vatData drops
   the own-money mark from any FSCF tab line found on the business statement (± 3 days), unless it is a confirmed card line. The
   synced row vatdrv-card is re-copied when the built-in rev is newer. Three supplier invoices from his email filed in the May–Jun
-  Drive VAT folder (details in private/vat-drive-2026.json).
+  Drive VAT folder (details in private/vat-drive-2026.json). Live version 1798105118-58c4 (next base_version).
