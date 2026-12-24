@@ -2432,4 +2432,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   whose customer / site text has the word HERE. Nothing else is touched. Live version 1798107168-37c7 (next base_version).
 - v0.134.7 (24 Dec 2026, owner: a receipt's real date was in March, not June): receipt moved to the Mar–Apr Drive VAT folder
   and the built-in Drive list (private/vat-drive-2026.json) updated; INVOICES AND QUOTES REV 77 made in the session (FSCF tab
-  ledger date corrected) for the owner to upload and import.
+  ledger date corrected) for the owner to upload and import. Live version 1798107883-046a (next base_version).
