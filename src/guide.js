@@ -6,13 +6,14 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '136';
+export const GUIDE_REV = '137';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
   ['Home', 'The first screen. Your sites, shortcuts and the day at a glance. When the app opens it says Good morning (until 12:00), Good afternoon (12:00 to 16:00) or Good evening (from 16:00) with your name for a few seconds.', [
     ['Settings (cog, top right)', 'Your company details, logo, checklists, defect lists, prices, the drawing reader key, online sync and backups. See Settings below.'],
     ['Date and time', 'Day, date and time on the same line as FSCF IRELAND LTD.'],
+    ['Say (round mic button, bottom left, every screen)', 'Voice commands: tap Say and speak one command, e.g. "go to schedule", "open" and a site name, "pin 14", "next", "inspection", "question 3 fail", "the rest pass", "add a note closer leaking", "no access", "sign in", "start service". Say "help" for the full list. Moving round the app happens at once; anything that changes a record asks you first (Do it) and can be undone; nothing is deleted by voice. Matched on the phone: no Claude, no cost. Needs signal and works best in Chrome on the web address. Photos and receipts give you a button to tap (the camera only opens from a tap).'],
     ['Scan (round button, top row)', 'Scans the QR code on an FSCF door label and opens that door at its inspection. Uses the live camera where the phone allows it; otherwise tap Take a photo of the label. The door must be on this phone (its site synced or restored). Where the phone can read NFC (Chrome on Android, on the web address), Tap an NFC tag opens the door written on that tag.'],
     ['Time bar: Sign in / Switch / Sign out / Timesheet', 'Sign in and say what you are doing (a job or admin, office, travel, meetings and so on). Service timers follow it: signing out, or switching to other time or another site, pauses the live service timers (every floor) of that site; signing in or switching back to the site carries them on. Switch when you change activity; Sign out at the end of the day. Timesheet opens your week.', [
       ['Timesheet', 'Your week, day by day: under each day, every stretch of time with what it was and how long, on-site work, breaks (15 min off a day over 4½ hours, 30 min more over 6 hours), then the day total (signed, breaks, paid, leave, on-site work). Edit on each time line (owner): change the start, end or what it was for, or delete it; + Add sign in and out adds a missed one; changes are marked Edited / Added by hand with what was recorded first. Week before / Week after, Add time or leave, PDF, Save to Drive. A PDF of each finished week is saved in My files › Timesheets and in Google Drive automatically.'],

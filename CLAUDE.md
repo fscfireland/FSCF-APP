@@ -2582,3 +2582,16 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - VOICE COMMANDS MOCK-UP (24 Dec 2026, owner: "build the free mock up"): free-speech voice commands (Claude works out what was
   said, shows the steps, asks "Do it" before any change, Undo). Canvas https://claude.ai/artifact/B9ri2RmdtENAnk9WLB2VFx (not the
   app), source mockups/voice-commands/. Inside the Claude app = sample capability (no API key); web address = API key. Awaiting verdict.
+- v0.139.0 (24 Dec 2026, owner: "THATS WHAT I WANTED THE FREE ONE": voice commands with no cost, on the web address): VOICE COMMANDS.
+  `src/voicecmd.js` parseCommand(text) = set phrases matched on the device (no Claude, no key): pages (PAGES: home, schedule,
+  calendar, tasks, inspections, repairs, business, settings, health and safety, tools, stock, timesheet, forms, notes, receipts,
+  VAT, costing…), pin sections (SECTIONS → jump bar ids), "open <site>" / "drawing <name>" (bestMatch, word starts), "pin 14" /
+  "pin one four", next / previous / done / back, "question 3 fail|pass|n a" (No action / Action words too), "all pass", "the
+  rest pass", "add a note …", "note on question 3 …", "door passed / no access" (result), sign in / out, start / end service,
+  pause / resume, new site, add pin, scan, sync, back up, receipt, photo, help. voice.js listenCommand / stopCommand share the
+  dictation object (Claude dictation, else Chrome SpeechRecognition; Chromium has unprefixed SpeechRecognition, so a test must
+  stub BOTH names). main.js initVoiceCommands (after startVoice): round "Say" button #vc-btn bottom left (z 45, above the pin
+  sheet; placed above the tab bar / #sheet-nav / drawing toolbar by vcPlace; hidden on portal, gate, dialogs, markup, camera),
+  panel .vc-panel shows what was heard. runVoice: navigation at once; answers / all / rest / notes / result / sign in-out ask
+  "Do this?" (vcConfirm) and toastAction Undo; never deletes; photo / receipt show a tap button (camera needs a tap). Wording =
+  FSCF practice (the app's own buttons). Tested $S/vc/t.cjs (S9+, stubbed speech). GUIDE_REV 137. Live version 1798143514-958d (next base_version).

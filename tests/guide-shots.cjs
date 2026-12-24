@@ -20,6 +20,7 @@ const SPEC = [
   ['Home', { go: P }],
   ['Home › Settings (cog', { go: P, sel: '#settings' }],
   ['Home › Date and time', { go: P, sel: '#bar-clock' }],
+  ['Home › Say (', { go: P, sel: '#vc-btn' }],
   ['Home › Scan (', { go: P, sel: '#scan-door' }],
   ['Home › Time bar', { go: P, sel: '#time-bar' }],
   ['Home › Time bar: Sign in / Switch / Sign out / Timesheet › Timesheet', { go: { view: 'time' } }],

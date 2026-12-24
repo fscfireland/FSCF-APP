@@ -11,6 +11,19 @@ let focused = null; // the box with the cursor
 let btn = null;
 let partial = null;
 const BOX = 'textarea:not([data-novoice]), input.co-note';
+// voice COMMANDS (owner, 24 Dec 2026): while a command is being listened for, the words go to the command, not a note box
+let sink = null;
+export const voiceAvailable = () => !!dict;
+export function listenCommand(handlers) {
+  if (!dict) return false;
+  if (dict.active()) { dict.stop().catch(() => {}); sink = null; return false; }
+  sink = { ...handlers, got: false };
+  target = null;
+  // start() must be called straight from the tap, before anything is awaited
+  dict.start().catch((err) => { const s = sink; sink = null; s?.state?.('idle', err?.code || 'error'); });
+  return true;
+}
+export function stopCommand() { if (dict?.active()) dict.stop().catch(() => {}); }
 
 const toastEvt = (msg) => window.dispatchEvent(new CustomEvent('fscf-toast', { detail: msg }));
 
@@ -73,7 +86,7 @@ function browserDictation() {
 export async function startVoice() {
   if (window.claude?.use) { try { dict = await window.claude.use('dictation'); } catch { dict = null; } }
   if (!dict) dict = browserDictation();
-  if (!dict) return;
+  if (!dict) return false;
 
   btn = document.createElement('button');
   btn.type = 'button';
@@ -102,6 +115,7 @@ export async function startVoice() {
   });
 
   dict.onFinal(({ text }) => {
+    if (sink) { if (!sink.got && text.trim()) { sink.got = true; sink.text?.(text.trim()); dict.stop().catch(() => {}); } return; }
     if (!target || !document.contains(target)) return;
     const cur = target.value || '';
     target.value = cur + (cur ? text : text.replace(/^\s+/, ''));
@@ -111,11 +125,13 @@ export async function startVoice() {
     partial.hidden = true;
   });
   dict.onPartial(({ text }) => {
+    if (sink) { sink.partial?.(text || ''); return; }
     partial.textContent = text ? `… ${text}` : '';
     partial.hidden = !text;
     place();
   });
   dict.onState(({ state, reason }) => {
+    if (sink) { const s = sink; if (state === 'idle') sink = null; s.state?.(state, reason); return; }
     drawBtn(state);
     if (state === 'idle') {
       partial.hidden = true;
@@ -135,4 +151,5 @@ export async function startVoice() {
   });
   window.addEventListener('scroll', place, { passive: true, capture: true });
   window.addEventListener('resize', place);
+  return true;
 }
