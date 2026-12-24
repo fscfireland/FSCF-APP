@@ -2433,3 +2433,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.134.7 (24 Dec 2026, owner: a receipt's real date was in March, not June): receipt moved to the Mar–Apr Drive VAT folder
   and the built-in Drive list (private/vat-drive-2026.json) updated; INVOICES AND QUOTES REV 77 made in the session (FSCF tab
   ledger date corrected) for the owner to upload and import. Live version 1798107883-046a (next base_version).
+- v0.134.8 (24 Dec 2026, owner: "name the receipts properly … in caps"): 142 receipt files in the 2026 Drive VAT folders given
+  capital names (supplier - invoice no. - date - amount (what)); the built-in Drive list (private/vat-drive-2026.json) uses the
+  new names. Files the owner uploaded can't be renamed through the connector, so the renames are done by an Apps Script the owner
+  runs (kept in the session scratchpad, not in the repo: it holds file names). Matching checked: same result as before.
