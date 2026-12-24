@@ -2453,3 +2453,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   rc.driveIds / driveAt kept so it goes once; undated receipts wait for a date; `receiptsToDrive` retries after a Drive backup
   (receipts from 24 Dec 2026 on). Google (#home-google, web address only, owner): grey = sign in from the tap; green = dialog
   (account, Sign out, Sign in again). GUIDE_REV 130 (Receipt, Google entries, OWNER_ONLY, guide-shots SPEC). __qa.rcptDrive / rcptName.
+  Live version 1798113019-2cc6 (next base_version).
