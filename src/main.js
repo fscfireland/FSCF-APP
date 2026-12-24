@@ -14660,9 +14660,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.133.5';
+const VERSION_TAG = 'app v0.133.6';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns: Thomas Reilly invoice 308 filed in Nov–Dec and linked to its payment.';
+const WHATS_NEW = 'VAT returns: FDIS webinar receipt found in your email; the van ply lining is marked as being chased.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

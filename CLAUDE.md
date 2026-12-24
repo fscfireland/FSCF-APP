@@ -2368,3 +2368,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   ROW_SEED4, flag spendSeed4); another receipt whose ledger date differs from the receipt date filed under the ledger date.
   The Mar–Apr pack the owner unzipped into Drive was searched: nothing new for the items still missing. Details only in
   private/vat-drive-2026.json. Live version 1798100479-81fc (next base_version).
+- v0.133.6 (24 Dec 2026): one more email receipt filed (details in private/vat-drive-2026.json); vat.js ACCT_RULES flags the van
+  ply lining payment as "owner chasing the invoice". LESSON: never put a second amount (e.g. a foreign-currency price) in a
+  receipt's Drive file name: the app matches amounts in names, so it ticked off unrelated payments of that amount.
+  Owner's Sept–Oct pack (zip upload) checked: every receipt in it was already in Drive. Live version 1798100821-4200 (next base_version).
