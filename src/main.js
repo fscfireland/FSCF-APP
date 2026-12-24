@@ -7847,7 +7847,21 @@ async function vatData() {
   const every = [...stored, ...extra];
   // business costs he paid from his own money (the owner-funded table of his FSCF tab, by ledger row): kept to one
   // side, not in the periods, until his accountant says how they are treated (owner, 23 Dec 2026). Receipts still match.
-  for (const l of every) { const o = l.src === 'wb' && l.row ? own.get(l.row) : null; l.own = o ? o.source || 'Own money' : ''; }
+  // the table's ledger row numbers can be out (24/12/2026: 3 of 53 pointed at the wrong line, e.g. a payment in): an entry
+  // counts only on a line with the same amount; else the line nearest it with that amount and a word of its name
+  const wbl = every.filter((l) => l.src === 'wb' && l.row); const ownAt = new Map();
+  const amtOf = (l) => l.out || l.in || 0;
+  const words = (t) => String(t || '').toUpperCase().match(/[A-Z]{4,}/g) || [];
+  for (const o of own.values()) {
+    let l = wbl.find((x) => x.row === o.row && Math.abs(amtOf(x) - o.amount) < 0.011 && !ownAt.has(x));
+    if (!l) {
+      const w = words(o.desc);
+      const c = wbl.filter((x) => !ownAt.has(x) && Math.abs(amtOf(x) - o.amount) < 0.011 && words(x.desc).some((y) => w.includes(y)));
+      l = c.sort((a, b) => Math.abs(a.row - o.row) - Math.abs(b.row - o.row))[0];
+    }
+    if (l) ownAt.set(l, o);
+  }
+  for (const l of every) { const o = ownAt.get(l); l.own = o ? o.source || 'Own money' : ''; }
   const isOwn = (l) => l.own && !l.ownKeep && !isDrawing(l);
   const draws = every.filter(isDrawing);
   return { lines: every.filter((l) => !isDrawing(l) && !isOwn(l)), draws, own: every.filter(isOwn), rcpts: all.filter((x) => x.kind === 'vatRcpt' && !x.deleted), wbCount: wb.length };
@@ -14671,9 +14685,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.133.10';
+const VERSION_TAG = 'app v0.133.11';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns: Anthropic (Claude) invoice for December filed.';
+const WHATS_NEW = 'VAT returns checked against your AIB business statements: every bank line is in. Fixed three payments wrongly set aside as your own money.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

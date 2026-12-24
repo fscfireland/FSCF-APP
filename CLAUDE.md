@@ -2388,3 +2388,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Live version 1798101750-3525 (next base_version).
 - v0.133.10 (24 Dec 2026): one more online receipt from the owner's upload filed (details in private/vat-drive-2026.json).
   Live version 1798102067-2ba7 (next base_version).
+- v0.133.11 (24 Dec 2026, owner: "do all returns match my bank statements"): every line of the AIB business statements in
+  Drive (pp 1–44, 11 Mar – 3 Dec 2026, totals agree with the closing balance) was matched to the FSCF tab: all in. Fixed
+  vatData: an owner-funded table entry now applies only to a ledger line with the same amount (its row number can be out);
+  otherwise the nearest line with that amount and a shared word. Live version 1798102356-8b6d (next base_version).
