@@ -3033,3 +3033,12 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .rnd-btn.rnd-sync.sy-amber::after, .rnd-btn.rnd-bk.bk-amber::after { display: block; background: #ef6c00; }
 .rnd-btn.rnd-bk.bk-red::after { display: block; background: #c62828; }
 @media (max-width: 400px) { .round-row .rnd-btn { font-size: 8px; } .round-row .rnd-btn .ico, .round-row .rnd-btn svg { width: 19px; height: 19px; } }
+/* v0.135.2 (owner, 24 Dec 2026): no status dots; every button fills its column so the dividers sit evenly; bigger on laptops */
+.round-row { justify-items: stretch; }
+.round-row .rnd-btn { width: 100% !important; }
+.round-row .rnd-btn::after { display: none !important; }
+@media (min-width: 700px) {
+  .round-row { padding: 10px 4px 9px; }
+  .round-row .rnd-btn { font-size: 11px; gap: 5px; }
+  .round-row .rnd-btn .ico, .round-row .rnd-btn svg { width: 24px; height: 24px; }
+}

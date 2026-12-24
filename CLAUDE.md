@@ -2460,3 +2460,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   small dot (::after): Lock grey / green unlocked, Google grey / green, Sync grey / green / orange, Backup green / orange / red.
   Same ids and taps as before. CSS block "v0.135.1" at the end of styles.css. GUIDE_REV 131 (text only).
   Live version 1798113888-4cbd (next base_version).
+- v0.135.2 (24 Dec 2026, owner: on the laptop the bar's "sizes … all skewed", "lose the wee circular idols", phone app "crashed
+  twice"): Home bar buttons fill their columns (justify-items stretch, width 100%) so the dividers sit evenly; on ≥ 700 px icons
+  24 px, words 11 px; status dots gone (::after display none; the classes stay, backup age still in the button's title).
+  GUIDE_REV 132 (text only). Crash: not reproduced here (Home idle 12 s on the S9+: no redraw loop, heap steady ~21 MB, no
+  errors); asked the owner where (Claude app or web address) and what he was doing.
