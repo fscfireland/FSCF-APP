@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FSCF Ireland Ltd – Home buttons, 3 options</title>
+<style>
+:root{--brand:#23282d;--copper:#c2672c;--ink:#1f2328;--muted:#6b7075;--bg:#f3f4f6;--line:#e2e4e8}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#e9eaed;color:var(--ink);text-transform:uppercase}
+h1{font-size:17px;text-align:center;margin:18px 10px 4px}.intro{text-align:center;color:var(--muted);font-size:12px;margin:0 14px 16px;text-transform:none}
+.wrap{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;padding:0 10px 30px}
+.opt{width:340px}.opt h2{font-size:15px;margin:0 0 4px}.opt p{margin:0 0 8px;font-size:12px;color:var(--muted);text-transform:none}
+.phone{width:340px;background:var(--bg);border-radius:22px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.18);border:6px solid #111}
+.bar{background:linear-gradient(90deg,#23282d,#2f363d);color:#fff;padding:12px 14px 10px;border-bottom:3px solid var(--copper);display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:50%;background:#2f363d;border:2px solid #444;display:grid;place-items:center;color:var(--copper);font-weight:800;font-size:11px}
+.bar b{font-size:13px}.bar small{display:block;color:#e0a77e;font-size:9px}.bar .clk{margin-left:auto;font-size:10px;font-weight:700}
+.page{padding:12px}
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.time{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.time div{border-radius:12px;padding:11px;text-align:center;font-weight:700;font-size:13px;background:#fff;border:1px solid var(--line)}.time div:first-child{background:var(--brand);color:#fff;border-color:var(--brand)}
+.card{margin-top:12px;background:#fff;border-radius:14px;border:1px solid var(--line);border-left:4px solid #c62828;padding:12px;font-weight:700;font-size:13px}
+.dot{position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;border:2px solid #fff}.g{background:#2e7d32}.a{background:#ef6c00}.r{background:#c62828}.n{background:#9aa0a6}
+/* A: one slim strip of small tiles */
+.stripA{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.stripA button{position:relative;border:0;background:#fff;border-radius:12px;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:3px;font:700 8.5px system-ui;color:var(--ink);text-transform:uppercase;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.stripA button .ico{color:var(--copper)}
+/* B: one charcoal bar */
+.stripB{display:grid;grid-template-columns:repeat(7,1fr);background:var(--brand);border-radius:16px;padding:8px 4px;border-bottom:3px solid var(--copper)}
+.stripB button{position:relative;border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;font:700 8.5px system-ui;text-transform:uppercase;padding:2px 0}
+.stripB button+button{border-left:1px solid rgba(255,255,255,.12)}.stripB .ico{color:#e9a274}.stripB .dot{border-color:var(--brand);right:8px;top:0}
+/* C: 3 + 3 (+1) chips, icon beside word */
+.gridC{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.gridC button{position:relative;border:1px solid var(--line);background:#fff;border-radius:12px;height:42px;display:flex;align-items:center;justify-content:center;gap:6px;font:700 11px system-ui;color:var(--ink);text-transform:uppercase}
+.gridC button .ico{color:var(--copper);width:18px;height:18px}.gridC .dot{top:4px;right:4px}
+.note{font-size:11px;color:var(--muted);margin-top:8px;text-transform:none}
+</style></head><body>
+<h1>Home buttons: pick one</h1>
+<p class="intro">All seven stay (Notes, Scan, Receipt, Google, Lock, Sync, Backup). The colours no longer clash: every button looks the same, and the state (backed up, synced, signed in, locked) is a small coloured dot in the corner: green = fine, orange = getting old, red = needs doing, grey = off.</p>
+<div class="wrap">
+<div class="opt"><h2>A · One row of small tiles</h2><p>White tiles with copper icons, matching the cards below. Takes one short row.</p>
+<div class="phone"><div class="bar"><div class="logo">FSCF</div><div><b>FSCF IRELAND LTD</b><small>FIRE SAFETY COMPLIANCE &amp; FACILITIES</small></div><span class="clk">THU 24 DEC 12:10</span></div><div class="page">
+<div class="stripA" id="A"></div><div class="time"><div>SIGN IN</div><div>TIMESHEET</div></div><div class="card">CHECKS DUE</div></div></div></div>
+<div class="opt"><h2>B · One charcoal bar</h2><p>A single dark bar with copper icons and a copper edge, like the top of the app. Takes one short row.</p>
+<div class="phone"><div class="bar"><div class="logo">FSCF</div><div><b>FSCF IRELAND LTD</b><small>FIRE SAFETY COMPLIANCE &amp; FACILITIES</small></div><span class="clk">THU 24 DEC 12:10</span></div><div class="page">
+<div class="stripB" id="B"></div><div class="time"><div>SIGN IN</div><div>TIMESHEET</div></div><div class="card">CHECKS DUE</div></div></div></div>
+<div class="opt"><h2>C · Rows of 3 buttons</h2><p>Flat white buttons, icon beside the word, 3 to a row like you asked, but half the height of the circles.</p>
+<div class="phone"><div class="bar"><div class="logo">FSCF</div><div><b>FSCF IRELAND LTD</b><small>FIRE SAFETY COMPLIANCE &amp; FACILITIES</small></div><span class="clk">THU 24 DEC 12:10</span></div><div class="page">
+<div class="gridC" id="C"></div><div class="time"><div>SIGN IN</div><div>TIMESHEET</div></div><div class="card">CHECKS DUE</div></div></div></div>
+</div>
+<script>
+const I={notes:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/>',rcpt:'<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',google:'<path d="M20.5 12.2c0-.6-.1-1.2-.2-1.7H12v3.3h4.8a4.2 4.2 0 0 1-1.8 2.7"/><path d="M15 16.5A6.5 6.5 0 1 1 16.4 7"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',sync:'<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/>',backup:'<path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z"/>'};
+const B=[['notes','Notes'],['scan','Scan'],['rcpt','Receipt'],['google','Google','g'],['lock','Locked','n'],['sync','Sync','g'],['backup','Backup','r']];
+const html=B.map(([k,t,d])=>`<button>${d?`<span class="dot ${d}"></span>`:''}<svg class="ico" viewBox="0 0 24 24">${I[k]}</svg>${t}</button>`).join('');
+['A','B','C'].forEach(id=>document.getElementById(id).innerHTML=html);
+</script>
+<p class="intro">In C the seventh button (Backup) sits alone on a third row; or I can drop Lock from Home (it is also in Settings) to make it a clean 3 + 3.</p>
+</body></html>
