@@ -65,7 +65,7 @@ import {
 } from './collections.js';
 import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, fileToDrive, driveDownload, driveError, DRIVE_REASONS, driveStatus } from './backup.js';
 import { VAT_DRIVE_2026 } from './vat-drive-2026.js';
-import { VAT_REF, RC_NOTE, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, ACCT_RULES, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf, mergePdfs, NOCLAIM_REF } from './vat.js';
+import { VAT_REF, RC_NOTE, SUB_RC_NOTE, SUB_RC_RATE, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, ACCT_RULES, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf, mergePdfs, NOCLAIM_REF } from './vat.js';
 import { COMPANY as CO_INFO } from './compdocs.js';
 import { readChecklistFile, guessDefect, downloadChecklist } from './checkimport.js';
 import { readFieldwire, ratingToType } from './fieldwire.js';
@@ -149,7 +149,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, pdf: async (p, o) => exportProjectPdf(p, {}, { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, pdf: async (p, o) => exportProjectPdf(p, {}, { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -8165,7 +8165,14 @@ async function renderVatPeriod() {
   const ms = matchLines(ls, rcpts, drv, lists.vatAliases);
   let sales = [];
   try { sales = salesIn((await businessData()).ledger, key); } catch { /* no workbook */ }
-  const s = periodSums(ms, sales);
+  // subcontractors FSCF paid under RCT in this period (reverse charge: FSCF self-accounts the VAT and claims it back)
+  let subs = [];
+  try {
+    const sp = await spendData();
+    subs = sp.rows.filter((x) => x.date >= a && x.date <= b && (x.payee?.kind === 'subcontractor' || (!x.payee && x.sub === 'SUBCONTRACTORS')))
+      .map((x) => ({ date: x.date, name: x.payee?.name || cleanDesc(x.desc), net: Number(x.invoice) || 0, vat: Math.round((Number(x.invoice) || 0) * SUB_RC_RATE * 100) / 100, how: x.how }));
+  } catch { /* no workbook */ }
+  const s = periodSums(ms, sales, subs);
   const f = state.vatF || (s.missing ? 'missing' : 'all');
   const inF = (x) => f === 'all' || (f === 'missing' ? x.st === 'missing' : f === 'rcpt' ? x.st === 'rcpt' : f === 'have' ? x.st === 'have' : f === 'novat' ? ['novat', 'personal', 'noclaim'].includes(x.st) : f === 'acct' ? !!x.acctNote : x.st === 'in');
   const shown = ms.filter(inF);
@@ -8181,6 +8188,7 @@ async function renderVatPeriod() {
         <div class="vat-tiles">
           <div><small>VAT you charged</small><b>${esc(euro(s.salesVat))}</b><small>${sales.length - s.rcCount} invoice${sales.length - s.rcCount === 1 ? '' : 's'} with VAT</small></div>
           <div class="pc"><small>Principal contractor pays</small><b>${esc(euro(s.pcVat))}</b><small>${s.rcCount} reverse charge invoice${s.rcCount === 1 ? '' : 's'} · net ${esc(euro(s.rcNet))}</small></div>
+          ${s.subCount ? `<div class="pc"><small>Subcontractors (reverse charge)</small><b>${esc(euro(s.subVat))}</b><small>${s.subCount} invoice${s.subCount === 1 ? '' : 's'} · ${esc(euro(s.subNet))} · due and claimed back: net nil</small></div>` : ''}
           <div><small>VAT on receipts read</small><b>${esc(euro(s.purchVat))}</b><small>${s.noVatRead ? `${s.noVatRead} with no VAT typed in` : 'from receipt photos'}</small></div>
           <div class="owe"><small>What you owe (estimate)</small><b>${esc(euro(s.owe))}</b><small>${s.owe < 0 ? 'a refund due to you' : 'charged less receipts'}</small></div>
           ${s.acct ? `<div class="acct"><small>For the accountant</small><b>${s.acct}</b><small>${esc(euro(s.acctEur))}</small></div>` : ''}
@@ -8189,6 +8197,7 @@ async function renderVatPeriod() {
         ${ls.length ? `<p class="small muted">Bank lines: ${ls.filter((x) => x.src === 'wb').length} from your FSCF tab, ${ls.filter((x) => x.src !== 'wb').length} from bank statements (CSV). A statement line and the same payment in the FSCF tab are shown once. Re-import the workbook and this page updates.</p>` : ''}
         <p class="small muted">${s.lines} payments out (${esc(euro(s.paidOut))}): ${s.have} matched · ${s.rcpt} payment receipt only · ${s.missing} missing · ${s.novat} no receipt needed or no VAT to claim${s.personal ? ` · ${s.personal} personal` : ''}.</p>
         ${ms.some((x) => x.st === 'noclaim') ? `<p class="small muted">${esc(NOCLAIM_REF)}</p>` : ''}
+        ${s.subCount ? `<details class="small"><summary>Subcontractors (reverse charge): ${s.subCount}</summary>${subs.map((x) => `<p class="small">${esc(fmtDate(x.date))} · ${esc(x.name)} · ${esc(euro(x.net))} · VAT ${esc(euro(x.vat))}</p>`).join('')}<p class="small muted">${esc(SUB_RC_NOTE)}</p></details>` : ''}
         ${s.missing && !drv.length ? '<p class="small"><b>Most receipts are filed in the Drive folder by supplier or by type (FUEL, FOOD, PARKING…) with no amount in the file name: tap Check the Drive folder to match them.</b></p>' : ''}
       </section>
       <div class="row-btns"><button type="button" class="btn primary" id="vp-photo">${icon('camera')} Receipt photo</button>
@@ -12636,8 +12645,9 @@ async function failMaterials(project, doors, plans) {
       <div class="mn-tot">${totals.map((t) => `<div class="mn-row"><b>${esc(t.x?.code || '–')}</b><span>${esc(t.x ? stockName(t.x) : 'Item no longer in the stock list')}</span><b class="mn-q">${esc(String(tq(t)))}${stockUnit(t.x) !== 'each' && t.qty ? ' ' + esc(stockUnit(t.x)) : ''}</b><small>${t.doors.size} door${t.doors.size === 1 ? '' : 's'}</small></div>`).join('')}</div>
       <details class="mn-doors"><summary>By door (${new Set(rows.map((x) => x.door.id)).size})</summary>${pdfRows.lines.map((l) => `<p class="small"><b>${esc(l.door)}</b> · ${esc(l.fail)}: ${esc(l.code ? l.code + ' · ' : '')}${esc(l.name)} × ${l.qty}</p>`).join('')}</details>`
       : '<p>No materials yet. Link stock items to fail items in Settings › Defect list › Materials (or on a door\'s fail item), then failed doors on this site list them here.</p>',
-    buttons: rows.length ? [{ label: 'Close', value: false }, { label: 'PDF', value: 'pdf', kind: 'primary' }] : [{ label: 'OK', value: false, kind: 'primary' }],
+    buttons: rows.length ? [{ label: 'Close', value: false }, ...(isOperative() ? [] : [{ label: 'Make a PO', value: 'po' }]), { label: 'PDF', value: 'pdf', kind: 'primary' }] : [{ label: 'OK', value: false, kind: 'primary' }],
   });
+  if (r.value === 'po') return matsToPo(project, totals);
   if (r.value !== 'pdf') return;
   const bz = busy('Making the materials list…');
   try {
@@ -12652,6 +12662,32 @@ async function failMaterials(project, doors, plans) {
     if (r2.value === 'share') await navigator.share({ files: [file], title: name }).catch(() => {});
     else if (r2.value === 'save') await saveFile(name, blob);
   } catch (err) { bz.done(); toast(err.message || 'Could not make the list', 'error'); }
+}
+// roadmap B (18 Dec 2026): Materials needed -> a draft purchase order per preferred supplier. Orders what the site needs
+// less what is already in stock (only coded stock items; labour, maintenance and items with no stock code are left out).
+async function matsToPo(project, totals) {
+  const sups = await supplierList();
+  const supName = (id) => sups.find((x) => x.id === id)?.name || 'No supplier set';
+  const groups = new Map();
+  for (const t of totals) {
+    const x = t.x; if (!x || !x.kind || x.kind !== 'stock' || !(t.qty > 0)) continue;
+    const order = Math.ceil(Math.max(0, t.qty - Math.max(0, Number(x.qty) || 0)) * 100) / 100;
+    if (!(order > 0)) continue;
+    const k = x.supplierId || '';
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push({ sid: x.id, qty: order, x });
+  }
+  if (!groups.size) return toast('Nothing to order: every coded item is already in stock (or has no quantity yet)');
+  const list = [...groups.entries()].sort((a, b) => supName(a[0]).localeCompare(supName(b[0])));
+  const r = await dialog({
+    title: 'Make a PO from this list',
+    body: `<p class="small muted">What the site needs less what is in stock, grouped by each item's preferred supplier. Pick one supplier: a draft PO opens with those items for you to check, change and approve. Labour, maintenance and items with no stock code are not ordered.</p>
+      <fieldset class="scheme-set"><legend>Supplier</legend>${list.map(([k, xs], i) => `<label class="scheme-opt"><input type="radio" name="sup" value="${i}" ${i ? '' : 'checked'}><span><b>${esc(supName(k))}</b><small>${xs.map((y) => `${esc(y.x.code || stockName(y.x))} × ${y.qty}`).join(' · ')}</small></span></label>`).join('')}</fieldset>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Make the draft PO', value: true, kind: 'primary' }],
+  });
+  if (!r.value) return;
+  const [k, xs] = list[Number(r.data.sup || 0)] || list[0];
+  laterPo({ supplierId: k, items: xs.map((y) => ({ sid: y.sid, qty: y.qty })), projectId: project?.id || '', from: 'the materials needed list' });
 }
 async function doorTypesSheet(project) {
   const bz = busy('Making the door types sheet…');
@@ -14609,9 +14645,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.132.1';
+const VERSION_TAG = 'app v0.133.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns: business costs paid from your own money (personal account, credit card, cash) now sit in their own section, matched to their receipts. Re-import your workbook to fill it.';
+const WHATS_NEW = 'Wet paint sign (sign 11); Make a PO from a site\'s Materials needed; VAT periods show reverse-charge VAT on subcontractors; press and hold the app icon for New site, Scan and Timesheet (installed web-address app).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -18069,6 +18105,8 @@ async function start() {
   if (authLink?.error) setTimeout(() => toast('The email link did not work (' + authLink.error + '). Ask for a new one: Forgot password.', 'error'), 600);
   else if (authLink?.type === 'recovery') setTimeout(() => newPassword().catch((err) => console.error(err)), 700);
   // a document shared to the installed app from another app (Android share sheet): file it
+  // phone icon shortcuts (manifest "shortcuts": press and hold the app icon): ?go=newsite | scan | time
+  { const g = new URLSearchParams(location.search).get('go'); if (g) { history.replaceState(history.state, '', location.pathname); setTimeout(() => { if (document.querySelector('.gate-page, #pt-main')) return; if (g === 'newsite') newProjectMenu(); else if (g === 'scan') scanDoor(); else if (g === 'time') go({ view: 'time' }); }, 1600); } }
   { const sh = new URLSearchParams(location.search).get('share'); if (sh) { history.replaceState(history.state, '', location.pathname); setTimeout(() => takeShared(sh).catch((e) => toast(e.message, 'error')), 1500); } }
   // a door label scanned with the phone's own camera opens the app at <web address>#door=<id>
   { const tg = tagFrom(location.hash); if (tg) { history.replaceState(history.state, '', location.pathname + location.search); pendingPortalTag = tg; setTimeout(() => { if (myRole !== 'customer') { pendingPortalTag = ''; openTag(tg); } }, 1200); } }

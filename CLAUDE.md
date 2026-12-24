@@ -2341,3 +2341,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Live version 1798063781-27cf (next base_version).
 - v0.132.1 (23 Dec 2026): more 2026 receipts filed in the Drive VAT folders and added to private/vat-drive-2026.json.
   Live version 1798063987-a921 (next base_version).
+- v0.133.0 (24 Dec 2026, owner: "every[thing] done on the roadmap today … left without my input"): (1) sign 11 'wetpaint'
+  CAUTION WET PAINT / PLEASE DO NOT TOUCH (warning triangle, yellow tone; refs colours, warn, reg160; FSCF-SIGN-11 REV 0).
+  (2) Manifest "shortcuts" (press and hold the installed web-address app icon): ?go=newsite | scan | time, handled at start
+  (skipped on the gate page / portal). (3) Site › Materials needed › Make a PO (owner): matsToPo groups coded stock items by
+  preferred supplier, order = need − qty in stock, pick a supplier → draft PO (newPo with items + projectId). (4) VAT period:
+  subcontractors paid under RCT (spendData rows, payee kind subcontractor or sub-category SUBCONTRACTORS) → tile + fold
+  "Subcontractors (reverse charge)": invoice value × 13.5 % (SUB_RC_RATE), due and claimed back = net nil, SUB_RC_NOTE (to
+  confirm with the accountant); periodSums(ms, sales, subs) → subCount / subNet / subVat, also on the accountant's pack PDF.
+  __qa.matsToPo for tests. GUIDE_REV 126. Every roadmap item that needs no input from the owner is now done; what is left
+  needs him (see docs/FSCF-APP-FINISH-ROADMAP.pdf). Live version 1798098258-e14a (next base_version).

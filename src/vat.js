@@ -17,6 +17,8 @@ import { stampDoc } from './doccontrol.js';
 import { COMPANY } from './compdocs.js';
 
 export const RC_NOTE = 'Principal contractor (reverse charge): on construction services to a principal contractor under RCT, the principal contractor accounts for the VAT, so the invoice carries no VAT and it is not in what you owe (Revenue, VAT on construction services / RCT; VAT Consolidation Act 2010 s.16 – section to be confirmed). The figure shown is the invoice net × the rate on the invoice (13.5 % where none is given) – for checking.';
+export const SUB_RC_NOTE = 'Subcontractors you pay under RCT (you are the principal contractor): their invoices carry no VAT, and you account for the VAT on them yourself (reverse charge) and claim the same amount back as input VAT, so it normally nets to nil (Revenue, VAT on construction services / RCT; VAT Consolidation Act 2010 s.16 – section to be confirmed with your accountant). Worked out by the app from the Suppliers & subcontractors page: invoice value (paid + RCT deducted, or the invoice amount you typed in) × 13.5 % – for checking.';
+export const SUB_RC_RATE = 0.135;
 export const VAT_REF = 'Two-month VAT periods: Revenue, VAT returns (VAT Consolidation Act 2010, s.76 – section to be confirmed). Insurance has no VAT: VAT Consolidation Act 2010, Schedule 1 (paragraph to be confirmed). Matching rules: FSCF practice.';
 export const VAT_FOLDER = 'Receipts';
 export const FINANCE_FOLDER = '1RYPp3oYfcQgeT_s8jjfSE8x-2rh-9XCo'; // Drive › 04 FINANCE
@@ -279,7 +281,7 @@ export function salesIn(ledger, key) {
     .sort((x, y) => x.date.localeCompare(y.date));
 }
 
-export function periodSums(ms, sales) {
+export function periodSums(ms, sales, subs = []) {
   const out = ms.filter((x) => x.out);
   const c = (s) => out.filter((x) => x.st === s);
   const sum = (xs, f) => r2(xs.reduce((t, x) => t + (f(x) || 0), 0));
@@ -293,6 +295,7 @@ export function periodSums(ms, sales) {
     salesNet: sum(sales, (s) => s.net), salesVat: sum(sales, (s) => s.vat), purchVat: vatKnown, noVatRead,
     rcNet: sum(sales.filter((x) => x.rc), (x) => x.net), pcVat: sum(sales, (x) => x.pcVat), rcCount: sales.filter((x) => x.rc).length,
     owe: r2(sum(sales, (x) => x.vat) - vatKnown),
+    subCount: subs.length, subNet: sum(subs, (x) => x.net), subVat: sum(subs, (x) => x.vat),
   };
 }
 
@@ -355,6 +358,7 @@ export async function vatPackPdf({ key, ms, sales, sums, notes = '' }) {
   tbl(doc, y, ['Summary', ''], [
     ['Sales invoices (ex VAT)', euro(sums.salesNet)], ['VAT charged on sales invoices', euro(sums.salesVat)],
     ['Invoices to principal contractors (reverse charge)', `${sums.rcCount} · net ${euro(sums.rcNet)} · VAT the principal contractors account for ${euro(sums.pcVat)} (not owed by FSCF)`],
+    ...(sums.subCount ? [['Subcontractor invoices to you (reverse charge, RCT)', `${sums.subCount} · invoice value ${euro(sums.subNet)} · VAT you account for ${euro(sums.subVat)} and claim back ${euro(sums.subVat)} (net nil, to check)`]] : []),
     ['VAT on purchase receipts read so far', euro(sums.purchVat) + (sums.noVatRead ? ` (${sums.noVatRead} receipt${sums.noVatRead === 1 ? '' : 's'} with the VAT not typed in)` : '')],
     ['Estimate only: what you owe (VAT charged less purchase VAT read)', euro(sums.owe)],
     ['Payments out', `${sums.lines} · ${euro(sums.paidOut)}`], ['With invoice / receipt', String(sums.have)], ['Payment receipt only', `${sums.rcpt} · ${euro(sums.rcptEur)}`],

@@ -60,5 +60,40 @@
         }
       ]
     }
-  }
+  },
+  "shortcuts": [
+    {
+      "name": "New site",
+      "short_name": "New site",
+      "url": "./?go=newsite",
+      "icons": [
+        {
+          "src": "fscf-icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Scan a door label",
+      "short_name": "Scan",
+      "url": "./?go=scan",
+      "icons": [
+        {
+          "src": "fscf-icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Timesheet",
+      "short_name": "Timesheet",
+      "url": "./?go=time",
+      "icons": [
+        {
+          "src": "fscf-icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
 }
