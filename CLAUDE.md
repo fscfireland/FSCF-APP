@@ -2360,3 +2360,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   owner. Live version 1798098876-c73c (next base_version).
 - v0.133.3 (24 Dec 2026): more 2026 receipts from the owner's uploads filed in the Drive VAT folders (named copies so the app can
   match them) and added to private/vat-drive-2026.json. Live version 1798099570-f065 (next base_version).
+- v0.133.4 (24 Dec 2026, owner: "CRE is Christy Reilly Electrics"): payee-seed-cre renamed (flag creName1, only if it still says
+  Roan Byrne); VAT alias CRE → Christy Reilly Electrics (CRE). Two more email receipts filed in the Drive VAT folders and added to
+  private/vat-drive-2026.json. The Jul–Aug pack emailed to the accountant (05/09/2026) was checked: the receipts still missing for
+  that period were not in it. Mar–Apr and May–Jun packs are over the 12 MB download limit. Live version 1798100123-3dc8 (next base_version).

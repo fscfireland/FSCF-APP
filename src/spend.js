@@ -150,7 +150,7 @@ export const PAYEE_FIELDS = [['contact', 'Main contact'], ['phone', 'Phone'], ['
 // Owner's answers 23 Dec 2026 ("1 is Roan Byrne I think, 2 is Flamewise, 3 is Thomas Reilly, 6 is the diesel fills") and
 // Thomas Reilly's invoices 396–399 (Drive, his email "Copy of invoices up to date" 15/07/2026): each paid at 80 % (20 % RCT).
 export const PAYEE_SEED3 = [
-  ['cre', 'CRE (Roan Byrne, to confirm)', 'subcontractor', ['CRE'], '', 'Owner thinks CRE is Roan Byrne (23/12/2026); no invoice found in Drive or Gmail.'],
+  ['cre', 'Christy Reilly Electrics (CRE)', 'subcontractor', ['CRE'], '', 'CRE = Christy Reilly Electrics (owner, 24/12/2026). Owner has the invoice; it goes in with the Nov–Dec 2026 return.'],
 ];
 // [date, paid, description, payee key or 'none', invoice no., invoice €, note]
 export const ROW_SEED3 = [
@@ -159,7 +159,7 @@ export const ROW_SEED3 = [
   ['2026-07-15', 216, '*MOBI A-051', 'trc', '397', 270, 'Thomas Reilly invoice 397 (02/07/2026), Dunavon, Rathdrum: single door install, €270; paid €216 = 80 % (20 % RCT). Drive, email of 15/07/2026.'],
   ['2026-07-15', 96, '*MOBI A-069 TRC', 'trc', '398', 120, 'Thomas Reilly invoice 398 (02/07/2026), 35 Kilpeddar (SUN-001): 2 no. closers fitted, €120; paid €96 = 80 % (20 % RCT). Drive, email of 15/07/2026.'],
   ['2026-07-17', 4960.24, '*MOBI INV3036 A-052', 'flamewise', '3036', 0, 'Flamewise invoice 3036 (owner, 23/12/2026). Invoice amount not checked: at 20 % RCT it would be €6,200.30.'],
-  ['2026-11-16', 3200, 'CRE INV007 BYR-001', 'cre', '007', 0, 'Owner thinks this is Roan Byrne (23/12/2026).'],
+  ['2026-11-16', 3200, 'CRE INV007 BYR-001', 'cre', '007', 0, 'Christy Reilly Electrics (owner, 24/12/2026).'],
   ['2026-09-28', 100.01, 'VDP-KINGSCOURT FIL', 'none', '', 0, 'Diesel (Kingscourt filling station), owner 23/12/2026: not a supplier or subcontractor payment.'],
   ['2026-10-05', 50, 'VDC-KINGSCOURT FIL', 'none', '', 0, 'Diesel (Kingscourt filling station), owner 23/12/2026.'],
   ['2026-10-28', 15.99, 'VDC-KINGSCOURT FIL', 'none', '', 0, 'Diesel (Kingscourt filling station), owner 23/12/2026.'],

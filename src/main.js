@@ -4657,6 +4657,13 @@ async function payeeList() {
     }
     await saveLists({ spendSeed3: true });
   }
+  if (!lists.creName1) {
+    // owner, 24 Dec 2026: CRE is Christy Reilly Electrics (not Roan Byrne)
+    const p = await db.getRaw('settings', 'payee-seed-cre');
+    const want = PAYEE_SEED3.find((x) => x[0] === 'cre');
+    if (p && !p.deleted && /Roan Byrne/i.test(p.name || '')) await db.put('settings', { ...p, name: want[1], notes: want[5] });
+    await saveLists({ creName1: true });
+  }
   if (__PAYEE_DETAILS__ && !lists.payeeDet1) {
     // contact details built in from private/payee-details.json: fill only blank boxes
     for (const [k, det] of Object.entries(__PAYEE_DETAILS__)) {
@@ -14645,9 +14652,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.133.3';
+const VERSION_TAG = 'app v0.133.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns: more receipts found in your Drive folders for Jan–Feb and Mar–Apr.';
+const WHATS_NEW = 'VAT returns: CRE is now Christy Reilly Electrics, and two more receipts found in your email (Parrot Embroidery, SP Strahan).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
