@@ -2445,3 +2445,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   charged" (insurance, tax, loans, bank charges: the policy / statement is the proof) everywhere incl. the year report and pack PDF.
   Live version 1798110037-931e (next base_version).
 - 24 Dec 2026: owner ran supabase/vat2.sql ("sorted"): VAT records and the synced Drive folder lists (kind 'vatDrive') are owner only.
+- v0.135.0 (24 Dec 2026, owner: snap receipt button + Google sign-in button on Home, "3 across the top and 3 under, same size"):
+  Home round buttons in a grid (`fitRoundRow`, CSS --rnd-cols = ceil(n / 2), at least 3): Notes · Scan · Receipt (· Google) /
+  Lock · Sync · Backup (7 buttons = 4 + 3). Receipt (#qk-rcpt, owner only, PIN if locked) → `snapReceipt`: camera (wireCamera),
+  addReceipts / fillReceipts (details or Read with Claude) → My files › Receipts, then `receiptToDrive` files each photo in the
+  VAT period's Drive folder (vatDriveFolder) named `receiptDriveName` = SUPPLIER - INV NO - DD-MM-YYYY - TOTAL (P2 for pages);
+  rc.driveIds / driveAt kept so it goes once; undated receipts wait for a date; `receiptsToDrive` retries after a Drive backup
+  (receipts from 24 Dec 2026 on). Google (#home-google, web address only, owner): grey = sign in from the tap; green = dialog
+  (account, Sign out, Sign in again). GUIDE_REV 130 (Receipt, Google entries, OWNER_ONLY, guide-shots SPEC). __qa.rcptDrive / rcptName.

@@ -149,7 +149,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), pdf: async (p, o) => exportProjectPdf(p, {}, { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), pdf: async (p, o) => exportProjectPdf(p, {}, { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -719,6 +719,8 @@ async function renderProjects() {
       <div class="round-row" aria-label="Shortcuts">
         <button type="button" class="rnd-btn" id="qk-note" title="Voice notes" aria-label="Voice notes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Notes</span></button>
         <button type="button" class="rnd-btn" id="scan-door" title="Scan a door label" aria-label="Scan a door label">${SCAN_ICON}<span>Scan</span></button>
+        ${isOperative() ? '' : `<button type="button" class="rnd-btn rnd-rcpt" id="qk-rcpt" title="Snap a receipt" aria-label="Snap a receipt"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg><span>Receipt</span></button>`}
+        ${googleHere() && !isOperative() ? (() => { const g = googleState(); return `<button type="button" class="rnd-btn rnd-google ${g.signedIn ? 'gg-on' : 'gg-off'}" id="home-google" title="${g.signedIn ? esc('Signed in to Google' + (g.email ? ' as ' + g.email : '')) : 'Sign in with Google'}" aria-label="${g.signedIn ? 'Signed in to Google' : 'Sign in with Google'}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20.5 12.2c0-.6-.1-1.2-.2-1.7H12v3.3h4.8a4.2 4.2 0 0 1-1.8 2.7"/><path d="M15 16.5A6.5 6.5 0 1 1 16.4 7"/></svg><span>${g.signedIn ? 'Google ✓' : 'Google'}</span></button>`; })() : ''}
         ${(() => {
           // owner, 16 Dec 2026: Notes, Scan, Lock and Backup as evenly spaced round copper buttons across the top
           const driveAt = lists.lastDriveAt || (lists.driveBackupFolder ? lists.lastBackupAt : '');
@@ -804,6 +806,9 @@ async function renderProjects() {
   $('#qk-new')?.addEventListener('click', () => newProjectMenu());
   $('#scan-door')?.addEventListener('click', () => scanDoor());
   $('#qk-note')?.addEventListener('click', () => go({ view: 'notes' }));
+  $('#qk-rcpt')?.addEventListener('click', () => snapReceipt());
+  $('#home-google')?.addEventListener('click', () => homeGoogle());
+  fitRoundRow();
   $('#qk-quote')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) quoteFromReport(null); });
   $('#my-business')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) go({ view: 'business' }); });
   $('#my-quotes')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) go({ view: 'quotes' }); });
@@ -8043,6 +8048,84 @@ async function fillReceipts(rs, opts = {}) {
     await editReceipt(cur, opts);
   }
 }
+// Home round buttons: 3 a row (owner, 24 Dec 2026: "3 across the top and 3 under it, keeping the same size"); 7 buttons = 4 + 3
+function fitRoundRow() {
+  const row = document.querySelector('.round-row'); if (!row) return;
+  const n = row.querySelectorAll('.rnd-btn').length;
+  row.style.setProperty('--rnd-cols', String(Math.max(3, Math.ceil(n / 2))));
+}
+// Google on Home (web address only): sign in from the tap, or show who is signed in
+async function homeGoogle() {
+  const g = googleState();
+  if (!g.signedIn) {
+    try { await googleSignIn(); toast('Signed in to Google', 'ok'); } catch (e) { toast(e.message, 'error'); }
+    render(); return;
+  }
+  const r = await dialog({ title: 'Google', body: `<p>${icon('check')} Signed in to Google${g.email ? ` as <b class="keep-case">${esc(g.email)}</b>` : ''}. Drive backups, receipts to Drive, Gmail drafts, Calendar and Tasks work now. The sign-in lasts about an hour on this device.</p>`,
+    buttons: [{ label: 'Sign out', value: 'out' }, { label: 'Sign in again', value: 'again' }, { label: 'Close', value: false, kind: 'primary' }] });
+  if (r.value === 'out') { googleSignOut(); toast('Signed out of Google on this device'); render(); }
+  if (r.value === 'again') { try { await googleSignIn(); toast('Signed in to Google', 'ok'); } catch (e) { toast(e.message, 'error'); } render(); }
+}
+// a receipt's Drive file name, in the same capitals style as the 2026 folders: SUPPLIER - INV NO - DD-MM-YYYY - TOTAL
+function receiptDriveName(rc, page, pages, ext) {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(rc.date || '');
+  const bits = [String(rc.supplier || 'RECEIPT').trim().toUpperCase(), rc.invNo ? 'INV ' + String(rc.invNo).trim().toUpperCase() : '', d ? `${d[3]}-${d[2]}-${d[1]}` : '', rc.total !== '' && rc.total != null ? Number(rc.total).toFixed(2) : ''].filter(Boolean);
+  return bits.join(' - ').replace(/[\\/:*?"<>|]+/g, ' ') + (pages > 1 ? ` (P${page})` : '') + ext;
+}
+// file a receipt's photos into its VAT period's Google Drive folder (once; ids kept on the receipt)
+async function receiptToDrive(rc) {
+  if (!rc?.date || rc.driveIds?.length) return 'skip';
+  const key = periodOf(rc.date);
+  const folder = await vatDriveFolder(key, true).catch(() => '');
+  if (!folder) return 'nodrive';
+  const ids = [];
+  const fs = []; for (const id of rc.fileIds || []) { const f = await db.get('files', id); if (f?.blob) fs.push(f); }
+  for (let i = 0; i < fs.length; i++) {
+    const t = fs[i].blob.type || fs[i].type || 'image/jpeg';
+    const r = await fileToDrive(fs[i].blob, receiptDriveName(rc, i + 1, fs.length, /pdf/.test(t) ? '.pdf' : '.jpg'), folder, t);
+    if (r?.unavailable || !r?.id) return 'nodrive';
+    ids.push(r.id);
+  }
+  await db.put('settings', { ...(await db.get('settings', rc.id) || rc), driveIds: ids, driveAt: new Date().toISOString(), driveFolder: folder });
+  return ids.length ? 'ok' : 'skip';
+}
+// Home › Receipt (owner, 24 Dec 2026): photo → details (or Read with Claude) → saved in My files › Receipts and filed in the
+// VAT period's Google Drive folder, named in capitals. Matched to its bank payment on the VAT page like any receipt.
+async function snapReceipt() {
+  if (isOperative()) return;
+  if (!priced() && !(await unlockOwner({ redraw: false }))) return;
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
+  wireCamera(inp, async (fs) => {
+    const rs = await addReceipts(fs);
+    if (!rs.length) return;
+    const { lines } = await vatData().catch(() => ({ lines: [] }));
+    await fillReceipts(rs, { lines });
+    let ok = 0; let no = 0; let undated = 0;
+    const bz = busy('Filing in Google Drive…');
+    try {
+      for (const r0 of rs) {
+        const rc = await db.get('settings', r0.id); if (!rc) continue;
+        if (!rc.date) { undated++; continue; }
+        const st = await receiptToDrive(rc).catch(() => 'nodrive');
+        if (st === 'ok') ok++; else if (st === 'nodrive') no++;
+      }
+    } finally { bz.done(); }
+    const msg = [`${rs.length === 1 ? 'Receipt' : rs.length + ' receipts'} saved in My files › Receipts`,
+      ok ? `${ok} filed in the Google Drive VAT folder` : '',
+      no ? (googleHere() && !googleState().signedIn ? 'not in Drive yet: tap Google on Home and it goes next time' : 'not in Drive yet (Drive could not be reached): it goes with Send to the accountant') : '',
+      undated ? 'add the date to file it in Drive' : ''].filter(Boolean).join(' · ');
+    toast(msg, ok && !no ? 'ok' : undefined);
+  }, { title: 'Receipt' });
+  inp.click();
+}
+// receipts with a date that are not in Drive yet go when Drive can be reached (after a Drive backup, or on the VAT page)
+async function receiptsToDrive() {
+  if (isOperative()) return 0;
+  const rs = (await db.all('settings')).filter((x) => x.kind === 'vatRcpt' && !x.deleted && x.date && x.fileIds?.length && !x.driveIds?.length && x.at >= '2026-12-24');
+  let n = 0;
+  for (const rc of rs) { if ((await receiptToDrive(rc).catch(() => 'nodrive')) === 'ok') n++; else break; }
+  return n;
+}
 async function pickReceiptPhotos(after, opts = {}) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
   wireCamera(inp, async (fs) => { const rs = await addReceipts(fs, opts); await fillReceipts(rs, opts); after(); }, { title: 'Receipt' });
@@ -14865,9 +14948,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.134.9';
+const VERSION_TAG = 'app v0.135.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT: capital you put in and capital returned to you now shown beside money paid from your own pocket.';
+const WHATS_NEW = 'Home: Receipt button (snap a receipt, filed in the VAT Drive folder) and Google sign-in button; round buttons in rows of 3.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -18277,6 +18360,7 @@ async function backupEverythingToDrive(projects, { quiet = false } = {}) {
     const first = !lists.driveBackupFolder;
     await saveLists({ lastBackupAt: new Date().toISOString(), lastDriveAt: new Date().toISOString(), driveBackupFolder: r.folderId, autoBackupIssue: '' });
     timesheetsToDrive().catch(() => {}); // Drive works now: send any weekly timesheets still waiting
+    receiptsToDrive().catch(() => {}); // and receipts snapped while Drive could not be reached
     toast(`Backed up to Google Drive › 16 FSCF IRELAND APP BACKUPS${googleHere() && googleState().email ? ` (${googleState().email})` : ''}${r.parts > 1 ? ` (${r.parts} parts)` : ''}${r.videosLeftOut ? ` · ${r.videosLeftOut} large video(s) left on the device` : ''}`);
     if (!quiet && first && lists.autoBackup === undefined) {
       const ok = await confirmBox('Back up automatically?', `Try to back up to the same Google Drive folder once a day while the app is open on this device.${googleHere() ? ' On the web address it only works while you are signed in to Google (about an hour each time), so most days you will still need to tap Backup on Home and sign in.' : ''} You can turn this off in Settings › Backup.`, 'Yes, every day', false);

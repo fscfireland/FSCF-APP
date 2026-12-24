@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '129';
+export const GUIDE_REV = '130';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -21,6 +21,8 @@ export const GUIDE = [
       ['Saturday reminder', 'Makes a calendar file with a reminder every Saturday at the time you pick ("Timesheet: fill in this week"). Open it and add it to your phone\'s calendar once; the calendar reminds you even when the app is closed. The app also asks on Saturdays when it is opened.'],
     ]],
     ['Locked / Unlocked button (top row)', 'Round padlock button, shown once an owner PIN is set. Charcoal and closed = Locked: prices, costs and time are hidden; tap it and enter your PIN to unlock (it turns green and open), tap again to lock.'],
+    ['Receipt (round button, top row)', 'Snap a receipt: the camera opens (take one or several), then fill in the shop, date, invoice number, total and VAT, or tap Read it with Claude. Saved in My files › Receipts and filed straight into that VAT period\'s Google Drive folder, named in capitals (SUPPLIER - INV NO - DATE - TOTAL). If Drive cannot be reached it goes with the next Drive backup or Send to the accountant. Matched to its bank payment on the VAT returns page. Owner only (asks for the PIN when prices are locked).'],
+    ['Google (round button, top row, web address only)', 'Sign in with Google from Home. Green with a tick = signed in (tap to see which account, sign out or sign in again); grey = not signed in (tap to sign in). Needed on the web address for Drive backups, receipts to Drive, Gmail drafts, Calendar and Tasks. The sign-in lasts about an hour on each device. Inside the Claude app it is not shown: Claude\'s connectors are used there.'],
     ['Sync button (top row)', 'Round button with two arrows: sends your changes to your other devices and brings theirs in (same as Settings › Online sync › Sync now). Green = synced in the last 15 minutes, orange = longer ago or the last sync had a problem, grey = not signed in (tap it to go to Settings › Online sync). Syncing works on the web address only, not inside the Claude app. The app also syncs by itself every 5 minutes while open.'],
     ['Backup button (top row)', 'Round cloud button: green = backed up to Google Drive today or yesterday, orange = 2 days, red = 3 days or more / never. Tap it to back up now: everything goes to Google Drive › 16 FSCF IRELAND APP BACKUPS. On the web address you must be signed in to Google (it lasts about an hour): if not, tap Sign in with Google and back up and pick f.s.c.f.ireland@gmail.com. The daily automatic backup only runs while the app is open and Drive can be reached, so on the web address it often will not run by itself: keep an eye on the colour.'],
     ['Continue', 'Under the site search, with New site and Quote. Opens the last pin you were working on.'],
@@ -215,6 +217,8 @@ export const OWNER_ONLY = [
   'Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Document control › Issue a new revision',
   'Home › Locked / Unlocked button (top row)',
   'Home › Quote',
+  'Home › Receipt (round button, top row)',
+  'Home › Google (round button, top row, web address only)',
   'Home › Tiles: Ask Claude, Health & safety, Tools, My files › My files',
   'Home › Tiles: Ask Claude, Health & safety, Tools, My files › Forms › Form templates',
   'Schedule tab › Remind your clients',
