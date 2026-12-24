@@ -2386,3 +2386,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   receipt on a combined scan filed as named copies (details in private/vat-drive-2026.json). What is left is not in his email
   or Drive (paper shop receipts, a subcontractor invoice he holds, one online receipt sent to another mailbox).
   Live version 1798101750-3525 (next base_version).
+- v0.133.10 (24 Dec 2026): one more online receipt from the owner's upload filed (details in private/vat-drive-2026.json).
+  Live version 1798102067-2ba7 (next base_version).
