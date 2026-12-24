@@ -2392,3 +2392,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Drive (pp 1–44, 11 Mar – 3 Dec 2026, totals agree with the closing balance) was matched to the FSCF tab: all in. Fixed
   vatData: an owner-funded table entry now applies only to a ledger line with the same amount (its row number can be out);
   otherwise the nearest line with that amount and a shared word. Live version 1798102356-8b6d (next base_version).
+- v0.134.0 (24 Dec 2026, owner: "can a report be generated from that VAT returns page … a copy of all invoices too … and a report of
+  my bank statements or FSCF tab"): VAT page button "<year> year report (PDF)" → dialog with ticks: vat.js vatYearPdf (FSCF-FIN-03,
+  landscape: six periods side by side + year column, kept-out totals (drawings, own money), bank check line, flagged, missing,
+  sales list), vatBankPdf (FSCF-FIN-04: every FSCF tab line of the year incl. drawings / own money, status per line, month subtotals,
+  status totals), all sales invoices (salesAllPdf) and supplier invoices / receipts per period (receipt photos in the app + matched
+  Drive files via driveDownload, merged; Drive not reachable → said once). Files in My files › Receipts; done dialog lists them.
+  GUIDE_REV 127. Live version 1798103064-52c1 (next base_version).

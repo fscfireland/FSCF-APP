@@ -65,7 +65,7 @@ import {
 } from './collections.js';
 import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, fileToDrive, driveDownload, driveError, DRIVE_REASONS, driveStatus } from './backup.js';
 import { VAT_DRIVE_2026 } from './vat-drive-2026.js';
-import { VAT_REF, RC_NOTE, SUB_RC_NOTE, SUB_RC_RATE, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, ACCT_RULES, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf, mergePdfs, NOCLAIM_REF } from './vat.js';
+import { VAT_REF, RC_NOTE, SUB_RC_NOTE, SUB_RC_RATE, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, ACCT_RULES, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf, vatYearPdf, vatBankPdf, mergePdfs, NOCLAIM_REF } from './vat.js';
 import { COMPANY as CO_INFO } from './compdocs.js';
 import { readChecklistFile, guessDefect, downloadChecklist } from './checkimport.js';
 import { readFieldwire, ratingToType } from './fieldwire.js';
@@ -8043,7 +8043,7 @@ async function renderVat() {
       <div class="seg vat-years">${ys.map((v) => `<button type="button" class="${v === y ? 'on' : ''}" data-y="${v}">${v}</button>`).join('')}</div>
       <div class="doc-list">${[1, 2, 3, 4, 5, 6].map(row).join('')}</div>
       ${vatWebNote(y)}
-      <div class="row-btns"><button type="button" class="btn" id="vat-chkall">${icon('cloud')} Check all ${y} Drive folders</button></div>
+      <div class="row-btns"><button type="button" class="btn" id="vat-chkall">${icon('cloud')} Check all ${y} Drive folders</button><button type="button" class="btn" id="vat-year">${icon('file')} ${y} year report (PDF)</button></div>
       <div class="doc-list"><button type="button" class="doc-row" id="vat-draws"><span class="q-main"><b>Wages & drawings</b><small>${draws.filter((l) => l.date.startsWith(String(y))).length} payments in ${y}, kept out of the VAT returns</small></span><span class="q-amt"><b>${esc(euro(draws.filter((l) => l.date.startsWith(String(y))).reduce((t, l) => t + (l.out || 0), 0)))}</b></span></button>
         ${own.length ? `<button type="button" class="doc-row" id="vat-own"><span class="q-main"><b>Paid from your own money</b><small>${own.filter((l) => l.date.startsWith(String(y))).length} business costs in ${y} (personal account, credit card, cash), kept to one side</small></span><span class="q-amt"><b>${esc(euro(own.filter((l) => l.date.startsWith(String(y))).reduce((t, l) => t + (l.out || 0), 0)))}</b></span></button>` : ''}</div>
       ${free.length ? `<h3 class="sec-h">Receipts not matched yet (${free.length})</h3><div class="doc-list">${free.sort((a, b) => (b.date || b.at).localeCompare(a.date || a.at)).slice(0, 40).map((r) => `<button type="button" class="doc-row vat-rrow" data-id="${esc(r.id)}"><span class="q-main"><b>${esc(r.supplier || 'Receipt: fill in the details')}</b><small>${esc([r.date && fmtDate(r.date), r.invNo, r.vat !== '' && r.vat != null && 'VAT ' + euro(r.vat)].filter(Boolean).join(' · ') || 'Tap to add the date and total')}</small></span><span class="q-amt"><b>${r.total ? esc(euro(r.total)) : ''}</b></span></button>`).join('')}</div>` : ''}
@@ -8066,6 +8066,80 @@ async function renderVat() {
     toast(`${keys.length} Drive folders read: ${found} more payments matched`, 'ok'); if (state.view === 'vat') renderVat();
   };
   $('#vat-chkall').onclick = () => checkAll(false);
+  $('#vat-year').onclick = async () => {
+    const ask = await dialog({
+      title: `${y} VAT year report`,
+      body: `<p>All six periods side by side with year totals, what is flagged for the accountant, what is still missing and the sales invoices list.</p>
+        <label class="check-line"><input type="checkbox" name="sales" checked> Add a copy of every sales invoice (one PDF)</label>
+        <label class="check-line"><input type="checkbox" name="bank" checked> Add a report of every bank line of the year (your FSCF tab), month by month with totals</label>
+        <label class="check-line"><input type="checkbox" name="purch" checked> Add copies of the supplier invoices and receipts (one PDF per period: receipt photos in the app and the matched files in your Drive folders)</label>
+        <p class="small muted">The copies can take a few minutes: each Drive file is downloaded. Keep the app open.</p>`,
+      buttons: [{ label: 'Cancel', value: false }, { label: 'Make the report', value: true, kind: 'primary' }],
+    });
+    if (ask.value !== true) return;
+    const bz = busy(`Making the ${y} VAT report…`);
+    const made = []; const left = [];
+    try {
+      let ledger = []; try { ledger = (await businessData()).ledger; } catch { /* no workbook */ }
+      let spRows = []; try { spRows = (await spendData()).rows; } catch { /* no workbook */ }
+      const periods = [1, 2, 3, 4, 5, 6].map((p) => {
+        const key = `${y}-${p}`; const [a, b] = periodRange(key);
+        const ms = matchLines(lines.filter((l) => periodOf(l.date) === key).sort((x, z) => x.date.localeCompare(z.date)), rcpts, periodDrive(key), lists.vatAliases);
+        const sales = salesIn(ledger, key);
+        const subs = spRows.filter((x) => x.date >= a && x.date <= b && (x.payee?.kind === 'subcontractor' || (!x.payee && x.sub === 'SUBCONTRACTORS')))
+          .map((x) => ({ net: Number(x.invoice) || 0, vat: Math.round((Number(x.invoice) || 0) * SUB_RC_RATE * 100) / 100 }));
+        return { key, ms, sales, sums: periodSums(ms, sales, subs) };
+      });
+      const inY = (l) => l.date.startsWith(String(y));
+      const dr = draws.filter(inY); const ow = own.filter(inY);
+      const blob = await vatYearPdf({ year: y, periods, draws: dr.reduce((t, l) => t + (l.out || 0), 0), drawN: dr.length, own: ow.reduce((t, l) => t + (l.out || 0), 0), ownN: ow.length,
+        bank: y === 2026 ? 'AIB business statements 11/03–03/12/2026 checked line by line against the FSCF tab on 24/12/2026: every line is in' : null });
+      const rec = await addBlob(LIB, blob, `VAT year report ${y} ${today()}.pdf`, VAT_FOLDER, { vatYear: y });
+      made.push(rec);
+      if (ask.data?.bank) {
+        bz.update('Making the bank lines report…');
+        const stName = (x) => (x.acctNote ? 'For the accountant' : (VAT_STATUS[x.st] || [x.st || ''])[0]);
+        const rowsB = [
+          ...periods.flatMap((p) => p.ms.map((x) => ({ date: x.date, desc: x.desc, tab: x.tab, payee: x.payee, out: x.out, in: x.in, status: x.in && !x.out ? 'Money in' : stName(x) }))),
+          ...draws.filter(inY).map((l) => ({ ...l, status: 'Wages & drawings' })),
+          ...own.filter(inY).map((l) => ({ ...l, status: 'Own money (' + l.own + ')' })),
+        ].sort((a, b) => a.date.localeCompare(b.date));
+        const bb = await vatBankPdf({ year: y, rows: rowsB, note: y === 2026 ? 'Checked 24/12/2026: every line of the AIB business statements 11/03–03/12/2026 is in the FSCF tab (statement closing balance agrees). Lines marked Own money were paid from a personal account or card.' : '' });
+        made.push(await addBlob(LIB, bb, `VAT ${y} - BANK LINES ${today()}.pdf`, VAT_FOLDER, { vatYear: y }));
+      }
+      if (ask.data?.sales) {
+        const sales = periods.flatMap((p) => p.sales);
+        if (sales.length) {
+          bz.update(`Copying ${sales.length} sales invoices…`);
+          try { const r = await salesAllPdf(sales); made.push(await addBlob(LIB, r.blob, `VAT ${y} - ALL SALES INVOICES ${today()}.pdf`, VAT_FOLDER, { vatYear: y })); left.push(...r.left.map((x) => 'sales ' + x)); } catch (e) { left.push('sales invoices: ' + e.message); }
+        }
+      }
+      let noDrive = '';
+      if (ask.data?.purch) {
+        for (const pr of periods) {
+          const blobs = []; const seen = new Set(); const outs = pr.ms.filter((x) => x.out);
+          let i = 0;
+          for (const x of outs) {
+            i++; bz.update(`${periodShort(pr.key)}: invoices and receipts ${i} of ${outs.length}…`);
+            for (const rc of x.rcpts || []) for (const fid of rc.fileIds || []) {
+              if (seen.has(fid)) continue; seen.add(fid);
+              const f = await db.get('files', fid); if (f?.blob) blobs.push(f.blob);
+            }
+            const d = x.driveFile;
+            if (d?.id && !seen.has(d.id) && !noDrive) {
+              seen.add(d.id);
+              try { const r = await driveDownload(d.id); if (r?.blob) blobs.push(r.blob); else if (r?.unavailable) noDrive = r.unavailable; else left.push(d.title || d.id); } catch { left.push(d.title || d.id); }
+            }
+          }
+          if (blobs.length) made.push(await addBlob(LIB, await mergePdfs(blobs), `VAT ${periodShort(pr.key)} - SUPPLIER INVOICES AND RECEIPTS ${today()}.pdf`, VAT_FOLDER, { vatYear: y, vatKey: pr.key }));
+        }
+      }
+      bz.done();
+      if (made.length === 1) toastAction(`${y} VAT year report made (My files › Receipts)`, 'Open', () => openFile(rec));
+      else await dialog({ title: `${y} VAT report made`, body: `<p>Saved in My files › Receipts:</p><div class="doc-list">${made.map((f, k) => `<button type="button" class="doc-row vy-open" data-k="${k}"><span class="q-main"><b>${esc(f.name)}</b></span></button>`).join('')}</div>${noDrive ? `<p class="small"><b>Google Drive could not be reached</b>, so only the receipt photos saved in the app were copied. ${googleHere() ? 'Sign in with Google (Settings › Google) and make it again.' : 'Allow Google Drive for the app and make it again.'}</p>` : ''}${left.length ? `<p class="small muted">Could not be copied (${left.length}): ${esc(left.slice(0, 12).join('; '))}${left.length > 12 ? '…' : ''}. Open them in Drive if needed.</p>` : ''}`,
+        buttons: [{ label: 'Done', value: true, kind: 'primary' }], onOpen: (el) => el.querySelectorAll('.vy-open').forEach((b) => (b.onclick = () => openFile(made[+b.dataset.k]))) });
+    } catch (e) { bz.done(); toast('Could not make the report: ' + (e.message || e), 'error'); }
+  };
   if ($('#vat-gsign')) $('#vat-gsign').onclick = () => { googleSignIn(); const t = setInterval(() => { if (googleState().signedIn) { clearInterval(t); checkAll(false); } }, 1000); setTimeout(() => clearInterval(t), 120000); };
   // web address signed in to Google: read every folder of the year once per session, so receipts show as they do in the Claude app
   if (vatNeedsDrive(y) && googleHere() && googleState().signedIn && !(state.vatAutoAll ||= {})[y]) { state.vatAutoAll[y] = true; checkAll(true); }
@@ -14685,9 +14759,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.133.11';
+const VERSION_TAG = 'app v0.134.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns checked against your AIB business statements: every bank line is in. Fixed three payments wrongly set aside as your own money.';
+const WHATS_NEW = 'VAT returns: a year report PDF for the accountant (all six periods side by side, totals, what is missing), with a bank lines report and copies of every sales invoice and supplier invoice / receipt if you want them.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

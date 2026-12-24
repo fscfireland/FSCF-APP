@@ -382,6 +382,78 @@ export async function vatPackPdf({ key, ms, sales, sums, notes = '' }) {
   stampDoc(doc, 'oth-vat');
   return doc.output('blob');
 }
+// the whole year in one report: every period's figures side by side, totals, what is still missing, for the accountant
+// (owner, 24 Dec 2026: "can a report be generated from that VAT returns page")
+export async function vatYearPdf({ year, periods, draws = 0, drawN = 0, own = 0, ownN = 0, bank = null }) {
+  const JsPDF = await loadJsPdf();
+  const doc = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
+  capsPdf(doc);
+  const W = 297; const H = 210;
+  const T = (f) => r2(periods.reduce((t, p) => t + (Number(f(p.sums)) || 0), 0));
+  head(doc, `VAT YEAR REPORT ${year}`, `Made ${fmt(new Date().toISOString())} · six two-month periods · for checking by the accountant, who prepares and files the returns`, W);
+  const rows = [
+    ['Sales invoices (ex VAT)', (s) => euro(s.salesNet), () => euro(T((s) => s.salesNet))],
+    ['VAT charged on sales', (s) => euro(s.salesVat), () => euro(T((s) => s.salesVat))],
+    ['Principal contractor accounts for (RC)', (s) => euro(s.pcVat), () => euro(T((s) => s.pcVat))],
+    ['Subcontractor RC VAT (due and claimed back)', (s) => euro(s.subVat), () => euro(T((s) => s.subVat))],
+    ['VAT on purchase receipts read', (s) => euro(s.purchVat), () => euro(T((s) => s.purchVat))],
+    ['Estimate: what you owe', (s) => euro(s.owe), () => euro(T((s) => s.owe))],
+    ['Payments out (number)', (s) => String(s.lines), () => String(T((s) => s.lines))],
+    ['Payments out (€)', (s) => euro(s.paidOut), () => euro(T((s) => s.paidOut))],
+    ['Money in (€)', (s) => euro(s.moneyIn), () => euro(T((s) => s.moneyIn))],
+    ['With invoice / receipt', (s) => String(s.have), () => String(T((s) => s.have))],
+    ['Payment receipt only', (s) => String(s.rcpt), () => String(T((s) => s.rcpt))],
+    ['No receipt needed', (s) => String(s.novat), () => String(T((s) => s.novat))],
+    ['For the accountant (flagged)', (s) => String(s.acct), () => String(T((s) => s.acct))],
+    ['Still missing', (s) => `${s.missing} · ${euro(s.missingEur)}`, () => `${T((s) => s.missing)} · ${euro(T((s) => s.missingEur))}`],
+  ];
+  const num = { halign: 'right' };
+  tbl(doc, 34, ['', ...periods.map((p) => periodShort(p.key)), 'Year'], rows.map(([l, f, t]) => [l, ...periods.map((p) => (p.sums.lines || p.sums.salesNet ? f(p.sums) : '–')), t()]),
+    Object.fromEntries([[0, { cellWidth: 62, fontStyle: 'bold' }], ...periods.map((_, i) => [i + 1, num]), [periods.length + 1, { ...num, fontStyle: 'bold' }]]));
+  let y = doc.lastAutoTable.finalY + 6;
+  const kept = [['Wages & drawings (kept out of the VAT returns)', `${drawN} · ${euro(draws)}`], ['Paid from your own money (kept to one side)', `${ownN} · ${euro(own)}`]];
+  if (bank) kept.push(['Bank statement check', bank]);
+  tbl(doc, y, ['Not in the VAT figures', ''], kept, { 1: { halign: 'right', cellWidth: 110 } });
+  y = doc.lastAutoTable.finalY + 6;
+  const acc = periods.flatMap((p) => p.ms.filter((x) => x.acctNote).map((x) => [periodShort(p.key), `${x.payee || cleanDesc(x.desc)} – ${x.acctNote}`, fmt(x.date), euro(x.out)]));
+  if (acc.length) { tbl(doc, y, ['Period', 'For the accountant', 'Date', '€ paid'], acc, { 0: { cellWidth: 26 }, 2: { cellWidth: 24 }, 3: { halign: 'right', cellWidth: 26 } }); y = doc.lastAutoTable.finalY + 6; }
+  const miss = periods.flatMap((p) => p.ms.filter((x) => x.st === 'missing').map((x) => [periodShort(p.key), `${x.payee || cleanDesc(x.desc)}${x.note ? ' – ' + x.note : ''}`, fmt(x.date), euro(x.out)]));
+  tbl(doc, y, ['Period', 'Still missing an invoice or receipt', 'Date', '€ paid'], miss.length ? miss : [['', 'Nothing missing', '', '']], { 0: { cellWidth: 26 }, 2: { cellWidth: 24 }, 3: { halign: 'right', cellWidth: 26 } });
+  y = doc.lastAutoTable.finalY + 6;
+  const sales = periods.flatMap((p) => p.sales);
+  if (sales.length) tbl(doc, y, ['Sales invoice', 'Date', 'Customer / site', 'Net', 'VAT', 'Total'], sales.map((s) => [s.ref + (s.rc ? ' (RC)' : ''), fmt(s.date), [s.cust, s.site].filter(Boolean).join(' · '), euro(s.net), s.rc ? `PC pays ${euro(s.pcVat)}` : euro(s.vat), euro(s.total)]), { 3: num, 4: num, 5: num });
+  foot(doc, W, H, `Figures from the bank lines (FSCF tab of your workbook and any statements loaded), receipts and invoices recorded in the FSCF app. An estimate for checking, not a VAT return. RC = reverse charge. ${VAT_REF}`);
+  stampDoc(doc, 'oth-vatyear');
+  return doc.output('blob');
+}
+// every bank line of the year (FSCF tab of the workbook + any statements loaded), month by month with totals
+// (owner, 24 Dec 2026: "and a report of my bank statements or FSCF tab")
+export async function vatBankPdf({ year, rows, note = '' }) {
+  const JsPDF = await loadJsPdf();
+  const doc = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
+  capsPdf(doc);
+  const W = 297; const H = 210;
+  const sum = (xs, k) => r2(xs.reduce((t, x) => t + (Number(x[k]) || 0), 0));
+  head(doc, `BANK LINES ${year}`, `${rows.length} lines · out ${euro(sum(rows, 'out'))} · in ${euro(sum(rows, 'in'))} · made ${fmt(new Date().toISOString())}`, W);
+  const body = []; const months = [...new Set(rows.map((x) => x.date.slice(0, 7)))].sort();
+  const bold = { fontStyle: 'bold', fillColor: [240, 232, 225] };
+  for (const m of months) {
+    const xs = rows.filter((x) => x.date.startsWith(m));
+    for (const x of xs) body.push([fmt(x.date), x.desc || '', x.tab || '', x.payee || '', x.out ? euro(x.out) : '', x.in ? euro(x.in) : '', x.status || '']);
+    const lbl = new Date(m + '-15T12:00:00').toLocaleDateString('en-IE', { month: 'long', year: 'numeric' });
+    body.push([{ content: `${lbl}: ${xs.length} lines`, colSpan: 4, styles: bold }, { content: euro(sum(xs, 'out')), styles: { ...bold, halign: 'right' } }, { content: euro(sum(xs, 'in')), styles: { ...bold, halign: 'right' } }, { content: '', styles: bold }]);
+  }
+  const by = {}; for (const x of rows) { const k = x.status || 'Other'; by[k] ||= { n: 0, out: 0, in: 0 }; by[k].n++; by[k].out += x.out || 0; by[k].in += x.in || 0; }
+  tbl(doc, 34, ['Status', 'Lines', '€ out', '€ in'], [...Object.entries(by).map(([k, v]) => [k, String(v.n), euro(v.out), euro(v.in)]), [{ content: 'Year', styles: { fontStyle: 'bold' } }, String(rows.length), euro(sum(rows, 'out')), euro(sum(rows, 'in'))]],
+    { 1: { halign: 'right', cellWidth: 20 }, 2: { halign: 'right', cellWidth: 34 }, 3: { halign: 'right', cellWidth: 34 } });
+  let y = doc.lastAutoTable.finalY + 6;
+  if (note) { doc.setFontSize(8.5); doc.setTextColor(...GREY); const t = doc.splitTextToSize(note, W - 24); doc.text(t, 12, y); y += t.length * 4 + 3; }
+  tbl(doc, y, ['Date', 'Bank description', 'FSCF tab (category · ref · note)', 'Paid to', '€ out', '€ in', 'Status'], body,
+    { 0: { cellWidth: 20 }, 1: { cellWidth: 62 }, 2: { cellWidth: 60 }, 4: { halign: 'right', cellWidth: 22 }, 5: { halign: 'right', cellWidth: 22 }, 6: { cellWidth: 34 } });
+  foot(doc, W, H, `Bank lines from the FSCF tab of your workbook (and any AIB statements loaded as CSV), with the status the app gives each one. ${VAT_REF}`);
+  stampDoc(doc, 'oth-vatbank');
+  return doc.output('blob');
+}
 // one page: only what is still missing (the owner: "I want the list … to be very small")
 export async function vatMissingPdf({ key, ms }) {
   const JsPDF = await loadJsPdf();
