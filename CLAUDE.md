@@ -2414,4 +2414,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   vatdrv-card kind 'vatDrive' so the web address has it). vatData ties each to its FSCF tab line (amount ± 3 days): counted as
   own money, row shows "card statement line on file". Per-period extracts (business lines only, cut from the statements; personal
   spending left out) are in the Jan–Feb, Mar–Apr and May–Jun Drive VAT folders and listed with Open in Drive on the year report
-  contents. A card line is proof of payment only, not a VAT invoice.
+  contents. A card line is proof of payment only, not a VAT invoice. Live version 1798104547-6c14 (next base_version).
