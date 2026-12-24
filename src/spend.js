@@ -164,3 +164,9 @@ export const ROW_SEED3 = [
   ['2026-10-05', 50, 'VDC-KINGSCOURT FIL', 'none', '', 0, 'Diesel (Kingscourt filling station), owner 23/12/2026.'],
   ['2026-10-28', 15.99, 'VDC-KINGSCOURT FIL', 'none', '', 0, 'Diesel (Kingscourt filling station), owner 23/12/2026.'],
 ];
+
+// Owner, 24 Dec 2026: photo of Thomas Reilly invoice 308 (13/11/2026, quote no. 34, door and frame installs and other day
+// rates, €2,880, "VAT to be accountable by principal contractor"); paid €2,304 on 16/11/2026 = 80 % (20 % RCT).
+export const ROW_SEED4 = [
+  ['2026-11-16', 2304, 'TRC INV308 BYR-001', 'trc', '308', 2880, 'Thomas Reilly invoice 308 (13/11/2026), quote no. 34: door and frame installs and other day rates, €2,880; paid €2,304 = 80 % (20 % RCT). Photo from the owner, 24/12/2026.'],
+];

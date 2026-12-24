@@ -2364,3 +2364,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Roan Byrne); VAT alias CRE → Christy Reilly Electrics (CRE). Two more email receipts filed in the Drive VAT folders and added to
   private/vat-drive-2026.json. The Jul–Aug pack emailed to the accountant (05/09/2026) was checked: the receipts still missing for
   that period were not in it. Mar–Apr and May–Jun packs are over the 12 MB download limit. Live version 1798100123-3dc8 (next base_version).
+- v0.133.5 (24 Dec 2026): a subcontractor invoice from the owner's photo filed in Drive and linked to its payment (spend.js
+  ROW_SEED4, flag spendSeed4); another receipt whose ledger date differs from the receipt date filed under the ledger date.
+  The Mar–Apr pack the owner unzipped into Drive was searched: nothing new for the items still missing. Details only in
+  private/vat-drive-2026.json. Live version 1798100479-81fc (next base_version).
