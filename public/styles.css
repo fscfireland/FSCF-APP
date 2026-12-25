@@ -3085,3 +3085,5 @@ body.gloves .vc-btn { width: 64px; height: 64px; }
 .qi { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .qi-desc { min-width: 0; box-sizing: border-box; }
 @media (max-width: 400px) { .qi-nums { grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1fr) auto; } }
+/* v0.142.0 form groups */
+.form-grp { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }

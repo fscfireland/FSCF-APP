@@ -16,7 +16,7 @@ import { exportProjectXlsx, exportRemedialXlsx, exportPricingXlsx, exportProduct
 import { startCaps, setHeadTexts, capsPdf, capsWorkbook, ltd } from './caps.js';
 import { ARTS, suggestArt, artRemedial, artName } from './arts.js';
 import { registerPdf, registerXlsx, PHOTO_STAGES, stageLabel } from './fstop.js';
-import { BUILTIN_FORMS, FORMS_FOLDER, ITEM_TYPES, OFFER_AT, OFFER_WORK, ANS, newItem, newTemplate, isAnswered, countItems, formPdf } from './forms.js';
+import { BUILTIN_FORMS, FORM_GROUPS, FORMS_FOLDER, ITEM_TYPES, OFFER_AT, OFFER_WORK, ANS, newItem, newTemplate, isAnswered, countItems, formPdf } from './forms.js';
 import { REPLACEMENTS, SUPPLY, FIELD_TYPES, DEFAULT_FIELD_SECTIONS, QMARK_SECTION, MFSS_SECTION, FSTOP_SECTION, switchSectionsFor, sectionsFor, ratingOf, swingOf, missingFor, readFwAttrs } from './fields.js';
 import { exportProjectPdf, exportRemedialPdf, loadJsPdf as loadJsPdfLib } from './report.js';
 import { PD_RATES, PD_RATES_SRC } from "./cost-seed.js";
@@ -10484,7 +10484,7 @@ async function renderForms() {
     <main class="page forms-page">
       ${site ? `<p class="small">Forms for this site. <button type="button" class="link-btn" id="forms-all">Show every site</button></p>` : ''}
       <h2 class="h2">Fill in a form</h2>
-      <div class="form-tpls">${tpls.map((t) => `<button type="button" class="form-tpl" data-tpl="${esc(t.id)}">${icon('check')}<span><b>${esc(t.name)}</b><small>${countItems(t)} item${countItems(t) === 1 ? '' : 's'}${t.builtin ? '' : ' · your template'}</small></span></button>`).join('')}</div>
+      ${FORM_GROUPS.map(([g, gl]) => { const ts = tpls.filter((t) => (t.builtin ? t.group || 'site' : 'own') === g); return ts.length ? `<h3 class="h3 form-grp">${esc(gl)}</h3><div class="form-tpls">${ts.map((t) => `<button type="button" class="form-tpl" data-tpl="${esc(t.id)}">${icon('check')}<span><b>${esc(t.name)}</b><small>${countItems(t)} item${countItems(t) === 1 ? '' : 's'}${t.builtin ? '' : ' · your template'}</small></span></button>`).join('')}</div>` : ''; }).join('')}
       <h2 class="h2">In progress <span class="muted">${drafts.length}</span></h2>
       ${drafts.length ? `<div class="form-list">${drafts.map(row).join('')}</div>` : '<p class="muted small">None.</p>'}
       <h2 class="h2">Signed <span class="muted">${signed.length}</span></h2>

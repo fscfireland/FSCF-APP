@@ -12,6 +12,8 @@
 //    project details, declaration, product documents, photographic record, RAMS used, aftercare.
 import { capsPdf, headCaps } from './caps.js';
 import { stampDoc } from './doccontrol.js';
+import { MORE_FORMS, FORM_GROUPS } from './forms2.js';
+export { FORM_GROUPS };
 
 export const FORMS_FOLDER = 'Forms';
 export const ITEM_TYPES = [
@@ -33,7 +35,7 @@ const it = (type, label, ref, extra = {}) => ({ id: `i${++n}`, type, label, ref,
 
 export const BUILTIN_FORMS = [
   {
-    id: 'ftpl-eos', builtin: true, name: 'End of service', offer: '', offerWork: '',
+    id: 'ftpl-eos', builtin: true, group: 'site', name: 'End of service', offer: '', offerWork: '',
     intro: 'The end-of-service questions as a form, for a visit that is not closed through End service on a drawing.',
     sections: [
       { title: 'Documents on site', items: [
@@ -55,7 +57,7 @@ export const BUILTIN_FORMS = [
     ],
   },
   {
-    id: 'ftpl-postinst', builtin: true, name: 'Post-installation checklist', offer: 'end', offerWork: 'inst',
+    id: 'ftpl-postinst', builtin: true, group: 'cust', name: 'Post-installation checklist', offer: 'end', offerWork: 'inst',
     intro: 'One per installed doorset, after fitting and before handover.',
     sections: [
       { title: 'Doorset', items: [
@@ -83,7 +85,7 @@ export const BUILTIN_FORMS = [
     ],
   },
   {
-    id: 'ftpl-handover', builtin: true, name: 'Installation handover', offer: 'end', offerWork: 'inst',
+    id: 'ftpl-handover', builtin: true, group: 'cust', name: 'Installation handover', offer: 'end', offerWork: 'inst',
     intro: 'Handover of the installed fire doorsets to the client, from the FSCF handover booklet.',
     sections: [
       { title: 'Project details', items: [
@@ -110,6 +112,7 @@ export const BUILTIN_FORMS = [
       ] },
     ],
   },
+  ...MORE_FORMS,
 ];
 
 // a blank item / section / template for the builder

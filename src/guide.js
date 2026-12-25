@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '140';
+export const GUIDE_REV = '141';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -65,7 +65,7 @@ export const GUIDE = [
         ['By job number', 'Inside Used on jobs: your quote / job numbers A-040 to A-150 and B-001 to B-200 in fold-outs of 25. Open a job, pick the stock item and quantity, tick the box to record it (it comes off stock). Other item, site or date… opens the full form with the job filled in.'],
         ['Suppliers', 'Address, main contact and phone; edit from the stock item too; old details kept under Previous details.'],
       ]],
-      ['Forms', 'Fill in a form on the phone, sign it and get a PDF: End of service, Post-installation checklist (BWF-Certifire guide) and Installation handover (your handover booklet) come built in. Each item shows its reference. Forms in progress are saved as you go; signed ones are listed with their PDF (site Files › Forms, or My files › Forms when not for a site).', [
+      ['Forms', 'Fill in a form on the phone, sign it and get a PDF: Built in, in groups: Site and visit (End of service, Site induction record, Permit to work, Construction project paperwork), Health and safety (Podium steps / mobile tower check, Manual handling assessment for doorsets) and For the customer (Post-installation checklist, Installation handover, Ancillary certificate for Building Control). Each item shows its reference. Forms in progress are saved as you go; signed ones are listed with their PDF (site Files › Forms, or My files › Forms when not for a site).', [
         ['Fill in a form', 'Pick the form, then the site, drawing and door it is for (all optional) and the date. Yes / No / N/A and Pass / Fail / N/A buttons, All pass per section, text, numbers, dates, drop-downs, tick lists, photos and signatures.'],
         ['Sign and make the PDF', 'Signs the form and saves the PDF. Change and sign again makes a new PDF in its place. Delete removes the form, its photos and PDF.'],
         ['Form templates', 'Owner only. New template: name, sections and items of any type, each with its reference (left blank = FSCF practice, source to be confirmed). Offer it when a visit starts or a service ends, for any work or one kind. Copy a built-in form to change it, or Hide it.'],
