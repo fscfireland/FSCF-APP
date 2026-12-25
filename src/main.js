@@ -2625,6 +2625,7 @@ async function renderBizHub() {
     <main class="page">
       <button class="lib-card" id="bh-customers">${icon('list')}<span><b>Customers</b><small>${nCust} customer${nCust === 1 ? '' : 's'} · codes, contacts, sites</small></span>${icon('more')}</button>
       <button type="button" class="lib-card" id="bh-cdocs">${icon('shield')}<span><b>Company documents</b><small id="bh-cdocs-sub">Insurance, tax clearance, cards · expiry warnings · contractor pack</small></span>${icon('more')}</button>
+      <button type="button" class="lib-card" id="bh-clearop">${icon('ruler')}<span><b>Clear opening calculator</b><small>Clear width with the door open at 90° · TGD M 2022 minimums</small></span>${icon('more')}</button>
       <button type="button" class="lib-card" id="bh-portal">${icon('shield')}<span><b>Customer portal</b><small>Who can see which sites · sign-ins, views and downloads</small></span>${icon('more')}</button>
       ${priced() ? `
         <button class="lib-card" id="bh-business">${icon('sheet')}<span><b>Business</b><small>Invoices, customers, reminders</small></span>${icon('more')}</button>
@@ -2642,6 +2643,7 @@ async function renderBizHub() {
     </main>`;
   $('#bh-unlock')?.addEventListener('click', () => unlockOwner());
   $('#bh-portal')?.addEventListener('click', () => go({ view: 'portalAdmin' }));
+  $('#bh-clearop')?.addEventListener('click', () => clearOpeningDialog(lists.coLast || {}, false));
   $('#bh-cdocs')?.addEventListener('click', () => go({ view: 'cdocs' }));
   cdocList().then((xs) => { const n = xs.filter((x) => !x.retired && ['red', 'amber'].includes(cdocStatus(x).tone)).length; const el = $('#bh-cdocs-sub'); if (el && n) { el.textContent = `${n} expired or expiring within ${CDOC_WARN_DAYS} days · contractor pack`; el.classList.add('cdoc-warn'); } }).catch(() => {});
   $('#bh-customers')?.addEventListener('click', () => go({ view: 'customers' }));
@@ -5039,7 +5041,7 @@ async function renderTools() {
       <div class="bar-title"><b>Tools &amp; stock</b><small>${(() => { const n = tools.filter((t) => !t.retired).length; return `${n} tool${n === 1 ? '' : 's'}`; })()} · photos, ID and checks</small></div>
     </header>
     <main class="page">
-      <div class="row-btns"><button type="button" class="btn primary" id="tool-add">${icon('plus')} Add tool</button><button type="button" class="btn" id="go-clearop">${icon('ruler')} Clear opening</button><button type="button" class="btn" id="go-stock">${icon('list')} Stock list${lowStock ? ` <span class="lad-pill lp-overdue">${lowStock} low</span>` : ''}</button><button type="button" class="btn" id="tool-pdf">${icon('file')} Tools list &amp; value PDF</button><button type="button" class="btn" id="go-tags">${SCAN_ICON} Numbered QR labels</button></div>
+      <div class="row-btns"><button type="button" class="btn primary" id="tool-add">${icon('plus')} Add tool</button><button type="button" class="btn" id="go-stock">${icon('list')} Stock list${lowStock ? ` <span class="lad-pill lp-overdue">${lowStock} low</span>` : ''}</button><button type="button" class="btn" id="tool-pdf">${icon('file')} Tools list &amp; value PDF</button></div>
       ${priced() && tools.some((t) => t.newValue || t.usedValue) ? (() => { const live = tools.filter((t) => !t.retired); return `<p class="small tool-tot">Tools in use: <b>${euro(live.reduce((a, t) => a + (Number(t.newValue) || 0), 0))}</b> to replace new · <b>${euro(live.reduce((a, t) => a + (Number(t.usedValue) || 0), 0))}</b> second-hand <span class="muted">(ex VAT, guideline values)</span></p>`; })() : ''}
       ${tools.length > 6 ? `<label class="field"><span>Search</span><input id="tool-q" value="${esc(state.q || '')}" placeholder="e.g. drill, gauge, van" autocomplete="off"></label>` : ''}
       <div class="tool-list">${shown.map((t) => { const st = toolStatus(t); const f = firstPhoto[t.id]; return `<button type="button" class="tool-row" data-id="${esc(t.id)}">
@@ -5051,8 +5053,6 @@ async function renderTools() {
   $('#back').onclick = back;
   $('#tool-add').onclick = async () => { await editTool(); renderTools(); };
   $('#go-stock').onclick = () => go({ view: 'stock' });
-  $('#go-clearop').onclick = () => clearOpeningDialog(lists.coLast || {}, false);
-  $('#go-tags').onclick = () => numberedLabels();
   $('#tool-pdf').onclick = async () => {
     // values need prices: a locked owner device is asked for the PIN first (or makes the list without money), like the stock PDF
     if (!priced() && !isOperative() && lists.libPin) {
@@ -14057,10 +14057,12 @@ async function scanDoor() {
       <p class="small" id="scan-msg">Point the camera at the QR code on the door label.</p>
       <label class="btn scan-photo">Take a photo of the label<input type="file" id="scan-file" accept="image/*" capture="environment" hidden></label>
       ${nfcSupported() ? '<button type="button" class="btn scan-photo" id="scan-nfc">Tap an NFC tag</button>' : ''}
+      <button type="button" class="btn ghost scan-photo" id="scan-tags">${SCAN_ICON} Print blank numbered labels</button>
       <input type="hidden" name="code" id="scan-code">`,
     buttons: [{ label: 'Cancel', value: null }],
     onOpen: async (f) => {
       const found = (t) => { $('#scan-code', f).value = t; f.requestSubmit(); };
+      $('#scan-tags', f).onclick = () => found('__tags');
       $('#scan-file', f).onchange = async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -14079,6 +14081,7 @@ async function scanDoor() {
   stop?.();
   nfcStop?.();
   if (!r || r.value === null || !r.data?.code) return;
+  if (r.data.code === '__tags') return numberedLabels();
   const tg = tagFrom(r.data.code);
   if (tg) return openTag(tg);
   const id = doorIdFrom(r.data.code);
@@ -15710,9 +15713,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.140.0';
+const VERSION_TAG = 'app v0.140.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Voice: the app speaks back, answers yes or no by voice, reads the questions out (say "read the next question"), adds tasks, big buttons for gloves and a watch button (Settings)';
+const WHATS_NEW = 'Clear opening calculator moved to the Business tab; blank numbered labels are now printed from the Scan screen';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
