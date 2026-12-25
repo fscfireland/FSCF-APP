@@ -4,9 +4,13 @@
 // (taken from its edge), so the artwork doesn't run into the corners. Made once
 // from the logo in Settings and kept for the session; the saved logo itself is
 // not changed.
+import { BRAND_BANNER } from './brandlogo.js';
+
 const cache = new Map();
 export async function roundLogo(lg, { radiusShare = 0.16, inset = 0.09 } = {}) {
   if (!lg?.data) return lg;
+  // the built-in banner already has an even dark margin all round (owner, 25 Dec 2026): round its corners only
+  if (lg.data === BRAND_BANNER.data) inset = 0;
   const key = lg.data.length + ':' + lg.data.slice(-64) + ':' + radiusShare + ':' + inset;
   if (cache.has(key)) return cache.get(key);
   try {

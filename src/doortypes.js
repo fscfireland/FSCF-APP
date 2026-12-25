@@ -214,7 +214,7 @@ export async function doorTypesPdf({ date = new Date().toISOString(), site = '' 
     const hy = M + 2; const hh = 20;
     doc.setFillColor(...CHAR); doc.rect(M + 2, hy, PW - 2 * M - 4, hh, 'F');
     doc.setFillColor(...COPPER); doc.rect(M + 2, hy + hh, PW - 2 * M - 4, 1, 'F');
-    try { doc.addImage(BRAND_BANNER.data, 'PNG', M + 4, hy + 1.5, 75, 17); } catch { /* logo optional */ }
+    try { doc.addImage(BRAND_BANNER.data, 'PNG', M + 4, hy + 1.5, 17 * BRAND_BANNER.w / BRAND_BANNER.h, 17); } catch { /* logo optional */ }
     doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(18);
     doc.text('DOOR TYPES', PW - M - 6, hy + 10, { align: 'right' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);

@@ -90,6 +90,7 @@ STATIC_DOCS.push({ key: 'qms-mr', no: 'FSCF-QMS-09', group: 'qms', title: 'Manag
 STATIC_DOCS.push({ key: 'hr-onb', no: 'FSCF-HR-01', group: 'hs', title: 'Onboarding programme and record (new starter)', revs: [[0, '2026-12-21', 'First controlled issue (owner\'s Fire Door Inspector Onboarding Programme, 3.2 H&S Induction, 4.1 Training induction)']] });
 STATIC_DOCS.push({ key: 'oth-matneed', no: 'FSCF-LST-03', group: 'oth', title: 'Materials needed (stock codes per fail item)', revs: [[0, '2026-12-17', 'First controlled issue'], [1, '2026-12-21', 'Adds the materials of failed questions (service questions Excel rev 5); quantities not yet set show as Qty to confirm'], [2, '2026-12-22', 'Item wording and standard printed under each item']] });
 for (const d of STATIC_DOCS) if (/^FSCF-REP-/.test(d.no || d.id || '')) d.revs.push([d.revs.length, '2026-12-12', 'FSCF theme background in the title band']);
+for (const d of STATIC_DOCS) if (/^FSCF-REP-/.test(d.no || d.id || '')) d.revs.push([d.revs.length, '2026-12-25', 'New logo: shield and writing with an even margin all round']);
 
 export const DC_GROUPS = [
   ['rep', 'Reports'],
