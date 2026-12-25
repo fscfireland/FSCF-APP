@@ -165,3 +165,105 @@ export const MORE_FORMS = [
     ],
   },
 ];
+
+// Fire safety assessment survey (roadmap G1, owner 25 Dec 2026): Code of Practice for Fire Safety Assessment of Premises and
+// Buildings, March 2022 (Dept of Housing; Drive 1GLkjG6YFEmHwSHM8yod4Xsvox2ViZN_2, read 25 Dec 2026). The report must be signed
+// off by a registered architect, registered building surveyor or chartered engineer (CoP 3.1), so this is the SURVEY for that
+// person: it collects what 4, 5.4, 5.5, 5.6 and Appendix A ask for.
+const COP = (c) => `CoP Fire Safety Assessment 2022, ${c}`;
+// Building fire safety log (roadmap G2): periodic checks with the frequencies named in the standards already cited in the app's
+// checklists (I.S. 3218:2013 9.2.2.3–9.2.2.5; I.S. 3217:2013 16.2.2–16.2.5; FSBO guide 2023 Table 2 and 6.7).
+const FA = (c) => `I.S. 3218:2013, ${c}`;
+const EM = (c) => `I.S. 3217:2013, ${c}`;
+const FSBO = (c) => `Fire Safety Guide for Building Owners and Operators 2023, ${c}`;
+MORE_FORMS.push(
+  {
+    id: 'ftpl-fsa', builtin: true, group: 'cust', name: 'Fire safety assessment survey', offer: '', offerWork: '',
+    intro: 'Survey notes for a fire safety assessment under the 2022 Code of Practice. The assessment report itself must be signed off by a registered architect, registered building surveyor or chartered engineer (CoP 3.1).',
+    sections: [
+      { title: 'Premises (Appendix A)', items: [
+        it('text', 'NAME OF PREMISES: including any other name', COP('Appendix A')),
+        it('text', 'ADDRESS AND EIRCODE', COP('Appendix A')),
+        it('text', 'REPORT FOR: person having control, owner or occupier', COP('Appendix A; 5.1')),
+        it('number', 'FLOOR AREA (approx.)', COP('Appendix A'), { unit: 'm²' }),
+        it('long', 'BUILDING: storeys, height, form of construction, cladding', COP('Appendix A; 5.4.1')),
+        it('long', 'USE(S): e.g. sleeping, assembly, residential, care', COP('Appendix A; 5.4.1')),
+        it('number', 'NUMBER OF OCCUPANTS', COP('Appendix A; 5.5.1')),
+        it('checks', 'INFORMATION SEEN', COP('4.5; 5.4.1'), { options: ['Fire safety certificate', 'Certificate of compliance on completion', 'Planning permission', 'Plans / construction drawings', 'Safety file', 'Fire safety register', 'Fire authority letters'] }),
+        it('yesno', 'INSPECTION: the premises were surveyed / inspected', COP('4.4')),
+        it('long', 'INVESTIGATION: any opening-up or invasive checks', COP('4.6')),
+      ] },
+      { title: 'Building and fire precautions (5.5)', items: [
+        it('passfail', 'MEANS OF ESCAPE: horizontal and vertical escape routes adequate for all occupants', COP('5.5.1')),
+        it('passfail', 'DETECTION AND WARNING: automatic detection and fire alarm', COP('5.5.1')),
+        it('passfail', 'EMERGENCY LIGHTING', COP('5.5.1')),
+        it('passfail', 'ESCAPE ROUTE FITTINGS: escape routes can be used safely at all times (doors, locks, signs)', COP('5.5.1')),
+        it('passfail', 'FIREFIGHTING EQUIPMENT', COP('5.5.1')),
+        it('passfail', 'POWER, LIGHTING, HEATING AND VENTILATION: defects and maintenance', COP('5.5.1')),
+        it('passfail', 'LININGS AND CLADDING: flammability of materials', COP('5.5.1')),
+        it('passfail', 'FURNITURE AND FURNISHINGS', COP('5.5.1')),
+        it('passfail', 'STORED MATERIALS: flammable or explosive items', COP('5.5.1')),
+        it('passfail', 'STRUCTURE: elements of structure, compartmentation, fire / smoke dampers, separation of escape routes', COP('5.5.1')),
+        it('passfail', 'FIRE SPREAD: within the building and to others', COP('5.5.1')),
+        it('passfail', 'FIRE SERVICE ACCESS AND FACILITIES', COP('5.5.1')),
+        it('passfail', 'SPECIAL RISKS AND SERVICES: gas, LPG, oil, switch rooms, transformers', COP('5.5.1')),
+      ] },
+      { title: 'Fire safety management (5.6)', items: [
+        it('yesno', 'RESPONSIBLE PERSON: appointed to run the fire safety programme', COP('5.6.1')),
+        it('yesno', 'RECORDS: fire safety register and records kept', COP('5.6.1')),
+        it('yesno', 'HOUSEKEEPING: fire prevention and housekeeping in place', COP('5.6.1')),
+        it('yesno', 'TRAINING: staff trained for before, during and after a fire', COP('5.6.1')),
+        it('yesno', 'FIRE NOTICES: fire procedure notices displayed', COP('5.6.1')),
+        it('yesno', 'EVACUATION PLAN', COP('5.6.1')),
+        it('yesno', 'PEEPS: personal emergency evacuation plans where needed', COP('5.6.1')),
+        it('yesno', 'CONTROL OF WORK ON THE PREMISES', COP('5.6.1')),
+        it('yesno', 'FIRE DRILLS', COP('5.6.1')),
+        it('yesno', 'MAINTENANCE: escape routes and fire protection equipment inspected and maintained', COP('5.6.1')),
+        it('yesno', 'MULTIPLE OCCUPIERS: liaison and shared arrangements (if more than one)', COP('5.6.2')),
+      ] },
+      { title: 'Findings for the assessor', items: [
+        it('long', 'REMEDIAL WORKS SUGGESTED', COP('5.4.1; 6')),
+        it('long', 'INTERIM MEASURES TO CONSIDER', COP('5.4.1; 7')),
+        it('long', 'MANAGEMENT CONDITIONS TO CONSIDER', COP('5.4.1')),
+        it('yesno', 'SERIOUS DANGER: should use be restricted until works are done? (for the assessor to decide)', COP('5.4.2; 6.3')),
+        it('photo', 'PHOTOS', COP('5.4.1')),
+        it('text', 'ASSESSOR WHO WILL SIGN THE REPORT: name and registration', COP('3.1; Appendix A')),
+        it('signature', 'SURVEYED BY (FSCF)', PRAC),
+      ] },
+    ],
+  },
+  {
+    id: 'ftpl-firelog', builtin: true, group: 'cust', name: 'Building fire safety log (periodic checks)', offer: '', offerWork: '',
+    intro: 'The building\'s routine fire safety checks. Fill in the sections due today and leave the rest N/A.',
+    sections: [
+      { title: 'Daily', items: [
+        it('passfail', 'FIRE ALARM PANEL: normal, or any fault recorded and reported', FA('9.2.2.3')),
+        it('passfail', 'ESCAPE ROUTES: clear, exits unlocked and openable', `${FSBO('Table 2')}; ${PRAC}`),
+      ] },
+      { title: 'Weekly', items: [
+        it('passfail', 'FIRE ALARM: weekly test of a call point / detector, a different one each week', FA('9.2.2.4')),
+        it('passfail', 'EMERGENCY LIGHTING: weekly inspection (indicators, luminaires)', EM('16.2.2')),
+      ] },
+      { title: 'Monthly', items: [
+        it('passfail', 'EMERGENCY LIGHTING (ATS systems only): monthly inspection and test', EM('16.2.3')),
+        it('passfail', 'FIRE EXTINGUISHERS: in place, accessible, not discharged or damaged', FSBO('6.7, Table 2')),
+        it('passfail', 'FIRE DOORS: close fully, not wedged, seals and closers intact', FSBO('Table 2, fire doors')),
+      ] },
+      { title: 'Quarterly', items: [
+        it('passfail', 'EMERGENCY LIGHTING: three-monthly inspection and test', EM('16.2.4')),
+        it('passfail', 'FIRE ALARM: servicing and test by a competent person', FA('9.2.2.5.1')),
+      ] },
+      { title: 'Yearly', items: [
+        it('passfail', 'EMERGENCY LIGHTING: annual inspection, full duration test and certificate', EM('16.2.5, 16.2.5.1')),
+        it('passfail', 'FIRE EXTINGUISHERS: annual service', FSBO('6.7, Table 2')),
+        it('passfail', 'FIRE DAMPERS: drop test and reset', 'I.S. EN 15650, 8.3 and Annex D, as quoted in the FSBO guide 2023, Table 2'),
+        it('passfail', 'FIRE DOORS: full inspection', FSBO('Table 2, fire doors')),
+      ] },
+      { title: 'Record', items: [
+        it('long', 'FAULTS FOUND AND ACTION TAKEN', FSBO('Table 2')),
+        it('text', 'CHECKED BY: name', PRAC),
+        it('signature', 'SIGNED', PRAC),
+      ] },
+    ],
+  },
+);
