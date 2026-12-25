@@ -32,7 +32,7 @@ pdfmetrics.registerFont(TTFont('DejaVu', '/usr/share/fonts/truetype/dejavu/DejaV
 
 story = []
 story.append(Paragraph('Updated 25/12/2026 (app v0.141.0). Tick each box when it is done and write the date in the right-hand column. Section A is what <b>you</b> need to do. '
-    'Sections B to F are Claude\'s suggestions for the app, in a sensible order; ask for them one at a time ("next roadmap item") or by number.', B))
+    'Sections B to G are Claude\'s suggestions for the app, in a sensible order; ask for them one at a time ("next roadmap item") or by number.', B))
 
 story.append(Paragraph('DONE SINCE THE LAST ROADMAP (21 DEC 2026)', H1))
 story.append(Paragraph('<font name="DejaVu">&#10003;</font> Questions &#8594; materials &#8594; pricing doc &#8594; quote &nbsp; <font name="DejaVu">&#10003;</font> Costing page and owner-only prices online &nbsp; '
@@ -100,6 +100,39 @@ story.append(items([
  ('E5. Carpenter / installer onboarding programme', 'Needs your document for it.'),
 ]))
 
+story.append(Paragraph('G. MORE CHECKS AND COMPLIANCE (25 DEC 2026)', H1))
+story.append(Paragraph('Every one of these will cite its source when built; where Claude has not yet read the document it is marked "source to be confirmed" until it has.', N))
+story.append(Paragraph('Checks you could sell to customers', H2))
+story.append(items([
+ ('G1. Fire risk assessment', 'Your FRA work in the app: building, people at risk, hazards, measures, action plan with priorities, PDF. Built from the Code of Practice for Fire Safety Assessment 2022 in your Drive.'),
+ ('G2. Building fire safety log for the customer', 'The daily / weekly / monthly / yearly checks from the Fire Safety Guide for Building Owners (Section 8, Table 2): escape routes, alarm test, emergency lights, doors. You set it up; their staff tick it on the portal.'),
+ ('G3. Compartmentation survey', 'Walls, ceilings, voids and cavity barriers (not only penetrations), pinned on drawings with photos. TGD B.'),
+ ('G4. Fire safety signs survey', 'Every escape and fire equipment sign: present, right symbol, visible, lit. I.S. EN ISO 7010 and the Gen App Regs signage rules.'),
+ ('G5. Door opening force reading', 'Newtons from your force gauge per door, flagged when too heavy. TGD M figure to be confirmed.'),
+ ('G6. Smoke vents, fire curtains and shutters, powered doors', 'New check types if you take on that work. Standards to be confirmed.'),
+ ('G7. Ancillary certificate for Building Control', 'For new-build or fit-out jobs: a certificate for the assigned certifier with your installation records attached. BCAR wording to be confirmed.'),
+ ('G8. Safety file pack per job', 'Declarations of performance, certificates, install records, photos and labels in one PDF for the client\'s safety file.'),
+]))
+story.append(Paragraph('On site', H2))
+story.append(items([
+ ('G9. Asbestos question before drilling or fire stopping', 'At Start service: "Have you seen the asbestos register / survey for this area?" Asbestos regulations (S.I. No. 386 of 2006).'),
+ ('G10. Site induction and permit records', 'Client inductions and permits to work (hot works, isolations, access) as ready-made forms.'),
+ ('G11. Construction paperwork reminders', 'On bigger jobs: who is PSDP / PSCS, and your contribution to the safety file. Construction Regulations 2013 (S.I. No. 291 of 2013); details to be confirmed.'),
+ ('G12. Podium steps / mobile tower checks', 'Like the ladder checks, for work at height equipment. Gen App Regs, work at height part.'),
+]))
+story.append(Paragraph('Your own health and safety', H2))
+story.append(items([
+ ('G13. Chemical and dust register', 'Safety data sheets for mastics, foams, adhesives and wood dust, with a short risk assessment each. Chemical Agents Regulations (S.I. No. 619 of 2001).'),
+ ('G14. PPE and mask face-fit records', 'Who has what PPE, harness inspections, face-fit test dates with reminders. Gen App Regs Regs 62–67.'),
+ ('G15. Manual handling assessment for doorsets', 'Lifting doors and frames: weights, two-person lifts, aids. Gen App Regs manual handling part.'),
+ ('G16. Yearly reviews', 'A reminder each year to review the safety statement, risk assessments and RAMS templates, recorded in document control.'),
+]))
+story.append(Paragraph('Company, staff and data', H2))
+story.append(items([
+ ('G17. Staff file', 'Written statement of terms when someone starts, driving licence check for the van, annual leave balance, working time records kept. Employment law details to be confirmed.'),
+ ('G18. Data protection (GDPR) tools', 'Delete old records after the retention periods in your privacy notice, export everything held about a person on request, and a breach log.'),
+]))
+
 story.append(Paragraph('F. ON HOLD (WAITING FOR YOU)', H1))
 story.append(items([
  ('F1. Single-leaf N/A on floor springs', 'You were undecided.'),
@@ -141,7 +174,7 @@ def deco(c, d):
     c.setFillColor(colors.white); c.setFont('Helvetica-Bold', 15); c.drawString(15*mm, h-13*mm, 'FSCF IRELAND LTD')
     c.setFont('Helvetica-Bold', 11); c.drawRightString(w-15*mm, h-10.5*mm, 'APP FINISH-OUT ROADMAP'); c.setFont('Helvetica', 8.5)
     c.drawRightString(w-15*mm, h-16.5*mm, 'App v0.141.0 · 25/12/2026')
-    c.setFillColor(GR); c.setFont('Helvetica', 7.5); c.drawString(15*mm, 9*mm, 'Tick when done and write the date. Ask Claude for "the next roadmap item" to build sections B to F.')
+    c.setFillColor(GR); c.setFont('Helvetica', 7.5); c.drawString(15*mm, 9*mm, 'Tick when done and write the date. Ask Claude for "the next roadmap item" to build sections B to G.')
     c.drawRightString(w-15*mm, 9*mm, f'Page {d.page}'); c.restoreState()
 
 doc = SimpleDocTemplate(sys.argv[1], pagesize=A4, leftMargin=15*mm, rightMargin=15*mm, topMargin=29*mm, bottomMargin=16*mm, title='FSCF app finish-out roadmap')

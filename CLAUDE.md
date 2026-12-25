@@ -2650,3 +2650,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   E1 website on own domain, E2 Play Store app then watch app, E3 move finished sites' videos to Drive near the space limit, E4 backup
   restore test reminder every 3 months, E5 carpenter onboarding (needs his document); F on hold: floor spring N/A on single leaves, door
   type prices into quotes.
+- ROADMAP G (owner, 25 Dec 2026: "anything else in terms of checks or compliance"): added to docs/FSCF-APP-FINISH-ROADMAP.pdf, not
+  started. Customer checks: G1 fire risk assessment (CoP Fire Safety Assessment 2022, Drive), G2 building fire safety log on the portal
+  (FSBO guide Section 8 Table 2), G3 compartmentation survey (TGD B), G4 fire safety signs survey (I.S. EN ISO 7010, Gen App Regs), G5
+  door opening force reading in N (TGD M figure to confirm), G6 smoke vents / fire curtains / powered doors (standards to confirm), G7
+  BCAR ancillary certificate (wording to confirm), G8 safety file pack per job (DoPs, certs, install records). On site: G9 asbestos
+  register question at Start service (S.I. 386/2006), G10 inductions + permits to work forms, G11 Construction Regs 2013 PSDP / PSCS /
+  safety file reminders (to confirm), G12 podium / mobile tower checks. Own H&S: G13 chemical + dust register with SDS (S.I. 619/2001),
+  G14 PPE + face-fit records (Gen App Regs 62–67), G15 manual handling assessment for doorsets, G16 yearly review reminders. Company:
+  G17 staff file (statement of terms, licence check, leave, working time records; law to confirm), G18 GDPR tools (retention clean-up,
+  subject access export, breach log). Payroll itself: owner's accountant or payroll software (BrightPay etc.); app gives hours / leave.
