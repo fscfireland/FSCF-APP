@@ -31,66 +31,79 @@ from reportlab.pdfbase.ttfonts import TTFont
 pdfmetrics.registerFont(TTFont('DejaVu', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'))
 
 story = []
-story.append(Paragraph('Updated 21/12/2026. Tick each box when it is done and write the date in the right-hand column. Section A is what <b>you</b> need to do. '
-    'Sections B to E are what Claude builds for you, in the order you set; ask for them one at a time ("next roadmap item").', B))
+story.append(Paragraph('Updated 25/12/2026 (app v0.141.0). Tick each box when it is done and write the date in the right-hand column. Section A is what <b>you</b> need to do. '
+    'Sections B to F are Claude\'s suggestions for the app, in a sensible order; ask for them one at a time ("next roadmap item") or by number.', B))
 
-story.append(Paragraph('DONE SINCE THE LAST ROADMAP (18 DEC 2026)', H1))
-story.append(Paragraph('&#10003; Google sign-in on the web address (your Client ID) – Drive backups now work on the web address and in the Claude app &nbsp; '
- '&#10003; "Forgot password" on the sign-in page &nbsp; &#10003; Purchase orders FSCF-PO-0001… (approval, PDF to Drive, Gmail draft, deliveries, supplier invoices) &nbsp; '
- '&#10003; POs shown under each payee in Suppliers &amp; subcontractors &nbsp; &#10003; Call-out check with your own "Work done" tick list &nbsp; '
- '&#10003; Back camera, several photos at a time (pins, fail items, repairs, delivery dockets) &nbsp; &#10003; Rounded logo on the printable signs and in Settings &nbsp; '
- '&#10003; Stock names: details first, then the maker, then the CF number &nbsp; &#10003; Door categories in capitals with an Add button (v0.107.4) &nbsp; '
- '&#10003; Excel of all 305 service questions with materials drop-downs (for you to fill in, see A1).', B))
+story.append(Paragraph('DONE SINCE THE LAST ROADMAP (21 DEC 2026)', H1))
+story.append(Paragraph('<font name="DejaVu">&#10003;</font> Questions &#8594; materials &#8594; pricing doc &#8594; quote &nbsp; <font name="DejaVu">&#10003;</font> Costing page and owner-only prices online &nbsp; '
+ '<font name="DejaVu">&#10003;</font> Door style per pin with automatic N/A on glazing and pair-only questions &nbsp; <font name="DejaVu">&#10003;</font> Gap readings and no-access reason &nbsp; '
+ '<font name="DejaVu">&#10003;</font> Photo of a plan &#8594; sketch, stairs and symbols on sketches &nbsp; <font name="DejaVu">&#10003;</font> Materials off stock when a repair is finished &nbsp; '
+ '<font name="DejaVu">&#10003;</font> Purchase orders, VAT returns, team receipts, year-end VAT report &nbsp; <font name="DejaVu">&#10003;</font> Quality system (ISO 9001 pieces) &nbsp; '
+ '<font name="DejaVu">&#10003;</font> Vehicle checks, Calendar and Tasks with Google, booked visits &nbsp; <font name="DejaVu">&#10003;</font> Phone notifications, voice commands, big buttons for gloves &nbsp; '
+ '<font name="DejaVu">&#10003;</font> Replacement doorset prices (types 1&#8211;28) &nbsp; <font name="DejaVu">&#10003;</font> New logo, letterhead, privacy notice, terms on every quote, safety statement V2.0.', B))
 
 story.append(Paragraph('A. JOBS FOR YOU (MARK)', H1))
 story.append(items([
- ('A1. Fill in the Excel "FSCF SERVICE QUESTIONS AND MATERIALS"', 'For each question: when materials are needed (Fail / Action required…), up to 4 stock items from the drop-down with quantities, and your notes in the yellow column. Send it back and Claude updates the app (section B).'),
- ('Confirm the door types sheet (FSCF-DT-01)', 'Needed before "door type on each pin" (section D) and it affects pricing.'),
- ('Download TGD M from gov.ie and add it to the app', 'The Drive copies are empty files. Then Claude can check the Part M numbers on the door types sheet and clear opening calculator. In the app: My files › Technical guidance › Add files.'),
- ('Optional: run supabase/timesheets.sql in Supabase', 'Only if operatives should edit their own timesheet times online.'),
- ('Name the unknown payments in Suppliers & subcontractors', 'CORTUB, MAI, AON (fencing), CRE, INPVC, MOBI, INV3036 / INV3076, MARCELLO MMC, ARIEL, PS SUPPLIES, Kingscourt. Business › Spend.'),
- ('Price for the ash lippings (Enable Ireland)', 'Stock list › TIM items. Also say if you want the Frazers timber items (TIM-011 to 015) loaded.'),
- ('January 2027: your own domain (e.g. app.fscfireland.ie)', 'When FSCF Ireland Ltd is set up. Guide: docs/CHANGE-WEB-ADDRESS.md (Claude walks you through it). Add the new address to the Google sign-in too.'),
- ('Confirm the references still marked "to be confirmed"', 'TGD M paragraph / table numbers, I.S. 3218 and I.S. 3217 clauses for drawing symbols, RCT section number, TGD B fire stopping clause.'),
+ ('A1. CRO number and registered office', 'Needed on the letterhead, the safety statement, quotes and invoices (Companies Act 2014, s.151).'),
+ ('A2. Sign the safety statement V2.0', 'Then add it to Business &#8250; Company documents so it goes into your contractor pack. Say whether Finnan will be an employee.'),
+ ('A3. Company set-up in the company\'s name', 'Business bank account, VAT and RCT registration, tax clearance, employer registration (before the first wage), supplier accounts.'),
+ ('A4. Insurance in the company\'s name, with employers\' liability', 'Public liability and PI move to FSCF Ireland Limited. Employers\' liability is needed before anyone is employed.'),
+ ('A5. Buy fscfireland.ie and set up email on it', 'Guide: docs/FSCF-DOMAIN-GUIDE.pdf. Then Claude moves the app and builds the website.'),
+ ('A6. Upload INVOICES AND QUOTES REV 81 and import it in the app', 'Too big for Claude to put in Drive.'),
+ ('A7. Copies of standards you buy', 'BS 8214:2008 and 1990 (older-edition checks), I.S. 3217:2023 and I.S. 3218:2024, ISO 9001:2015 (to confirm clause numbers), the HSE Fire Register title page.'),
+ ('A8. Approve the quality policy draft', 'Business &#8250; Quality &#8250; Policy: change what you want, then Approve and sign.'),
+ ('A9. Privacy notice: retention periods', 'How long you keep customer, staff and job records (draft 0.1 in Drive).'),
+ ('A10. Run the Drive tidy script and find the paper receipts still missing', 'Steps are at the top of the script in Drive &#8250; 0 READ FIRST.'),
+ ('A11. Van: next service date', 'Health &amp; safety &#8250; Vehicle checks.'),
 ]))
 
-story.append(Paragraph('B. NEXT BIG ITEM: QUESTIONS → MATERIALS → QUOTE', H1))
+story.append(Paragraph('B. COMPANY SET-UP IN THE APP (JANUARY 2027)', H1))
 story.append(items([
- ('Load your filled-in Excel into the app', 'Each question and fail item gets its materials (stock codes and quantities) and the answer that brings them in; your notes are worked through one by one.'),
- ('Every question gives Pass / Fail / Action required / No action', 'One clear outcome per question on the pin.'),
- ('Materials list made by itself from the answers', 'Per door and per site, with stock codes for ordering; you or the operative can still change it. Then Make a PO from it.'),
- ('Quote made from the visit', 'Fail items and actions → a quote with your one-line doorset prices (no stock codes or costs shown to the customer).'),
- ('Take the materials off stock when the repair is done', 'Never automatic: when a repair is ticked done, the materials show with their quantities to confirm, change, untick or Skip; only what you confirm comes off (with Undo).'),
+ ('B1. Company details everywhere', 'Once you have them: CRO number, registered office, VAT number on quotes, invoices, reports, letterhead and the portal.'),
+ ('B2. Letters on your letterhead from the app', 'Pick a customer, type or dictate the letter, sign, PDF and Gmail draft (never sends).'),
+ ('B3. Your new email address in the app', 'On quotes, signs, portal invites and email drafts once fscfireland.ie email works.'),
+ ('B4. Two-step sign-in for your account', 'A code from an authenticator app as well as the password, so nobody gets in with the password alone.'),
+ ('B5. Emergency access', 'A printed recovery sheet and an optional second owner login for someone you trust, so the business is not locked out if your phone is lost.'),
+ ('B6. Payroll export from timesheets', 'Hours per person per pay week as a file for your payroll software, once you employ someone.'),
+ ('B7. Subcontractor compliance file', 'RCT details, tax clearance and insurance certificates with expiry dates; warning before they run out and before raising a PO.'),
 ]))
 
-story.append(Paragraph('C. ORDERING AND MONEY', H1))
+story.append(Paragraph('C. JOBS AND MONEY', H1))
 story.append(items([
- ('Price list costs kept owner-only online', 'So costs never reach an operative\'s phone, even hidden. Do this before giving operatives logins.'),
- ('Mark an invoice as sent in the app', 'From your earlier yes-list.'),
- ('Space used online', 'Settings › Online sync shows how much of the free Supabase space (about 1 GB of photos / videos) is used, with a warning near the limit.'),
+ ('C1. Profit per job number', 'Quote value against POs, materials used and hours from the timesheets, so you can see what each job really made.'),
+ ('C2. Quote follow-up', 'A task and a Gmail draft when a quote has had no answer for 14 days.'),
+ ('C3. Overdue invoice chasing in stages', 'Reminder drafts at 7, 30 and 60 days, with the late payment interest worked out (clause 22 of your terms).'),
+ ('C4. Supplier price rise in one go', 'Raise one supplier\'s prices by a percentage, with the old prices kept.'),
+ ('C5. Pay online from the invoice or the portal', 'A card payment link (the payment company charges a fee). Ask before building.'),
+ ('C6. Monthly figures PDF', 'Invoiced, paid, owed, spend, VAT estimate and jobs done, made on the first open of each month.'),
+ ('C7. Business mileage report', 'From the mileage typed on the daily van check: kilometres per month.'),
 ]))
 
-story.append(Paragraph('D. SITE AND DRAWINGS', H1))
+story.append(Paragraph('D. SITE WORK AND REPORTS', H1))
 story.append(items([
- ('Door type on each pin fills N/A on glazing questions', 'ON HOLD until you confirm the door types sheet. Door type drop-down on the pin; flush types fill N/A on glazing questions; side / over panels glazed unless ticked solid; fills in Leaf / swing.'),
- ('Photo of a plan → redrawn sketch plan', 'Claude reads a photo of a plan (rooms, names, zones) and redraws it as a sketch drawing. Cost charged to your account.'),
- ('Condense the drawing service tabs a little', 'Your note, 18 Dec 2026: tell Claude which parts to tighten.'),
- ('Stairs and fire safety symbols on sketch plans', 'From the sketch plan mock-up "later" list.'),
- ('Gap and threshold readings in mm; no-access reason + photo', 'From your earlier yes-list.'),
- ('Reference audit of the older fail items, with headings ("DOOR CLOSER: …")', 'Rule 1: everything cited. Can be done together with the Excel.'),
- ('BM TRADA paperwork', 'SPA 058, RMA 058 + pack PDF, RMA register, maintenance label fitted, ART expiry warning.'),
- ('Wet paint sign (sign 11)', 'A ready-made "CAUTION WET PAINT" sign; today use sign 10 (Own wording) with the caution triangle.'),
+ ('D1. Draw on photos', 'Arrows, circles and words on a defect photo, shown in the report.'),
+ ('D2. Before and after photos side by side', 'In the repair report and the door logbook.'),
+ ('D3. Installation certificate per replacement door', 'Doorset certificate number, label number, installer and date, for the customer\'s handover pack.'),
+ ('D4. Aftercare register', 'Replaced doors with their warranty and a reminder for a 12-month aftercare visit.'),
+ ('D5. Customer feedback asked when a job ends', 'A feedback email draft offered after End service (quality system).'),
+ ('D6. Fire register for the customer', 'Door register in the State Claims Agency fire register layout.'),
+ ('D7. Older BS 8214 editions and the new I.S. 3217 / 3218', 'Once you have the copies (A7): checks for the edition a door was made to.'),
+ ('D8. Lone working check-in', 'An operative working alone sets a check-in time; you are told if it is missed. Source to be confirmed.'),
 ]))
 
-story.append(Paragraph('E. GOOGLE, PHONE AND LATER IDEAS', H1))
+story.append(Paragraph('E. APP, PHONE AND WEBSITE', H1))
 story.append(items([
- ('Google Calendar both ways + Google Tasks', 'Booked visits in your calendar; reminders as Google Tasks (for a Home screen widget use Google\'s own Tasks widget).'),
- ('App-icon shortcuts', 'Press and hold the FSCF icon on the phone for New site, Scan, Timesheet.'),
- ('Phone notification for the Saturday timesheet reminder', 'Web push on the installed web-address app.'),
- ('Technical library from Drive + "Share to FSCF" from the phone', 'Pull your Drive references into My files by trade; share a PDF from the browser straight into the app.'),
- ('FSCF Ireland Ltd website', 'Public pages in the app\'s look, request a quote into the app, customer login = the portal. Needs your own domain; mock-up first.'),
- ('Carpenter / installer onboarding programme', 'The inspector programme is built (Business › Onboarding). A carpenter / installer one needs your document for it.'),
- ('Customer portal charts; wider layout on the laptop', 'Your earlier ideas.'),
+ ('E1. Website on your own domain', 'From the approved mock-up; request a quote goes into the app; customer login = the portal.'),
+ ('E2. Android app in the Play Store, then a Samsung watch app', 'Google charges about $25 once. Watch: sign in / out, van check, voice note.'),
+ ('E3. Keep online space down', 'When space gets near the limit, move finished sites\' videos to Google Drive.'),
+ ('E4. Backup restore test', 'A reminder every 3 months to check a backup really opens.'),
+ ('E5. Carpenter / installer onboarding programme', 'Needs your document for it.'),
+]))
+
+story.append(Paragraph('F. ON HOLD (WAITING FOR YOU)', H1))
+story.append(items([
+ ('F1. Single-leaf N/A on floor springs', 'You were undecided.'),
+ ('F2. Link door type prices into quotes', 'Ask before linking the doorset price list into every quote.'),
 ]))
 
 def gpage():
@@ -127,8 +140,8 @@ def deco(c, d):
     c.setFillColor(CU); c.rect(0, h-23.2*mm, w, 1.2*mm, fill=1, stroke=0)
     c.setFillColor(colors.white); c.setFont('Helvetica-Bold', 15); c.drawString(15*mm, h-13*mm, 'FSCF IRELAND LTD')
     c.setFont('Helvetica-Bold', 11); c.drawRightString(w-15*mm, h-10.5*mm, 'APP FINISH-OUT ROADMAP'); c.setFont('Helvetica', 8.5)
-    c.drawRightString(w-15*mm, h-16.5*mm, 'App v0.107.4 · 21/12/2026')
-    c.setFillColor(GR); c.setFont('Helvetica', 7.5); c.drawString(15*mm, 9*mm, 'Tick when done and write the date. Ask Claude for "the next roadmap item" to build sections B to E.')
+    c.drawRightString(w-15*mm, h-16.5*mm, 'App v0.141.0 · 25/12/2026')
+    c.setFillColor(GR); c.setFont('Helvetica', 7.5); c.drawString(15*mm, 9*mm, 'Tick when done and write the date. Ask Claude for "the next roadmap item" to build sections B to F.')
     c.drawRightString(w-15*mm, 9*mm, f'Page {d.page}'); c.restoreState()
 
 doc = SimpleDocTemplate(sys.argv[1], pagesize=A4, leftMargin=15*mm, rightMargin=15*mm, topMargin=29*mm, bottomMargin=16*mm, title='FSCF app finish-out roadmap')

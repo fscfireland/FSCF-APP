@@ -2634,3 +2634,19 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   records (s.20(3)/(4)), app records (9), employee acknowledgement + revision history. Drive › SAFETY STATEMENT folder
   (1r2bh6VlesIAJDG3FPU1EH2wAGk33yKn-): docx 10sFlke0eyMZvUo_Kbrin1jtpw6LFq_P0, pdf 1DKH3zO0P_T7g_S9gjWGqWkNxZW24pxka; copies in
   private/company-docs. Live version 1798219403-ee3b (next base_version).
+- ROADMAP (owner, 25 Dec 2026: "I want all your suggestions on my roadmap"): docs/FSCF-APP-FINISH-ROADMAP.pdf rebuilt (docs/tools/roadmap.py,
+  v0.141.0). A = owner's jobs (CRO no. + registered office, sign safety statement V2.0, company bank / VAT / RCT / tax clearance / employer
+  registration, insurance in the company name with employers' liability, buy fscfireland.ie + email, upload INVOICES AND QUOTES REV 81,
+  buy standards BS 8214:2008/1990, I.S. 3217:2023, I.S. 3218:2024, ISO 9001:2015, HSE Fire Register title page, approve quality policy,
+  privacy notice retention periods, Drive tidy script + paper receipts, van service date). CLAUDE'S SUGGESTIONS (not started, ask one at a
+  time): B1 company details everywhere (CRO, registered office, VAT no.), B2 letters on letterhead from the app (PDF + Gmail draft), B3 domain
+  email in the app, B4 two-step sign-in (Supabase MFA), B5 emergency access (recovery sheet / second owner login), B6 payroll export from
+  timesheets, B7 subcontractor compliance file (RCT, tax clearance, insurance expiry; warn before a PO); C1 profit per job number (quote vs
+  POs + materials + timesheet hours), C2 quote follow-up after 14 days (task + Gmail draft), C3 overdue invoice chasing 7 / 30 / 60 days with
+  late payment interest (terms clause 22), C4 supplier price rise by %, C5 online payment link (ask first, fees), C6 monthly figures PDF,
+  C7 business mileage report from van check mileage; D1 draw on photos, D2 before / after photo pairs, D3 installation certificate per
+  replacement door, D4 aftercare / warranty register with 12-month visit reminder, D5 feedback offered after End service, D6 fire register
+  export in SCA layout, D7 older BS 8214 editions + new I.S. 3217 / 3218 (needs copies), D8 lone working check-in (source to be confirmed);
+  E1 website on own domain, E2 Play Store app then watch app, E3 move finished sites' videos to Drive near the space limit, E4 backup
+  restore test reminder every 3 months, E5 carpenter onboarding (needs his document); F on hold: floor spring N/A on single leaves, door
+  type prices into quotes.
