@@ -2673,3 +2673,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   `ownDefects: true` (kitOf) = only the template's own fail items, not the base type's. (G5) OPENING FORCE in the door gap fold
   ("Gap and force readings"): gaps.f30 / f60 in N, flagged over 30 / 22.5 N (TGD M 2022, 1.2.4.2 / 1.3.3.2, read in m22.txt);
   report + logbook row "Gap and force readings". GUIDE_REV 142. Live version 1798228860-5ce5 (next base_version).
+- v0.143.0 (25 Dec 2026, roadmap G releases C + D, all of G done except G9 asbestos, which the owner left out): more forms in
+  src/forms2.js (pushed onto MORE_FORMS): Fire safety assessment survey FSCF-FRM-10 (CoP for Fire Safety Assessment 2022, Drive
+  1GLkjG6YFEmHwSHM8yod4Xsvox2ViZN_2: sections 4, 5.4–5.6, Appendix A; CoP 3.1 says the REPORT must be signed by a registered
+  architect / building surveyor / chartered engineer, so the app only makes the survey for that person), Building fire safety log
+  FRM-11 (I.S. 3218:2013 9.2.2.3 daily / 9.2.2.4 weekly / 9.2.2.5.1 servicing; I.S. 3217:2013 16.2.2–16.2.5; FSBO 6.7 + Table 2),
+  Chemical and dust assessment FRM-12 (S.I. 619/2001 Regs 4–10, read 25 Dec 2026), PPE issue and face-fit FRM-13 (Gen App Regs
+  62–67; face-fit = FSCF practice), Yearly reviews FRM-14 (Act 2005 s.19, s.20(3)(a), s.20(5)), Staff file checklist FRM-15,
+  Data breach record FRM-16, Subject access request record FRM-17 (GDPR article numbers not read here: "to be confirmed").
+  New form group 'office' (Office, staff and privacy), hidden from operatives. SAFETY FILE PACK (site › Doors tab, owner only,
+  `safetyFilePack`): pick the site's PDFs / photos (Quotes, Emails, Labels, Signs, Toolbox talks, POs, Receipts unticked) → cover
+  + contents (FSCF-SF-01) + documents merged (vat.js mergePdfs) → site Files › Safety file (file.safetyPack). PRIVACY (Settings ›
+  Privacy, owner): `privacyExport` = every record on the device mentioning a name / email as one JSON (blobs listed by size,
+  signatures and aiKey not exported); Privacy forms button. GUIDE_REV 144. Live version 1798229542-5b89 (next base_version).
+  G2 on the customer portal (customers ticking their own log) is NOT built: needs a portal SQL change; ask the owner.

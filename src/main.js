@@ -43,7 +43,7 @@ import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite
 import { ITEMS as VEH_ITEMS, FORM_REF as VEH_REF, DAILY_REF as VEH_DAILY, DEFECT_REF as VEH_DEFECT, STATUS_LABEL as VEH_STATUS, DATE_FIELDS as VEH_DATES, vehicleStatus, vehicleDates, vehiclePdf, localDay } from './vehicles.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { stockPdf, toolsPdf, docRegisterPdf, materialsPdf } from './listpdf.js';
-import { DC_FIRST, DC_REF, DC_PRACTICE, DC_GROUPS, CHK_NOS, fnv, dcDate, setDocRows, setDocExtra, docEntries, docEntry, docHistory, docCurrent, docSnap, stampText, sweepRows, changeLines, ramsKey } from './doccontrol.js';
+import { stampDoc, DC_FIRST, DC_REF, DC_PRACTICE, DC_GROUPS, CHK_NOS, fnv, dcDate, setDocRows, setDocExtra, docEntries, docEntry, docHistory, docCurrent, docSnap, stampText, sweepRows, changeLines, ramsKey } from './doccontrol.js';
 import { coForm, coWire, coLine } from './clearop.js';
 import { markupPhoto, plainThumb } from './photomark.js';
 import { SIGNS, STOP_WORDS, SIGN_FOLDER, SIGN_REF, WORKS as SIGN_WORKS, ARROWS as SIGN_ARROWS, signsPdf, signControl, signRev, signNo, setSignControl } from './signs.js';
@@ -10484,7 +10484,7 @@ async function renderForms() {
     <main class="page forms-page">
       ${site ? `<p class="small">Forms for this site. <button type="button" class="link-btn" id="forms-all">Show every site</button></p>` : ''}
       <h2 class="h2">Fill in a form</h2>
-      ${FORM_GROUPS.map(([g, gl]) => { const ts = tpls.filter((t) => (t.builtin ? t.group || 'site' : 'own') === g); return ts.length ? `<h3 class="h3 form-grp">${esc(gl)}</h3><div class="form-tpls">${ts.map((t) => `<button type="button" class="form-tpl" data-tpl="${esc(t.id)}">${icon('check')}<span><b>${esc(t.name)}</b><small>${countItems(t)} item${countItems(t) === 1 ? '' : 's'}${t.builtin ? '' : ' · your template'}</small></span></button>`).join('')}</div>` : ''; }).join('')}
+      ${FORM_GROUPS.filter(([g]) => g !== 'office' || owner).map(([g, gl]) => { const ts = tpls.filter((t) => (t.builtin ? t.group || 'site' : 'own') === g); return ts.length ? `<h3 class="h3 form-grp">${esc(gl)}</h3><div class="form-tpls">${ts.map((t) => `<button type="button" class="form-tpl" data-tpl="${esc(t.id)}">${icon('check')}<span><b>${esc(t.name)}</b><small>${countItems(t)} item${countItems(t) === 1 ? '' : 's'}${t.builtin ? '' : ' · your template'}</small></span></button>`).join('')}</div>` : ''; }).join('')}
       <h2 class="h2">In progress <span class="muted">${drafts.length}</span></h2>
       ${drafts.length ? `<div class="form-list">${drafts.map(row).join('')}</div>` : '<p class="muted small">None.</p>'}
       <h2 class="h2">Signed <span class="muted">${signed.length}</span></h2>
@@ -13159,6 +13159,76 @@ async function fstopRegister(project, planId = '') {
     else if (r2.value === 'save') await saveFile(name, blob);
   } catch (err) { bz.done(); toast(err.message || 'Could not make the register', 'error'); }
 }
+// Safety file pack (owner, 25 Dec 2026: roadmap G8): the site's PDFs and photos picked from its Files (data sheets, certificates,
+// reports, forms, logbooks, RAMS…) in one PDF with a contents page, for the safety file of the building / project. What a safety
+// file must hold: Construction Regs 2013 Reg 24(1)(e) (contractor gives the PSCS the information needed for it), Building Regs
+// TGD B 2024 0.4 (operating and maintenance information for the owner); the pack layout is FSCF practice.
+const SF_SKIP = /^(quotes|emails|labels|signs|toolbox talks|purchase orders|receipts)$/i;
+async function safetyFilePack(project) {
+  const files = (await projectFiles(project.id)).filter((f) => !f.deleted && f.blob && (/pdf|jpe?g|png/i.test(f.type || '') || /\.pdf$/i.test(f.name || '')) && !f.safetyPack);
+  if (!files.length) return toast('No PDFs or photos in this site\'s Files yet');
+  const groups = {};
+  for (const f of files) (groups[f.folder || 'Other'] ||= []).push(f);
+  const r = await dialog({
+    title: 'Safety file pack',
+    body: `<p class="small">One PDF of the documents FSCF hands over for the building's safety file: a contents page, then each document. Untick what should not go in. <span class="keep-case">(Construction Regs 2013, Reg 24(1)(e): the contractor gives the PSCS, in writing, what is needed for the safety file.)</span></p>
+      ${Object.entries(groups).sort(([a], [b]) => a.localeCompare(b)).map(([g, fs]) => `<fieldset class="lab-set"><legend>${esc(g)}</legend>${fs.map((f) => `<label class="lab-opt"><input type="checkbox" name="f-${esc(f.id)}" ${SF_SKIP.test(g) ? '' : 'checked'}> ${esc(f.name || 'File')}</label>`).join('')}</fieldset>`).join('')}`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Make the pack', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true) return;
+  const pick = files.filter((f) => r.data['f-' + f.id]);
+  if (!pick.length) return toast('Nothing picked');
+  const bz = busy('Making the safety file pack…');
+  try {
+    const JsPDF = await loadJsPdfLib();
+    const doc = new JsPDF({ unit: 'mm', format: 'a4' });
+    capsPdf(doc);
+    doc.setFillColor(35, 40, 45); doc.rect(0, 0, 210, 22, 'F'); doc.setFillColor(194, 103, 44); doc.rect(0, 22, 210, 1.2, 'F');
+    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('FSCF IRELAND LTD', 12, 14);
+    doc.setFontSize(12); doc.text('SAFETY FILE PACK', 198, 14, { align: 'right' });
+    doc.setTextColor(30); doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+    doc.text([`Site: ${project.site || ''}`, project.address ? `Address: ${project.address}` : '', `Client: ${project.client || ''}`, `Made: ${fmtDate(today())} · ${pick.length} document${pick.length === 1 ? '' : 's'}`].filter(Boolean), 12, 32);
+    doc.autoTable({ startY: 52, head: [['No.', 'Section', 'Document']], body: pick.map((f, i) => [String(i + 1), f.folder || '', f.name || '']), theme: 'grid', styles: { fontSize: 8.5, cellPadding: 1.4 }, headStyles: { fillColor: [35, 40, 45] }, columnStyles: { 0: { cellWidth: 12 }, 1: { cellWidth: 40 } }, margin: { left: 12, right: 12 } });
+    const y = doc.lastAutoTable.finalY + 8;
+    doc.setFontSize(8); doc.setTextColor(90);
+    doc.text(doc.splitTextToSize(doc.asWritten('Prepared for the safety file of the building / project. Contractor\'s duty to give safety file information: Construction Regs 2013 (S.I. No. 291 of 2013), Reg 24(1)(e). Each document keeps its own references.'), 186), 12, y);
+    stampDoc(doc, 'oth-sfpack');
+    const cover = doc.output('blob');
+    const blob = await mergePdfs([cover, ...pick.map((f) => (f.blob instanceof Blob ? f.blob : null))]);
+    const name = safeName(`Safety file pack ${project.site || 'site'} ${today()}`) + '.pdf';
+    await addBlob(project.id, blob, name, 'Safety file', { safetyPack: true });
+    bz.done();
+    const file = new File([blob], name, { type: 'application/pdf' });
+    const share = canShareFile(file);
+    const r2 = await dialog({ title: 'Safety file pack ready', body: `<p>${pick.length} documents · saved in the site's Files › Safety file.</p>`, buttons: [{ label: 'Save PDF', value: 'save' }, ...(share ? [{ label: 'Share', value: 'share', kind: 'primary' }] : [{ label: 'Done', value: false, kind: 'primary' }])] });
+    if (r2.value === 'share') await navigator.share({ files: [file], title: name }).catch(() => {});
+    else if (r2.value === 'save') await saveFile(name, blob);
+  } catch (err) { bz.done(); toast(err.message || 'Could not make the pack', 'error'); }
+}
+// Privacy export (owner, 25 Dec 2026: roadmap G18, subject access): every record on this device that mentions a name or email,
+// as one JSON file (photos / files listed by name only). GDPR Art 15 (right of access), Art 12(3) one month; article numbers to be
+// confirmed. The owner checks it before sending; nothing is sent by the app.
+async function privacyExport() {
+  const r = await dialog({
+    title: 'Privacy: find a person\'s data',
+    body: '<p class="small">Type the person\'s name or email. Every record on this device that mentions it is put in one file for you to check before you reply to a subject access request <span class="keep-case">(GDPR Art 15; reply within one month, Art 12(3))</span>. Photos and files are listed by name only.</p><label class="field"><span>Name or email</span><input name="q" required></label>',
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Search', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true || !String(r.data.q || '').trim()) return;
+  const q = String(r.data.q).trim().toLowerCase();
+  const strip = (x) => JSON.parse(JSON.stringify(x, (k, v) => (v instanceof Blob ? `[file ${v.type || ''} ${v.size} bytes]` : k === 'aiKey' || k === 'sig' || /^sig/.test(k) ? '[not exported]' : v)));
+  const out = {};
+  let n = 0;
+  for (const store of ['projects', 'plans', 'doors', 'files', 'quotes', 'settings']) {
+    const rows = (await db.all(store)).filter((x) => !x.deleted);
+    const hit = rows.filter((x) => JSON.stringify(x, (k, v) => (v instanceof Blob ? undefined : v)).toLowerCase().includes(q));
+    if (hit.length) { out[store] = hit.map(strip); n += hit.length; }
+  }
+  if (!n) return toast('Nothing on this device mentions that');
+  const blob = new Blob([JSON.stringify({ searchedFor: r.data.q, madeAt: new Date().toISOString(), device: 'this device only', records: out }, null, 1)], { type: 'application/json' });
+  const name = safeName(`Privacy export ${r.data.q} ${today()}`) + '.json';
+  if (await confirmBox(`${n} record${n === 1 ? '' : 's'} found`, `In: ${Object.entries(out).map(([k, v]) => `${k} ${v.length}`).join(', ')}. Save the file to check it? Other places (email, Drive, paper) are searched by hand: use the Subject access request record form.`, 'Save file', false)) await saveFile(name, blob);
+}
 async function doorLogbook(project, doors, one = false) {
   doors = [...doors].filter((d) => !d.deleted).sort((a, b) => (a.pinNo || 0) - (b.pinNo || 0));
   if (!doors.length) return toast('No doors here yet');
@@ -14156,6 +14226,7 @@ function renderDoorsTab(body, project, plans, doors) {
       <button class="btn sm" id="door-types">${icon('door')} Door types</button>
       <button class="btn sm" id="site-forms">${icon('check')} Forms</button>
       <button class="btn sm dt-wide" id="site-mats">${icon('list')} Materials needed</button>
+      ${isOperative() ? '' : `<button class="btn sm dt-wide" id="site-sfpack">${icon('report')} Safety file pack</button>`}
       ${doors.some((d) => kitOf(kindOfDoor(d, plans.find((p) => p.id === d.planId))).base === 'fstop') ? `<button class="btn sm dt-wide" id="fs-register">${icon('sheet')} Fire stopping register</button>` : ''}
       <label class="btn sm">${icon('upload')} Import Excel<input type="file" id="imp-file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label>
       <button class="btn sm" id="imp-template">${icon('download')} Template</button>
@@ -14205,6 +14276,7 @@ function renderDoorsTab(body, project, plans, doors) {
   $('#door-logbook', body)?.addEventListener('click', () => doorLogbook(project, doors));
   $('#door-types', body)?.addEventListener('click', () => doorTypesSheet(project));
   $('#site-mats', body)?.addEventListener('click', () => failMaterials(project, doors, plans));
+  $('#site-sfpack', body)?.addEventListener('click', () => safetyFilePack(project));
   $('#fs-register', body)?.addEventListener('click', () => fstopRegister(project));
   $('#site-forms', body)?.addEventListener('click', () => go({ view: 'forms', projectId: project.id }));
   $('#add-nodraw', body)?.addEventListener('click', async () => {
@@ -15730,9 +15802,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.142.0';
+const VERSION_TAG = 'app v0.143.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New forms (site induction, permit to work, construction paperwork, mobile tower check, manual handling, Building Control ancillary certificate), new survey checks (compartmentation, fire safety signs, smoke vents / curtains / powered doors) and door opening force readings';
+const WHATS_NEW = 'Forms: fire safety assessment survey, building fire safety log, chemical and dust assessment, PPE and face-fit, yearly reviews, staff file, data breach and subject access records. Site › Doors › Safety file pack. Settings › Privacy';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -18293,6 +18365,8 @@ function drawNotifPanel() {
       await notifTick();
     }
     drawNotifPanel();
+  $('#s-privexp')?.addEventListener('click', privacyExport);
+  $('#s-privforms')?.addEventListener('click', () => go({ view: 'forms' }));
   });
   $('#nt-test', el)?.addEventListener('click', () => testNotif().then(() => toast('Test sent: look at the top of the screen (and your watch)')).catch((e) => toast(e.message, 'error')));
   $$('.nt-k', el).forEach((b) => (b.onchange = async () => { await saveLists({ notifKinds: { ...(lists.notifKinds || {}), [b.dataset.k]: b.checked } }); notifTick(); }));
@@ -18455,6 +18529,8 @@ async function renderSettings() {
       <div class="set-group"><h2>Notifications</h2></div>
       <section class="panel" id="s-notif"></section>
       <section class="panel" id="s-voice"></section>
+      ${isOperative() ? '' : `<div class="set-group"><h2>Privacy</h2></div>
+      <section class="panel" id="s-privacy"><p class="small">Find everything this device holds on a person (subject access request), and record data breaches. Forms › Office, staff and privacy has the request record, breach record and staff file.</p><div class="row-btns"><button class="btn sm" id="s-privexp">Find a person's data</button><button class="btn sm" id="s-privforms">Privacy forms</button></div></section>`}
       <div class="set-group"><h2>Online sync</h2></div>
       <section class="panel" id="s-sync"><p class="muted small">Loading…</p></section>
       <div class="set-group"><h2>App guide</h2></div>

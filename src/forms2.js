@@ -16,7 +16,7 @@ const ACT19 = 'Safety, Health and Welfare at Work Act 2005, s.19';
 let n = 100;
 const it = (type, label, ref, extra = {}) => ({ id: `i${++n}`, type, label, ref, ...extra });
 
-export const FORM_GROUPS = [['site', 'Site and visit'], ['hs', 'Health and safety'], ['cust', 'For the customer'], ['own', 'Your own templates']];
+export const FORM_GROUPS = [['site', 'Site and visit'], ['hs', 'Health and safety'], ['cust', 'For the customer'], ['office', 'Office, staff and privacy'], ['own', 'Your own templates']];
 
 export const MORE_FORMS = [
   {
@@ -263,6 +263,154 @@ MORE_FORMS.push(
         it('long', 'FAULTS FOUND AND ACTION TAKEN', FSBO('Table 2')),
         it('text', 'CHECKED BY: name', PRAC),
         it('signature', 'SIGNED', PRAC),
+      ] },
+    ],
+  },
+);
+
+// Release D (roadmap G13, G14, G16, G17, G18; owner 25 Dec 2026). Read on the Irish Statute Book 25 Dec 2026, as made:
+//  - S.I. No. 619 of 2001, Safety, Health and Welfare at Work (Chemical Agents) Regulations 2001: Regs 4, 5, 6, 7, 8, 9, 10.
+//  - S.I. No. 299 of 2007 Part 2 Chapter 3 (PPE): Regs 62–67.
+//  - Safety, Health and Welfare at Work Act 2005, s.19, s.20(3), s.20(5).
+// Not read here (marked "to be confirmed"): face-fit testing standard, employment law for the staff file, GDPR article numbers are
+// the well-known ones of Regulation (EU) 2016/679 (Arts 12(3), 15, 17, 30, 33) but the text was not read in this session.
+const CA = (r) => `Chemical Agents Regs 2001 (S.I. No. 619 of 2001, as made), ${r}`;
+const ACT = (r) => `Safety, Health and Welfare at Work Act 2005, ${r}`;
+const GDPR = (a) => `GDPR (Regulation (EU) 2016/679), ${a}; article to be confirmed`;
+MORE_FORMS.push(
+  {
+    id: 'ftpl-chem', builtin: true, group: 'hs', name: 'Chemical and dust assessment', offer: '', offerWork: '',
+    intro: 'One for each product or dust FSCF uses: sealants, adhesives, paints, solvents, foams, fire-stopping products, timber and board dust.',
+    sections: [
+      { title: 'Product', items: [
+        it('text', 'PRODUCT / DUST: name and maker', CA('Reg 4(1)')),
+        it('select', 'TYPE', CA('Reg 4(1)(a)'), { options: ['Sealant / mastic', 'Adhesive', 'Paint / varnish / lacquer', 'Solvent / cleaner', 'Expanding foam', 'Fire-stopping product', 'Hardwood dust', 'Board / MDF dust', 'Silica / concrete dust', 'Other'] }),
+        it('photo', 'SAFETY DATA SHEET: photo or attach the SDS', CA('Reg 4(1)(b); Reg 9(1)(d)')),
+        it('long', 'HAZARDS: from the label and SDS (hazard statements, pictograms)', CA('Reg 4(1)(a), (b)')),
+        it('text', 'EXPOSURE LIMIT: occupational exposure limit, if the SDS gives one', CA('Reg 4(1)(e)')),
+      ] },
+      { title: 'How it is used', items: [
+        it('long', 'USE: task, how much, how long, how often', CA('Reg 4(1)(c), (d)')),
+        it('yesno', 'SUBSTITUTE: could a less hazardous product or process be used?', CA('Reg 6(1)(a)(i)'), { passIs: 'no' }),
+        it('checks', 'CONTROLS', CA('Reg 5(1)(a); Reg 6(1)(a)'), { options: ['Least amount on site', 'Ventilation / open windows', 'Dust extraction at the tool (M / H class)', 'Wet cutting', 'Gloves', 'Eye protection', 'Dust mask / respirator (face-fit tested)', 'Washing facilities', 'Safe storage and waste'] }),
+        it('yesno', 'MAINTAINED: extraction and PPE kept in good order and used', CA('Reg 6(1)(b); Reg 7')),
+        it('long', 'SPILL / EMERGENCY: what to do (from the SDS)', CA('Reg 8')),
+        it('yesno', 'TOLD AND TRAINED: users told the hazards and precautions and can see the SDS', CA('Reg 9(1)')),
+        it('yesno', 'HEALTH SURVEILLANCE: needed? (ask an occupational health professional if unsure)', CA('Reg 10(1)')),
+      ] },
+      { title: 'Sign off', items: [
+        it('select', 'RISK AFTER CONTROLS', CA('Reg 4(3), (6)'), { options: ['Low', 'Medium', 'High'] }),
+        it('date', 'REVIEW BY', CA('Reg 4(5): reviewed regularly and at once if the work changes')),
+        it('signature', 'ASSESSED BY', CA('Reg 4(3): recorded in writing')),
+      ] },
+    ],
+  },
+  {
+    id: 'ftpl-ppe', builtin: true, group: 'hs', name: 'PPE issue and face-fit record', offer: '', offerWork: '',
+    intro: 'PPE given to a person, what they were told, and the face-fit result for a tight-fitting mask.',
+    sections: [
+      { title: 'Person', items: [
+        it('text', 'NAME', PRAC),
+        it('long', 'RISKS: what the PPE protects against (from the RAMS / assessments)', GAR('Reg 62(1), 63(2)(a)')),
+      ] },
+      { title: 'PPE issued', items: [
+        it('checks', 'ITEMS', GAR('Reg 62(1)'), { options: ['Safety boots', 'Hi-vis vest / jacket', 'Hard hat', 'Gloves (cut)', 'Gloves (chemical)', 'Safety glasses / goggles', 'Ear defenders / plugs', 'FFP3 disposable mask', 'Half-mask respirator + filters', 'Knee pads', 'Harness / lanyard'] }),
+        it('long', 'SIZES, MAKES AND STANDARDS (CE / UKCA marking)', GAR('Reg 62(3), 63(2)(c)')),
+        it('yesno', 'FITS AND WORKS TOGETHER: items fit the person and work together', GAR('Reg 63(2)(b); Reg 64(3)')),
+        it('yesno', 'TOLD: the risks, the protection level, how to use, store and look after it', GAR('Reg 67(a)–(d); Reg 65(2); Reg 66')),
+        it('yesno', 'TRAINED: shown how to wear it', GAR('Reg 67(e)')),
+      ] },
+      { title: 'Face-fit test (tight-fitting masks)', items: [
+        it('text', 'MASK: make, model, size', PRAC),
+        it('select', 'TEST', PRAC, { options: ['Not needed', 'Qualitative (taste)', 'Quantitative (particle counter)'] }),
+        it('select', 'RESULT', PRAC, { options: ['Pass', 'Fail: other mask to try', 'Not tested'] }),
+        it('text', 'TESTED BY: name and company', PRAC),
+        it('yesno', 'CLEAN SHAVEN: told to be clean shaven where the mask seals', PRAC),
+      ] },
+      { title: 'Signed', items: [it('signature', 'RECEIVED BY', GAR('Reg 62')), it('signature', 'ISSUED BY', GAR('Reg 62'))] },
+    ],
+  },
+  {
+    id: 'ftpl-review', builtin: true, group: 'office', name: 'Yearly reviews', offer: '', offerWork: '',
+    intro: 'Once a year (and when something big changes): what to look at again and when it was done.',
+    sections: [
+      { title: 'Health and safety', items: [
+        it('yesno', 'SAFETY STATEMENT: reviewed (after significant change, or if no longer valid) and brought to employees\' attention at least yearly', ACT('s.20(3)(a), s.20(5)')),
+        it('yesno', 'RISK ASSESSMENTS: hazard identification and risk assessments reviewed', ACT('s.19')),
+        it('yesno', 'RAMS TEMPLATES: reviewed and revised where needed', PRAC),
+        it('yesno', 'CHEMICAL ASSESSMENTS: reviewed', CA('Reg 4(5)')),
+        it('yesno', 'PPE ASSESSMENT: reviewed where anything changed', GAR('Reg 63(3)')),
+        it('yesno', 'TRAINING RECORDS AND CARD EXPIRY DATES: checked', PRAC),
+      ] },
+      { title: 'Company', items: [
+        it('yesno', 'INSURANCE: public, employers\' and professional indemnity renewed and in the company name', PRAC),
+        it('yesno', 'TAX CLEARANCE: current', PRAC),
+        it('yesno', 'QUALITY: management review and internal audit done (Business › Quality)', 'ISO 9001:2015, 9.2 and 9.3; clause numbers to be confirmed'),
+        it('yesno', 'SUPPLIERS AND SUBCONTRACTORS: yearly review done', 'ISO 9001:2015, 8.4; clause number to be confirmed'),
+        it('yesno', 'PRIVACY: records kept past their retention period deleted; privacy notice still right', GDPR('Art 5(1)(e)')),
+        it('yesno', 'BACKUP: a backup restored on a spare device to prove it works', PRAC),
+      ] },
+      { title: 'Signed', items: [it('long', 'ACTIONS', PRAC), it('signature', 'DIRECTOR', PRAC)] },
+    ],
+  },
+  {
+    id: 'ftpl-staff', builtin: true, group: 'office', name: 'Staff file checklist', offer: '', offerWork: '',
+    intro: 'What to have on file for each person who works for FSCF Ireland Ltd. Keep the documents themselves in My files (behind the PIN).',
+    sections: [
+      { title: 'Person', items: [it('text', 'NAME', PRAC), it('date', 'START DATE', PRAC), it('text', 'ROLE', PRAC)] },
+      { title: 'On file', items: [
+        it('yesno', 'TERMS OF EMPLOYMENT: written statement of terms given', 'Terms of Employment (Information) Acts; section and time limit to be confirmed'),
+        it('yesno', 'CONTRACT SIGNED', PRAC),
+        it('yesno', 'PPS NUMBER AND PAYROLL DETAILS: given to the accountant / payroll (not kept in the app)', PRAC),
+        it('yesno', 'RIGHT TO WORK: checked (non-EEA)', 'Employment permits law; to be confirmed'),
+        it('yesno', 'DRIVING LICENCE: checked if driving the van (copy, expiry)', PRAC),
+        it('yesno', 'SAFE PASS AND OTHER CARDS: copies with expiry dates (Business › Quality › Training)', CR('Reg 25')),
+        it('yesno', 'SAFETY STATEMENT: brought to their attention on starting', ACT('s.20(3)(b)')),
+        it('yesno', 'INDUCTION / ONBOARDING: done (Business › Onboarding)', PRAC),
+        it('yesno', 'NEXT OF KIN: contact on file', PRAC),
+        it('yesno', 'PRIVACY NOTICE: given to the employee', GDPR('Arts 13 and 14')),
+      ] },
+      { title: 'While employed', items: [
+        it('yesno', 'WORKING TIME AND LEAVE: hours and annual leave records kept (Timesheet)', 'Organisation of Working Time Act 1997; section to be confirmed'),
+        it('long', 'NOTES', PRAC),
+        it('signature', 'CHECKED BY', PRAC),
+      ] },
+    ],
+  },
+  {
+    id: 'ftpl-breach', builtin: true, group: 'office', name: 'Data breach record', offer: '', offerWork: '',
+    intro: 'Record every personal data breach, even small ones (a lost phone, an email to the wrong person).',
+    sections: [
+      { title: 'What happened', items: [
+        it('text', 'FOUND ON: date and time', GDPR('Art 33(1)')),
+        it('long', 'WHAT HAPPENED', GDPR('Art 33(5)')),
+        it('long', 'WHOSE DATA AND WHAT DATA (roughly how many people)', GDPR('Art 33(3)(a)')),
+        it('long', 'LIKELY EFFECT ON THEM', GDPR('Art 33(3)(c)')),
+        it('long', 'WHAT WAS DONE ABOUT IT', GDPR('Art 33(3)(d)')),
+      ] },
+      { title: 'Reporting', items: [
+        it('select', 'RISK TO PEOPLE', GDPR('Art 33(1); Art 34(1)'), { options: ['Unlikely: record only', 'Risk: report to the Data Protection Commission within 72 hours', 'High risk: also tell the people affected'] }),
+        it('text', 'REPORTED TO THE DPC: date and reference, or why not', GDPR('Art 33(1)')),
+        it('text', 'PEOPLE TOLD: date and how', GDPR('Art 34')),
+        it('signature', 'RECORDED BY', GDPR('Art 33(5)')),
+      ] },
+    ],
+  },
+  {
+    id: 'ftpl-sar', builtin: true, group: 'office', name: 'Subject access request record', offer: '', offerWork: '',
+    intro: 'When someone asks for a copy of the personal data FSCF holds on them. Settings › Privacy can export what the app holds.',
+    sections: [
+      { title: 'Request', items: [
+        it('text', 'FROM: name and contact', GDPR('Art 15')),
+        it('date', 'RECEIVED ON', GDPR('Art 12(3)')),
+        it('yesno', 'IDENTITY CHECKED', GDPR('Art 12(6)')),
+        it('date', 'REPLY DUE BY (one month from receipt)', GDPR('Art 12(3)')),
+      ] },
+      { title: 'Reply', items: [
+        it('checks', 'SEARCHED', PRAC, { options: ['This app (Settings › Privacy export)', 'Email', 'Google Drive', 'Workbook / accounts', 'Paper files', 'Phone'] }),
+        it('date', 'REPLIED ON', GDPR('Art 12(3)')),
+        it('long', 'WHAT WAS SENT / ANYTHING HELD BACK AND WHY', GDPR('Art 15')),
+        it('signature', 'DONE BY', PRAC),
       ] },
     ],
   },
