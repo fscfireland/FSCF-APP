@@ -112,7 +112,7 @@ export const DC_GROUPS = [
 ];
 
 // check types shipped with the app keep these numbers; the owner's own check types get FSCF-CHK-101 on
-export const CHK_NOS = { fd: '01', dampers: '02', alarm: '03', emlight: '04', ext: '05', fstop: '06', fd2016: '07', fd2026: '08', fd29: '09', fd6: '10', fdexit: '11', qmark: '12', fdis: '13', fdpanic: '14', fdemerg: '15' };
+export const CHK_NOS = { fd: '01', dampers: '02', alarm: '03', emlight: '04', ext: '05', fstop: '06', fd2016: '07', fd2026: '08', fd29: '09', fd6: '10', fdexit: '11', qmark: '12', fdis: '13', fdpanic: '14', fdemerg: '15', compart: '16', signs: '17', smokeco: '18' };
 
 export const ramsKey = (trade, work) => (trade === 'fd' ? `rams-fd-${work || 'insp'}` : `rams-${trade}-${work === 'insp' ? 'insp' : 'work'}`);
 

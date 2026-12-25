@@ -93,7 +93,7 @@ import { LIB, DEFAULT_LIB_FOLDERS, DEFAULT_FILE_FOLDERS, fileFolders, guessFolde
 import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
 import { fmtSize as fmtBytes } from './media.js';
 import { newSketch, renderSketch, openSketchEditor, roomsFromReader } from './sketch.js';
-import { GAP_FIELDS, GAP_NOTE, gapCheck, isPair, isSmokeDoor, NA_REASONS } from './gaps.js';
+import { GAP_FIELDS, GAP_NOTE, FORCE_FIELDS, FORCE_NOTE, gapCheck, isPair, isSmokeDoor, NA_REASONS } from './gaps.js';
 import { THEME_BG } from './themebg.js';
 import { doorsetPrice, DT_SOURCE, DT_PRICES, DT_MARGIN, DT_BUILDING, dtMinutes } from './dtprices.js';
 import { doorTypesPdf, DOOR_TYPES, typeByNo, typeCaption, typeGlazed, typeLeaf, typeSvg } from './doortypes.js';
@@ -386,7 +386,7 @@ function kitOf(kind) {
     return {
       ...b, ...t, ...own, id: kind, base: t.base || 'fd',
       questions: (own.questions?.length ? own.questions : null) || t.questions || b.questions,
-      defects: own.defects || (extra.length ? [...b.defects, ...extra.filter((x) => !b.defects.some((y) => y.label === x.label))] : b.defects),
+      defects: own.defects || (t.ownDefects ? extra : null) || (extra.length ? [...b.defects, ...extra.filter((x) => !b.defects.some((y) => y.label === x.label))] : b.defects),
       doorTypes: own.doorTypes || t.doorTypes || b.doorTypes,
     };
   }
@@ -15730,9 +15730,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.141.0';
+const VERSION_TAG = 'app v0.142.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Quotes: your terms and conditions on every quote and invoice (works, inspection or fire risk assessment) with a late payment clause';
+const WHATS_NEW = 'New forms (site induction, permit to work, construction paperwork, mobile tower check, manual handling, Building Control ancillary certificate), new survey checks (compartmentation, fire safety signs, smoke vents / curtains / powered doors) and door opening force readings';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -16095,10 +16095,11 @@ async function drawSheet(door) {
     if (!box) return;
     const g = current.gaps || {}, rows = gapCheck(current), bad = rows.filter((r) => r.warn).length, pair = isPair(current);
     const keep = box.open;
-    box.innerHTML = `<summary class="gap-head"><b>Gap readings (mm)</b> <span class="muted small">${rows.length ? `${rows.length} taken${bad ? ` · <b class="gap-bad">${bad} outside</b>` : ''}` : 'optional'}</span></summary>
+    box.innerHTML = `<summary class="gap-head"><b>Gap and force readings</b> <span class="muted small">${rows.length ? `${rows.length} taken${bad ? ` · <b class="gap-bad">${bad} outside</b>` : ''}` : 'optional'}</span></summary>
       <div class="gap-grid">${GAP_FIELDS.filter(([k]) => k !== 'meet' || pair || g.meet).map(([k, l]) => { const r = rows.find((x) => x.k === k); return `<label class="gap-f${r?.warn ? ' is-bad' : ''}"><span>${esc(l)}</span><input type="number" inputmode="decimal" step="0.5" min="0" max="99" data-gap="${k}" value="${esc(g[k] ?? '')}" placeholder="mm"><small>${r?.warn ? esc(r.warn.toUpperCase()) : ''}</small></label>`; }).join('')}</div>
+      <div class="gap-grid">${FORCE_FIELDS.map(([k, l]) => { const r = rows.find((x) => x.k === k); return `<label class="gap-f${r?.warn ? ' is-bad' : ''}"><span>${esc(l)}</span><input type="number" inputmode="decimal" step="0.5" min="0" max="300" data-gap="${k}" value="${esc(g[k] ?? '')}" placeholder="N"><small>${r?.warn ? esc(r.warn.toUpperCase()) : ''}</small></label>`; }).join('')}</div>
       ${isSmokeDoor(current) ? `<label class="check-line"><input type="checkbox" id="gap-seal" ${g.seal ? 'checked' : ''}> Threshold / drop seal fitted</label>` : ''}
-      <p class="small muted keep-case gap-ref">${esc(GAP_NOTE)}</p>`;
+      <p class="small muted keep-case gap-ref">${esc(GAP_NOTE)}</p><p class="small muted keep-case gap-ref">${esc(FORCE_NOTE)}</p>`;
     box.open = keep || bad > 0;
     $$('input[data-gap]', box).forEach((i) => (i.onchange = () => { const v = i.value === '' ? '' : Math.max(0, Number(i.value)); const ng = Object.fromEntries(Object.entries(current.gaps || {}).filter(([k]) => k !== i.dataset.gap)); if (v !== '') ng[i.dataset.gap] = v; queue({ gaps: ng }); drawGaps(); }));
     $('#gap-seal', box)?.addEventListener('change', (e) => { queue({ gaps: { ...(current.gaps || {}), seal: e.target.checked } }); drawGaps(); });

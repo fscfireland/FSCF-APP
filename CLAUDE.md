@@ -2660,3 +2660,16 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   G14 PPE + face-fit records (Gen App Regs 62–67), G15 manual handling assessment for doorsets, G16 yearly review reminders. Company:
   G17 staff file (statement of terms, licence check, leave, working time records; law to confirm), G18 GDPR tools (retention clean-up,
   subject access export, breach log). Payroll itself: owner's accountant or payroll software (BrightPay etc.); app gives hours / leave.
+- v0.142.0 (25 Dec 2026, owner: roadmap G "do everything but G9"; releases A + B): (A) FORMS in src/forms2.js MORE_FORMS (merged
+  into BUILTIN_FORMS): Site induction record (FSCF-FRM-04), Permit to work (05), Construction project paperwork (06), Podium steps /
+  mobile tower check (07), Manual handling assessment for doorsets (08), Ancillary certificate for Building Control (09); refs read
+  on the Irish Statute Book 25 Dec 2026: Gen App Regs 2007 Regs 69 + Schedule 3, Regs 95–107, 119; Construction Regs 2013 Regs 3,
+  6, 10, 24, 25, 26; S.I. 9/2014 Art 20F / Sixth Schedule (certificate wording FSCF practice until the Code of Practice for
+  Inspecting and Certifying is read). Templates carry `group` (FORM_GROUPS site / hs / cust / own) and the Forms page lists them
+  under group headings (.form-grp). (B) SURVEY CHECKS src/surveys.js SURVEY_TEMPLATES (Object.assign into DEFAULT_TEMPLATES):
+  compart (base fstop, Compartmentation survey, CHK-16), signs (base ext, Fire safety signs survey, CHK-17), smokeco (base
+  dampers, Smoke vents, curtains and powered doors, CHK-18); refs TGD B 2024 Vol 1 2026 edition (gov.ie, read 25 Dec 2026:
+  0.4, 1.9.3.6, 1.9.12, 3.4.3, 3.5.7, 3.5.9, 3.5.15, 3.6.2 Table 16, 3.6.5, 3.7.5, 3.8.3.1, 7.6.1, B3.3, B6.1). Template flag
+  `ownDefects: true` (kitOf) = only the template's own fail items, not the base type's. (G5) OPENING FORCE in the door gap fold
+  ("Gap and force readings"): gaps.f30 / f60 in N, flagged over 30 / 22.5 N (TGD M 2022, 1.2.4.2 / 1.3.3.2, read in m22.txt);
+  report + logbook row "Gap and force readings". GUIDE_REV 142. Live version 1798228860-5ce5 (next base_version).

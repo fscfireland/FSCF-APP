@@ -115,7 +115,7 @@ const SPEC = [
   ['A pin (door) › Replacement › Doorset price', { go: 'pin', sel: '#f-repl', prep: 'svc' }],
   ['A pin (door) › Replacement › Clear opening at 90°', { go: 'pin', sel: '#f-repl', prep: 'svc' }],
   ['A pin (door) › Result, category and risk', { go: 'pin', sel: '#sj-result', prep: 'svc' }],
-  ['A pin (door) › Gap readings (mm)', { go: 'pin', sel: '#door-gaps', prep: 'svc' }],
+  ['A pin (door) › Gap and force readings', { go: 'pin', sel: '#door-gaps', prep: 'svc' }],
   ['A pin (door) › No access (Result)', { go: 'pin', sel: '#sj-result .status-set', prep: 'svc' }],
   ['A pin (door) › Work done (Call-out)', { go: 'pin', sel: '#sh-kind', prep: 'svc' }],
   ['A pin (door) › Inspection', { go: 'pin', sel: '#sj-insp', prep: 'svc' }],

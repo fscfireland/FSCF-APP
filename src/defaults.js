@@ -1,5 +1,6 @@
 import { FDIS_TEMPLATE } from './fdis.js';
 import { FSTOP_KIT } from './fstop.js';
+import { SURVEY_TEMPLATES } from './surveys.js';
 // Default lists. Door types and defects can be edited in Settings;
 // these are only the starting point.
 
@@ -1137,3 +1138,5 @@ export const DEFAULT_TEMPLATES = {
     ],
   },
 };
+// survey checklists (owner, 25 Dec 2026: roadmap G3, G4, G6)
+Object.assign(DEFAULT_TEMPLATES, SURVEY_TEMPLATES);
