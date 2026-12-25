@@ -2616,3 +2616,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (LTD_BANNER_TAIL / OLD_BANNER_TAIL); own uploads kept. Door types sheet keeps the banner's shape. FSCF-REP-* revs line. __qa.pdf now
   uses pdfLists (logos), __qa.pdfLists added. Letterhead + privacy notice Word files (same logo) in Drive › 01 COMPANY & ADMIN ›
   LETTERHEAD AND PRIVACY NOTICE (FSCF IRELAND LIMITED). Live version 1798216847-dffe (next base_version).
+- 25 Dec 2026 (owner: "use the new logo on the website mock-up too"): mockups/website.src.html header + customer login card use
+  BRAND_BANNER (__BANNER__ in build-website.mjs; __ROUND__ now takes BRAND_ROUND.data, it had been an object). Website mock-up artifact
+  https://claude.ai/artifact/GFkaxLxUCdrgy6wbKAto5d updated (version 1798218562-8532).
