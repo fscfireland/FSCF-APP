@@ -15,8 +15,9 @@ import { capsPdf, capsWorkbook } from './caps.js';
 // add to the workbook), with the SUMMARY register row ready to paste.
 
 import { loadSheetJS, saveFile, safeName } from './files.js';
+import { termsFor, plainClause } from './terms.js';
 
-export const WORK_TYPES = { FDREM: 'Remedial works', FDINST: 'Installation', FDINSP: 'Inspection', CALLO: 'Call-out', FS: 'Fire stopping' };
+export const WORK_TYPES = { FDREM: 'Remedial works', FDINST: 'Installation', FDINSP: 'Inspection', CALLO: 'Call-out', FS: 'Fire stopping', FRA: 'Fire risk assessment' };
 export const STATUSES = { PROC: 'Processing', WIP: 'Work in progress', UP: 'Unpaid', P: 'Paid', NP: 'Not proceeding' };
 export const VAT_RATES = [0.23, 0.135, 0];
 
@@ -407,7 +408,7 @@ export async function quotePdf(doc, ctx) {
   pdf.text('Thank You For Your Business!', W / 2, y + 26, { align: 'center' });
 
   // page 2: terms and acceptance
-  const T = isInspection(doc) ? book?.terms?.insp : book?.terms?.works;
+  const T = termsFor(doc, book);
   if (T?.clauses?.length) {
     pdf.addPage();
     set('bold', 11, NAVY);
@@ -419,11 +420,16 @@ export async function quotePdf(doc, ctx) {
     const clauses = [...T.clauses];
     if (doc.specialOrder) clauses.push(`${clauses.length + 1}. SPECIAL ORDER / NO RETURNS — ${doc.specialOrder} is a special-order item. It is non-returnable and non-refundable once ordered.`);
     for (const c of clauses) {
-      const lines = pdf.splitTextToSize(c, W - 2 * M);
-      if (ty + lines.length * 3.4 > 262) { pdf.addPage(); ty = 18; }
+      const [main, ref] = c.split(' ‖ ');
+      const lines = pdf.splitTextToSize(main, W - 2 * M);
+      const rl = ref ? pdf.splitTextToSize(pdf.asWritten(ref), W - 2 * M) : [];
+      if (ty + (lines.length + rl.length) * 3.4 > 276) { pdf.addPage(); ty = 18; }
       pdf.text(lines, M, ty);
-      ty += lines.length * 3.4 + 1.6;
+      ty += lines.length * 3.4;
+      if (rl.length) { pdf.text(rl, M, ty); ty += rl.length * 3.4; }
+      ty += 1.6;
     }
+    if (!isInv && ty + 30 > 280) { pdf.addPage(); ty = 18; }
     if (!isInv) {
       ty += 3;
       set('bold', 9, NAVY);
@@ -481,13 +487,13 @@ export async function quoteXlsx(doc, book, pd = null) {
   set(s + 14, 0, 'If you have any questions about this price quote, please contact');
   set(s + 15, 0, book?.company?.contact || '[Mark Crosby, (083) 1007192, f.s.c.f.ireland@gmail.com]');
   set(s + 16, 0, 'Thank You For Your Business!');
-  const T = isInspection(doc) ? book?.terms?.insp : book?.terms?.works;
+  const T = termsFor(doc, book);
   let tr = s + 19;
   if (T) {
     set(tr++, 0, T.title);
     set(tr++, 0, null);
     tr++;
-    for (const c of T.clauses) set(tr++, 0, c);
+    for (const c of T.clauses) set(tr++, 0, plainClause(c));
     if (doc.specialOrder) set(tr++, 0, `${T.clauses.length + 1}. SPECIAL ORDER / NO RETURNS — ${doc.specialOrder} is a special-order item. It is non-returnable and non-refundable once ordered.`);
   }
   for (let r = 0; r < aoa.length; r++) aoa[r] ||= [];

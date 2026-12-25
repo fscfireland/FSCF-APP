@@ -6,7 +6,7 @@ import { capsPdf } from './caps.js';
 import { SHOTS } from './guideshots.js';
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '139';
+export const GUIDE_REV = '140';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -150,7 +150,7 @@ export const GUIDE = [
     ['Pricing Hub', 'Your workbook and price lists; Fail item costs.'],
     ['Costing', 'Material and labour (ex VAT, per unit) for every FSCF code, once: To cost / All, search, folds by category; each code shows where its price comes from now and the customer price with your margin. Labour items: Routing and Ironmongery maintenance. Fill blank labour from PD master copies your SERV PD MASTER rates as a start. Costing sheet (Excel) to fill on the laptop, then Load filled sheet. Fail items (optional): a price for a fail item you always charge for. Pricing docs and quotes from reports use these first, marked Confirmed. Also in the Pricing Hub.'],
     ['Costing › Replacement doorsets', 'Material and labour (ex VAT) for every door style (FSCF-DT-01 types 1–28) at 30 and 60 minutes, from your FSCF APP PRICING workbook (side / over panels and floor springs included). Customer price = × 1.3, × 1.2 acute and × 1.15 non-acute residential. Type over a grey figure to change one.'],
-    ['Quotes & invoices', 'Make quotes and invoices; add them to your workbook (FSCF PRICING HUB 2027 or INVOICES AND QUOTES). A quote made from a report also brings its pricing doc: a SERV PD tab in your PD layout, placed after your last PD, and the quote\'s door lines read their prices from it. The new revision is saved on this device and, if ticked, in Google Drive.'],
+    ['Quotes & invoices', 'Make quotes and invoices; add them to your workbook (FSCF PRICING HUB 2027 or INVOICES AND QUOTES). A quote made from a report also brings its pricing doc: a SERV PD tab in your PD layout, placed after your last PD, and the quote\'s door lines read their prices from it. The new revision is saved on this device and, if ticked, in Google Drive. Page 2 of every quote and invoice prints your terms and conditions: works, inspection or fire risk assessment (picked by type of work, or choose one on the quote, or No terms page), each with a late payment clause, then the customer acceptance box. Read the terms shows them on screen.'],
     ['Customers', 'Your customer list with codes, contacts and emails.'],
     ['Customers: Recent emails', 'In a customer\'s details, Recent emails lists your Gmail emails to and from that customer (inside the Claude app), to read, save to a site or reply to as a draft.'],
     ['Team receipts', 'Receipts your operatives paid for themselves and sent from their phones (they arrive with the sync). To check: tap one to see the photo beside what they typed; Read it with Claude (your key, or your Claude plan inside the Claude app) and it shows if their total differs; correct anything, then Approve (the photo is copied into My files › Receipts and the Google Drive VAT folder as one of your VAT receipts, noted paid by the person, to pay back) or Send back with what needs changing. To pay back lists what you owe each person; Mark paid back (date, bank transfer / cash / with wages). The Business tab card shows how many are waiting. Run supabase/claims.sql once so each operative can only see their own.'],

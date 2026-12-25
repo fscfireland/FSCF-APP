@@ -2619,3 +2619,18 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - 25 Dec 2026 (owner: "use the new logo on the website mock-up too"): mockups/website.src.html header + customer login card use
   BRAND_BANNER (__BANNER__ in build-website.mjs; __ROUND__ now takes BRAND_ROUND.data, it had been an object). Website mock-up artifact
   https://claude.ai/artifact/GFkaxLxUCdrgy6wbKAto5d updated (version 1798218562-8532).
+- v0.141.0 (25 Dec 2026, owner: "add terms and conditions to my quotes … I have some in my Excel"): `src/terms.js` = his three sets from
+  the INVOICES AND QUOTES workbook (FIRE DOOR WORKS 21, FIRE DOOR INSPECTION 21, FIRE RISK ASSESSMENT 21 with clause 18 made general)
+  + clause 22 LATE PAYMENT (S.I. No. 580 of 2012, Regs 4, 5, 9 + Schedule, checked on irishstatutebook.ie; ' ‖ ' splits the reg
+  reference, printed as written via doc.asWritten). termsFor(doc, book): doc.terms ('works' | 'insp' | 'fra' | 'none') else by
+  workType (FDINSP → insp, FRA → fra, else works); an imported workbook's FD WORKS / FD INSP sample clauses win, late payment
+  added if missing. quotePdf + quoteXlsx use it (so quotes have terms even with no workbook imported); acceptance box moves to a
+  new page if it would not fit. WORK_TYPES gains FRA. Quote screen: "Terms and conditions (page 2)" drop-down + Read the terms.
+  Fixed: quote lines (.qi) were wider than the 320 px S9+ and pushed the page sideways. __qa.quotePdf. GUIDE_REV 140.
+  SAFETY STATEMENT V2.0 (Word + PDF, draft for signing) made from his FSCF_Ireland_Safety_Statement.docx v1.0 (10/07/2026): company
+  FSCF Ireland Limited (CRO no. blank), Director, dated 1 Jan 2027, review 1 Jan 2028, new logo; legislation corrected (Gen App Regs
+  Parts 2–5, S.I. 299/2007; reporting = Regs 225/226 as amended by S.I. 370/2016; Construction S.I. 291/2013; Asbestos S.I. 386/2006;
+  Chemical Agents S.I. 619/2001; titles checked on irishstatutebook.ie); safety rep (s.25/26), new 2.5 New employees, insurance and
+  records (s.20(3)/(4)), app records (9), employee acknowledgement + revision history. Drive › SAFETY STATEMENT folder
+  (1r2bh6VlesIAJDG3FPU1EH2wAGk33yKn-): docx 10sFlke0eyMZvUo_Kbrin1jtpw6LFq_P0, pdf 1DKH3zO0P_T7g_S9gjWGqWkNxZW24pxka; copies in
+  private/company-docs. Live version 1798219403-ee3b (next base_version).

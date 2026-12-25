@@ -3077,3 +3077,11 @@ body.gloves #questions .q-btn, body.gloves .q-bulk button { min-height: 56px; fo
 body.gloves #questions .q-note-btn { min-width: 56px; min-height: 56px; }
 body.gloves .sheet-nav .btn { min-height: 68px; font-size: 17px; }
 body.gloves .vc-btn { width: 64px; height: 64px; }
+
+/* quote terms preview (v0.141.0) */
+.terms-read{max-width:100%;overflow-wrap:anywhere;word-break:normal}
+.terms-read p{margin:0 0 8px;white-space:normal}
+/* quote lines fit a 320 px phone (v0.141.0): the line was wider than the screen and pushed the page sideways */
+.qi { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.qi-desc { min-width: 0; box-sizing: border-box; }
+@media (max-width: 400px) { .qi-nums { grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1fr) auto; } }
