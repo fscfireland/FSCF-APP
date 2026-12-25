@@ -36,7 +36,7 @@ const ANS = [
   [/^(fail|failed|fails|action|action required|actions|faulty|defect)$/, 'fail'],
   [/^(na|n a|not applicable|not fitted|none|not available)$/, 'na'],
 ];
-const ansOf = (s) => { const t = norm(s).replace(/^((a|an|as|is|it|its|was)\s+)+/, '').trim(); for (const [re, a] of ANS) if (re.test(t)) return a; return null; };
+export const ansOf = (s) => { const t = norm(s).replace(/^((a|an|as|is|it|its|was)\s+)+/, '').trim(); for (const [re, a] of ANS) if (re.test(t)) return a; return null; };
 
 // sections of a pin (jump bar ids)
 const SECTIONS = [
@@ -94,11 +94,24 @@ const GO = /^(go to|go back to|open up|open|show me|show|take me to|bring up|bri
 export function parseCommand(said) {
   let t = norm(said).replace(LEAD, '').trim();
   if (!t) return null;
+  let m;
   if (/^(help|what can i say|commands|voice commands|list commands)$/.test(t)) return { act: 'help' };
   if (/^(stop|cancel|never mind|nevermind|nothing)$/.test(t)) return { act: 'cancel' };
 
+  m = t.match(/^(?:turn |switch )?(?:glove|gloves|big button|big buttons)(?: mode)?(?: on| off)?(?: on| off)?$/);
+  if (m) return { act: 'gloves', on: !/\boff$/.test(t) };
+  m = t.match(/^(?:turn |switch )(on|off) (?:glove|gloves|big button|big buttons)(?: mode)?$/);
+  if (m) return { act: 'gloves', on: m[1] === 'on' };
+  // reading questions out (owner, 25 Dec 2026): "read the next question", "read question 5", "next question"
+  if (/^(read|read me|read out|say)?\s*(the )?next (unanswered )?question$/.test(t) || /^(read|read me|read out) (the )?question$/.test(t) || /^(read|start|go through) (the )?questions$/.test(t)) return { act: 'read' };
+  m = t.match(/^(?:read|read me|read out|say) (?:the )?(?:question|q|number)\s+(.+)$/);
+  if (m) { const r = readNumber(m[1].split(' ')); if (r) return { act: 'read', q: r.n }; }
+  // tasks: "add a task order drop seals for Kells on Friday"
+  m = t.match(/^(?:add|new|make|create|put in)(?: a| an)? (?:task|to do|reminder|job to do)(?: to| saying| that| for me to)?\s+(.+)$/);
+  if (m) { const { title, due } = dueFrom(m[1]); if (title) return { act: 'task', title, due, change: true }; }
+
   // notes: "add a note closer leaking", "note on question 3 closer leaking"
-  let m = t.match(/^(?:add (?:a )?)?note (?:on|for|to) (?:question|q|check|number) (.+)$/);
+  m = t.match(/^(?:add (?:a )?)?note (?:on|for|to) (?:question|q|check|number) (.+)$/);
   if (m) {
     const r = readNumber(m[1].split(' '));
     if (r) { const text = m[1].split(' ').slice(r.used).join(' ').replace(/^(saying|that|says|is)\s+/, '').trim(); if (text) return { act: 'note', q: r.n, text, change: true }; }
@@ -115,6 +128,7 @@ export function parseCommand(said) {
   }
   m = t.match(/^(pass|fail|no action|action|action required|n a|na|not applicable)\s+(?:question|q|check|number|item)\s+(.+)$/);
   if (m) { const r = readNumber(m[2].split(' ')); const a = ansOf(m[1]); if (r && a) return { act: 'answer', q: r.n, a, change: true }; }
+  { const a = ansOf(t); if (a) return { act: 'answer', q: null, a, change: true }; }
   m = t.match(/^(\d+)\s+(.+)$/);
   if (m) { const a = ansOf(m[2]); if (a) return { act: 'answer', q: Number(m[1]), a, change: true }; }
 
@@ -187,5 +201,33 @@ export const VOICE_HELP = [
   ['On a pin', '"Next", "previous", "done", "inspection", "materials", "photos", "result", "history", "take a photo"'],
   ['Answers', '"Question 3 fail", "question 5 pass", "question 2 not applicable", "all pass", "the rest pass"'],
   ['Notes and result', '"Add a note closer leaking", "note on question 3 hinge loose", "door passed", "no access"'],
+  ['Hands-free', '"Read the next question" (it reads it out, you answer pass / fail / N/A, it reads the next one; say "stop" to end), "read question 5", "yes" / "no" when it asks "Do this?"'],
+  ['Gloves', '"Big buttons on" / "big buttons off" (or "glove mode on")'],
+  ['Tasks', '"Add a task order drop seals for Kells on Friday" (today, tomorrow, a day name or next week)'],
   ['Work', '"Sign in", "sign out", "start service", "end service", "pause", "resume", "scan a label", "sync", "back up", "receipt"'],
 ];
+
+// yes / no to "Do this?" (owner, 25 Dec 2026: answer by voice instead of tapping)
+export const isYes = (t) => /^(yes|yeah|yep|yup|ya|aye|do it|go ahead|ok|okay|okay do it|confirm|correct|thats right|yes please|go on|grand)\b/.test(norm(t));
+export const isNo = (t) => /^(no|nope|nah|cancel|stop|dont|do not|leave it|never mind|wrong)\b/.test(norm(t));
+
+const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// the due day said at the end of a task: today, tomorrow, (on / next / this) Monday … Sunday, next week (Monday)
+export function dueFrom(text, now = new Date()) {
+  let t = norm(text);
+  let due = '';
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let m = t.match(/\s*(?:for |on |by |due )?(today|tonight|tomorrow|tomorrow morning|tomorrow afternoon)$/);
+  if (m) { if (m[1].startsWith('tomorrow')) d.setDate(d.getDate() + 1); due = iso(d); t = t.slice(0, m.index).trim(); }
+  m = !due && t.match(/\s*(?:for |on |by |due )?(next |this )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/);
+  if (m) {
+    let add = (DAYS.indexOf(m[2]) - d.getDay() + 7) % 7 || 7;
+    if (m[1] === 'next ' && add < 7) add += 7;
+    d.setDate(d.getDate() + add); due = iso(d); t = t.slice(0, m.index).trim();
+  }
+  m = !due && t.match(/\s*(?:for |by )?next week$/);
+  if (m) { d.setDate(d.getDate() + (((1 - d.getDay() + 7) % 7) || 7)); due = iso(d); t = t.slice(0, m.index).trim(); }
+  t = t.replace(/\s+(for|on|by|due)$/, '').trim();
+  return { title: t ? t.charAt(0).toUpperCase() + t.slice(1) : '', due };
+}

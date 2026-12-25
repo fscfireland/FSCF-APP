@@ -182,6 +182,7 @@ const SPEC = [
   ['Settings › Fields', { go: { view: 'settings' }, sel: '#s-fields' }],
   ['Settings › Google', { go: { view: 'settings' }, sel: '#s-google' }],
   ['Settings › Notifications', { go: { view: 'settings' }, sel: '#s-notif' }],
+  ['Settings › Voice commands and gloves', { go: { view: 'settings' }, sel: '#s-voice' }],
   ['Settings › Online sync', { go: { view: 'settings' }, sel: '#s-sync' }],
   ['Settings › Backup', { go: { view: 'settings' }, sel: '#s-backup-drive' }],
   ['Settings › App guide', { go: { view: 'settings' }, sel: '#s-guide' }],

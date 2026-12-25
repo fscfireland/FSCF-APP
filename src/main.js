@@ -72,7 +72,7 @@ import { readFieldwire, ratingToType } from './fieldwire.js';
 import { textDoors, readerEstimate, readerGrid } from './drawingtext.js';
 import { loadScript, saveFile, safeName, loadSheetJS } from './files.js';
 import { startVoice, listenCommand, stopCommand } from './voice.js';
-import { parseCommand, bestMatch, VOICE_HELP } from './voicecmd.js';
+import { parseCommand, bestMatch, VOICE_HELP, isYes, isNo } from './voicecmd.js';
 import { statementRows, statementPdf } from './statement.js';
 import { writeIntoWorkbook } from './bookwriter.js';
 import { roundLogo } from './logo.js';
@@ -13435,15 +13435,117 @@ function vcPlace() {
   vcBtn.style.bottom = `${bottom}px`;
   if (vcPanel) vcPanel.style.bottom = `${bottom + 58}px`;
 }
-function vcShow(html, ms = 0) {
+function vcShow(html, ms = 0, say = true) {
   if (!vcPanel) return;
+  if (ms && say && html) { const m = /<b>([^<]+)<\/b>/.exec(html); if (m && !/^Listening/.test(m[1])) vcSpeak(m[1].replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"')); }
   vcPanel.innerHTML = html;
   vcPanel.hidden = !html;
   clearTimeout(vcShow.t);
   if (ms) vcShow.t = setTimeout(() => { vcPanel.hidden = true; }, ms);
   vcPlace();
 }
+// --- speaking back, listening again, reading questions (owner, 25 Dec 2026)
+const vcLoop = { on: false, doorId: null, qid: null, read: new Set() };
+const vcTalking = () => typeof speechSynthesis !== 'undefined' && (speechSynthesis.speaking || speechSynthesis.pending);
+function vcHush() { try { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); } catch {} }
+function vcStopAll() { vcLoop.on = false; vcHush(); stopCommand(); vcShow(''); }
+// words for the phone's voice: references in brackets left out, capitals read as words
+function vcSpeakable(t) {
+  return String(t || '').replace(/\([^)]*\)/g, ' ').replace(/\b([A-Z]{4,})\b/g, (w) => w.toLowerCase()).replace(/\s+/g, ' ').replace(/\s+([.,:;])/g, '$1').trim();
+}
+let vcVoice = null;
+function vcPickVoice() {
+  const vs = speechSynthesis.getVoices();
+  return vs.find((v) => /en[-_]IE/i.test(v.lang)) || vs.find((v) => /en[-_]GB/i.test(v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null;
+}
+// say it out loud (the phone's own voice, free); force = read even with speaking back turned off
+function vcSpeak(text, force = false) {
+  return new Promise((res) => {
+    if (typeof speechSynthesis === 'undefined' || (!force && lists.vcSpeak === false) || !text) return res();
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(vcSpeakable(text).slice(0, 600));
+      vcVoice = vcVoice || vcPickVoice();
+      if (vcVoice) u.voice = vcVoice;
+      u.lang = vcVoice?.lang || 'en-IE';
+      u.rate = 1.02;
+      let t = null;
+      const end = () => { clearTimeout(t); setTimeout(res, 250); };
+      u.onend = end; u.onerror = end;
+      t = setTimeout(end, 4000 + u.text.length * 90);
+      speechSynthesis.speak(u);
+    } catch { res(); }
+  });
+}
+// listen once; onHeard(text) gets what was said, onNone(reason) when nothing came
+function vcListen(onHeard, onNone) {
+  let heard = '';
+  const started = listenCommand({
+    text: (t) => { heard = t; },
+    partial: (t) => vcShow(`<b>Listening…</b><span class="vc-said">${esc(t || 'say a command')}</span>`),
+    state: (st, reason) => {
+      const on = st !== 'idle';
+      vcBtn?.classList.toggle('is-on', on);
+      vcBtn?.setAttribute('aria-pressed', String(on));
+      if (on) { if (!heard) vcShow(`<b>Listening…</b><span class="vc-said">${vcLoop.on ? 'pass, fail or N/A (or "skip", "stop")' : 'say a command, e.g. "go to schedule", "next pin", "question 3 fail"'}</span>`); return; }
+      if (heard) { Promise.resolve(onHeard(heard)).catch((err) => { console.error(err); toast(err.message, 'error'); }); return; }
+      if (onNone) return onNone(reason);
+      if (reason === 'not_granted') vcShow('<b>The microphone is blocked</b><span class="vc-said">Allow the microphone for this site in Chrome (the padlock beside the address), then try again.</span>', 7000);
+      else vcShow('<b>Nothing heard</b><span class="vc-said">Tap Say and speak straight away. <button type="button" class="link-btn vc-help">What can I say?</button></span>', 6000, false);
+    },
+  });
+  if (!started) vcShow('');
+  return started;
+}
+// a big button under your thumb, for things the phone only does from a tap (camera); gloves friendly
+function vcBigButton(label, fn, ms = 12000) {
+  document.querySelector('.vc-big')?.remove();
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'vc-big';
+  b.innerHTML = `${icon('camera')}<span>${esc(label)}</span><small>tap anywhere on this bar</small>`;
+  const close = document.createElement('button');
+  close.type = 'button'; close.className = 'vc-big-x'; close.setAttribute('aria-label', 'Close'); close.textContent = '×';
+  const wrap = document.createElement('div');
+  wrap.className = 'vc-big-wrap';
+  wrap.append(b, close);
+  document.body.append(wrap);
+  const bottom = parseInt(vcBtn?.style.bottom || '16', 10) || 16;
+  wrap.style.bottom = `${bottom + 62}px`;
+  const t = setTimeout(() => wrap.remove(), ms);
+  b.onclick = () => { clearTimeout(t); wrap.remove(); fn(); };
+  close.onclick = () => { clearTimeout(t); wrap.remove(); };
+}
+// "Tap to speak" notification for the watch (Samsung watches show the phone's notifications)
+async function vcWatchNotice() {
+  try {
+    if (!lists.vcWatch || !notifOn()) return;
+    const reg = await navigator.serviceWorker.ready;
+    await reg.showNotification('FSCF Ireland Ltd: tap to speak', {
+      body: 'Tap here (on the phone or the watch) and say a command',
+      tag: 'fscf-voice', renotify: false, silent: true, requireInteraction: true,
+      icon: './fscf-icon-192.png', badge: './fscf-icon-192.png',
+      data: { go: 'voice' }, actions: [{ action: 'voice', title: 'Speak' }],
+    });
+  } catch (e) { console.warn('watch notice', e); }
+}
+async function vcWatchOff() {
+  try { const reg = await navigator.serviceWorker.ready; (await reg.getNotifications({ tag: 'fscf-voice' })).forEach((n) => n.close()); } catch {}
+}
+// opened from the watch / phone notification: listen straight away, or show a big Tap to speak
+async function vcFromNotice() {
+  for (let i = 0; i < 20 && !vcBtn; i++) await vcWait(250);
+  setTimeout(vcWatchNotice, 1500);
+  if (!vcBtn) return toast('Voice commands are not available on this device', 'error');
+  vcHush();
+  let ok = false;
+  try { ok = vcListen(runVoice); } catch { ok = false; }
+  if (!ok) vcBigButton('Tap to speak', () => vcListen(runVoice));
+}
+function vcGloves() { document.body.classList.toggle('gloves', !!lists.gloves); }
+
 function initVoiceCommands(ok) {
+  vcGloves();
   vcReady = !!ok;
   if (!vcReady || vcBtn) return vcPlace();
   vcBtn = document.createElement('button');
@@ -13460,23 +13562,11 @@ function initVoiceCommands(ok) {
   vcPanel.addEventListener('click', (e) => { if (e.target.closest('.vc-help')) voiceHelp(); else if (!e.target.closest('button')) vcPanel.hidden = true; });
   document.body.append(vcBtn, vcPanel);
   vcBtn.addEventListener('click', () => {
-    if (vcBtn.classList.contains('is-on')) { stopCommand(); return; }
-    let heard = '';
-    const started = listenCommand({
-      text: (t) => { heard = t; },
-      partial: (t) => vcShow(`<b>Listening…</b><span class="vc-said">${esc(t || 'say a command')}</span>`),
-      state: (st, reason) => {
-        const on = st !== 'idle';
-        vcBtn.classList.toggle('is-on', on);
-        vcBtn.setAttribute('aria-pressed', String(on));
-        if (on) { if (!heard) vcShow('<b>Listening…</b><span class="vc-said">say a command, e.g. "go to schedule", "next pin", "question 3 fail"</span>'); return; }
-        if (heard) { runVoice(heard).catch((err) => { console.error(err); toast(err.message, 'error'); }); return; }
-        if (reason === 'not_granted') vcShow('<b>The microphone is blocked</b><span class="vc-said">Allow the microphone for this site in Chrome (the padlock beside the address), then try again.</span>', 7000);
-        else vcShow('<b>Nothing heard</b><span class="vc-said">Tap Say and speak straight away. <button type="button" class="link-btn vc-help">What can I say?</button></span>', 6000);
-      },
-    });
-    if (!started) vcShow('');
+    if (vcBtn.classList.contains('is-on') || vcLoop.on || vcTalking()) { vcStopAll(); return; }
+    vcHush();
+    vcListen(runVoice);
   });
+  setTimeout(vcWatchNotice, 4000);
   window.addEventListener('resize', vcPlace);
   new MutationObserver(() => requestAnimationFrame(vcPlace)).observe(document.body, { childList: true });
   vcPlace();
@@ -13492,11 +13582,27 @@ async function voiceHelp() {
 }
 async function vcConfirm(heard, what) {
   vcShow('');
-  return dialog({
+  const first = what.split('\n')[0];
+  const p = dialog({
     title: 'Do this?',
-    body: `<p class="small muted">You said: “${esc(heard)}”</p><p><b>${esc(what.split('\n')[0])}</b></p>${what.includes('\n') ? `<p class="small">${esc(what.split('\n').slice(1).join(' '))}</p>` : ''}`,
+    body: `<p class="small muted">You said: “${esc(heard)}”</p><p><b>${esc(first)}</b></p>${what.includes('\n') ? `<p class="small">${esc(what.split('\n').slice(1).join(' '))}</p>` : ''}<p class="small muted vc-yn">Say “yes” or “no”, or tap.</p>`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Do it', value: true, kind: 'primary' }],
   });
+  // answer by voice (owner, 25 Dec 2026): it asks out loud, then listens for yes / no
+  (async () => {
+    const wrap = document.querySelector('.modal-wrap:last-of-type');
+    if (!wrap || !vcReady) return;
+    await vcSpeak(`${first}. Yes or no?`);
+    for (let tries = 0; tries < 2 && wrap.isConnected; tries++) {
+      const said = await new Promise((res) => { if (!vcListen((t) => res(t), () => res(''))) res(''); });
+      if (!wrap.isConnected) return;
+      if (said && isYes(said)) { wrap.querySelector('.modal-actions button[type=submit]')?.click(); return; }
+      if (said && isNo(said)) { wrap.querySelector('.modal-actions button[type=button]')?.click(); vcSpeak('Cancelled'); return; }
+      if (!said) return;
+      await vcSpeak('Say yes or no');
+    }
+  })();
+  return (await p)?.value === true;
 }
 const vcSaid = (heard, what) => vcShow(`<span class="vc-said">“${esc(heard)}”</span><b>${esc(what)}</b>`, 3500);
 const vcWait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -13509,6 +13615,82 @@ function vcPinOpen() {
   if (!s) toast('Open a pin first (say "pin 14", or tap one)');
   return s;
 }
+function vcQRows(sheet) { return [...sheet.querySelectorAll('#questions .q-row')]; }
+function vcQText(row) {
+  const lab = row.querySelector('.q-label')?.cloneNode(true);
+  if (!lab) return '';
+  lab.querySelectorAll('small, .q-no-in').forEach((x) => x.remove());
+  return lab.textContent.trim();
+}
+const vcAnsOf = (row) => row.querySelector('.q-btn[aria-pressed="true"]')?.dataset.a || '';
+const vcChoices = (row) => [...row.querySelectorAll('.q-btn')].map((b) => b.textContent.trim()).filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' or $1');
+// read one question out, then listen for the answer; carries on to the next unanswered one
+async function vcReadQ(sheet, row) {
+  const rows = vcQRows(sheet);
+  const n = rows.indexOf(row) + 1;
+  vcLoop.on = true; vcLoop.doorId = state.doorId; vcLoop.qid = row.dataset.id; vcLoop.read.add(row.dataset.id);
+  row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  row.classList.add('vc-reading');
+  setTimeout(() => row.classList.remove('vc-reading'), 6000);
+  const was = vcAnsOf(row);
+  vcShow(`<b>Question ${n}</b><span class="vc-said">${esc(vcQText(row).slice(0, 160))}</span>`);
+  await vcSpeak(`Question ${n}. ${vcQText(row)}${was ? `. It is ${ANSWERS.find((x) => x.id === was)?.label || was} now` : ''}. ${vcChoices(row)}?`, true);
+  if (!vcLoop.on || state.doorId !== vcLoop.doorId) return;
+  vcListen((t) => vcLoopHeard(t), () => { vcLoop.on = false; vcShow('<b>Stopped reading</b><span class="vc-said">Say "read the next question" to carry on.</span>', 5000); });
+}
+function vcNextRow(sheet, after) {
+  const rows = vcQRows(sheet);
+  const from = after ? rows.findIndex((r) => r.dataset.id === after) + 1 : 0;
+  return rows.slice(from).find((r) => !vcAnsOf(r) && !vcLoop.read.has(r.dataset.id)) || rows.find((r) => !vcAnsOf(r) && !vcLoop.read.has(r.dataset.id)) || null;
+}
+async function vcReadNext(sheet, after) {
+  const row = vcNextRow(sheet, after);
+  if (!row) { vcLoop.on = false; vcLoop.read.clear(); return vcShow('<b>Every question on this pin is answered</b><span class="vc-said">Say "next pin" or "done".</span>', 5000); }
+  return vcReadQ(sheet, row);
+}
+// what was said while a question is being read
+async function vcLoopHeard(heard) {
+  const sheet = state.doorId && document.querySelector('#sheet-root .sheet');
+  const row = sheet && sheet.querySelector(`#questions .q-row[data-id="${CSS.escape(vcLoop.qid || '')}"]`);
+  if (!row) { vcLoop.on = false; return runVoice(heard); }
+  const t = String(heard).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (/^(skip|skip it|skip that|pass on that|next one|leave it|later)$/.test(t)) { await vcSpeak('Skipped'); return vcReadNext(sheet, row.dataset.id); }
+  if (/^(repeat|repeat that|again|say again|say that again|what)$/.test(t)) { vcLoop.read.delete(row.dataset.id); return vcReadQ(sheet, row); }
+  const c = parseCommand(heard);
+  if (c?.act === 'answer' && (!c.q || c.q === vcQRows(sheet).indexOf(row) + 1)) {
+    vcAnswer(sheet, row, c.a, false);
+    return vcReadNext(sheet, row.dataset.id);
+  }
+  if (c?.act === 'note' && !c.q) {
+    vcNoteOn(sheet, row, c.text);
+    await vcSpeak('Note added. ' + vcChoices(row) + '?', true);
+    return vcListen((x) => vcLoopHeard(x), () => { vcLoop.on = false; vcShow(''); });
+  }
+  vcLoop.on = false;
+  if (c?.act === 'cancel') return vcShow('<b>Stopped reading</b>', 3000);
+  return runVoice(heard);
+}
+function vcAnswer(sheet, row, a, quiet) {
+  const qid = row.dataset.id;
+  const n = vcQRows(sheet).indexOf(row) + 1;
+  const btnOf = (x) => sheet.querySelector(`#questions .q-row[data-id="${CSS.escape(qid)}"] .q-btn[data-a="${x}"]`);
+  const was = vcAnsOf(row);
+  const lab = btnOf(a)?.textContent.trim() || ANSWERS.find((x) => x.id === a)?.label || a;
+  if (was !== a) btnOf(a)?.click();
+  if (!quiet) vcSpeak(`Question ${n}, ${lab}`);
+  toastAction(`Question ${n}: ${lab}`, 'Undo', () => { if (was) btnOf(was)?.click(); else btnOf(a)?.click(); });
+}
+function vcNoteOn(sheet, row, text) {
+  if (!row.querySelector('.q-note')) row.querySelector('.q-note-btn')?.click();
+  const box = sheet.querySelector(`#q-note-${CSS.escape(row.dataset.id)}`);
+  if (!box) return null;
+  const before = box.value;
+  box.value = before + (before.trim() ? (/[.!?]\s*$/.test(before) ? ' ' : '. ') : '') + text.charAt(0).toUpperCase() + text.slice(1);
+  box.dispatchEvent(new Event('input', { bubbles: true }));
+  box.dispatchEvent(new Event('change', { bubbles: true }));
+  return { box, before };
+}
+
 async function runVoice(heard) {
   vcShow('');
   const c = parseCommand(heard);
@@ -13553,6 +13735,12 @@ async function runVoice(heard) {
     case 'answer': {
       if (!vcPinOpen()) return;
       const rows = [...sheet.querySelectorAll('#questions .q-row')];
+      if (!c.q) {
+        const r = vcLoop.doorId === state.doorId && rows.find((x) => x.dataset.id === vcLoop.qid);
+        if (!r) return vcShow('<b>Which question?</b><span class="vc-said">Say "question 3 fail", or "read the next question".</span>', 5000);
+        vcAnswer(sheet, r, c.a, false);
+        return;
+      }
       const row = rows[c.q - 1];
       if (!row) return vcShow(`<b>There is no question ${c.q} on this pin (${rows.length} questions)</b>`, 4000);
       const lab = ANSWERS.find((x) => x.id === c.a)?.label || c.a;
@@ -13562,8 +13750,7 @@ async function runVoice(heard) {
       if (was === c.a) return vcShow(`<b>Question ${c.q} is already ${esc(lab)}</b>`, 3000);
       const qtext = (row.querySelector('.q-label')?.textContent || '').replace(/^\d+:\s*/, '').slice(0, 140);
       if (!(await vcConfirm(heard, `Question ${c.q}: ${lab.toUpperCase()}\n${qtext}`))) return;
-      btnOf(c.a)?.click();
-      return toastAction(`Question ${c.q}: ${lab}`, 'Undo', () => { if (was) btnOf(was)?.click(); else btnOf(c.a)?.click(); });
+      return vcAnswer(sheet, row, c.a, false);
     }
     case 'all': case 'rest': {
       if (!vcPinOpen()) return;
@@ -13574,6 +13761,7 @@ async function runVoice(heard) {
       const what = c.act === 'all' ? `Answer EVERY question ${lab}` : `Answer the unanswered questions ${lab}`;
       if (!(await vcConfirm(heard, what))) return;
       b.click();
+      vcSpeak(what.replace('Answer', 'Answered'));
       return toastAction(what.replace('Answer', 'Answered'), 'Undo', () => sheet.querySelector(id)?.click());
     }
     case 'note': {
@@ -13600,6 +13788,7 @@ async function runVoice(heard) {
       box.dispatchEvent(new Event('input', { bubbles: true }));
       box.dispatchEvent(new Event('change', { bubbles: true }));
       box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      vcSpeak('Note added');
       return toastAction('Note added', 'Undo', () => { if (!box.isConnected) return; box.value = before; box.dispatchEvent(new Event('input', { bubbles: true })); box.dispatchEvent(new Event('change', { bubbles: true })); });
     }
     case 'result': {
@@ -13612,13 +13801,38 @@ async function runVoice(heard) {
       if (!(await vcConfirm(heard, `Result: ${name}`))) return;
       r.click();
       r.closest('#sj-result')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      vcSpeak(`Result, ${name}`);
       return toastAction(`Result: ${name}`, 'Undo', () => was?.click());
     }
     case 'photo': {
       if (!vcPinOpen()) return;
       vcShow('');
-      // the camera only opens from a tap (the phone's rule), so the voice command puts the button under your thumb
-      return toastAction('Photo of this door', 'Take photo', () => sheet.querySelector('#ph-cam')?.click());
+      // the camera only opens from a tap (the phone's rule), so the voice command puts a big button under your thumb
+      vcSpeak('Tap the big button for the camera');
+      return vcBigButton('Take photo', () => document.querySelector('#sheet-root .sheet #ph-cam')?.click());
+    }
+    case 'read': {
+      if (!vcPinOpen()) return;
+      const rows = vcQRows(sheet);
+      if (!rows.length) return vcShow('<b>No questions on this pin</b>', 3000);
+      if (vcLoop.doorId !== state.doorId) vcLoop.read.clear();
+      if (c.q) { const r = rows[c.q - 1]; if (!r) return vcShow(`<b>There is no question ${c.q} on this pin (${rows.length} questions)</b>`, 4000); vcLoop.read.delete(r.dataset.id); return vcReadQ(sheet, r); }
+      vcLoop.read.clear();
+      return vcReadNext(sheet, null);
+    }
+    case 'task': {
+      const p = state.projectId ? await db.get('projects', state.projectId) : null;
+      const when = c.due ? new Date(c.due + 'T12:00').toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'long' }) : 'no date';
+      if (!(await vcConfirm(heard, `Add a task: ${c.title}\nDue: ${when}${p ? ` · site: ${p.site || p.client || ''}` : ''}`))) return;
+      const t = await saveTask({ title: c.title, notes: '', due: c.due || '', done: false, projectId: p?.id || '', site: p ? (p.site || p.client || '') : '', createdAt: new Date().toISOString() });
+      syncTasksNow({ quiet: true });
+      vcSpeak('Task added' + (c.due ? ' for ' + when : ''));
+      return toastAction(`Task added${c.due ? ' · ' + when : ''}`, 'Undo', () => deleteTask(t).then(() => syncTasksNow({ quiet: true })));
+    }
+    case 'gloves': {
+      await saveLists({ gloves: c.on });
+      vcGloves();
+      return vcSaid(heard, c.on ? 'Big buttons on' : 'Big buttons off');
     }
     case 'scan': vcSaid(heard, 'Scan a door label'); return scanDoor();
     case 'signin': case 'signout': {
@@ -13656,7 +13870,7 @@ async function runVoice(heard) {
     }
     case 'sync': vcSaid(heard, 'Sync'); return vcOnHome('#home-sync');
     case 'backup': vcSaid(heard, 'Back up'); return vcOnHome('#home-backup');
-    case 'receipt': vcShow(''); return toastAction('Snap a receipt', 'Open camera', () => (isOperative() ? go({ view: 'claims' }) : snapReceipt()));
+    case 'receipt': vcShow(''); vcSpeak('Tap the big button for the camera'); return vcBigButton('Snap a receipt', () => (isOperative() ? go({ view: 'claims' }) : snapReceipt()));
     case 'drawing': case 'find': {
       const projects = (await db.all('projects')).filter((p) => p.id !== LIB);
       if (state.projectId) {
@@ -15496,9 +15710,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.139.0';
+const VERSION_TAG = 'app v0.140.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Voice commands: tap Say (bottom left) and tell the app where to go or what to do';
+const WHATS_NEW = 'Voice: the app speaks back, answers yes or no by voice, reads the questions out (say "read the next question"), adds tasks, big buttons for gloves and a watch button (Settings)';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -18037,6 +18251,7 @@ function notifGo(g) {
   else if (g === 'tasks') { lastSchedTab = 'tasks'; go({ view: 'schedule' }); }
   else if (g === 'sched') { lastSchedTab = 'insp'; go({ view: 'schedule' }); }
   else if (g === 'home') go({ view: 'home' });
+  else if (g === 'voice') vcFromNotice();
 }
 function drawNotifPanel() {
   const el = $('#s-notif');
@@ -18062,6 +18277,24 @@ function drawNotifPanel() {
   $$('.nt-k', el).forEach((b) => (b.onchange = async () => { await saveLists({ notifKinds: { ...(lists.notifKinds || {}), [b.dataset.k]: b.checked } }); notifTick(); }));
 }
 
+function drawVoicePanel() {
+  const el = $('#s-voice');
+  if (!el) return;
+  el.innerHTML = `<h3>Voice commands and gloves</h3>
+    <label class="check-line"><input type="checkbox" id="vs-speak" ${lists.vcSpeak === false ? '' : 'checked'}> The app speaks back (says what it did, asks "Do this?" out loud and listens for yes or no)</label>
+    <label class="check-line"><input type="checkbox" id="vs-gloves" ${lists.gloves ? 'checked' : ''}> Big buttons for gloves (Pass / Fail / N/A, Previous / Done / Next about half as big again)</label>
+    ${notifSupported() ? `<label class="check-line"><input type="checkbox" id="vs-watch" ${lists.vcWatch ? 'checked' : ''}> Watch button: keep a "Tap to speak" notification on this phone, so your watch shows it too</label>
+    <p class="muted small">Tapping it (on the phone or the watch) opens the app on the phone and starts listening. The phone may need unlocking first, and Samsung watches open it on the phone, not on the watch. Try it and tell me how it goes.${notifOn() ? '' : ' Turn on notifications above first.'}</p>` : ''}
+    <p class="muted small">Speaking uses the phone's own voice (free). Say "read the next question" on a pin: it reads each unanswered question, you answer pass, fail or N/A, and it moves on. Say "skip", "repeat" or "stop".</p>`;
+  $('#vs-speak', el).onchange = async (e) => { await saveLists({ vcSpeak: e.target.checked }); if (e.target.checked) vcSpeak('Speaking back is on'); };
+  $('#vs-gloves', el).onchange = async (e) => { await saveLists({ gloves: e.target.checked }); vcGloves(); };
+  const w = $('#vs-watch', el);
+  if (w) w.onchange = async (e) => {
+    if (e.target.checked && !notifOn()) { e.target.checked = false; return toast('Turn on notifications first (just above)'); }
+    await saveLists({ vcWatch: e.target.checked });
+    if (e.target.checked) { await vcWatchNotice(); toast('Look at the top of the phone (and the watch): "Tap to speak"'); } else vcWatchOff();
+  };
+}
 async function renderSettings() {
   kindNow = state.setKind || 'fd';
   const est = await db.storageEstimate();
@@ -18200,6 +18433,7 @@ async function renderSettings() {
       <section class="panel" id="s-google"></section>` : ''}
       <div class="set-group"><h2>Notifications</h2></div>
       <section class="panel" id="s-notif"></section>
+      <section class="panel" id="s-voice"></section>
       <div class="set-group"><h2>Online sync</h2></div>
       <section class="panel" id="s-sync"><p class="muted small">Loading…</p></section>
       <div class="set-group"><h2>App guide</h2></div>
@@ -18224,6 +18458,7 @@ async function renderSettings() {
   drawSyncPanel().catch((err) => console.error(err));
   drawGooglePanel();
   drawNotifPanel();
+  drawVoicePanel();
   $('#s-gps').onchange = (e) => saveLists({ gps: e.target.checked });
   $('#s-aikey-save').onclick = async () => {
     const k = $('#s-aikey').value.trim();

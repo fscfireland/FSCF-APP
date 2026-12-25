@@ -2595,3 +2595,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   panel .vc-panel shows what was heard. runVoice: navigation at once; answers / all / rest / notes / result / sign in-out ask
   "Do this?" (vcConfirm) and toastAction Undo; never deletes; photo / receipt show a tap button (camera needs a tap). Wording =
   FSCF practice (the app's own buttons). Tested $S/vc/t.cjs (S9+, stubbed speech). GUIDE_REV 137. Live version 1798143514-958d (next base_version).
+- v0.140.0 (25 Dec 2026, owner picked suggestions 2, 9, 10, 14, 20, 22, 23): VOICE PART 2. main.js voice block: vcSpeak (the phone's
+  speechSynthesis, en-IE / en-GB voice, references in brackets left out; lists.vcSpeak false = off, reading questions always speaks),
+  vcShow speaks its bold line, vcListen (reusable listener). vcConfirm now ALSO fixed a v0.139.0 bug: dialog() resolves {value}, so
+  Cancel used to count as yes; it now returns value === true, and after asking out loud it listens for yes / no (voicecmd isYes / isNo,
+  two tries). READ QUESTIONS: "read the next question" / "read question 5" → vcReadQ reads it (choices from the row's buttons), listens;
+  "pass / fail / N/A" (parseCommand answer with q null) answers it without asking (Undo toast + spoken), then the next unanswered one
+  (vcLoop.read remembers ones read this round); "skip", "repeat", "stop", "add a note …" on that question; anything else ends the loop and
+  runs as a command. .q-row.vc-reading outline. PHOTO / RECEIPT: vcBigButton = big bar above Say (camera still needs the tap). TASKS:
+  "add a task <title> [today | tomorrow | (next) Monday… | next week]" (voicecmd dueFrom) → saveTask with the open site, syncTasksNow,
+  Undo = deleteTask. GLOVES: lists.gloves → body.gloves (bigger #questions answer buttons, q-bulk, sheet-nav), Settings toggle or
+  "big buttons on / off". WATCH: Settings › Voice commands and gloves (#s-voice, drawVoicePanel) "Watch button" = lists.vcWatch →
+  vcWatchNotice (requireInteraction notification tag fscf-voice, action Speak, data.go 'voice'; re-shown 4 s after start and after use);
+  sw.js notificationclick action 'voice' → ?go=voice / postMessage → notifGo('voice') → vcFromNotice (listens, or big Tap to speak).
+  Not tested on a real watch (owner to try). Tested $S/vc/t2.cjs (stubbed speech). GUIDE_REV 138. Live version 1798208783-f90d (next base_version).

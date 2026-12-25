@@ -3065,3 +3065,15 @@ button.svc-timer, .svc-chip { min-height: 36px; box-sizing: border-box; border-r
 .vc-panel b { font-weight: 700; white-space: pre-line; }
 .vc-panel .vc-said { font-size: 12.5px; color: #d8dde2; }
 .vc-panel .link-btn { color: #f0a46e; text-decoration: underline; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+
+/* v0.140.0 voice: big tap bar, question being read, glove mode */
+.vc-big-wrap { position: fixed; left: 12px; right: 12px; z-index: 47; display: flex; gap: 8px; }
+.vc-big { flex: 1; min-height: 76px; border-radius: 16px; border: 2px solid var(--accent, #c2672c); background: #23282d; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 18px; font-weight: 700; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+.vc-big svg { width: 28px; height: 28px; stroke: var(--accent, #c2672c); fill: none; stroke-width: 2; }
+.vc-big small { font-weight: 400; font-size: 11px; opacity: .75; }
+.vc-big-x { width: 52px; border-radius: 16px; border: 1px solid var(--line, #ccc); background: var(--surface, #fff); color: var(--ink, #222); font-size: 26px; }
+.q-row.vc-reading { outline: 3px solid var(--accent, #c2672c); outline-offset: 2px; border-radius: 10px; }
+body.gloves #questions .q-btn, body.gloves .q-bulk button { min-height: 56px; font-size: 15px; }
+body.gloves #questions .q-note-btn { min-width: 56px; min-height: 56px; }
+body.gloves .sheet-nav .btn { min-height: 68px; font-size: 17px; }
+body.gloves .vc-btn { width: 64px; height: 64px; }
