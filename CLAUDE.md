@@ -2742,3 +2742,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   plan and stops on not_granted / rate_limited. main.js aiCred() = lists.aiKey, else planSampler() when limits().images, else null; used by
   readPlan / findDoorsOnPlan / importFromDrawing / sketchFromPhoto; AI_COST_NOTE(cred) says which way; cost lines only when costUsd > 0.
   noKeyDialog + Settings › Drawing reader say that inside the Claude app no key is needed (a saved key is used first). GUIDE_REV 148. Live version 1798291039-9a88 (next base_version).
+- v0.145.6 (26 Dec 2026, owner: back up in the Claude app, then bring it into the web address): Settings › Backup has
+  "Restore the latest Drive backup" (#s-restore-drive): latestDriveBackup (all parts of the newest set in 16 FSCF IRELAND APP
+  BACKUPS; Google sign-in on the web address, connector in Claude) → confirm (file count + time) → same merge as Restore from
+  file(s) (doRestore). Then Sync. Videos are not in backups. GUIDE_REV 149 (text only). Tested with a stand-in Drive ($S/rd/t.cjs).

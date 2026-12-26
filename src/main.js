@@ -15999,9 +15999,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.145.5';
+const VERSION_TAG = 'app v0.145.6';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'The drawing reader (Find doors) and Photo of a plan now work inside the Claude app with no API key: they use your Claude plan.';
+const WHATS_NEW = 'Settings › Backup has Restore the latest Drive backup: one tap brings in a backup made in the Claude app.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -18743,6 +18743,8 @@ async function renderSettings() {
           <button class="btn primary" id="s-backup-drive">${icon('cloud')} Back up everything to Google Drive</button>
           <label class="btn">Restore from file(s)<input type="file" accept="application/json,.json" id="s-restore" multiple hidden></label>
         </div>
+        <div class="row-btns"><button class="btn" id="s-restore-drive">${icon('cloud')} Restore the latest Drive backup</button></div>
+        <p class="small muted">Brings in the newest backup in 16 FSCF IRELAND APP BACKUPS (e.g. one made in the Claude app) and merges it: anything newer on this device is kept. Then tap Sync to put it online.</p>
         <div class="bk-test" id="s-bktest-box">
           <p class="small"><b>Test a backup</b> · checks a backup can be put back, without changing anything on this device. ${restoreTestLine()}</p>
           <div class="row-btns">
@@ -19268,10 +19270,22 @@ async function renderSettings() {
         : DRIVE_REASONS[got.why] || DRIVE_REASONS.error;
     toast(why, 'error');
   };
-  $('#s-restore').onchange = async (e) => {
-    const fs = [...e.target.files];
-    e.target.value = '';
-    if (!fs.length) return;
+  $('#s-restore-drive').onclick = async () => {
+    const b = busy('Getting the latest backup from Google Drive…');
+    let got;
+    try { got = await latestDriveBackup((m) => b.update(m)); } catch (err) { got = { why: 'download', msg: err?.message }; }
+    b.done();
+    if (!got.files) {
+      const why = got.why === 'none' ? 'No backup was found in the 16 FSCF IRELAND APP BACKUPS folder.'
+        : got.why === 'download' ? `Google Drive would not send the backup${got.msg ? ` (${got.msg})` : ''}. Open Google Drive, download the newest backup file(s) (every part with the same date and time), then use Restore from file(s).`
+          : DRIVE_REASONS[got.why] || DRIVE_REASONS.error;
+      return toast(why, 'error');
+    }
+    const when = got.files[0]?.name?.match(/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}/)?.[0]?.replace('_', ' at ').replace(/-(\d{2})$/, ':$1') || '';
+    if (!(await confirmBox('Restore this backup?', `${got.files.length} file${got.files.length === 1 ? '' : 's'}${when ? `, made ${when}` : ''}. It is merged into this device: anything newer here is kept, nothing is deleted.`, 'Restore', false))) return;
+    await doRestore(got.files);
+  };
+  const doRestore = async (fs) => {
     const b = busy('Restoring…');
     try {
       let n = 0;
@@ -19286,6 +19300,11 @@ async function renderSettings() {
       b.done();
       toast(err.message, 'error');
     }
+  };
+  $('#s-restore').onchange = async (e) => {
+    const fs = [...e.target.files];
+    e.target.value = '';
+    if (fs.length) await doRestore(fs);
   };
 }
 

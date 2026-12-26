@@ -15,7 +15,7 @@ async function loadShots() {
 }
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '148';
+export const GUIDE_REV = '149';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -219,7 +219,7 @@ export const GUIDE = [
     ['Online sync', 'Sign in so your phone, tablet and laptop share the same data. People: add operatives. Owner: Space used online shows about how much of the 1 GB of file space on Supabase\'s free plan your photos, videos, files and drawings take, with a warning when it is nearly full. Prices stay with the owner: cost prices, labour and values are sent in owner-only records, so operatives\' phones never receive them (run supabase/prices.sql once).', [
       ['Two-step sign-in', 'Turn on two-step sign-in: scan the QR code with Google Authenticator or Microsoft Authenticator on your phone (or tap Open in the authenticator app on the same phone) and type the 6-digit code it shows. From then on, signing in on a new device asks for the code as well as the password. Add another phone so losing one never locks you out. Turn off needs a sign-in with the code first. The database itself refuses a sign-in without the code once supabase/mfa.sql has been run.'],
     ]],
-    ['Backup', 'Back up to Google Drive, Restore from file(s) (pick a backup downloaded from Drive). A full backup includes My files and the team\'s receipt photos; videos are left out (too big).', [
+    ['Backup', 'Back up to Google Drive, Restore the latest Drive backup (one tap, merges the newest backup, e.g. one made in the Claude app), Restore from file(s) (pick a backup downloaded from Drive). A full backup includes My files and the team\'s receipt photos; videos are left out (too big).', [
       ['Test a backup', 'Checks a backup can be put back without changing anything on this device: Test the latest Drive backup (downloads the newest one, every part) or Test backup file(s). It says whether every picture and file inside opens, which parts are missing, and anything on this device made before the backup that is not in it. The date of the last good test shows here; Home reminds you when it is 3 months old.'],
     ]],
     ['App guide', 'This guide as a PDF, plus the three short guides: for you (owner), for an operative and for a client. The three are also saved in My files › App guides and made again by themselves each time the app changes.'],
