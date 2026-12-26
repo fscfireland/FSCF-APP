@@ -2745,4 +2745,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.145.6 (26 Dec 2026, owner: back up in the Claude app, then bring it into the web address): Settings › Backup has
   "Restore the latest Drive backup" (#s-restore-drive): latestDriveBackup (all parts of the newest set in 16 FSCF IRELAND APP
   BACKUPS; Google sign-in on the web address, connector in Claude) → confirm (file count + time) → same merge as Restore from
-  file(s) (doRestore). Then Sync. Videos are not in backups. GUIDE_REV 149 (text only). Tested with a stand-in Drive ($S/rd/t.cjs).
+  file(s) (doRestore). Then Sync. Videos are not in backups. GUIDE_REV 149 (text only). Tested with a stand-in Drive ($S/rd/t.cjs). Live version 1798292282-c8a1 (next base_version).
