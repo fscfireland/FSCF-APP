@@ -2710,4 +2710,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   storage.objects (aal2 required only for accounts with a verified factor): OWNER MUST RUN IT for the database to enforce it.
   Lost phone = remove the factor in Supabase › Authentication › Users. Tested with a stand-in Supabase ($S/mfa/t.cjs). Not tested
   against the real Supabase (blocked here). (4) Tools & stock page: #ts-vals tiles (priced only): stock value (qty × stockCost, ex
-  VAT), tools new / second-hand, stock + tools. GUIDE_REV 145.
+  VAT), tools new / second-hand, stock + tools. GUIDE_REV 145. Live version 1798286816-1f9a (next base_version).
