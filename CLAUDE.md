@@ -2751,4 +2751,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   https://claude.ai/artifact/3DuM7pM3njYJqz5vodN1Fk (not the app). A4, double charcoal / copper border with corner marks, banner,
   cert no. FSCF-IC-2027-001, project grid (name, job no., address, PO, client, quote, floors, drawings, dates), door counts (total,
   by rating, leaves), checks with BS 8214:2026 / TGD M refs, declaration (wording to confirm), 3 signatures; page 2 door schedule +
-  products + handover pack. Doc no. FSCF-IC-01 proposed. Sample data only. Awaiting the owner's verdict.
+  products + handover pack. Doc no. FSCF-IC-01 proposed. Sample data only. Rev 2 (owner): faint diagonal SAMPLE watermark "FOR CLIENT
+  INFORMATION ONLY · NOT A VALID CERTIFICATE" on both pages (for a sample copy sent to clients; real certificates without it), signature
+  lines left blank (no typed signatures), box "SIGNED FOR AND ON BEHALF OF FSCF IRELAND LTD" (name, position, signature, date), line
+  "own certificate, not a third-party installer certification scheme". Owner asked whether it follows industry standard: no set
+  Irish format; contents match what installer scheme certificates normally hold. Awaiting the go-ahead to build.
