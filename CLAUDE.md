@@ -2733,4 +2733,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (already declared) with the app's look-up / change tools (AI_TOOLS → {name, description, inputSchema, execute: makeRunner}), text-only
   history chat.plan (system prompt put in front of the first question), modelTier default, cache false; not_granted / rate_limited
   messages. Uses his Claude plan: no API credits. The Claude app can't sync, so it answers from the Claude app's own copy of the data.
-  GUIDE_REV 147 (text only).
+  GUIDE_REV 147 (text only). Live version 1798290707-ad6c (next base_version).
