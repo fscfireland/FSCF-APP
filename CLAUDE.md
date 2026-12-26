@@ -2726,4 +2726,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   DCS391, planer (typed DCP590, priced as DCP580N), DCF887, DC796 (as DCD796), DCW600 router (estimate, no Irish price), DW088 laser, 110V
   transformer, 110V 25m lead, Stanley trolley, TSTAK case, speed square); Irish shop prices 26/12/2026 ÷ 1.23. toolUsedValues runs again
   (flag toolUsed2, blank boxes only, same 50 % / 30 % rule). Added: €2,532 new / €1,122 second-hand. Two 5Ah batteries carry the same serial
-  N552474 (possibly entered twice: asked the owner).
+  N552474 (possibly entered twice: asked the owner). Live version 1798290379-4b6b (next base_version).
