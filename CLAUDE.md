@@ -2772,4 +2772,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   heights and stretched (labels wrapping differently, hints under one box). CSS block "v0.146.0" at the end of styles.css: every
   .co-grid field = label (2 lines, bottom aligned) / 46 px box / hint; head-on tick on its own line under the corridor width;
   breakdown figures never split; "Which rules" options shortened (Table 3 / Table 5). Checked S9+ and Tab S4 (all boxes in a row
-  same top and height). LESSON: measure box tops / heights per row, a screenshot glance missed it.
+  same top and height). LESSON: measure box tops / heights per row, a screenshot glance missed it. Live version 1798295496-4b8e (next base_version).
