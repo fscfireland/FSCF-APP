@@ -2720,4 +2720,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.145.1 (26 Dec 2026, owner: "a small note at the end of the report that vids last only 2 years"): report.js `videoNote()` = "Video links in this
   report work for 2 years from the date the report was made. After that, ask FSCF Ireland Ltd for a new copy of the report." (uses
   VIDEO_LINK_YEARS), printed small after a thin rule at the end of the inspection report, remedial PDFs and door logbook, only when
-  the PDF has a video. doccontrol revs on FSCF-REP-01 / 02 / 03.
+  the PDF has a video. doccontrol revs on FSCF-REP-01 / 02 / 03. Live version 1798289138-3e1d (next base_version).
