@@ -2746,3 +2746,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   "Restore the latest Drive backup" (#s-restore-drive): latestDriveBackup (all parts of the newest set in 16 FSCF IRELAND APP
   BACKUPS; Google sign-in on the web address, connector in Claude) → confirm (file count + time) → same merge as Restore from
   file(s) (doRestore). Then Sync. Videos are not in backups. GUIDE_REV 149 (text only). Tested with a stand-in Drive ($S/rd/t.cjs). Live version 1798292282-c8a1 (next base_version).
+- INSTALL CERTIFICATE MOCK-UP (26 Dec 2026, owner: "mock up an install cert A4 nice border project name etc quantity of doors"):
+  mockups/install-cert.src.html → node mockups/build-cert.mjs → mockups/install-cert.html, created as a separate page
+  https://claude.ai/artifact/3DuM7pM3njYJqz5vodN1Fk (not the app). A4, double charcoal / copper border with corner marks, banner,
+  cert no. FSCF-IC-2027-001, project grid (name, job no., address, PO, client, quote, floors, drawings, dates), door counts (total,
+  by rating, leaves), checks with BS 8214:2026 / TGD M refs, declaration (wording to confirm), 3 signatures; page 2 door schedule +
+  products + handover pack. Doc no. FSCF-IC-01 proposed. Sample data only. Awaiting the owner's verdict.
