@@ -216,3 +216,5 @@ export function changeLines(before = [], after = []) {
   const b = new Set(before); const a = new Set(after);
   return { added: after.filter((x) => !b.has(x)), removed: before.filter((x) => !a.has(x)) };
 }
+// 26 Dec 2026 (owner): videos in reports link to the online copy for 2 years; a note at the end says so
+for (const k of ['rep-insp', 'rep-rem', 'rep-log']) { const d = STATIC_DOCS.find((x) => x.key === k); d.revs.push([d.revs.length, '2026-12-26', 'Videos link to the online copy (2 years); note at the end of the report']); }

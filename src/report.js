@@ -15,7 +15,10 @@ import { coLine, CO_REF } from './clearop.js';
 import { artName, artRemedial } from './arts.js';
 import { loadScript, saveFile, safeName, compressImage } from './files.js';
 import { isVideo, fmtDuration } from './media.js';
-import { videoLink } from './sync.js';
+import { videoLink, VIDEO_LINK_YEARS } from './sync.js';
+
+// small note at the end of a report that has videos: their links end after VIDEO_LINK_YEARS (owner, 26 Dec 2026)
+export const videoNote = () => `Video links in this report work for ${VIDEO_LINK_YEARS} years from the date the report was made. After that, ask FSCF Ireland Ltd for a new copy of the report.`;
 import { photoInView } from './history.js';
 import { drawOnCanvas, measureRows, symbolRows, SYMBOL_REF } from './markup.js';
 import { remedialItems } from './remedial.js';
@@ -282,6 +285,7 @@ function donutPng(parts, sizePx = 600) {
 }
 
 export async function exportProjectPdf(project, lists, opts = {}, onProgress = () => {}) {
+  let hadVideo = false;
   const { photos: withPhotos = true, passDetail = true, costs = false } = opts;
   onProgress('Loading PDF tools…');
   const jsPDF = await loadJsPdf();
@@ -917,6 +921,7 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
           if (col === 0) ensure(cellH + 2);
           const item0 = photos[i];
           const vid = isVideo(item0);
+          if (vid) hadVideo = true;
           // a link typed by hand wins; else the 2-year link to the synced copy (sync.js videoLink)
           const item = vid && !item0.link ? { ...item0, link: await videoLink(item0.id) } : item0;
           // videos use their still frame; the video file itself can't go in a PDF
@@ -1029,6 +1034,15 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
     }
   }
 
+  if (hadVideo) {
+    ensure(14);
+    doc.setDrawColor(...C.line); doc.setLineWidth(0.2); doc.line(M, y + 2, M + CW, y + 2);
+    font('normal', 7.5, C.muted);
+    const vl = doc.splitTextToSize(t(videoNote()), CW);
+    doc.text(vl, M, y + 6);
+    y += vl.length * 3.4 + 6;
+  }
+
   // ---------- running header & footer on every page but the cover ----------
   const total = doc.getNumberOfPages();
   for (let i = 2; i <= total; i++) {
@@ -1066,6 +1080,7 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
 // Remedial works sheet: instructions with an acknowledgement box, the
 // drawings with pins, then a tick list per door for the repairer.
 export async function exportRemedialPdf(project, lists, opts = {}, onProgress = () => {}) {
+  let remVideo = false;
   onProgress('Loading PDF tools…');
   const jsPDF = await loadJsPdf();
   useScheme(project);
@@ -1388,6 +1403,7 @@ export async function exportRemedialPdf(project, lists, opts = {}, onProgress = 
           doc.rect(x, y, cellW, cellH, 'F');
           doc.addImage(img.data, 'JPEG', x + (cellW - img.w * k) / 2, y + (cellH - img.h * k) / 2, img.w * k, img.h * k, undefined, 'FAST');
           if (p.kind === 'video') {
+            remVideo = true;
             const link = p.link || (await videoLink(p.id));
             const cx = x + cellW / 2; const cy = y + cellH / 2;
             doc.setFillColor(...(link ? C.copper : C.ink)); doc.circle(cx, cy, 5, 'F');
@@ -1402,6 +1418,14 @@ export async function exportRemedialPdf(project, lists, opts = {}, onProgress = 
     }
   }
 
+  if (remVideo) {
+    if (y > A4.h - 30) { doc.addPage('a4', 'portrait'); y = M; }
+    doc.setDrawColor(...C.line); doc.setLineWidth(0.2); doc.line(M, y + 2, M + CW, y + 2);
+    font('normal', 7.5, C.muted);
+    const vl = doc.splitTextToSize(t(videoNote()), CW);
+    doc.text(vl, M, y + 6);
+    y += vl.length * 3.4 + 6;
+  }
   if (isPrice) {
     if (y > A4.h - 50) {
       doc.addPage('a4', 'portrait');

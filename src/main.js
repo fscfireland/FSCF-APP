@@ -15921,9 +15921,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.145.0';
+const VERSION_TAG = 'app v0.145.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Videos in PDF reports and door logbooks can now be tapped to play (synced videos, links work for 2 years).';
+const WHATS_NEW = 'Reports with videos now end with a short note that the video links work for 2 years.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

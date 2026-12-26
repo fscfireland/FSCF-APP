@@ -6,7 +6,7 @@ import { typeByNo, typeCaption } from './doortypes.js';
 import { gapLine, naLine } from './gaps.js';
 const dtLine = (d) => { const t = typeByNo(d.dtype); return t ? `Type ${t.no} · ${typeCaption(t)}${d.panelsSolid && (t.side || t.over) ? ' (panels solid)' : ''}` : d.dtype === 'x' ? 'Not on the door types sheet' : ''; };
 import { artName, artRemedial } from './arts.js';
-import { loadJsPdf, reportBanner } from './report.js';
+import { loadJsPdf, reportBanner, videoNote } from './report.js';
 import { capsPdf } from './caps.js';
 import * as db from './db.js';
 import { statusById, doorActions, questionsFor, useScheme, zoneText, riskText, matLabel, DOOR_TYPE_NOTES, fdStatusNote, LEAF_KEY } from './defaults.js';
@@ -50,6 +50,7 @@ export async function logbookPdf(project, doors, lists, opts = {}) {
   const answers = useScheme(project).answers || {};
   const questions = (lists.questions || []).filter((q) => q.text?.trim() && !q.hidden);
   let y = M;
+  let hadVideo = false;
   const font = (style, size, color = C.ink) => { doc.setFont('helvetica', style); doc.setFontSize(size); doc.setTextColor(...color); };
   const ensure = (h) => { if (y + h > A4.h - M - 8) { doc.addPage(); y = M + 10; } };
   const sub = (s) => { ensure(14); font('bold', 11.5, C.accent); doc.text(t(s), M, y + 5); doc.setFillColor(...C.copper); doc.rect(M, y + 6.8, CW, 0.5, 'F'); y += 10; };
@@ -137,6 +138,7 @@ export async function logbookPdf(project, doors, lists, opts = {}) {
         const im = isVideo(p) ? null : await imgOf(p.thumb || p.blob);
         if (im) { const k = Math.min(w / im.w, h / im.h); doc.addImage(im.data, 'JPEG', x + (w - im.w * k) / 2, y + (h - im.h * k) / 2, im.w * k, im.h * k, undefined, 'FAST'); }
         else if (isVideo(p)) {
+          hadVideo = true;
           const link = p.link || (await videoLink(p.id));
           const vi = p.thumb ? await imgOf(p.thumb) : null;
           if (vi) { const k = Math.min(w / vi.w, h / vi.h); doc.addImage(vi.data, 'JPEG', x + (w - vi.w * k) / 2, y + (h - vi.h * k) / 2, vi.w * k, vi.h * k, undefined, 'FAST'); }
@@ -162,6 +164,8 @@ export async function logbookPdf(project, doors, lists, opts = {}) {
       table(['When', 'Who', 'What changed'], log.map((e) => [when(e.at), t(e.by || ''), t(e.text || '')]), { styles: { font: 'helvetica', fontSize: 7.3, cellPadding: 1.1, textColor: C.ink, lineColor: C.line, lineWidth: 0.12 }, columnStyles: { 0: { cellWidth: 30 }, 1: { cellWidth: 28 } } });
     }
   }
+
+  if (hadVideo) { y += 4; para(videoNote(), 7.5, C.muted); }
 
   // running header + page numbers
   const n = doc.getNumberOfPages();

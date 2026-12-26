@@ -2717,3 +2717,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   play", copper play button, doc.link); repair photos (remedial PDF) and logbook.js photo grid too. Anyone holding the PDF can play
   the video (no sign-in) until the link ends; re-make the report for fresh links. Lightbox wording updated. Tested with a stand-in
   Supabase ($S/rt/vid.cjs). GUIDE_REV 146 (text only). Live version 1798287843-e7ca (next base_version).
+- v0.145.1 (26 Dec 2026, owner: "a small note at the end of the report that vids last only 2 years"): report.js `videoNote()` = "Video links in this
+  report work for 2 years from the date the report was made. After that, ask FSCF Ireland Ltd for a new copy of the report." (uses
+  VIDEO_LINK_YEARS), printed small after a thin rule at the end of the inspection report, remedial PDFs and door logbook, only when
+  the PDF has a video. doccontrol revs on FSCF-REP-01 / 02 / 03.
