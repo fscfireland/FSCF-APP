@@ -2727,3 +2727,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   transformer, 110V 25m lead, Stanley trolley, TSTAK case, speed square); Irish shop prices 26/12/2026 ÷ 1.23. toolUsedValues runs again
   (flag toolUsed2, blank boxes only, same 50 % / 30 % rule). Added: €2,532 new / €1,122 second-hand. Two 5Ah batteries carry the same serial
   N552474 (owner, 26 Dec 2026: two real batteries, both labelled N552474; it is DeWalt's part / type number, not a unique serial: keep both). Live version 1798290379-4b6b (next base_version).
+- v0.145.3 (26 Dec 2026, owner: "can the Ask Claude button be linked to this account from the web, possibly with a sign-in, so as not
+  to use additional credits"): there is no sign-in that lets a website use a Claude plan (the API is billed separately), so on the web
+  address Ask Claude still needs the API key. INSIDE THE CLAUDE APP with no key, askClaude → askClaudePlan: artifact capability sample
+  (already declared) with the app's look-up / change tools (AI_TOOLS → {name, description, inputSchema, execute: makeRunner}), text-only
+  history chat.plan (system prompt put in front of the first question), modelTier default, cache false; not_granted / rate_limited
+  messages. Uses his Claude plan: no API credits. The Claude app can't sync, so it answers from the Claude app's own copy of the data.
+  GUIDE_REV 147 (text only).

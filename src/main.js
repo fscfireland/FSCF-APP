@@ -9878,7 +9878,7 @@ function drawChat() {
   };
   log.innerHTML = (chat.items.length ? '' : `<div class="ai-hello">${icon('spark')}<p><b>Ask me about your sites, doors and reports.</b> I can also change details for you; you'll see every change first and tap Apply or Skip.</p>
       <div class="ai-suggest">${AI_SUGGEST.map((s) => `<button class="chip ai-sug">${esc(s)}</button>`).join('')}</div>
-      <p class="small muted">Uses your Claude key from Settings. What you ask, and the records Claude looks at, are sent to Anthropic to answer.</p></div>`)
+      <p class="small muted">${lists.aiKey ? 'Uses your Claude key from Settings.' : window.claude?.use ? 'Uses your Claude plan (no API key, no extra cost).' : 'Needs your Claude key from Settings, or open the app from your Claude link to use your Claude plan.'} What you ask, and the records Claude looks at, are sent to Anthropic to answer.</p></div>`)
     + chat.items.map((it, i) => it.kind === 'user' ? `<div class="ai-msg is-user">${esc(it.text)}</div>`
       : it.kind === 'claude' ? `<div class="ai-msg is-claude">${mdLite(it.text)}</div>`
         : it.kind === 'act' ? `<div class="ai-act">${esc(it.text)}…</div>`
@@ -9936,11 +9936,53 @@ async function renderAssistant() {
   drawChat();
 }
 
+// Inside the Claude app with no API key, Ask Claude uses the owner's Claude plan (artifact capability sample, with the
+// app's look-up tools run on the device): no API credits (owner, 26 Dec 2026). Elsewhere it needs the API key.
+let planSample;
+async function planSampler() {
+  if (planSample !== undefined) return planSample;
+  planSample = null;
+  if (window.claude?.use) planSample = await window.claude.use('sample').catch(() => null);
+  return planSample;
+}
+async function askClaudePlan(text, s) {
+  chat.items.push({ kind: 'user', text });
+  chat.plan = chat.plan || [];
+  chat.plan.push({ role: 'user', content: text });
+  chat.busy = true;
+  drawChat();
+  const run = makeRunner(aiCtx);
+  const system = systemPrompt(fmtDate(todayDublin()), lists.inspector || '');
+  const tools = AI_TOOLS.map((t) => ({ name: t.name, description: t.description, inputSchema: t.input_schema,
+    execute: async (input) => { chat.items.push({ kind: 'act', text: activityText(t.name, input) }); drawChat(); return run(t.name, input); } }));
+  const unlock = await keepAwake();
+  try {
+    const msgs = chat.plan.map((m, i) => (i === 0 ? { ...m, content: system + '\n\n---\n\n' + m.content } : m));
+    const r = await s(msgs, { tools, modelTier: 'default', cache: false });
+    const out = (r.text || '').trim();
+    chat.plan.push({ role: 'assistant', content: out || '(no answer)' });
+    chat.items.push(out ? { kind: 'claude', text: out } : { kind: 'error', text: 'Claude gave no answer. Try asking another way.' });
+  } catch (err) {
+    console.error(err);
+    chat.plan.pop();
+    const c = err?.code;
+    chat.items.push({ kind: 'error', text: c === 'not_granted' ? 'Claude was not allowed to answer. Allow "Ask Claude" when the app asks, or check the artifact\'s Permissions.'
+      : c === 'rate_limited' ? 'Your Claude plan limit is reached for now. Try again later.'
+        : 'Claude could not answer: ' + (err?.message || err) });
+  } finally {
+    unlock?.();
+    chat.busy = false;
+    drawChat();
+  }
+}
+
 async function askClaude(text) {
   if (!lists.aiKey) {
+    const s = await planSampler();
+    if (s) return askClaudePlan(text, s);
     const r = await dialog({
       title: 'Ask Claude is not set up',
-      body: `<p>Ask Claude uses your own Anthropic API key, the same one as the drawing reader, added once in <b>Settings › Drawing reader</b>. Each question costs a few cents, billed by Anthropic.</p>`,
+      body: `<p><b>Inside the Claude app</b> (your app link) Ask Claude uses your Claude plan: no API key and no extra cost. Open the app from your Claude link to use it that way.</p><p>Here it needs your own Anthropic API key, added once in <b>Settings › Drawing reader</b>. Each question costs a few cents, billed by Anthropic.</p>`,
       buttons: [{ label: 'Not now', value: false }, { label: 'Open Settings', value: 'set', kind: 'primary' }],
     });
     if (r.value === 'set') go({ view: 'settings' });
@@ -15922,9 +15964,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.145.2';
+const VERSION_TAG = 'app v0.145.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Replacement and second-hand values added for the 24 tools you added since 21 Dec (batteries, chargers, saws, laser and more).';
+const WHATS_NEW = 'Ask Claude now works inside the Claude app with no API key: it uses your Claude plan, no extra cost.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

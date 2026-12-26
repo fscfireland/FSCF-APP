@@ -15,7 +15,7 @@ async function loadShots() {
 }
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '146';
+export const GUIDE_REV = '147';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -46,7 +46,7 @@ export const GUIDE = [
     ]],
     ['Today strip', 'Under Continue / New site / Quote, below the site search. Overdue, Due this week and Repair items open. Tap one to go straight to that list.'],
     ['Tiles: Ask Claude, Health & safety, Tools, My files', 'See each below.', [
-      ['Ask Claude', 'Ask questions about your sites and doors in plain words.'],
+      ['Ask Claude', 'Ask questions about your sites and doors in plain words. Inside the Claude app it uses your Claude plan (no API key, no extra cost); on the web address it needs an API key.'],
       ['Health & safety', 'When a ladder or van check is due or overdue, or a van date (CVRT, tax, insurance, service) is due within 30 days, a Checks due card shows on Home under Sign in / Timesheet; tap a line to open that ladder or van. Document control, incident reports, Aspergillus awareness (toolbox talk and sign-off sheet), site signs, ladder checks, Make a RAMS, the Aspergillus sign-off sheet, RAMS templates and every signed RAMS.', [
         ['Document control', 'The register of every template the app makes documents from (reports, RAMS templates, checklists, forms, health & safety forms, signs, app guides, timesheets, lists), each with its document number (e.g. FSCF-RAMS-T01, FSCF-CHK-10, FSCF-FORM-129) and revision, with the date and what changed. Every PDF prints its template\'s number and revision in small print at the foot of each page (e.g. FSCF-REP-01 · REV 0 · 11/12/2026). A RAMS keeps its own number per job and shows the template revision it was made from; forms, incident reports, ladder checks and Aspergillus sheets keep the revision they were made on. When you change a checklist\'s questions or one of your own forms, the app raises its revision by itself and keeps what changed (tap What changed). Search, tap a document for its history, Register PDF (saved in My files › Document control).', [
           ['Issue a new revision', 'Owner only: type what changed (or "Reviewed, no change" after a review) and the date. Every document made from then on prints the new revision; documents already made keep theirs.'],
