@@ -15921,9 +15921,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.144.0';
+const VERSION_TAG = 'app v0.145.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Two-step sign-in (Settings › Online sync), Test a backup (Settings › Backup), stock value on Tools & stock, and a faster first open after updates.';
+const WHATS_NEW = 'Videos in PDF reports and door logbooks can now be tapped to play (synced videos, links work for 2 years).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -18332,7 +18332,7 @@ function openPhoto(photo, onChange, opts = {}) {
            <label class="field"><span>Link for the PDF report (optional)</span>
              <input id="lb-url" type="url" inputmode="url" placeholder="Paste a Google Drive / OneDrive / YouTube link" value="${esc(photo.link || '')}">
            </label>
-           <small>${esc([fmtDuration(photo.duration), fmtSize(photo.size)].filter(Boolean).join(' · '))}. With a link, the video's thumbnail in the PDF can be tapped to play it. Once cloud sync is set up, links will be filled in automatically.</small>
+           <small>${esc([fmtDuration(photo.duration), fmtSize(photo.size)].filter(Boolean).join(' · '))}. Leave it empty and, once this video has synced on the web address, the PDF report links to the online copy by itself (the link works for 2 years, with no sign-in). A link pasted here is used instead.</small>
          </div>`
       : `<img alt="Door photo" src="${u}">`}
     ${opts.stages && !video ? `<div class="lb-stage">${PHOTO_STAGES.map(([v, l]) => `<button type="button" class="chip ${photo.stage === v ? 'is-on' : ''}" data-stage="${v}">${l}</button>`).join('')}</div>` : ''}

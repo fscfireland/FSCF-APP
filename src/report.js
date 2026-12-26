@@ -15,6 +15,7 @@ import { coLine, CO_REF } from './clearop.js';
 import { artName, artRemedial } from './arts.js';
 import { loadScript, saveFile, safeName, compressImage } from './files.js';
 import { isVideo, fmtDuration } from './media.js';
+import { videoLink } from './sync.js';
 import { photoInView } from './history.js';
 import { drawOnCanvas, measureRows, symbolRows, SYMBOL_REF } from './markup.js';
 import { remedialItems } from './remedial.js';
@@ -914,8 +915,10 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
         for (let i = 0; i < photos.length; i++) {
           const col = i % cols;
           if (col === 0) ensure(cellH + 2);
-          const item = photos[i];
-          const vid = isVideo(item);
+          const item0 = photos[i];
+          const vid = isVideo(item0);
+          // a link typed by hand wins; else the 2-year link to the synced copy (sync.js videoLink)
+          const item = vid && !item0.link ? { ...item0, link: await videoLink(item0.id) } : item0;
           // videos use their still frame; the video file itself can't go in a PDF
           const img = await reportImage(vid ? item.thumb : item.marked || item.blob);
           const k = Math.min(cellW / img.w, cellH / img.h);
@@ -935,7 +938,7 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
             // play button
             const cx = cellX + cellW / 2;
             const cy = y + cellH / 2 - 2;
-            doc.setFillColor(...(item.link ? C.accent : C.ink));
+            doc.setFillColor(...(item.link ? C.copper : C.ink));
             doc.circle(cx, cy, 6, 'F');
             doc.setFillColor(255, 255, 255);
             doc.triangle(cx - 2, cy - 3.2, cx - 2, cy + 3.2, cx + 3.4, cy, 'F');
@@ -1384,6 +1387,14 @@ export async function exportRemedialPdf(project, lists, opts = {}, onProgress = 
           doc.setFillColor(...C.soft);
           doc.rect(x, y, cellW, cellH, 'F');
           doc.addImage(img.data, 'JPEG', x + (cellW - img.w * k) / 2, y + (cellH - img.h * k) / 2, img.w * k, img.h * k, undefined, 'FAST');
+          if (p.kind === 'video') {
+            const link = p.link || (await videoLink(p.id));
+            const cx = x + cellW / 2; const cy = y + cellH / 2;
+            doc.setFillColor(...(link ? C.copper : C.ink)); doc.circle(cx, cy, 5, 'F');
+            doc.setFillColor(255, 255, 255); doc.triangle(cx - 1.7, cy - 2.7, cx - 1.7, cy + 2.7, cx + 2.9, cy, 'F');
+            font('bold', 7, C.ink2); text(link ? 'Video - tap to play' : 'Video - held on file', x, y + cellH + 3.5);
+            if (link) doc.link(x, y, cellW, cellH, { url: link });
+          }
         }
         y += cellH + 7;
       }

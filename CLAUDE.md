@@ -2711,3 +2711,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Lost phone = remove the factor in Supabase › Authentication › Users. Tested with a stand-in Supabase ($S/mfa/t.cjs). Not tested
   against the real Supabase (blocked here). (4) Tools & stock page: #ts-vals tiles (priced only): stock value (qty × stockCost, ex
   VAT), tools new / second-hand, stock + tools. GUIDE_REV 145. Live version 1798286816-1f9a (next base_version).
+- v0.145.0 (26 Dec 2026, owner: "build it with 2 year links"): VIDEO LINKS IN PDFs. sync.js videoLink(id) = Supabase Storage signed URL
+  (POST /storage/v1/object/sign/media/photos/<id>/blob, expiresIn VIDEO_LINK_YEARS 2 × 365 days; one per video per session; '' when
+  not signed in / offline / inside Claude / not synced). report.js door photos: a video with no hand-pasted link gets it ("tap to
+  play", copper play button, doc.link); repair photos (remedial PDF) and logbook.js photo grid too. Anyone holding the PDF can play
+  the video (no sign-in) until the link ends; re-make the report for fresh links. Lightbox wording updated. Tested with a stand-in
+  Supabase ($S/rt/vid.cjs). GUIDE_REV 146 (text only).

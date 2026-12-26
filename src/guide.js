@@ -15,7 +15,7 @@ async function loadShots() {
 }
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '145';
+export const GUIDE_REV = '146';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -143,7 +143,7 @@ export const GUIDE = [
     ['Final exits', 'A door typed Final exit – emergency gets the EN 179 checklist, Final exit – panic the EN 1125 checklist (Gen App Regs 2007 Regs 11–12, DHF guide). On a drawing set to another check, tap the check name under the pin number to change it. The location starts with Final exit (emergency) or Final exit (panic) by itself: type the place after it.'],
     ['Fire stopping (penetrations)', 'A check type for fire stopping: pick Fire stopping for a drawing (or one pin) and pin each penetration, linear gap or void. 9 checks citing the Building Regulations (Part B, B3), I.S. EN 1366-3 / 1366-4 and I.S. EN 13501-2, each linked to its fail item and remedial. Penetration details: wall / floor, construction, required rating, size, services, product, tested system / ETA, classification, label no. and work done. Link a data sheet / certificate from My files or the site\'s Files. Photos: tap Before, During or After before taking them; tap a photo to change its tag.'],
     ['FDIS 86 point inspection', 'A check type (pick it for a drawing, or tap the check name for one pin): your FDIS scheme checks, 25 sections and 86 checks, each citing its FDIS number. Each section has a heading with Section N/A (e.g. no panic set or floor spring): tap it to answer the whole section N/A, tap again to undo. Each fail gives an FDIS fail item whose remedial quotes the R.N. repair numbers of the FDIS inspection sheet (Rev 3).'],
-    ['Photos', 'Photo, Video, Gallery. Photo opens the back camera: take as many photos as you need, then Done saves them all (Cancel keeps none). Inside the Claude app the phone\'s own camera opens instead; after each photo tap Take another for the next one.'],
+    ['Photos', 'Photo, Video, Gallery. Photo opens the back camera: take as many photos as you need, then Done saves them all (Cancel keeps none). Inside the Claude app the phone\'s own camera opens instead; after each photo tap Take another for the next one. Videos in the PDF report and door logbook: once a video has synced on the web address, its picture in the PDF can be tapped to play it (a private link that needs no sign-in and works for 2 years; anyone with the PDF can play it). A video that has not synced says held on file. A link pasted in the video\'s box (tap the video) is used instead.'],
     ['Fail items & materials', 'Door checks: called Other defects, it only holds defects you type in that no question covers (Add defect), each with its remedial and repair technique folded away; a failed question\'s fault and materials are under the question itself, and photos go in Photos & videos. Other checks: one card per failed question or fail item: its question number, the materials drop-downs with quantities (the only place materials are picked), and Photo / Gallery for the fail item. Remedial work and the BM TRADA ART are folded under the card. No prices; with prices unlocked the folded part and the Prices section show the priced products.'],
     ['Prev / Done / Next', 'Moves between pins on the same drawing.'],
   ]],

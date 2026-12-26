@@ -283,6 +283,25 @@ async function download(path) {
   const res = await http(`/storage/v1/object/authenticated/media/${path}`, { raw: true });
   return res.blob();
 }
+// v0.145.0 (owner, 26 Dec 2026: "build it with 2 year links"): a link to play a video in a PDF report, from the copy that sync
+// put online (storage media/photos/<id>/blob). Signed by Supabase, works without signing in, ends after VIDEO_LINK_YEARS.
+// '' when not signed in, not online (inside the Claude app), or the video has not synced yet. One link per video per session.
+export const VIDEO_LINK_YEARS = 2;
+const vidLinks = new Map();
+export async function videoLink(id) {
+  if (!id) return '';
+  if (vidLinks.has(id)) return vidLinks.get(id);
+  let url = '';
+  try {
+    if ((await device()).session) {
+      const r = await http(`/storage/v1/object/sign/media/photos/${encodeURIComponent(id)}/blob`, { method: 'POST', body: { expiresIn: VIDEO_LINK_YEARS * 365 * 86400 } });
+      const u = r?.signedURL || r?.signedUrl || '';
+      if (u) url = /^https:\/\//.test(u) ? u : `${SB_URL}/storage/v1${u.startsWith('/') ? '' : '/'}${u}`;
+    }
+  } catch { url = ''; }
+  vidLinks.set(id, url);
+  return url;
+}
 async function toRow(store, rec) {
   const data = { ...rec };
   const up = { ...(rec._up || {}) };

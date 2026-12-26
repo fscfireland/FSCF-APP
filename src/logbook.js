@@ -15,6 +15,7 @@ import { replacementLine, mfssLine } from './fields.js';
 import { fstopLine } from './fstop.js';
 import { remedialItems } from './remedial.js';
 import { isVideo } from './media.js';
+import { videoLink } from './sync.js';
 import { fmtDate } from './ui.js';
 import { stampDoc } from './doccontrol.js';
 
@@ -135,7 +136,17 @@ export async function logbookPdf(project, doors, lists, opts = {}) {
         doc.setFillColor(...C.soft); doc.rect(x, y, w, h, 'F');
         const im = isVideo(p) ? null : await imgOf(p.thumb || p.blob);
         if (im) { const k = Math.min(w / im.w, h / im.h); doc.addImage(im.data, 'JPEG', x + (w - im.w * k) / 2, y + (h - im.h * k) / 2, im.w * k, im.h * k, undefined, 'FAST'); }
-        else { font('normal', 8, C.muted); doc.text(isVideo(p) ? 'Video' : 'Photo', x + w / 2, y + h / 2, { align: 'center' }); }
+        else if (isVideo(p)) {
+          const link = p.link || (await videoLink(p.id));
+          const vi = p.thumb ? await imgOf(p.thumb) : null;
+          if (vi) { const k = Math.min(w / vi.w, h / vi.h); doc.addImage(vi.data, 'JPEG', x + (w - vi.w * k) / 2, y + (h - vi.h * k) / 2, vi.w * k, vi.h * k, undefined, 'FAST'); }
+          const cx = x + w / 2; const cy = y + h / 2;
+          doc.setFillColor(...(link ? C.copper : C.ink)); doc.circle(cx, cy, 4.5, 'F');
+          doc.setFillColor(255, 255, 255); doc.triangle(cx - 1.5, cy - 2.4, cx - 1.5, cy + 2.4, cx + 2.6, cy, 'F');
+          font('bold', 6.5, [255, 255, 255]); doc.text(link ? 'Tap to play' : 'Video', cx, y + h - 1.5, { align: 'center' });
+          if (link) doc.link(x, y, w, h, { url: link });
+        }
+        else { font('normal', 8, C.muted); doc.text('Photo', x + w / 2, y + h / 2, { align: 'center' }); }
         const tag = p.stage === 'repair' ? 'Repair' : p.defectKey ? 'Fail item' : p.inspection ? 'Insp. ' + fmtDate(p.inspection) : 'Inspection';
         font('normal', 6.8, p.defectKey ? ST.fail : C.ink2); doc.text(t(`${fmtDate(String(p.createdAt || '').slice(0, 10))} · ${tag}`), x, y + h + 3.2);
         if (++c === cols) { c = 0; y += h + 6; }
