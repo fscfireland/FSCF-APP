@@ -7509,7 +7509,7 @@ async function renderNote() {
         <button type="button" class="btn" id="nt-tidy">${icon('spark')} Tidy up</button>
         <button type="button" class="btn primary" id="nt-pdf">${icon('report')} PDF</button>
       </div>
-      <p class="cost-note">${icon('spark')} <span><b>Tidy up uses Claude: cost will be charged to your account.</b> It only re-arranges what you said; nothing is added. ${lists.aiKey ? '' : 'Set up the key in Settings › Drawing reader first.'}</span></p>
+      <p class="cost-note">${icon('spark')} <span><b>${lists.aiKey ? 'Tidy up uses Claude: cost will be charged to your account.' : window.claude?.use ? 'Tidy up uses your Claude plan (no API key, no extra cost).' : 'Tidy up needs your Claude key (Settings › Drawing reader), or open the app from your Claude link to use your Claude plan.'}</b> It only re-arranges what you said; nothing is added.</span></p>
       ${note?.tidy ? `<h2 class="h2">Tidied note${note.tidyStale ? ' <small class="warn-text">(added to since: tap Tidy up again)</small>' : ''}</h2>${tidyHtml(note.tidy)}` : ''}
       ${note?.versions?.length ? `<details class="nt-vers"><summary class="muted small">Earlier versions (${note.versions.length})</summary>${note.versions.slice().reverse().map((v) => `<div class="nt-ver"><small class="muted">${esc(new Date(v.at).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}</small><p class="small">${esc(v.raw || '')}</p></div>`).join('')}</details>` : ''}
     </main>`;
@@ -7541,14 +7541,15 @@ async function renderNote() {
   $('#nt-tidy').onclick = async () => {
     const n = await save();
     if (!n?.raw?.trim()) return toast('Say or type the note first', 'error');
-    if (!lists.aiKey) return noKeyDialog();
+    const plan = lists.aiKey ? null : await planSampler();
+    if (!lists.aiKey && !plan) return noKeyDialog();
     const bz = busy('Tidying the note…');
     try {
-      const t = await tidyNote(lists.aiKey, n.raw, n.where ? `Site: ${n.where}` : '');
+      const t = plan ? await tidyNotePlan(plan, n.raw, n.where ? `Site: ${n.where}` : '') : await tidyNote(lists.aiKey, n.raw, n.where ? `Site: ${n.where}` : '');
       const { cost, ...tidy } = t;
       await save({ tidy, tidyStale: false, tidyAt: new Date().toISOString(), title: n.title || tidy.title || '' });
       bz.done();
-      toast(priced() ? `Tidied (cost about $${cost.toFixed(3)})` : 'Tidied');
+      toast(priced() && cost ? `Tidied (cost about $${cost.toFixed(3)})` : 'Tidied');
       renderNote();
     } catch (err) { bz.done(); toast('Could not tidy the note: ' + (err.message || err), 'error'); }
   };
@@ -9944,6 +9945,23 @@ async function planSampler() {
   planSample = null;
   if (window.claude?.use) planSample = await window.claude.use('sample').catch(() => null);
   return planSample;
+}
+// Voice note Tidy up on the Claude plan (inside the Claude app, no API key; owner, 26 Dec 2026). Same rules as drawingai.js tidyNote.
+async function tidyNotePlan(s, raw, context) {
+  const prompt = `You tidy dictated work notes for FSCF Ireland Ltd (fire door inspection, remedial repairs, replacements and fire stopping in Ireland). Fix the speech-to-text mistakes, remove repeats and filler words, and arrange what was said under clear headings with short bullet points, plus a list of actions. Keep every fact, number, name, door reference, room, date and measurement exactly as said. Never add facts, advice, standards or clause numbers that were not said. Irish and British spelling.
+Reply with only this JSON object:
+{"title": "short title, max 8 words", "summary": "two or three plain sentences", "sections": [{"heading": "", "points": [""]}], "actions": [{"text": "", "who": "who, if said, else empty", "when": "when, if said, else empty"}]}
+
+${context ? `Context: ${context}\n\n` : ''}Dictated note:
+${raw}`;
+  let x;
+  try { x = await s.json(prompt, { modelTier: 'quick', cache: false }); } catch (e) {
+    throw new Error(e?.code === 'not_granted' ? 'Claude was not allowed. Allow it when the app asks.' : e?.code === 'rate_limited' ? 'your Claude plan limit is reached for now, try later' : (e?.message || String(e)));
+  }
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  return { title: String(x?.title || ''), summary: String(x?.summary || ''),
+    sections: arr(x?.sections).map((q) => ({ heading: String(q?.heading || ''), points: arr(q?.points).map(String) })),
+    actions: arr(x?.actions).map((q) => ({ text: String(q?.text || ''), who: String(q?.who || ''), when: String(q?.when || '') })), cost: 0 };
 }
 async function askClaudePlan(text, s) {
   chat.items.push({ kind: 'user', text });
@@ -15964,9 +15982,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.145.3';
+const VERSION_TAG = 'app v0.145.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Ask Claude now works inside the Claude app with no API key: it uses your Claude plan, no extra cost.';
+const WHATS_NEW = 'Voice note Tidy up now works inside the Claude app with no API key: it uses your Claude plan, no extra cost.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

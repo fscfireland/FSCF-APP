@@ -2734,3 +2734,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   history chat.plan (system prompt put in front of the first question), modelTier default, cache false; not_granted / rate_limited
   messages. Uses his Claude plan: no API credits. The Claude app can't sync, so it answers from the Claude app's own copy of the data.
   GUIDE_REV 147 (text only). Live version 1798290707-ad6c (next base_version).
+- v0.145.4 (26 Dec 2026, owner: "can the voice notes tidy up use my plan too"): voice note Tidy up inside the Claude app with no API key →
+  tidyNotePlan (sample.json, same rules as drawingai.js tidyNote, JSON shape title / summary / sections / actions, modelTier quick, cost 0);
+  web address still needs the key. Cost note says which way it works.
