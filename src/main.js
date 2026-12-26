@@ -32,7 +32,7 @@ import { buildRams, ramsHtml, ramsPdf, WORKS, TRADES } from './rams.js';
 import { TALKS, LETTERS, quizScore, tbtPdf } from './toolbox.js';
 import { ASP_TITLE, ASP_INTRO, ASP_STEPS, ASP_ITEMS, ASP_SOURCE, aspPdf } from './aspergillus.js';
 import { SEED_TOOLS, TOOL_SEED_SRC } from './tool-seed.js';
-import { TOOL_PRICES, TOOL_PRICES2, TOOL_PRICES3, TOOL_ADDS, TOOL_PRICE_DATE, JOBOX, USED_PCT, USED_SEEN } from './tool-prices.js';
+import { TOOL_PRICES, TOOL_PRICES2, TOOL_PRICES3, TOOL_PRICES4, TOOL_ADDS, TOOL_PRICE_DATE, JOBOX, USED_PCT, USED_SEEN } from './tool-prices.js';
 import { QM_Q, QM_STOCK, QM_RECODE, QM_SRC } from './qmats.js';
 import { DMP_Q, DMP_STOCK, DMP_SRC, FAEM_Q, FAEM_STOCK, FAEM_SRC, EXFS_Q, EXFS_STOCK, EXFS_SRC } from './qmats-dmp.js';
 Object.assign(QM_Q, DMP_Q, FAEM_Q, EXFS_Q); // damper check materials per question (owner, 23 Dec 2026)
@@ -3946,7 +3946,7 @@ async function seedTools() {
 // only where Replacement cost (new) is blank; the note says where the figure came from.
 async function toolPrices() {
   if (isOperative()) return;
-  const todo = [['toolPrice1', TOOL_PRICES], ['toolPrice2', TOOL_PRICES2], ['toolPrice3', TOOL_PRICES3]].filter(([f]) => !lists[f]);
+  const todo = [['toolPrice1', TOOL_PRICES], ['toolPrice2', TOOL_PRICES2], ['toolPrice3', TOOL_PRICES3], ['toolPrice4', TOOL_PRICES4]].filter(([f]) => !lists[f]);
   if (!todo.length && lists.toolAdd1) return;
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
@@ -3964,7 +3964,7 @@ async function toolPrices() {
   for (const [id, val, how] of todo.flatMap(([, l]) => l)) {
     const t = await db.get('settings', id);
     if (!t || t.kind !== 'tool' || (t.newValue !== '' && t.newValue != null)) continue;
-    const note = `Replacement cost (new) €${val} ex VAT = guideline, ${how}, ${TOOL_PRICE_DATE}.`;
+    const note = `Replacement cost (new) €${val} ex VAT = guideline, ${how}${/\d{2}\/\d{2}\/\d{4}/.test(how) ? '' : ', ' + TOOL_PRICE_DATE}.`;
     await db.put('settings', { ...t, newValue: val, valuesAt: today(), notes: [t.notes, note].filter(Boolean).join('\n') });
     n++;
   }
@@ -3994,7 +3994,7 @@ async function joboxPicture() {
 }
 // Jobox + second-hand values (owner, 23 Dec 2026), tool-prices.js. Once per device each, owner only, blank boxes only.
 async function toolUsedValues() {
-  if (isOperative() || (lists.toolJobox1 && lists.toolUsed1)) return;
+  if (isOperative() || (lists.toolJobox1 && lists.toolUsed1 && lists.toolUsed2)) return;
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
   if (!lists.toolJobox1) {
@@ -4009,7 +4009,8 @@ async function toolUsedValues() {
     await saveLists({ toolJobox1: true });
   }
   let n = 0;
-  if (!lists.toolUsed1) {
+  // toolUsed2 (26 Dec 2026): the same rule again for tools priced since (blank boxes only)
+  if (!lists.toolUsed1 || !lists.toolUsed2) {
     const powered = /power|plant|measur/i;
     for (const t of (await db.all('settings')).filter((x) => x.kind === 'tool' && !x.retired)) {
       if ((t.usedValue !== '' && t.usedValue != null) || !(+t.newValue > 0)) continue;
@@ -4017,10 +4018,10 @@ async function toolUsedValues() {
       const pct = powered.test(t.cat || '') ? USED_PCT.power : USED_PCT.other;
       const raw = +t.newValue * pct, val = seen ? seen[0] : raw >= 10 ? Math.round(raw) : Math.round(raw * 100) / 100;
       const how = seen ? `used prices found online (${seen[1]})` : `estimate, ${pct * 100}% of the replacement cost (new), rule of thumb from used prices found online; age and condition not recorded`;
-      await db.put('settings', { ...t, usedValue: val, valuesAt: today(), notes: [t.notes, `Second-hand value €${val} = guideline, ${how}, ${TOOL_PRICE_DATE}.`].filter(Boolean).join('\n') });
+      await db.put('settings', { ...t, usedValue: val, valuesAt: today(), notes: [t.notes, `Second-hand value €${val} = guideline, ${how}, ${lists.toolUsed1 ? today().split('-').reverse().join('/') : TOOL_PRICE_DATE}.`].filter(Boolean).join('\n') });
       n++;
     }
-    await saveLists({ toolUsed1: true });
+    await saveLists({ toolUsed1: true, toolUsed2: true });
   }
   if (n) toast(`Second-hand values added to ${n} tools (Tools & stock)`);
   if (state.view === 'tools' && !document.querySelector('.modal-wrap')) renderTools();
@@ -15921,9 +15922,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.145.1';
+const VERSION_TAG = 'app v0.145.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Reports with videos now end with a short note that the video links work for 2 years.';
+const WHATS_NEW = 'Replacement and second-hand values added for the 24 tools you added since 21 Dec (batteries, chargers, saws, laser and more).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

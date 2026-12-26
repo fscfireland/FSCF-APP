@@ -95,6 +95,39 @@ export const TOOL_PRICES2 = [
 export const TOOL_PRICES3 = [
   ['tool-b570720c-4849-4a0a-b4bb-aba4efed12f2', 64, 'online average (DeWalt DE7024-XJ work support stop for the DE7023 / DE7033 mitre saw leg stand, not a whole stand: ITS £41.65, Data Power Tools £41.25, Lawson HIS £47.14, Klium €69.75–€72.89, RS Ireland €86.74, all ex VAT)'],
 ];
+// Fourth batch (owner, 26 Dec 2026: "need an update on tools value as I added more"): the tools added 21-26 Dec 2026 with no
+// figure, read from his Drive backup of 26/12/2026. Irish shop prices found 26/12/2026, inc-VAT figures divided by 1.23.
+const O4 = (shops) => `online average, 26/12/2026 (${shops})`;
+const E4 = 'estimate, typical shop price (not looked up), 26/12/2026';
+const B5 = O4('DeWalt DCB184 18V 5Ah: Keans, Murtaghs, DIY.ie, Toolfix, Power Tools Ireland');
+const B2 = O4('DeWalt DCB183 18V 2Ah: Toolfix, Hunt Office, Power Tools Ireland');
+const CH = O4('DeWalt DCB115 charger: Toolfix, Ted Johnsons, GHS Home Value, Watson Hire, Mallow Tools');
+export const TOOL_PRICES4 = [
+  ['tool-0864b488-610c-45a3-9697-bbd1606b639f', 59, O4('DeWalt DCB182 18V 4Ah: Power Tools Ireland, Toolfix, Walsh Plant, DIY.ie')],
+  ['tool-0ebd9dd0-b74e-4673-b2c6-5d82141b509d', 63, B5],
+  ['tool-6259839d-bb73-4f54-b1f1-9071e7eda501', 63, B5],
+  ['tool-8586ce42-47df-4cc9-81b7-58e2ebf65a32', 63, B5],
+  ['tool-f13d8c7a-3b81-451f-954d-13bd502d1698', 63, B5],
+  ['tool-133ffbd9-2723-49fe-8669-ab2f3f1e223e', 37, B2],
+  ['tool-4eaf938b-9636-4a1c-b035-f7bc1622bcf1', 37, B2],
+  ['tool-52e08a1c-73e2-4242-8b1e-836344b07ae9', 120, O4('DeWalt DCB546 54V FlexVolt 6Ah: Toolfix, Walsh Plant, Keans')],
+  ['tool-8d359cd6-05fd-4891-b0b3-51972e4fe069', 43, CH],
+  ['tool-c77651cb-78d4-4776-9d98-4590eb6d1af3', 43, CH],
+  ['tool-19b2dc0c-9238-4635-b9d6-6b42539ce42f', 504, 'priced as the bare DeWalt DCS520N (same as your other plunge saw; the batteries and charger of the T2 kit are listed as their own tools), online average (Mallow Tools, Toolfix), 23/12/2026'],
+  ['tool-32c77f68-df79-4ea3-997c-a55ce4db530a', 203, 'online average (DeWalt DCS369N bare: Keans, Walsh Plant, Drinagh Hardware), 23/12/2026'],
+  ['tool-80b8b6cc-2c28-468e-b88c-d4aa606d9f75', 178, 'online average (DeWalt DCS334N bare: Screwfix, Hunt Office, DIY.ie), 23/12/2026'],
+  ['tool-45b04f92-169d-4ac8-8348-8110f952c99f', 146, O4('DeWalt DCS391N bare: Tool Depot, Heavins, EPT, Walsh Plant, Ted Johnsons, Country Life, Stakelums')],
+  ['tool-569c0a31-4588-4193-bb33-0bd7099df301', 158, O4('model typed as DCP590, priced as the DeWalt DCP580N bare: Heavins, Keans, Tool Depot, Toolfix, Walsh Plant, Country Life, Woodies')],
+  ['tool-6230e623-2e5a-40e9-9673-bb51fb780c9f', 96, O4('DeWalt DCF887N bare: Keans, DIY.ie, Walsh Plant, Ted Johnsons, Mallow Tools, Tool Depot')],
+  ['tool-e96a10ff-b840-4a42-9206-4f1ce059b747', 102, 'model typed as DC796, priced as the DeWalt DCD796N bare (Toolfix, Walsh Plant, Keans), 23/12/2026'],
+  ['tool-3d0aab99-61e5-4f82-a835-e52e54952494', 150, 'estimate, 26/12/2026: no Irish price found for the DeWalt DCW600N bare (RS UK £227 ex VAT is a trade list price; the DCW604NT with two bases is about €324 ex VAT in Ireland)'],
+  ['tool-3fd6bd0d-ce8b-41c8-a42d-50a9eb02a52f', 115, O4('DeWalt DW088K: Caulfield Industrial, McMahons, TJ O\'Mahony, Screwfix, Walsh Plant, Toolfix, Tool Depot')],
+  ['tool-06be8239-338c-48bf-b1c6-22920fa498fc', 76, O4('110V 3.3kVA site transformer: McMahons, MicksGarage (Draper)')],
+  ['tool-97e9ddfe-70c2-4dc6-a128-c3002f20a4ec', 59, O4('110V 25m heavy duty reel / lead: Toolfix, Walsh Plant, Electrical Wholesaler, MicksGarage')],
+  ['tool-6cfa8047-edd6-4d55-94c5-4e64514e0630', 44, O4('Stanley 70kg folding hand truck: Keans, Farnell Ireland, aio.lv')],
+  ['tool-7b448bb9-1a1b-4c82-a178-61ad88747105', 35, E4 + ', the kit case only (DeWalt TSTAK case from the DCK206M2T kit); the drills are listed as their own tools'],
+  ['tool-8c760986-72d7-47f2-88c5-a60b1ee119bb', 12, E4],
+];
 // Tools added by request (owner, 23 Dec 2026: "add the mitre saw leg stand and price it"). Model assumed from the DE7024-XJ
 // arm he owns, which is made for the DE7023. [id, name, make, ident, cat, € ex VAT, how found]
 export const TOOL_ADDS = [

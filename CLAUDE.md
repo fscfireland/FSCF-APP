@@ -2721,3 +2721,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   report work for 2 years from the date the report was made. After that, ask FSCF Ireland Ltd for a new copy of the report." (uses
   VIDEO_LINK_YEARS), printed small after a thin rule at the end of the inspection report, remedial PDFs and door logbook, only when
   the PDF has a video. doccontrol revs on FSCF-REP-01 / 02 / 03. Live version 1798289138-3e1d (next base_version).
+- v0.145.2 (26 Dec 2026, owner: "need an update on tools value as I added more"): tool-prices.js TOOL_PRICES4 (flag toolPrice4) = the 24 tools
+  added 21-26 Dec 2026 with no figure (read from his Drive backup 26/12/2026: DeWalt batteries / chargers, DCS520 track saw, DCS369, DCS334,
+  DCS391, planer (typed DCP590, priced as DCP580N), DCF887, DC796 (as DCD796), DCW600 router (estimate, no Irish price), DW088 laser, 110V
+  transformer, 110V 25m lead, Stanley trolley, TSTAK case, speed square); Irish shop prices 26/12/2026 ÷ 1.23. toolUsedValues runs again
+  (flag toolUsed2, blank boxes only, same 50 % / 30 % rule). Added: €2,532 new / €1,122 second-hand. Two 5Ah batteries carry the same serial
+  N552474 (possibly entered twice: asked the owner).
