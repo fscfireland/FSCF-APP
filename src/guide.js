@@ -15,7 +15,7 @@ async function loadShots() {
 }
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '147';
+export const GUIDE_REV = '148';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [

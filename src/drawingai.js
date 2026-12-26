@@ -82,11 +82,28 @@ async function crop(bitmap, sx, sy, sw, sh, maxSide) {
 }
 
 function client(apiKey) {
+  // Inside the Claude app with no key the caller passes the page's `sample` function: the owner's Claude plan (26 Dec 2026).
+  if (typeof apiKey === 'function') return { plan: apiKey };
   // The key is the owner's own, kept on this device and sent only to Anthropic.
   return new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 3 });
 }
 
+async function askPlan(s, imageB64, text, schema) {
+  const bin = atob(imageB64); const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const prompt = `${SYSTEM}\n\n${text}\n\nReply with only one JSON object that follows this JSON schema (every required key present):\n${JSON.stringify(schema)}`;
+  try {
+    return await s.json(prompt, { images: [new Blob([u8], { type: 'image/jpeg' })], modelTier: 'complex', cache: false });
+  } catch (e) {
+    const err = new Error(e?.code === 'not_granted' ? 'Claude was not allowed: allow it when the app asks'
+      : e?.code === 'rate_limited' ? 'your Claude plan limit is reached for now, try again later' : (e?.message || String(e)));
+    err.code = e?.code;
+    throw err;
+  }
+}
+
 async function ask(api, imageB64, text, schema, usage, effort = 'medium') {
+  if (api.plan) return askPlan(api.plan, imageB64, text, schema);
   const res = await api.beta.messages.create({
     model: AI_MODEL,
     max_tokens: 16000,
@@ -173,16 +190,17 @@ List every fire door you can see in this part. Give the centre of each door open
   onProgress(`Looking for doors… ${done} of ${tiles.length} parts done${done ? ' (carrying on from last time)' : ''}`);
   // three at a time; one failing doesn't throw away the others
   let failed = null;
-  for (let i = 0; i < tiles.length; i += 3) {
-    const rs = await Promise.allSettled(tiles.slice(i, i + 3).map((t, j) => run(t, i + j)));
+  const step = api.plan ? 1 : 3; // the Claude plan: one part at a time
+  for (let i = 0; i < tiles.length; i += step) {
+    const rs = await Promise.allSettled(tiles.slice(i, i + step).map((t, j) => run(t, i + j)));
     failed ||= rs.find((x) => x.status === 'rejected')?.reason;
-    if (failed && failed.status === 401) break;
+    if (failed && (failed.status === 401 || failed.code === 'not_granted' || failed.code === 'rate_limited')) break;
   }
   bmp.close?.();
   if (failed) {
     const left = tiles.length - Object.keys(cache.tiles).length;
     const why = failed.error?.error?.message || failed.message || String(failed);
-    const e = new Error(`Stopped: ${why}. ${tiles.length - left} of ${tiles.length} parts are saved; run Find doors again to finish the other ${left} without paying again for those done.`);
+    const e = new Error(`Stopped: ${why}. ${tiles.length - left} of ${tiles.length} parts are saved; run Find doors again to finish the other ${left}${api.plan ? '' : ' without paying again for those done'}.`);
     e.status = failed.status;
     throw e;
   }

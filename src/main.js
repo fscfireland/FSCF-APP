@@ -974,9 +974,21 @@ const readerCost = (plan) => {
 
 // Run the drawing reader on one plan, saving each finished section on the plan
 // so an interrupted run carries on later without paying twice.
+// The drawing reader's credentials: the owner's API key, else inside the Claude app his Claude plan (sample with images;
+// owner, 26 Dec 2026), else null.
+async function aiCred() {
+  if (lists.aiKey) return lists.aiKey;
+  const s = await planSampler();
+  if (!s) return null;
+  const l = await s.limits?.().catch(() => null);
+  return l?.images ? s : null;
+}
+const AI_COST_NOTE = (cred) => (typeof cred === 'function'
+  ? `<p class="cost-note">${icon('spark')} <span><b>Uses your Claude plan</b> (no API key, no extra cost). Large drawings take longer: one part at a time.</span></p>`
+  : `<p class="cost-note">${icon('spark')} <span><b>Cost will be charged to your account.</b> The drawing reader is billed by Anthropic to the account of the API key in Settings.</span></p>`);
 async function readPlan(plan, onProgress) {
   const p = await db.get('plans', plan.id);
-  const res = await aiDoors(p.blob, lists.aiKey, onProgress, p.readerCache || null, async (cache) => {
+  const res = await aiDoors(p.blob, await aiCred(), onProgress, p.readerCache || null, async (cache) => {
     const cur = await db.get('plans', plan.id);
     if (cur) await db.put('plans', { ...cur, readerCache: cache });
   });
@@ -1010,20 +1022,22 @@ function noKeyDialog() {
   return dialog({
     title: 'Drawing reader not set up',
     body: `<p>This drawing is a scan or flat image, so the doors can't be read from its text. The <b>drawing reader</b> uses Claude (Anthropic's AI) to look at the drawing and find the fire doors.</p>
-      <p class="small">It needs your own Anthropic API key, added once in <b>Settings › Drawing reader</b>. Each drawing read is charged to your account by Anthropic.</p>`,
+      <p class="small">Open the app from your Claude link to use your Claude plan (no extra cost), or add your own Anthropic API key once in <b>Settings › Drawing reader</b>: each drawing read is then charged to your account by Anthropic.</p>`,
     buttons: [{ label: 'Not now', value: false }, { label: 'Open Settings', value: 'set', kind: 'primary' }],
   }).then((r) => { if (r.value === 'set') go({ view: 'settings' }); });
 }
 
 // From the drawing's menu: find doors on a drawing already in a project
 async function findDoorsOnPlan(plan) {
-  if (!lists.aiKey) return noKeyDialog();
+  const cred = await aiCred();
+  if (!cred) return noKeyDialog();
+  const onPlan = typeof cred === 'function';
   const existing = await db.byIndex('doors', 'planId', plan.id);
   const r = await dialog({
     title: `Find fire doors on "${plan.name}"`,
     body: `<p>Claude looks over the drawing and adds a pin at each fire door it finds, with the rating as the door type and the room as the location. Takes 1–4 minutes; keep the app open on this screen.</p>
-      ${priced() ? `<p class="small">Estimated cost: about <b>${usd(readerCost(plan))}</b>${plan.readerCache ? ' (part of it was read last time and is not charged again)' : ''}.</p>` : ''}
-      <p class="cost-note">${icon('spark')} <span><b>Cost will be charged to your account.</b> The drawing reader is billed by Anthropic to the account of the API key in Settings.</span></p>
+      ${priced() && !onPlan ? `<p class="small">Estimated cost: about <b>${usd(readerCost(plan))}</b>${plan.readerCache ? ' (part of it was read last time and is not charged again)' : ''}.</p>` : ''}
+      ${AI_COST_NOTE(cred)}
       ${existing.length ? `<p class="small">This drawing already has ${existing.length} pin${existing.length === 1 ? '' : 's'}. Doors found right next to one of them are skipped.</p>` : ''}`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Find doors', value: true, kind: 'primary' }],
   });
@@ -1039,7 +1053,7 @@ async function findDoorsOnPlan(plan) {
     bz.done();
     await dialog({
       title: n ? `${n} door${n === 1 ? '' : 's'} added` : 'No new doors found',
-      body: `<p>${n ? 'Check each pin is in the right spot: press and hold a pin to drag it, and delete any that are not fire doors.' : 'Nothing new was found. You can add pins by hand with Add.'}</p>${priced() ? `<p class="muted small">Drawing reader cost about US$${res.costUsd.toFixed(2)}.</p>` : ''}`,
+      body: `<p>${n ? 'Check each pin is in the right spot: press and hold a pin to drag it, and delete any that are not fire doors.' : 'Nothing new was found. You can add pins by hand with Add.'}</p>${priced() && res.costUsd ? `<p class="muted small">Drawing reader cost about US$${res.costUsd.toFixed(2)}.</p>` : ''}`,
       buttons: [{ label: 'OK', value: true, kind: 'primary' }],
     });
     go({ view: 'plan', projectId: plan.projectId, planId: plan.id });
@@ -1053,10 +1067,12 @@ async function findDoorsOnPlan(plan) {
 
 // From the home page: a whole new project from a drawing
 async function importFromDrawing(file, { manual = false } = {}) {
+  const cred = manual ? null : await aiCred();
+  const onPlan = typeof cred === 'function';
   const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
   const r = await dialog({
     title: manual ? 'New project: I\'ll pin it myself' : 'New project from a drawing',
-    body: `${manual ? '<p class="small">The drawing is added with no pins, and nothing is charged. Open it and tap <b>Add door</b> to drop your own pins.</p>' : `<p class="small">The app adds a drawing for each page and a pin at every fire door it can find, with its rating and room. For CAD PDFs the text is read on this phone for free; for scanned drawings and photos the <b>drawing reader</b> (Claude) is used${lists.aiKey ? '' : ' once it is set up in Settings'}.</p>`}
+    body: `${manual ? '<p class="small">The drawing is added with no pins, and nothing is charged. Open it and tap <b>Add door</b> to drop your own pins.</p>' : `<p class="small">The app adds a drawing for each page and a pin at every fire door it can find, with its rating and room. For CAD PDFs the text is read on this phone for free; for scanned drawings and photos the <b>drawing reader</b> (Claude) is used${cred ? '' : ' once it is set up in Settings'}.</p>`}
       <label class="field"><span>Site</span><input name="site" required value="${esc(file.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' '))}"></label>
       <div class="grid2"><label class="field"><span>Client</span><input name="client" placeholder="e.g. HSE"></label>
         <label class="field"><span>Inspection date</span><input type="date" name="date" value="${today()}"></label></div>
@@ -1064,12 +1080,12 @@ async function importFromDrawing(file, { manual = false } = {}) {
       <label class="field"><span>Inspection frequency</span><select name="frequency">${freqOpts('')}</select><small class="muted">Each door's next inspection due date is worked out from its inspection date.</small></label>
       <label class="field"><span>Inspection type</span><select name="kind">${kindIds().map((k) => `<option value="${k}" ${k === 'fd' ? 'selected' : ''}>${esc(kindName(k))}</option>`).join('')}</select></label>
       ${buildingField('')}
-      ${lists.aiKey && !manual ? `<label class="check-line"><input type="checkbox" name="ai" checked> Auto-pin pages with no readable text using the drawing reader</label><p class="cost-note">${icon('spark')} <span><b>Cost will be charged to your account.</b> The drawing reader is billed by Anthropic to the account of the API key in Settings.</span></p>` : ''}`,
+      ${cred && !manual ? `<label class="check-line"><input type="checkbox" name="ai" checked> Auto-pin pages with no readable text using the drawing reader</label>${AI_COST_NOTE(cred)}` : ''}`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Create project', value: true, kind: 'primary' }],
   });
   if (r.value !== true) return;
   const kind = r.data.kind || 'fd';
-  const useAi = !manual && !!(lists.aiKey && r.data.ai);
+  const useAi = !manual && !!(cred && r.data.ai);
   const bz = busy(manual ? 'Adding the drawing…' : 'Reading the drawing…');
   let cost = 0;
   let total = 0;
@@ -1109,8 +1125,8 @@ async function importFromDrawing(file, { manual = false } = {}) {
         title: `Read ${scanned.length === 1 ? 'this drawing' : 'which drawings'}?`,
         body: `<p class="small">${scanned.length === 1 ? 'It has' : 'These have'} no readable text, so the drawing reader (Claude) will look for the doors. Untick cover sheets, notes and legend pages. Each takes 1–4 minutes; keep the app open.</p>
           <div class="pick-list">${scanned.map((pl, i) => `<label class="pick pick-page"><input type="checkbox" name="pg_${i}" checked>
-            ${thumbs[i] ? `<img alt="" src="${thumbs[i]}">` : ''}<span><b>${esc(pl.name)}</b>${priced() ? `<small>about ${usd(readerCost(pl))}</small>` : ''}</span></label>`).join('')}</div>
-          ${priced() && scanned.length > 1 ? `<p class="small">All ticked: about <b>${usd(scanned.reduce((a, pl) => a + readerCost(pl), 0))}</b></p>` : ''}
+            ${thumbs[i] ? `<img alt="" src="${thumbs[i]}">` : ''}<span><b>${esc(pl.name)}</b>${priced() && !onPlan ? `<small>about ${usd(readerCost(pl))}</small>` : ''}</span></label>`).join('')}</div>
+          ${priced() && !onPlan && scanned.length > 1 ? `<p class="small">All ticked: about <b>${usd(scanned.reduce((a, pl) => a + readerCost(pl), 0))}</b></p>` : ''}
           <p class="cost-note">${icon('spark')} <span><b>Cost will be charged to your account.</b> The drawing reader is billed by Anthropic to the account of the API key in Settings.</span></p>`,
         buttons: [{ label: 'Skip for now', value: false }, { label: 'Read ticked drawings', value: true, kind: 'primary' }],
       });
@@ -1148,7 +1164,7 @@ async function importFromDrawing(file, { manual = false } = {}) {
       title: total ? `${total} door${total === 1 ? '' : 's'} found` : 'Project created',
       body: `<ul class="sheet-list small">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
         ${total ? '<p>Each door has a pin, numbered from 001, with the rating as its door type and the room as its location. <b>Check each one</b>: press and hold a pin to drag it into place, and delete any that are not fire doors.</p>' : ''}
-        ${needAi ? `<p class="small">${lists.aiKey ? 'To read the others later' : 'Scanned pages need the drawing reader. Set it up in <b>Settings › Drawing reader</b>, then'}: open the drawing's menu on the Plans tab and tap <b>Find doors…</b>. Anything already read is not charged again.</p>` : ''}
+        ${needAi ? `<p class="small">${cred ? 'To read the others later' : 'Scanned pages need the drawing reader. Set it up in <b>Settings › Drawing reader</b>, then'}: open the drawing's menu on the Plans tab and tap <b>Find doors…</b>. Anything already read is not charged again.</p>` : ''}
         ${cost && priced() ? `<p class="muted small">Drawing reader cost about US$${cost.toFixed(2)}.</p>` : ''}`,
       buttons: [{ label: 'Open the drawing', value: true, kind: 'primary' }],
     });
@@ -14251,11 +14267,12 @@ async function newSketchPlan(project, plans, target) {
 // Photo of a plan → rooms (roadmap 14 Dec 2026): Claude reads the photo once (owner's API key, billed to his account), the app
 // tidies the rooms into a sketch; returns {sketch, zones, title} or null. Without a key it explains how to set one up.
 async function sketchFromPhoto() {
-  if (!lists.aiKey) {
+  const cred = await aiCred();
+  if (!cred) {
     const r = await dialog({
       title: 'Photo of a plan: not set up yet',
       body: `<p>Claude (Anthropic's AI) reads the photo and redraws each room and corridor as a sketch plan, with the room names and fire alarm zones printed on it. You then check it and type one wall length to set the scale.</p>
-        <p class="small">It needs your own Anthropic API key, added once in <b>Settings › Drawing reader</b>. Each photo read is charged to your account by Anthropic. Until then, start sketching by hand.</p>`,
+        <p class="small">Open the app from your Claude link to use your Claude plan (no extra cost), or add your own Anthropic API key once in <b>Settings › Drawing reader</b> (each photo read is then charged to your account by Anthropic). Until then, start sketching by hand.</p>`,
       buttons: [{ label: 'Not now', value: false }, { label: 'Open Settings', value: 'set', kind: 'primary' }],
     });
     if (r.value === 'set') go({ view: 'settings' });
@@ -14265,8 +14282,8 @@ async function sketchFromPhoto() {
     title: 'Photo of a plan',
     body: `<label class="field"><span>Photo or scan of the plan</span><input type="file" name="file" accept="image/*"></label>
       <p class="small muted">A straight, sharp photo of the whole plan works best (lay it flat, fill the screen, no glare). Rooms, corridors, room names and fire alarm zones are read; doors and pins are not.</p>
-      ${priced() ? '<p class="small">Estimated cost: about <b>US$0.10–0.40</b> per photo.</p>' : ''}
-      <p class="cost-note">${icon('spark')} <span><b>Cost will be charged to your account.</b> The drawing reader is billed by Anthropic to the account of the API key in Settings.</span></p>`,
+      ${priced() && typeof cred !== 'function' ? '<p class="small">Estimated cost: about <b>US$0.10–0.40</b> per photo.</p>' : ''}
+      ${AI_COST_NOTE(cred)}`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Read the plan', value: true, kind: 'primary' }],
   });
   if (r.value !== true) return null;
@@ -14275,12 +14292,12 @@ async function sketchFromPhoto() {
   const bz = busy('Starting the drawing reader…');
   const release = await keepAwake();
   try {
-    const read = await (await reader()).readPlanPhoto(file, lists.aiKey, bz.update);
+    const read = await (await reader()).readPlanPhoto(file, cred, bz.update);
     const sketch = roomsFromReader(read, read.widthM > 3 ? read.widthM : 40);
     if (!sketch.rooms.length) { toast('No rooms could be read from that photo: try a sharper, straighter one', 'error'); return null; }
     const zones = (read.zones || []).filter((z) => String(z.no || '').trim()).map((z) => ({ no: String(z.no).replace(/^z(one)?\s*/i, '').trim(), name: String(z.name || '').trim().toUpperCase() }));
     const left = (read.rooms || []).length - sketch.rooms.length;
-    await dialog({ title: 'Plan read', body: `<p><b>${sketch.rooms.length} room${sketch.rooms.length === 1 ? '' : 's'}</b> read${zones.length ? ` and <b>${zones.length} fire alarm zone${zones.length === 1 ? '' : 's'}</b> (added to the site's zones)` : ''}${priced() ? ` · cost about ${usd(read.costUsd)}` : ''}.</p>
+    await dialog({ title: 'Plan read', body: `<p><b>${sketch.rooms.length} room${sketch.rooms.length === 1 ? '' : 's'}</b> read${zones.length ? ` and <b>${zones.length} fire alarm zone${zones.length === 1 ? '' : 's'}</b> (added to the site's zones)` : ''}${priced() && read.costUsd ? ` · cost about ${usd(read.costUsd)}` : ''}.</p>
       ${left > 0 ? `<p class="small">${left} more ${left === 1 ? 'was' : 'were'} too small or overlapped another room and ${left === 1 ? 'was' : 'were'} left out: draw ${left === 1 ? 'it' : 'them'} in by hand.</p>` : ''}
       <p class="small muted">Check the rooms against the photo, then tap a wall and type its real length: that sets the scale for the whole plan.</p>`, buttons: [{ label: 'Open the plan', value: true, kind: 'primary' }] });
     return { sketch, zones, title: read.title || '' };
@@ -15982,9 +15999,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.145.4';
+const VERSION_TAG = 'app v0.145.5';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Voice note Tidy up now works inside the Claude app with no API key: it uses your Claude plan, no extra cost.';
+const WHATS_NEW = 'The drawing reader (Find doors) and Photo of a plan now work inside the Claude app with no API key: they use your Claude plan.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -18695,6 +18712,7 @@ async function renderSettings() {
       <div class="set-group"><h2>Drawing reader</h2></div>
       <section class="panel">
         <p class="muted small">Finds the fire doors on scanned drawings and photos of drawings, using Claude (Anthropic's AI). Add your own Anthropic API key: make one at console.anthropic.com › API keys, and add some credit there. The key stays on this phone and is sent only to Anthropic.${priced() ? ' Roughly US$0.30–0.80 per drawing.' : ' Each drawing read is charged to the account.'}</p>
+        <p class="small"><b>No key needed inside the Claude app:</b> opened from your Claude link, the drawing reader, Photo of a plan, Ask Claude, voice note Tidy up and receipt reading use your Claude plan at no extra cost. A saved key is used first.</p>
         ${lists.aiKey ? `<p class="small"><b>Key saved</b> (ending …${esc(lists.aiKey.slice(-4))})</p>` : ''}
         <label class="field"><span>${lists.aiKey ? 'Replace key' : 'Anthropic API key'}</span><input id="s-aikey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
         <div class="row-btns">

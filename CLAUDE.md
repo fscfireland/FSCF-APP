@@ -2737,3 +2737,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.145.4 (26 Dec 2026, owner: "can the voice notes tidy up use my plan too"): voice note Tidy up inside the Claude app with no API key →
   tidyNotePlan (sample.json, same rules as drawingai.js tidyNote, JSON shape title / summary / sections / actions, modelTier quick, cost 0);
   web address still needs the key. Cost note says which way it works. Live version 1798290881-64a4 (next base_version).
+- v0.145.5 (26 Dec 2026, owner: "yes do the drawing reader and sketch too"): drawingai.js client(fn) → {plan}; ask → askPlan (sample.json with
+  the tile JPEG as an image, SYSTEM + prompt + the JSON schema in words, modelTier complex, cost 0); aiDoors reads one part at a time on the
+  plan and stops on not_granted / rate_limited. main.js aiCred() = lists.aiKey, else planSampler() when limits().images, else null; used by
+  readPlan / findDoorsOnPlan / importFromDrawing / sketchFromPhoto; AI_COST_NOTE(cred) says which way; cost lines only when costUsd > 0.
+  noKeyDialog + Settings › Drawing reader say that inside the Claude app no key is needed (a saved key is used first). GUIDE_REV 148.
