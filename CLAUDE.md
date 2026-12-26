@@ -2716,4 +2716,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   not signed in / offline / inside Claude / not synced). report.js door photos: a video with no hand-pasted link gets it ("tap to
   play", copper play button, doc.link); repair photos (remedial PDF) and logbook.js photo grid too. Anyone holding the PDF can play
   the video (no sign-in) until the link ends; re-make the report for fresh links. Lightbox wording updated. Tested with a stand-in
-  Supabase ($S/rt/vid.cjs). GUIDE_REV 146 (text only).
+  Supabase ($S/rt/vid.cjs). GUIDE_REV 146 (text only). Live version 1798287843-e7ca (next base_version).
