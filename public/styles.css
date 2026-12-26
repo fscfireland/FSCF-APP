@@ -3113,3 +3113,12 @@ body.gloves .vc-btn { width: 64px; height: 64px; }
 .smap-list .q-main b, .smap-list .q-main small { overflow-wrap: anywhere; }
 .smap-list .doc-row > .btn { flex: none; }
 .smap-box { max-width: 100%; }
+
+/* v0.146.0 clear opening calculator (owner, 26 Dec 2026: "sections not in line with each other"): every box in a row
+   at the same height and the same size, labels kept to two lines above it, hints under it, figures never split */
+.co-grid { align-items: start; gap: 0 10px; }
+.co-grid .co-f { display: grid; grid-template-rows: auto 46px auto; align-content: start; margin-bottom: 12px; min-width: 0; }
+.co-grid .co-f > span { min-height: 2.7em; display: flex; align-items: flex-end; line-height: 1.3; }
+.co-grid .co-f > input { height: 46px; min-height: 0; box-sizing: border-box; width: 100%; }
+.co-grid .co-f > small { margin-top: 4px; line-height: 1.3; }
+.co-row b { white-space: nowrap; }

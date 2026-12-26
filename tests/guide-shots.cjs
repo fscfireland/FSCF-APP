@@ -98,6 +98,7 @@ const SPEC = [
   ['A site › Doors tab', { go: 'doors' }],
   ['A site › Doors tab › Labels', { go: 'doors', sel: '#door-labels' }],
   ['A site › Doors tab › Logbook', { go: 'doors', sel: '#door-logbook' }],
+  ['A site › Doors tab › Installation certificate', { go: 'doors', sel: '#site-icert' }],
   ['A site › Doors tab › Door types', { go: 'doors', sel: '#door-types' }],
   ['A site › Doors tab › Materials needed', { go: 'doors', sel: '#site-mats' }],
   ['A site › Doors tab › Safety file pack', { go: 'doors', sel: '#site-sfpack' }],

@@ -76,11 +76,11 @@ export function coForm(p0 = {}) {
   return `<div class="co">
     <div class="co-res" id="co-res"></div>
     <h4 class="co-h">Requirement</h4>
-    ${sel('reqmode', 'Which rules', p.reqmode, [['other', 'Other buildings (TGD M Table 3)'], ['dwelling', 'Dwelling (TGD M Table 5)'], ['manual', 'Manual figure']])}
+    ${sel('reqmode', 'Which rules', p.reqmode, [['other', 'Other buildings (Table 3)'], ['dwelling', 'Dwelling (Table 5)'], ['manual', 'Manual figure']])}
     <div data-co="dwelling">${sel('dwType', 'Door', p.dwType, [['habitable', 'Habitable room or WC'], ['entrance', 'Entrance door'], ['steps', 'Room reached only by steps or stairs']])}</div>
     <div data-co="other">${sel('otType', 'Door', p.otType, [['internal', 'Internal or other door'], ['lobby', 'External or lobby door, public building'], ['cp', 'Changing places toilet entrance']])}
       ${tick('existing', 'Existing building, full width not practicable', p.existing)}</div>
-    <div class="co-grid" data-co="corr">${num('corrW', 'Corridor / access route width (mm)', p.corrW)}<div>${tick('headOn', 'Straight-on (head-on) approach', p.headOn)}</div></div>
+    <div data-co="corr"><div class="co-grid">${num('corrW', 'Corridor / access route width (mm)', p.corrW)}</div>${tick('headOn', 'Straight-on (head-on) approach', p.headOn)}</div>
     <div data-co="manual">${num('req', 'Minimum clear width (mm)', p.req)}</div>
     <p class="small muted co-why" id="co-why"></p>
     <h4 class="co-h">Opening</h4>

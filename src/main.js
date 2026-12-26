@@ -13425,6 +13425,65 @@ async function privacyExport() {
   const name = safeName(`Privacy export ${r.data.q} ${today()}`) + '.json';
   if (await confirmBox(`${n} record${n === 1 ? '' : 's'} found`, `In: ${Object.entries(out).map(([k, v]) => `${k} ${v.length}`).join(', ')}. Save the file to check it? Other places (email, Drive, paper) are searched by hand: use the Subject access request record form.`, 'Save file', false)) await saveFile(name, blob);
 }
+// Fire door installation certificate (owner, 26 Dec 2026, mock-up approved): from the site's doors marked for replacement,
+// numbered FSCF-IC-YYYY-NNN (lists.icNext per year), optional SAMPLE watermark, signatures on the phone. src/installcert.js
+async function installCert(project, doors, plans) {
+  doors = [...doors].filter((d) => !d.deleted).sort((a, b) => (a.pinNo || 0) - (b.pinNo || 0));
+  if (!doors.length) return toast('No doors here yet');
+  const reps = doors.filter((d) => d.replacement);
+  const y = new Date().getFullYear();
+  const nextNo = Number((lists.icNext || {})[y]) || 1;
+  const custs = await customerList().catch(() => []);
+  const cust = custs.find((c) => c.code === (project.customerCode || '').toUpperCase());
+  const planName = Object.fromEntries(plans.map((p) => [p.id, p.name || 'Drawing']));
+  const drawingsOf = (ds) => [...new Set(ds.map((d) => planName[d.planId]).filter(Boolean))].join(', ');
+  const iso = (s) => (s ? fmtDate(s) : '');
+  const tick = (d) => `<label class="lab-opt"><input type="checkbox" name="d-${esc(d.id)}" value="1" ${d.replacement || !reps.length ? 'checked' : ''}> ${esc(d.ref || padNo(d.pinNo))}${d.location ? ' · ' + esc(d.location) : ''}${d.replacement ? '' : ' <small class="muted">(not marked for replacement)</small>'}</label>`;
+  const r = await dialog({
+    title: 'Installation certificate',
+    body: `<p class="small">A4 certificate for the doorsets installed on this site: project, door counts, checks with their references, declaration and signatures, then the door schedule. No prices.</p>
+      <fieldset class="lab-set"><legend>Doors on the certificate (${reps.length ? reps.length + ' marked for replacement' : 'none marked for replacement'})</legend><div class="lab-pick">${doors.map(tick).join('')}</div></fieldset>
+      <label class="field"><span>Certificate no.</span><input name="no" value="FSCF-IC-${y}-${String(nextNo).padStart(3, '0')}"></label>
+      <label class="field"><span>Project name</span><input name="project" value="${esc(project.site || '')}"></label>
+      <label class="field"><span>Site address</span><input name="address" value="${esc(project.address || '')}"></label>
+      <label class="field"><span>Client</span><input name="client" value="${esc(cust?.company || cust?.name || project.client || '')}"></label>
+      <div class="info-grid"><label class="field"><span>Job no.</span><input name="job" placeholder="e.g. B-014"></label><label class="field"><span>Order / PO no.</span><input name="po"></label>
+      <label class="field"><span>Our quote</span><input name="quote"></label><label class="field"><span>Area / floors</span><input name="area"></label>
+      <label class="field"><span>Works started</span><input type="date" name="started"></label><label class="field"><span>Completed</span><input type="date" name="completed" value="${today()}"></label></div>
+      <label class="field"><span>Doorset certificate / range (all doors)</span><input name="range" placeholder="e.g. maker, range, CF 1234"></label>
+      <label class="lab-opt"><input type="checkbox" name="sample" value="1"> SAMPLE watermark (copy for client information, not valid)</label>
+      <label class="lab-opt"><input type="checkbox" name="sign" value="1" checked> Sign on this device now (installer, client, FSCF)</label>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Make certificate', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true) return;
+  const pick = doors.filter((d) => r.data['d-' + d.id]);
+  if (!pick.length) return toast('No doors picked');
+  const sample = !!r.data.sample;
+  const sigs = {};
+  if (r.data.sign && !sample) {
+    sigs.installer = await signaturePad({ title: 'Lead installer signs', name: lists.inspector || '' });
+    sigs.client = await signaturePad({ title: 'Client signs (optional: Cancel to leave blank)', name: '' });
+    sigs.fscf = await signaturePad({ title: 'For and on behalf of FSCF Ireland Ltd', name: 'Mark Crosby', askName: false, saved: lists.signature });
+  }
+  const bz = busy('Making the certificate…');
+  try {
+    const { installCertPdf } = await import('./installcert.js');
+    const info = { no: r.data.no.trim(), date: fmtDate(today()), project: r.data.project, address: r.data.address, client: r.data.client, job: r.data.job, po: r.data.po, quote: r.data.quote, area: r.data.area,
+      drawings: drawingsOf(pick), started: iso(r.data.started), completed: iso(r.data.completed), range: r.data.range, sample, sigs, fscfName: 'Mark Crosby', fscfPos: 'Director', company: { cro: lists.companyCro || '', office: lists.companyOffice || '' } };
+    const doc = await installCertPdf(pick, await pdfLists(), info);
+    const blob = doc.output('blob');
+    const name = safeName(`${sample ? 'SAMPLE ' : ''}Installation certificate ${info.no} ${project.site || ''}`) + '.pdf';
+    await addBlob(project.id, blob, name, 'Certificates');
+    if (!sample && info.no === `FSCF-IC-${y}-${String(nextNo).padStart(3, '0')}`) await saveLists({ icNext: { ...(lists.icNext || {}), [y]: nextNo + 1 } });
+    bz.done();
+    const file = new File([blob], name, { type: 'application/pdf' });
+    const share = canShareFile(file);
+    const r2 = await dialog({ title: 'Certificate ready', body: `<p>${pick.length} door${pick.length === 1 ? '' : 's'} · saved in the site's Files › Certificates.</p>`,
+      buttons: [{ label: 'Save PDF', value: 'save' }, ...(share ? [{ label: 'Share', value: 'share', kind: 'primary' }] : [{ label: 'Done', value: false, kind: 'primary' }])] });
+    if (r2.value === 'share') await navigator.share({ files: [file], title: name }).catch(() => {});
+    else if (r2.value === 'save') await saveFile(name, blob);
+  } catch (err) { bz.done(); toast(err.message || 'Could not make the certificate', 'error'); }
+}
 async function doorLogbook(project, doors, one = false) {
   doors = [...doors].filter((d) => !d.deleted).sort((a, b) => (a.pinNo || 0) - (b.pinNo || 0));
   if (!doors.length) return toast('No doors here yet');
@@ -14421,6 +14480,7 @@ function renderDoorsTab(body, project, plans, doors) {
       <button class="btn sm" id="door-labels">${SCAN_ICON} Labels</button>
       <button class="btn sm" id="door-logbook">${icon('report')} Logbook</button>
       <button class="btn sm" id="door-types">${icon('door')} Door types</button>
+      <button class="btn sm dt-wide" id="site-icert">${icon('report')} Installation certificate</button>
       <button class="btn sm" id="site-forms">${icon('check')} Forms</button>
       <button class="btn sm dt-wide" id="site-mats">${icon('list')} Materials needed</button>
       ${isOperative() ? '' : `<button class="btn sm dt-wide" id="site-sfpack">${icon('report')} Safety file pack</button>`}
@@ -14474,6 +14534,7 @@ function renderDoorsTab(body, project, plans, doors) {
   $('#door-types', body)?.addEventListener('click', () => doorTypesSheet(project));
   $('#site-mats', body)?.addEventListener('click', () => failMaterials(project, doors, plans));
   $('#site-sfpack', body)?.addEventListener('click', () => safetyFilePack(project));
+  $('#site-icert', body)?.addEventListener('click', () => installCert(project, doors, plans));
   $('#fs-register', body)?.addEventListener('click', () => fstopRegister(project));
   $('#site-forms', body)?.addEventListener('click', () => go({ view: 'forms', projectId: project.id }));
   $('#add-nodraw', body)?.addEventListener('click', async () => {
@@ -15999,9 +16060,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.145.6';
+const VERSION_TAG = 'app v0.146.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Settings › Backup has Restore the latest Drive backup: one tap brings in a backup made in the Claude app.';
+const WHATS_NEW = 'Site › Doors tab › Installation certificate (A4, with an optional SAMPLE watermark). Clear opening calculator boxes now line up.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

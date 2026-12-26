@@ -2756,3 +2756,20 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   lines left blank (no typed signatures), box "SIGNED FOR AND ON BEHALF OF FSCF IRELAND LTD" (name, position, signature, date), line
   "own certificate, not a third-party installer certification scheme". Owner asked whether it follows industry standard: no set
   Irish format; contents match what installer scheme certificates normally hold. Awaiting the go-ahead to build.
+- v0.146.0 (26 Dec 2026, owner: "build it into the app but remove the checked by FSCF Ireland top right"): INSTALLATION CERTIFICATE.
+  `src/installcert.js` installCertPdf (FSCF-IC-01 REV 0, doccontrol 'oth-icert'): A4, double charcoal / copper frame with corner
+  marks, banner, page 1 = project grid, door count tiles (total, up to 3 ratings, leaves / pairs via gaps.js isPair), door types
+  line (FSCF-DT-01), IC_CHECKS (8 checks with refs: BS 8214:2026 cl. 8, 10.2–10.5, 13, 12, 14 as in the install RAMS; TGD M 2022
+  1.2.4.2; photos = FSCF practice), IC_DECL (wording to confirm), refs line, "own certificate, not a third-party scheme" line,
+  signature boxes installer + client, "SIGNED FOR AND ON BEHALF OF FSCF IRELAND LTD" (Mark Crosby, Director); page 2+ = door
+  schedule (pin, location, type, rating, leaf, size h × w, doorset cert = door.attrs.cert or the dialog's range, label tagNo),
+  products from the doors' replacement details (no prices), handover pack; footer CRO / registered office blanks (lists.companyCro
+  / companyOffice, not set yet) + round logo; SAMPLE watermark option. No corner seal (owner). main.js installCert(project, doors,
+  plans): Site › Doors tab button #site-icert; doors marked for replacement ticked; number FSCF-IC-YYYY-NNN (lists.icNext per
+  year, only raised for a real certificate with the suggested number); signatures on the device (signaturePad; FSCF uses the
+  saved signature); PDF to the site's Files › Certificates. GUIDE_REV 150.
+  CLEAR OPENING CALCULATOR (owner: "some of the sections are not in line with each other"): boxes in a row were at different
+  heights and stretched (labels wrapping differently, hints under one box). CSS block "v0.146.0" at the end of styles.css: every
+  .co-grid field = label (2 lines, bottom aligned) / 46 px box / hint; head-on tick on its own line under the corridor width;
+  breakdown figures never split; "Which rules" options shortened (Table 3 / Table 5). Checked S9+ and Tab S4 (all boxes in a row
+  same top and height). LESSON: measure box tops / heights per row, a screenshot glance missed it.
