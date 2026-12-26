@@ -64,7 +64,7 @@ import {
   collLabel, listCollections, activeCollection, plansIn, suggestName, copyCollection, renameCollection, deleteCollection,
   splitColl, joinColl, isFolderPick, inColl, listFolders, sectionLabel, renameFolder,
 } from './collections.js';
-import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, fileToDrive, driveDownload, driveError, DRIVE_REASONS, driveStatus } from './backup.js';
+import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, fileToDrive, driveDownload, driveError, DRIVE_REASONS, driveStatus, checkBackup, latestDriveBackup } from './backup.js';
 import { VAT_DRIVE_2026 } from './vat-drive-2026.js';
 import { VAT_REF, RC_NOTE, SUB_RC_NOTE, SUB_RC_RATE, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, ACCT_RULES, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf, vatYearPdf, vatBankPdf, mergePdfs, NOCLAIM_REF } from './vat.js';
 import { COMPANY as CO_INFO } from './compdocs.js';
@@ -88,7 +88,7 @@ const tidyNote = async (...a) => (await reader()).tidyNote(...a);
 import { notePdf } from './notes.js';
 import { guidePdf, GUIDE, GUIDE_REV, GUIDE_DATE, AUDIENCES } from './guide.js';
 import { BRAND_BANNER, BRAND_ROUND, OLD_BANNER_TAIL, LTD_BANNER_TAIL } from './brandlogo.js';
-import { LABEL_KINDS, labelsPdf, monoLogo, tagNo, tagLink, tagFrom, doorIdFrom, startCamera, decodePhoto, doorLink, nfcSupported, nfcWrite, nfcRead, NFC_HELP } from './labels.js';
+import { LABEL_KINDS, labelsPdf, monoLogo, tagNo, tagLink, tagFrom, doorIdFrom, startCamera, decodePhoto, doorLink, qrSvg, nfcSupported, nfcWrite, nfcRead, NFC_HELP } from './labels.js';
 import { LIB, DEFAULT_LIB_FOLDERS, DEFAULT_FILE_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
 import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
 import { fmtSize as fmtBytes } from './media.js';
@@ -802,6 +802,7 @@ async function renderProjects() {
   toolsTile().catch(() => {});
   hsTile().catch(() => {});
   cdocNotice().catch(() => {});
+  setTimeout(() => restoreTestNotice().catch(() => {}), 11000);
   $('#ask-claude')?.addEventListener('click', () => go({ view: 'assistant' }));
   $('#my-pricing')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) go({ view: 'pricing' }); });
   $('#qk-cont')?.addEventListener('click', async () => {
@@ -4849,6 +4850,54 @@ async function cdocFile(x) {
   return f?.blob ? f : null;
 }
 // owner's devices only: one notice a day on Home when a document has expired or expires within 30 days
+// v0.144.0 BACKUP RESTORE TEST (owner, 26 Dec 2026): read a backup and check it without changing anything here
+// (backup.js checkBackup); the date of the last good test is kept (lists.restoreTestAt) and Home reminds every 3 months
+// (RESTORE_TEST_DAYS, FSCF practice: the owner's own choice of interval, roadmap E4).
+const RESTORE_TEST_DAYS = 90;
+function restoreTestLine() {
+  const at = lists.restoreTestAt;
+  if (!at) return '<span class="bk-warn">Not tested yet.</span>';
+  const days = Math.floor((Date.now() - new Date(at)) / 864e5);
+  return days > RESTORE_TEST_DAYS ? `<span class="bk-warn">Last tested ${esc(fmtDate(at.slice(0, 10)))}: due again.</span>` : `Last tested ${esc(fmtDate(at.slice(0, 10)))}.`;
+}
+async function runBackupTest(files) {
+  const b = busy('Checking the backup…');
+  let r;
+  try { r = await checkBackup(files); } catch (err) { b.done(); return toast(err?.message || 'Could not read the backup', 'error'); }
+  b.done();
+  if (!r.parts.length) return toast(r.notBackup.length ? `${r.notBackup.join(', ')} is not an FSCF Ireland Ltd app backup.` : 'No backup picked.', 'error');
+  const nos = [...new Set(r.partNos)].sort((x, y) => x - y);
+  const max = nos.length ? nos[nos.length - 1] : 1;
+  const gaps = []; for (let i = 1; i <= max; i++) if (!nos.includes(i)) gaps.push(i);
+  const ok = !r.badBlobs.length && !r.missing.length && !gaps.length;
+  const c = r.counts;
+  const mb = (r.blobBytes / 1048576).toFixed(1);
+  const li = (xs) => `<ul class="small">${xs.slice(0, 12).map((x) => `<li>${esc(x)}</li>`).join('')}${xs.length > 12 ? `<li>…and ${xs.length - 12} more</li>` : ''}</ul>`;
+  const html = `<div class="bk-res ${ok ? 'ok' : 'bad'}"><b>${ok ? 'This backup can be put back in full.' : 'This backup has a problem.'}</b></div>
+    <p class="small">Made ${esc(r.exportedAt ? new Date(r.exportedAt).toLocaleString('en-IE') : '?')} · ${r.parts.length} file${r.parts.length === 1 ? '' : 's'}${max > 1 ? ` (parts ${nos.join(', ')})` : ''}</p>
+    <p class="small">${c.projects} sites · ${c.plans} drawings · ${c.doors} pins · ${c.photos} photos · ${c.files} files · ${c.quotes} quotes &amp; invoices · ${c.settings} other records (timesheets, stock, tools, VAT, forms, settings…)</p>
+    <p class="small">${r.blobs} pictures and files inside it (${mb} MB): ${r.badBlobs.length ? `<b>${r.badBlobs.length} can't be read</b>` : 'every one opens'}.</p>
+    ${r.badBlobs.length ? li(r.badBlobs) : ''}
+    ${gaps.length ? `<p class="small"><b>Part${gaps.length === 1 ? '' : 's'} ${gaps.join(', ')} not picked.</b> Pick every part with the same date and time.</p>` : ''}
+    ${r.missing.length ? `<p class="small"><b>${r.missing.length} thing${r.missing.length === 1 ? '' : 's'} on this device made before the backup but not in it:</b></p>${li(r.missing)}` : ''}
+    ${r.newer ? `<p class="small muted">${r.newer} record${r.newer === 1 ? ' was' : 's were'} made or changed on this device after the backup (they go in the next one).</p>` : ''}
+    ${r.leftOut ? `<p class="small muted">${r.leftOut} video${r.leftOut === 1 ? ' is' : 's are'} not in backups (too big for a backup file); online sync keeps them on the web address.</p>` : ''}
+    <p class="small muted">Nothing on this device was changed. To put a backup back for real, use Restore from file(s).</p>`;
+  if (ok && !gaps.length) await saveLists({ restoreTestAt: new Date().toISOString() });
+  await dialog({ title: 'Backup test', body: html, buttons: [{ label: 'Close', value: true, kind: 'primary' }] });
+  const box = $('#s-bktest-box p'); if (box) box.innerHTML = `<b>Test a backup</b> · checks a backup can be put back, without changing anything on this device. ${restoreTestLine()}`;
+}
+async function restoreTestNotice() {
+  if (isOperative() || !lists.lastDriveAt) return;
+  const day = today();
+  if (lists.restoreNoticeDay === day) return;
+  const at = lists.restoreTestAt;
+  if (at && Date.now() - new Date(at) < RESTORE_TEST_DAYS * 864e5) return;
+  if (!at && Date.now() - new Date(lists.lastDriveAt) < 7 * 864e5 && lists.restoreNoticeDay) return;
+  await saveLists({ restoreNoticeDay: day });
+  toastAction(at ? 'Backup test due: it is 3 months since a backup was last checked.' : 'Your backups have never been tested. Check one can be put back?', 'Test now', () => go({ view: 'settings', focus: 's-bktest-box' }));
+}
+
 async function cdocNotice() {
   if (isOperative()) return;
   const day = today();
@@ -5047,7 +5096,11 @@ async function clearOpeningDialog(init = {}, forDoor = false) {
 async function renderTools() {
   thumbUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
   const tools = await toolList();
-  const lowStock = (await stockList()).filter((x) => stockLow(x)).length;
+  const stockAll = await stockList();
+  const lowStock = stockAll.filter((x) => stockLow(x)).length;
+  // v0.144.0 (owner, 26 Dec 2026: "a stock value price in the Tools and stock tab"): stock value = qty × cost each (stockCost, ex VAT)
+  const stockVal = stockAll.reduce((a, x) => a + (Number(x.qty) || 0) * stockCost(x), 0);
+  const stockIn = stockAll.filter((x) => Number(x.qty) > 0).length;
   const q = (state.q || '').toLowerCase();
   const shown = tools.filter((t) => !q || [t.name, t.ident, t.make, t.cat, t.kept].join(' ').toLowerCase().includes(q));
   const firstPhoto = {};
@@ -5059,7 +5112,7 @@ async function renderTools() {
     </header>
     <main class="page">
       <div class="row-btns"><button type="button" class="btn primary" id="tool-add">${icon('plus')} Add tool</button><button type="button" class="btn" id="go-stock">${icon('list')} Stock list${lowStock ? ` <span class="lad-pill lp-overdue">${lowStock} low</span>` : ''}</button><button type="button" class="btn" id="tool-pdf">${icon('file')} Tools list &amp; value PDF</button></div>
-      ${priced() && tools.some((t) => t.newValue || t.usedValue) ? (() => { const live = tools.filter((t) => !t.retired); return `<p class="small tool-tot">Tools in use: <b>${euro(live.reduce((a, t) => a + (Number(t.newValue) || 0), 0))}</b> to replace new · <b>${euro(live.reduce((a, t) => a + (Number(t.usedValue) || 0), 0))}</b> second-hand <span class="muted">(ex VAT, guideline values)</span></p>`; })() : ''}
+      ${priced() ? (() => { const live = tools.filter((t) => !t.retired); const nv = live.reduce((a, t) => a + (Number(t.newValue) || 0), 0); const uv = live.reduce((a, t) => a + (Number(t.usedValue) || 0), 0); return `<div class="tool-vals" id="ts-vals"><div><small>Stock value</small><b>${euro(stockVal)}</b><small>${stockIn} of ${stockAll.length} item${stockAll.length === 1 ? '' : 's'} in stock</small></div><div><small>Tools to replace new</small><b>${euro(nv)}</b><small>second-hand ${euro(uv)}</small></div><div><small>Stock + tools</small><b>${euro(stockVal + nv)}</b><small>at replace-new values</small></div></div><p class="small muted">All ex VAT. Stock value = quantity in stock × cost each (your unit cost, else the preferred supplier's price, else the cheapest supplier, else the price list). Tool values are guideline figures.</p>`; })() : (!isOperative() && lists.libPin ? `<p class="small muted">Stock and tool values show when you unlock with your PIN.</p>` : '')}
       ${tools.length > 6 ? `<label class="field"><span>Search</span><input id="tool-q" value="${esc(state.q || '')}" placeholder="e.g. drill, gauge, van" autocomplete="off"></label>` : ''}
       <div class="tool-list">${shown.map((t) => { const st = toolStatus(t); const f = firstPhoto[t.id]; return `<button type="button" class="tool-row" data-id="${esc(t.id)}">
         <span class="tool-pic">${f ? `<img alt="" src="${thumbUrl(f)}">` : icon('camera')}</span>
@@ -5251,6 +5304,7 @@ async function drawSyncPanel() {
       ${st.role ? '' : '<p class="small warn-text">This account has no access yet. The owner adds operatives; the very first sign-in becomes the owner.</p>'}
       <p class="muted small">${st.lastSync ? `Last synced ${esc(new Date(st.lastSync).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}` : 'Not synced yet'}${st.lastError ? ` · <span class="warn-text">Last try: ${esc(st.lastError)}</span>` : ''}</p>
       <div class="row-btns"><button class="btn primary" id="sy-now">${icon('cloud')} Sync now</button><button class="btn ghost" id="sy-out">Sign out</button></div>
+      <div id="sy-mfa"></div>
       ${st.role === 'owner' ? '<div id="sy-space"></div>' : ''}
       ${st.role === 'owner' ? '<div id="sy-people"><p class="muted small">Loading people…</p></div>' : ''}
       ${st.role === 'operative' ? '<p class="small">Signed in as an <b>operative</b>: prices, costs, quotes and the business pages are hidden on this device.</p>' : ''}
@@ -5263,12 +5317,13 @@ async function drawSyncPanel() {
       <div class="row-btns"><button class="btn primary" id="sy-in">Sign in</button><button class="btn" id="sy-new">Create account</button></div>
       <p class="muted small">First time: Create account, click the link in the email Supabase sends you, then Sign in here. The first person to sign in becomes the owner.</p>`;
   drawSpace();
+  if (st.user) drawMfa().catch((err) => { const b = $('#sy-mfa'); if (b) b.innerHTML = `<p class="small muted">Two-step sign-in: can't check right now (${esc(err.message)}).</p>`; });
   $('#sy-in', el)?.addEventListener('click', async () => {
     const email = $('#sy-email').value.trim(); const pass = $('#sy-pass').value;
     if (!email || !pass) return toast('Enter your email and password', 'error');
     const bz = busy('Signing in…');
     try {
-      const role = await sync.signIn(email, pass);
+      const role = await signInWith(email, pass, bz);
       myRole = role;
       await saveLists({ syncEmail: email });
       bz.done();
@@ -5297,6 +5352,70 @@ async function drawSyncPanel() {
     if (!(await confirmBox('Sign out?', 'Everything stays on this device. Changes made while signed out are sent the next time you sign in.'))) return;
     await sync.signOut(); myRole = null; drawSyncPanel();
   });
+}
+// ---------- two-step sign-in (v0.144.0, owner 26 Dec 2026, roadmap B4) ----------
+// Password + a 6-digit code from an authenticator app (Google Authenticator / Microsoft Authenticator) on the person's phone.
+async function signInWith(email, pass, bz) {
+  try { return await sync.signIn(email, pass); }
+  catch (err) { if (err?.code !== 'mfa') throw err; bz?.done(); return askMfaCode(); }
+}
+async function askMfaCode() {
+  for (let tries = 0; tries < 5; tries++) {
+    const r = await dialog({ title: 'Two-step sign-in', body: `<p>Open your authenticator app and type the 6-digit code for <b>FSCF Ireland Ltd</b>.</p>${tries ? '<p class="small warn-text">That code did not work. Codes change every 30 seconds: type the one showing now.</p>' : ''}<label class="field"><span>Code</span><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9 ]*" required autofocus></label><p class="small muted">Lost the phone with the app? Sign in on a device that has a second phone set up, or ask your Supabase admin to remove two-step sign-in from your account (Supabase › Authentication › Users).</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Sign in', value: true, kind: 'primary' }] });
+    if (r.value !== true) { sync.mfaCancel(); throw new Error('Sign in cancelled'); }
+    const code = String(r.data?.code || '').replace(/\D/g, '');
+    if (code.length < 6) continue;
+    const bz = busy('Checking the code…');
+    try { const role = await sync.mfaVerify(code); bz.done(); return role; }
+    catch (err) { bz.done(); if (!/invalid|code|expired|422|400/i.test(err.message)) { sync.mfaCancel(); throw err; } }
+  }
+  sync.mfaCancel(); throw new Error('Too many wrong codes. Sign in again.');
+}
+async function drawMfa() {
+  const box = $('#sy-mfa');
+  if (!box) return;
+  const m = await sync.mfaInfo();
+  box.innerHTML = m.on
+    ? `<div class="mfa-box on"><b>${icon('check')} Two-step sign-in is on</b><p class="small">Signing in on a new device asks for the code from your authenticator app as well as the password.</p>
+        <ul class="small">${m.factors.map((f) => `<li>${esc(f.name)}${f.at ? ` · set up ${esc(fmtDate(f.at.slice(0, 10)))}` : ''}</li>`).join('')}</ul>
+        <div class="row-btns"><button type="button" class="btn sm" id="mfa-add">${icon('plus')} Add another phone</button><button type="button" class="btn ghost sm" id="mfa-off">Turn off</button></div>
+        <p class="small muted">Tip: add a second phone or tablet, so losing one phone never locks you out.</p></div>`
+    : `<div class="mfa-box"><b>Two-step sign-in is off</b><p class="small">Your prices, VAT records, customers and staff files are online. With two-step sign-in, someone who learns your password still can't get in without the code on your phone.</p>
+        <div class="row-btns"><button type="button" class="btn primary sm" id="mfa-on">Turn on two-step sign-in</button></div></div>`;
+  $('#mfa-on', box)?.addEventListener('click', () => mfaSetUp());
+  $('#mfa-add', box)?.addEventListener('click', () => mfaSetUp(true));
+  $('#mfa-off', box)?.addEventListener('click', async () => {
+    if (m.aal !== 'aal2') return toast('Sign out and sign in again with your code first, then turn it off.', 'error');
+    if (!(await confirmBox('Turn off two-step sign-in?', 'Signing in will need only your password again.', 'Turn off', true))) return;
+    const bz = busy('Turning it off…');
+    try { for (const f of m.factors) await sync.mfaRemove(f.id); bz.done(); toast('Two-step sign-in turned off'); } catch (err) { bz.done(); toast(err.message, 'error'); }
+    drawMfa();
+  });
+}
+async function mfaSetUp(another = false) {
+  const bz = busy('Getting ready…');
+  let f;
+  try { f = await sync.mfaEnrol(`${another ? 'Phone' : 'Phone'} ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`); } catch (err) { bz.done(); return toast(/aal2/i.test(err.message) ? 'Sign out and sign in again with your code first.' : 'Could not start: ' + err.message, 'error'); }
+  bz.done();
+  const secret = f.secret.replace(/(.{4})/g, '$1 ').trim();
+  for (let tries = 0; tries < 5; tries++) {
+    const r = await dialog({ title: another ? 'Add another phone' : 'Turn on two-step sign-in', body: `<ol class="small mfa-steps">
+        <li>On the phone, install <b>Google Authenticator</b> or <b>Microsoft Authenticator</b> (free, Play Store).</li>
+        <li>In the app tap <b>+</b> › <b>Scan a QR code</b> and scan this:</li></ol>
+      <div class="mfa-qr">${qrSvg(f.uri, 190)}</div>
+      <p class="small">On this same phone: <a href="${esc(f.uri)}" class="btn sm">Open in the authenticator app</a></p>
+      <p class="small">Or type this key into the app (Enter a setup key, time based):<br><b class="keep-case mfa-key">${esc(secret)}</b></p>
+      ${tries ? '<p class="small warn-text">That code did not work. Type the code showing now (it changes every 30 seconds).</p>' : ''}
+      <label class="field"><span>3. The 6-digit code the app now shows</span><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></label>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Turn on', value: true, kind: 'primary' }] });
+    if (r.value !== true) { try { await sync.mfaRemove(f.id); } catch { /* not finished */ } return drawMfa(); }
+    const code = String(r.data?.code || '').replace(/\D/g, '');
+    if (code.length < 6) continue;
+    const b2 = busy('Checking the code…');
+    try { await sync.mfaConfirm(f.id, code); b2.done(); await dialog({ title: 'Two-step sign-in is on', body: '<p>From now on, signing in on a new device asks for the code from your authenticator app.</p><p><b>Don\'t lose access:</b> add a second phone or tablet too (Add another phone), and keep the app on your phone when you change phones (Google Authenticator can move its codes to a new phone).</p><p class="small muted">If the database rule file supabase/mfa.sql has not been run yet, run it once in Supabase › SQL Editor: that is what makes the database itself refuse a sign-in without the code.</p>', buttons: [{ label: 'OK', value: true, kind: 'primary' }] }); return drawMfa(); }
+    catch (err) { b2.done(); if (!/invalid|code|expired|422|400/i.test(err.message)) { toast(err.message, 'error'); return drawMfa(); } }
+  }
+  try { await sync.mfaRemove(f.id); } catch { /* */ }
+  toast('Too many wrong codes: try again', 'error'); drawMfa();
 }
 // The owner's people: operatives sign in on their own phones (roadmap 3)
 async function drawPeople() {
@@ -7318,7 +7437,7 @@ async function renderSiteMap() {
       <div id="smap-card"></div>
       ${noLoc.length ? `<details class="fold" ${withLoc.length ? '' : 'open'}><summary><b>Sites without a location</b> <span class="muted">${noLoc.length}</span></summary>
         <p class="small muted">A site gets its location from the first sign-in on site, or ${canSet ? 'tap Place on map and then tap the map where the site is' : 'the owner places it on the map'}.</p>
-        <div class="doc-list">${noLoc.map((p) => `<div class="doc-row"><span class="q-main"><b>${esc(p.site || 'Untitled site')}</b><small>${esc([p.client, p.address].filter(Boolean).join(' · ') || 'No address')}</small></span>${canSet ? `<button type="button" class="btn sm smap-set" data-id="${esc(p.id)}">${icon('pin')} Place on map</button>` : ''}</div>`).join('')}</div></details>` : ''}
+        <div class="doc-list smap-list">${noLoc.map((p) => `<div class="doc-row"><span class="q-main"><b>${esc(p.site || 'Untitled site')}</b><small>${esc([p.client, p.address].filter(Boolean).join(' · ') || 'No address')}</small></span>${canSet ? `<button type="button" class="btn sm smap-set" data-id="${esc(p.id)}">${icon('pin')} Place on map</button>` : ''}</div>`).join('')}</div></details>` : ''}
     </main>`;
   $('#back').onclick = () => history.back();
   let placing = null;
@@ -7484,7 +7603,7 @@ async function renderGate(st) {
     const email = $('#gt-email').value.trim(); const pass = $('#gt-pass').value;
     if (!email || !pass) return toast('Enter your email and password', 'error');
     const bz = busy('Signing in…');
-    try { const role = await sync.signIn(email, pass); await saveLists({ syncEmail: email }); bz.done(); done(role); }
+    try { const role = await signInWith(email, pass, bz); await saveLists({ syncEmail: email }); bz.done(); done(role); }
     catch (err) { bz.done(); toast('Sign in failed: ' + err.message, 'error'); }
   });
   $('#gt-forgot')?.addEventListener('click', async () => {
@@ -15802,9 +15921,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.143.0';
+const VERSION_TAG = 'app v0.144.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Forms: fire safety assessment survey, building fire safety log, chemical and dust assessment, PPE and face-fit, yearly reviews, staff file, data breach and subject access records. Site › Doors › Safety file pack. Settings › Privacy';
+const WHATS_NEW = 'Two-step sign-in (Settings › Online sync), Test a backup (Settings › Backup), stock value on Tools & stock, and a faster first open after updates.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -18545,6 +18664,13 @@ async function renderSettings() {
           <button class="btn primary" id="s-backup-drive">${icon('cloud')} Back up everything to Google Drive</button>
           <label class="btn">Restore from file(s)<input type="file" accept="application/json,.json" id="s-restore" multiple hidden></label>
         </div>
+        <div class="bk-test" id="s-bktest-box">
+          <p class="small"><b>Test a backup</b> · checks a backup can be put back, without changing anything on this device. ${restoreTestLine()}</p>
+          <div class="row-btns">
+            <button class="btn sm" id="s-bktest-drive">${icon('cloud')} Test the latest Drive backup</button>
+            <label class="btn sm">Test backup file(s)<input type="file" accept="application/json,.json" id="s-bktest" multiple hidden></label>
+          </div>
+        </div>
         <label class="check-line"><input type="checkbox" id="s-autobk" ${lists.autoBackup ? 'checked' : ''}> Try to back up to Google Drive once a day by itself</label>
         <p class="muted small">It only tries while the app is open on this device (never while it is closed), and only when Google Drive can be reached. ${googleHere() ? '<b>On the web address that means you must be signed in to Google</b> (Settings › Google), and the sign-in runs out after about an hour, so most days it will not run by itself: tap <b>Backup</b> on Home and sign in when asked.' : 'Inside the Claude app it uses Claude\'s Google Drive connection.'} Check the Backup button on Home: orange = 2 days since the last Drive backup, red = 3 days or more. Turns on after your first Google Drive backup on this device.${lists.autoBackupIssue ? ` <b class="warn-text">Last automatic backup didn't run: ${esc(DRIVE_REASONS[lists.autoBackupIssue] || DRIVE_REASONS.error)}</b>` : ''}</p>
         <p class="muted small">Google Drive backups go in the <b>16 FSCF IRELAND APP BACKUPS</b> folder: every site, drawing, pin, photo, file, quote and your settings. Big backups are split into parts; to restore, pick all the parts together. Videos over 50 MB stay on the device. Last upload to Google Drive: <b>${(lists.lastDriveAt || (lists.driveBackupFolder && lists.lastBackupAt)) ? esc(new Date(lists.lastDriveAt || lists.lastBackupAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })) : 'never from this device'}</b>.${lists.lastFileAt ? ` Last backup file saved on this device: ${esc(new Date(lists.lastFileAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}.` : ''}${lists.autoBackupIssue ? ` Why Drive didn't work: ${esc(DRIVE_REASONS[lists.autoBackupIssue] || DRIVE_REASONS.error)}` : ''}</p>
@@ -18790,6 +18916,7 @@ async function renderSettings() {
     });
   };
   drawQs();
+  if (state.focus === 's-bktest-box') setTimeout(() => $('#s-bktest-box')?.scrollIntoView({ block: 'center' }), 80);
   if (state.focus === 's-defs') setTimeout(() => $('#s-defs')?.closest('.panel')?.scrollIntoView({ block: 'start' }), 80);
   if (state.focus === 's-qs') setTimeout(() => $('#s-qs')?.closest('.panel')?.scrollIntoView({ block: 'start' }), 50);
   if (state.focus === 's-cats') setTimeout(() => { $('#s-cats')?.closest('.panel')?.scrollIntoView({ block: 'start' }); $('#s-cats')?.focus(); }, 50);
@@ -19050,6 +19177,18 @@ async function renderSettings() {
     else toast(e.target.checked ? 'Automatic backup on' : 'Automatic backup off');
   };
   drawFieldsEditor($('#s-fields'));
+  $('#s-bktest').onchange = async (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) await runBackupTest(fs); };
+  $('#s-bktest-drive').onclick = async () => {
+    const b = busy('Getting the latest backup from Google Drive…');
+    let got;
+    try { got = await latestDriveBackup((m) => b.update(m)); } catch (err) { got = { why: 'download', msg: err?.message }; }
+    b.done();
+    if (got.files) return runBackupTest(got.files);
+    const why = got.why === 'none' ? 'No backup was found in the 16 FSCF IRELAND APP BACKUPS folder.'
+      : got.why === 'download' ? `Google Drive would not send the backup${got.msg ? ` (${got.msg})` : ''}. Inside the Claude app big backups can be too large to send: open Google Drive, download the newest backup file(s) (every part with the same date and time), then use Test backup file(s).`
+        : DRIVE_REASONS[got.why] || DRIVE_REASONS.error;
+    toast(why, 'error');
+  };
   $('#s-restore').onchange = async (e) => {
     const fs = [...e.target.files];
     e.target.value = '';
@@ -19369,7 +19508,7 @@ async function start() {
   // a link from a Supabase email (forgot password / confirm account): take it before the sign-in page shows
   const authLink = sync.authLinkFrom(location.hash);
   if (authLink) history.replaceState(history.state, '', location.pathname + location.search);
-  if (authLink && !authLink.error) { try { await sync.takeAuthLink(authLink); } catch (err) { toast('The email link did not work: ' + err.message, 'error'); } }
+  if (authLink && !authLink.error) { try { await sync.takeAuthLink(authLink); if (await sync.mfaCheckSaved()) await askMfaCode(); } catch (err) { toast('The email link did not work: ' + err.message, 'error'); } }
   render();
   if (authLink?.error) setTimeout(() => toast('The email link did not work (' + authLink.error + '). Ask for a new one: Forgot password.', 'error'), 600);
   else if (authLink?.type === 'recovery') setTimeout(() => newPassword().catch((err) => console.error(err)), 700);

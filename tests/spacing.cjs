@@ -34,7 +34,7 @@ module.exports = (p) => p.evaluate(() => {
   const btns = [];
   for (const e of document.querySelectorAll(SEL)) {
     if (e.closest('svg') || e.parentElement?.closest(SEL)) continue; // a button inside a button counts once
-    if (e.closest('.mk-tools, .sk-wrap, .viewer, .leaflet, .map-wrap, .tabbar')) continue; // drawing toolbars / map: own layout
+    if (e.closest('.mk-tools, .sk-wrap, .viewer, .leaflet, .map-wrap, .tabbar, .hs-alert')) continue; // drawing toolbars / map: own layout
     const r = vis(e); if (r) btns.push([e, r]);
   }
   const fields = [];

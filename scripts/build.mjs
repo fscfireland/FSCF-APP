@@ -45,6 +45,11 @@ await build({
   legalComments: 'none',
 });
 
+// App guide pictures: a separate file, fetched only when a guide PDF is made (src/guide.js loadShots)
+const { SHOTS } = await import('../src/guideshots.js');
+const shotsJson = JSON.stringify(SHOTS).replace(/[\u007f-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')); // ASCII only, like app.js (the page may be read without a charset)
+writeFileSync(join(out, 'guideshots.json'), shotsJson);
+
 // Single-file version for the Claude artifact preview
 const css = readFileSync(join(out, 'styles.css'), 'utf8');
 const js = readFileSync(join(out, 'app.js'), 'utf8').replace(/<\/script/gi, '<\\/script');
@@ -57,6 +62,7 @@ ${css}
 </style>
 <div id="app"></div>
 <div id="sheet-root"></div>
+<script>window.__FSCF_SHOTS__ = ${shotsJson.replace(/<\/script/gi, '<\\/script')};</script>
 <script>
 ${js}
 </script>

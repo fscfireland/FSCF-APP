@@ -25,6 +25,23 @@ function deserialise(rec) {
   return out;
 }
 
+// Photos and files kept outside a site: My files ('library'), team receipt photos ('expenses') and anything else not tied to
+// one of the sites being backed up. v0.144.0 (restore test, 26 Dec 2026): before this only My files was included, so team
+// receipt photos were never in a backup.
+async function looseRecords(projects) {
+  const ids = new Set(projects.map((p) => p.id));
+  const live = new Set((await db.all('projects')).map((p) => p.id));
+  const out = [];
+  for (const store of ['files', 'photos']) {
+    for (const r of await db.all(store)) {
+      if (ids.has(r.projectId)) continue; // already in with its site
+      if (r.projectId && live.has(r.projectId)) continue; // a site not picked for this backup
+      out.push([store, r]);
+    }
+  }
+  return out;
+}
+
 async function collectBackup(projects, { library = false } = {}) {
   const data = { format: FORMAT, version: 1, exportedAt: new Date().toISOString(), projects: [], plans: [], doors: [], photos: [], files: [] };
   let videosLeftOut = 0;
@@ -42,9 +59,9 @@ async function collectBackup(projects, { library = false } = {}) {
     }
   }
   if (library) {
-    for (const r of await db.byIndex('files', 'projectId', 'library')) {
-      if (r.size > 50 * 1048576) { videosLeftOut++; continue; }
-      data.files.push(await serialise(r));
+    for (const [store, r] of await looseRecords(projects)) {
+      if ((store === 'photos' && r.kind === 'video') || r.size > 50 * 1048576) { videosLeftOut++; continue; }
+      data[store].push(await serialise(r));
     }
   }
   if (library) data.quotes = await db.all('quotes'); // quotes & invoices made in the app
@@ -172,9 +189,9 @@ export async function backupToDrive(projects, { library = false, folderId = '', 
       }
     }
     if (library) {
-      for (const r of await db.byIndex('files', 'projectId', 'library')) {
-        if (r.size > 50 * 1048576) { videosLeftOut++; continue; }
-        yield ['files', r];
+      for (const [store, r] of await looseRecords(projects)) {
+        if ((store === 'photos' && r.kind === 'video') || r.size > 50 * 1048576) { videosLeftOut++; continue; }
+        yield [store, r];
       }
     }
   }
@@ -317,4 +334,87 @@ export async function driveDownload(fileId) {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return { blob: new Blob([bytes], { type: type || 'application/pdf' }), title: meta.title || '' };
+}
+
+// v0.144.0 (owner, 26 Dec 2026: "test that a backup actually restores"): read a backup's part files and check them WITHOUT
+// changing anything on this device: every part opens, every photo / drawing / file inside it can be turned back into a file,
+// and everything this device holds that was made before the backup is in it. Returns a report for the Settings dialog.
+const WORD = { projects: 'Site', plans: 'Drawing', doors: 'Pin', photos: 'Photo', files: 'File', quotes: 'Quote / invoice', settings: 'Record' };
+export async function checkBackup(files) {
+  const rep = { parts: [], partNos: [], counts: { projects: 0, plans: 0, doors: 0, photos: 0, files: 0, quotes: 0, settings: 0 }, blobs: 0, blobBytes: 0, badBlobs: [], notBackup: [], exportedAt: '', missing: [], newer: 0, leftOut: 0 };
+  const seen = { projects: new Set(), plans: new Set(), doors: new Set(), photos: new Set(), files: new Set(), quotes: new Set(), settings: new Set() };
+  for (const f of files) {
+    let data;
+    try { data = JSON.parse(await f.text()); } catch { rep.notBackup.push(f.name || 'file'); continue; }
+    if (data?.format !== FORMAT) { rep.notBackup.push(f.name || 'file'); continue; }
+    rep.parts.push(f.name || 'file');
+    if (data.part) rep.partNos.push(data.part);
+    if (!rep.exportedAt || (data.exportedAt || '') < rep.exportedAt) rep.exportedAt = data.exportedAt || rep.exportedAt;
+    for (const store of Object.keys(seen)) {
+      for (const r of data[store] || []) {
+        if (seen[store].has(r.id)) continue; // settings and quotes are repeated in every part
+        seen[store].add(r.id);
+        rep.counts[store]++;
+        for (const k of ['blob', 'thumb', 'marked']) {
+          const v = r[k];
+          if (!v || typeof v !== 'object') continue;
+          if (!v.$blob) { rep.badBlobs.push(`${WORD[store]} ${r.name || r.location || r.id}: the ${k === 'blob' ? 'file' : 'preview'} inside is empty`); continue; }
+          try {
+            const b = base64ToBlob(v.$blob, v.type ?? '');
+            if (!b.size) throw new Error('empty');
+            rep.blobs++; rep.blobBytes += b.size;
+          } catch { rep.badBlobs.push(`${WORD[store]} ${r.name || r.location || r.id}: the ${k === 'blob' ? 'file' : 'preview'} inside can't be read`); }
+        }
+      }
+    }
+  }
+  if (!rep.parts.length) return rep;
+  // what this device holds that should be in the backup
+  const at = rep.exportedAt;
+  const projects = (await db.all('projects')).filter((p) => !p.demo);
+  const demo = new Set((await db.all('projects')).filter((p) => p.demo).map((p) => p.id));
+  const label = (store, r) => ({ projects: () => r.site || r.client, plans: () => r.name, doors: () => `${String(r.pinNo ?? '').padStart(3, '0')} ${r.location || ''}`, photos: () => 'photo', files: () => r.name, quotes: () => r.no || r.title, settings: () => r.kind || r.id })[store]?.() || r.id;
+  for (const store of Object.keys(seen)) {
+    const rows = store === 'projects' ? projects : await db.all(store);
+    for (const r of rows) {
+      if (seen[store].has(r.id)) continue;
+      if (r.projectId && demo.has(r.projectId)) continue; // the sample site
+      if (store === 'settings' && (r.id === 'sync-device' || String(r.id).startsWith('$m:'))) continue; // this device's own sync record
+      if ((store === 'photos' && r.kind === 'video') || (store === 'files' && r.size > 50 * 1048576)) { rep.leftOut++; continue; } // videos are never in a backup
+      if ((r.updatedAt || r.createdAt || '') > at) { rep.newer++; continue; } // made or changed after the backup
+      rep.missing.push(`${WORD[store]}: ${label(store, r)}`);
+    }
+  }
+  return rep;
+}
+
+// The newest backup in the Drive backup folder (all its parts), downloaded for checkBackup. Returns { files } or { why }.
+export async function latestDriveBackup(onProgress = () => {}) {
+  const st = await driveStatus();
+  if (!st.mcp && st.reason === 'nofiles') st.mcp = await window.claude?.use('mcp').catch(() => null);
+  if (!st.mcp) return { why: st.reason };
+  onProgress('Looking in 16 FSCF IRELAND APP BACKUPS…');
+  const all = []; let pageToken;
+  for (let n = 0; n < 10; n++) {
+    const r = await st.mcp.callTool(DRIVE, 'search_files', { query: `parentId = '${DRIVE_FOLDER_ID}'`, pageSize: 100, excludeContentSnippets: true, ...(pageToken ? { pageToken } : {}) });
+    const p = r?.payload || {}; all.push(...(p.files || p.items || []));
+    pageToken = p.nextPageToken; if (!pageToken) break;
+  }
+  // FSCF_backup_<name>_<YYYY-MM-DD_HH-MM>[_partN].json
+  const sets = {};
+  for (const f of all) {
+    const t = f.title || f.name || '';
+    const m = t.match(/^FSCF_backup_(.+?)_(\d{4}-\d{2}-\d{2}_\d{2}-\d{2})(?:_part(\d+))?\.json$/);
+    if (m) (sets[m[2]] ||= []).push({ id: f.id, title: t, part: +(m[3] || 1) });
+  }
+  const stamp = Object.keys(sets).sort().pop();
+  if (!stamp) return { why: 'none' };
+  const out = [];
+  for (const x of sets[stamp].sort((a, b) => a.part - b.part)) {
+    onProgress(`Downloading ${x.title}…`);
+    const d = await driveDownload(x.id);
+    if (!d.blob) return { why: d.unavailable || 'download' };
+    out.push(new File([d.blob], x.title, { type: 'application/json' }));
+  }
+  return { files: out, stamp };
 }

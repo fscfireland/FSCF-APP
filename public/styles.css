@@ -3087,3 +3087,29 @@ body.gloves .vc-btn { width: 64px; height: 64px; }
 @media (max-width: 400px) { .qi-nums { grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1fr) auto; } }
 /* v0.142.0 form groups */
 .form-grp { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+
+/* v0.144.0 backup test */
+.bk-test { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line, #ddd); }
+.bk-warn { color: var(--accent, #c2672c); font-weight: 600; }
+.bk-res { padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; }
+.bk-res.ok { background: color-mix(in srgb, var(--st-pass, #2f8a4a) 15%, transparent); }
+.bk-res.bad { background: color-mix(in srgb, var(--st-fail, #c62828) 15%, transparent); }
+.tool-vals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 4px; }
+.tool-vals > div { background: var(--card, #fff); border: 1px solid var(--line, #ddd); border-top: 3px solid var(--accent, #c2672c); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tool-vals b { font-size: 17px; overflow-wrap: anywhere; }
+.tool-vals small { font-size: 11px; color: var(--muted, #666); overflow-wrap: anywhere; }
+@media (max-width: 380px) { .tool-vals { grid-template-columns: 1fr 1fr; } .tool-vals > div:last-child { grid-column: 1 / -1; } }
+/* v0.144.0 two-step sign-in */
+.mfa-box { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--line, #ddd); border-left: 4px solid var(--accent, #c2672c); border-radius: 10px; background: var(--card, #fff); }
+.mfa-box.on { border-left-color: var(--st-pass, #2f8a4a); }
+.mfa-box b .ic, .mfa-box b svg { vertical-align: -3px; }
+.mfa-qr { display: flex; justify-content: center; margin: 8px 0; }
+.mfa-qr svg { background: #fff; padding: 6px; border-radius: 8px; max-width: 100%; height: auto; }
+.mfa-key { font-family: ui-monospace, monospace; font-size: 15px; letter-spacing: 0.5px; overflow-wrap: anywhere; }
+.mfa-steps { padding-left: 18px; margin: 0 0 4px; }
+/* v0.144.0 full screen check: long site names on the map page pushed it wider than the screen */
+.smap-list .doc-row { min-width: 0; }
+.smap-list .q-main { flex: 1; min-width: 0; }
+.smap-list .q-main b, .smap-list .q-main small { overflow-wrap: anywhere; }
+.smap-list .doc-row > .btn { flex: none; }
+.smap-box { max-width: 100%; }

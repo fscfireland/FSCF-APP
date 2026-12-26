@@ -3,10 +3,19 @@
 // Each entry: [button or screen, what it does, [entries below it]].
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
-import { SHOTS } from './guideshots.js';
+// v0.144.0 (start-up check, 26 Dec 2026): the guide pictures were 5.2 MB of the 7.7 MB app and downloaded on every update.
+// They are now a separate file (dist/guideshots.json) fetched only when a guide PDF is made; the single-file Claude copy
+// carries them inline (window.__FSCF_SHOTS__). No pictures (e.g. no signal) = the guide is made without them.
+let SHOTS = null;
+async function loadShots() {
+  if (SHOTS) return SHOTS;
+  if (window.__FSCF_SHOTS__) return (SHOTS = window.__FSCF_SHOTS__);
+  try { const r = await fetch('./guideshots.json'); if (r.ok) SHOTS = await r.json(); } catch { /* offline */ }
+  return SHOTS || {};
+}
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '144';
+export const GUIDE_REV = '145';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -57,7 +66,7 @@ export const GUIDE = [
         ['Make a RAMS', 'A signed RAMS for any site, or a job not in the app, without starting a visit. Tick to add the Aspergillus sheet.'],
         ['RAMS templates', 'The standard wording for each trade and type of work, with a sample PDF.'],
       ]],
-      ['Tools & stock', 'Your tool log with photos, where each tool is kept (Stores, Van, Office, a site by job number A-001… and site name, or Other; moves are remembered), check dates and (owner PIN) replacement-new and second-hand values; Tools list & value PDF (with your PIN: both values, totals and value by category).', [
+      ['Tools & stock', 'Your tool log with photos, where each tool is kept (Stores, Van, Office, a site by job number A-001… and site name, or Other; moves are remembered), check dates and (owner PIN) replacement-new and second-hand values; with your PIN the top of the page shows the stock value (quantity in stock × cost each), the value of the tools and the two added together, all ex VAT; Tools list & value PDF (with your PIN: both values, totals and value by category).', [
         ['Stock list', 'Most ordered: a drop-down at the top of the list with a copy of the items you use most (each item also stays in its own place below). Tap the flame on any item to put it in (tap again to take it out). Materials in fold-outs by category (pick the Category on an item to move it; a search shows the matches in one list), with FSCF Ireland Ltd item code and supplier code, quantity, minimum and (owner PIN) unit cost; Kept at drop-down like tools (Stores, Van, Office, a site by job number, or other); up to three suppliers per item (preferred, second, third), each with its own price (owner PIN; the stock value uses the item\'s unit cost, else the preferred supplier\'s price, else the cheapest); a photo per item; red banner when items are low with a Reorder list (quantity to order per item; email draft per supplier with a table of both codes and quantities); Stock PDF: everything you hold, and with your PIN the supplier prices, unit cost, value per item, value by category and the total stock value (it asks for the PIN when prices are locked). Purchase orders button (owner): opens your purchase orders; each stock item and each supplier lists its own POs with New PO; the Reorder list has Make a PO per supplier.'],
         ['Book in a delivery', 'Stock list › Book in a delivery (or inside an item): the item, delivery docket no. and / or despatch note no., quantity, date, supplier (the item\'s three suppliers first, or any other), a photo of the docket; the quantity goes into stock (untick to leave stock alone).'],
         ['Deliveries', 'Every delivery booked in, newest first, with docket and despatch note numbers, quantity, supplier and who booked it in; each item also lists all its own past deliveries whichever supplier they came from. Search finds an item by its docket number. The bin removes a delivery and takes its quantity back off stock.'],
@@ -207,8 +216,12 @@ export const GUIDE = [
     ['Privacy', 'Owner only. Find a person\'s data: type a name or email and every record on this device that mentions it goes into one file for you to check before replying to a subject access request. Privacy forms opens the forms for requests, breaches and staff files.'],
     ['Notifications', 'Only on the web address added to your Home screen. Turn on notifications: reminders on this phone, and on a paired Samsung watch, for the daily van check (7:30), ladder checks, van dates (30 and 7 days before), tasks and inspections due, and a backup not done for 3 days. Tick which ones you want; Send a test. With the app closed Chrome shows them only when it wakes the app (about once or twice a day), so times are not exact.'],
     ['Voice commands and gloves', 'The app speaks back (on / off). Big buttons for gloves: Pass / Fail / N/A and Previous / Done / Next made bigger. Watch button (web address with notifications on): keeps a "Tap to speak" notification on the phone, which a paired Samsung watch shows too; tapping it opens the app on the phone and starts listening.'],
-    ['Online sync', 'Sign in so your phone, tablet and laptop share the same data. People: add operatives. Owner: Space used online shows about how much of the 1 GB of file space on Supabase\'s free plan your photos, videos, files and drawings take, with a warning when it is nearly full. Prices stay with the owner: cost prices, labour and values are sent in owner-only records, so operatives\' phones never receive them (run supabase/prices.sql once).'],
-    ['Backup', 'Back up to Google Drive, Restore from file(s) (pick a backup downloaded from Drive).'],
+    ['Online sync', 'Sign in so your phone, tablet and laptop share the same data. People: add operatives. Owner: Space used online shows about how much of the 1 GB of file space on Supabase\'s free plan your photos, videos, files and drawings take, with a warning when it is nearly full. Prices stay with the owner: cost prices, labour and values are sent in owner-only records, so operatives\' phones never receive them (run supabase/prices.sql once).', [
+      ['Two-step sign-in', 'Turn on two-step sign-in: scan the QR code with Google Authenticator or Microsoft Authenticator on your phone (or tap Open in the authenticator app on the same phone) and type the 6-digit code it shows. From then on, signing in on a new device asks for the code as well as the password. Add another phone so losing one never locks you out. Turn off needs a sign-in with the code first. The database itself refuses a sign-in without the code once supabase/mfa.sql has been run.'],
+    ]],
+    ['Backup', 'Back up to Google Drive, Restore from file(s) (pick a backup downloaded from Drive). A full backup includes My files and the team\'s receipt photos; videos are left out (too big).', [
+      ['Test a backup', 'Checks a backup can be put back without changing anything on this device: Test the latest Drive backup (downloads the newest one, every part) or Test backup file(s). It says whether every picture and file inside opens, which parts are missing, and anything on this device made before the backup that is not in it. The date of the last good test shows here; Home reminds you when it is 3 months old.'],
+    ]],
     ['App guide', 'This guide as a PDF, plus the three short guides: for you (owner), for an operative and for a client. The three are also saved in My files › App guides and made again by themselves each time the app changes.'],
   ]],
 ];
@@ -273,6 +286,7 @@ const dropOwner = (entries, pre = '') => entries
 export const guideFor = (aud) => (aud === 'client' ? CLIENT_GUIDE : aud === 'operative' ? dropOwner(GUIDE) : GUIDE);
 
 export async function guidePdf(aud = '') {
+  const SHOTS = await loadShots();
   const A = AUDIENCES[aud] || null;
   const JsPDF = await loadJsPdf();
   const doc = new JsPDF({ unit: 'mm', format: 'a4' });

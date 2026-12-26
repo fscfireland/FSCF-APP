@@ -185,6 +185,8 @@ const SPEC = [
   ['Settings › Notifications', { go: { view: 'settings' }, sel: '#s-notif' }],
   ['Settings › Voice commands and gloves', { go: { view: 'settings' }, sel: '#s-voice' }],
   ['Settings › Online sync', { go: { view: 'settings' }, sel: '#s-sync' }],
+  ['Settings › Online sync › Two-step sign-in', { go: { view: 'settings' }, sel: '#s-sync' }],
+  ['Settings › Backup › Test a backup', { go: { view: 'settings' }, sel: '#s-bktest-box' }],
   ['Settings › Backup', { go: { view: 'settings' }, sel: '#s-backup-drive' }],
   ['Settings › App guide', { go: { view: 'settings' }, sel: '#s-guide' }],
 ];

@@ -78,9 +78,68 @@ async function freshSession() {
     throw err;
   }
 }
+// ---------- two-step sign-in (v0.144.0, owner 26 Dec 2026, roadmap B4) ----------
+// Supabase MFA with an authenticator app (TOTP): after the password, a 6-digit code from the app on the person's phone.
+// A session that has passed the code carries aal2 in its token; supabase/mfa.sql makes the database refuse anything less
+// for an account that has two-step sign-in turned on.
+const aalOf = (t) => { try { return JSON.parse(atob(String(t).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal || 'aal1'; } catch { return 'aal1'; } };
+const verifiedTotp = (u) => (u?.factors || []).filter((f) => f.status === 'verified' && (f.factor_type || 'totp') === 'totp');
+let pending = null; // { s: session waiting for its code, factorId }
+export class MfaNeeded extends Error { constructor() { super('Enter the 6-digit code from your authenticator app'); this.code = 'mfa'; } }
+export async function mfaVerify(code) {
+  const p = pending;
+  if (!p) throw new SyncError('Sign in again');
+  const h = { Authorization: `Bearer ${p.s.access_token}` };
+  const ch = await http(`/auth/v1/factors/${p.factorId}/challenge`, { method: 'POST', body: {}, auth: false, headers: h });
+  const s2 = await http(`/auth/v1/factors/${p.factorId}/verify`, { method: 'POST', body: { challenge_id: ch.id, code: String(code).replace(/\D/g, '') }, auth: false, headers: h });
+  pending = null;
+  await saveDevice({ session: keep({ ...s2, user: s2.user || p.s.user }), lastPull: p.keepPull ? (await device()).lastPull : {} });
+  return whoAmI();
+}
+export function mfaCancel() { pending = null; }
+// a session already kept (from an emailed link): if its account needs the code, hold it back until the code is given
+export async function mfaCheckSaved() {
+  const d = await device();
+  const s = d.session;
+  if (!s || aalOf(s.access_token) === 'aal2') return false;
+  const user = await http('/auth/v1/user', { auth: false, headers: { Authorization: `Bearer ${s.access_token}` } });
+  const f = verifiedTotp(user);
+  if (!f.length) return false;
+  pending = { s: { ...s, user }, factorId: f[0].id, keepPull: true };
+  await saveDevice({ session: null });
+  return true;
+}
+// { on, factors: [{id, name, at}], aal }
+export async function mfaInfo() {
+  const s = await freshSession();
+  if (!s) return { on: false, factors: [], aal: '' };
+  const user = await http('/auth/v1/user');
+  const f = verifiedTotp(user);
+  return { on: f.length > 0, factors: f.map((x) => ({ id: x.id, name: x.friendly_name || 'Authenticator app', at: x.created_at || '' })), aal: aalOf(s.access_token) };
+}
+// start setting up a phone: { id, uri, secret, qr }
+export async function mfaEnrol(name) {
+  const user = await http('/auth/v1/user');
+  for (const f of user?.factors || []) if (f.status !== 'verified') { try { await http(`/auth/v1/factors/${f.id}`, { method: 'DELETE' }); } catch { /* left over */ } }
+  const r = await http('/auth/v1/factors', { method: 'POST', body: { factor_type: 'totp', friendly_name: name, issuer: 'FSCF Ireland Ltd' } });
+  return { id: r.id, uri: r.totp?.uri || '', secret: r.totp?.secret || '', qr: r.totp?.qr_code || '' };
+}
+// finish setting up: the first code from the app; the session becomes aal2
+export async function mfaConfirm(factorId, code) {
+  const ch = await http(`/auth/v1/factors/${factorId}/challenge`, { method: 'POST', body: {} });
+  const s2 = await http(`/auth/v1/factors/${factorId}/verify`, { method: 'POST', body: { challenge_id: ch.id, code: String(code).replace(/\D/g, '') } });
+  const d = await device();
+  await saveDevice({ session: keep({ ...s2, user: s2.user || d.session?.user }) });
+}
+export async function mfaRemove(factorId) {
+  await http(`/auth/v1/factors/${factorId}`, { method: 'DELETE' });
+}
+
 export async function signedIn() { return (await device()).session?.user || null; }
 export async function signIn(email, password) {
   const s = await http('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password }, auth: false });
+  const f = verifiedTotp(s.user);
+  if (f.length && aalOf(s.access_token) !== 'aal2') { pending = { s, factorId: f[0].id }; throw new MfaNeeded(); }
   await saveDevice({ session: keep(s), lastPull: {} });
   return whoAmI();
 }

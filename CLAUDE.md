@@ -2687,3 +2687,27 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Privacy, owner): `privacyExport` = every record on the device mentioning a name / email as one JSON (blobs listed by size,
   signatures and aiKey not exported); Privacy forms button. GUIDE_REV 144. Live version 1798229542-5b89 (next base_version).
   G2 on the customer portal (customers ticking their own log) is NOT built: needs a portal SQL change; ask the owner.
+- v0.144.0 (26 Dec 2026, owner: "do 1 2 and 3" of the suggestions + "a stock value price in the Tools and stock tab"):
+  (1) FULL SCREEN CHECK: tests/screen-check.cjs now also covers links, forms, form fill, form template, docreg, cdocs, spend,
+  costing, claims, quality + q* pages, vat, vat-period, drawings, ownpaid, sitemap (254 screens / dialogs, S9+ and Tab S4, light
+  and dark). Only fault: Map of sites wider than the screen with long site names (.smap-list wraps now). Home H&S alert rows are a
+  divided list (spacing.cjs skips .hs-alert). START-UP: src/guideshots.js (App guide pictures, 5.2 MB) is no longer in app.js:
+  build.mjs writes dist/guideshots.json (fetched by guide.js loadShots only when a guide PDF is made) and inlines it in
+  artifact.html as window.__FSCF_SHOTS__ (ASCII-escaped: the page may be read without a charset, "›" broke). app.js 7.7 MB →
+  2.6 MB; first open after an update on 4G (CPU ×4) 8.1 s → 3.4 s (less with Cloudflare compression); later opens ~0.3 s (service
+  worker). (2) BACKUP RESTORE TEST: round trip test ($S/rt/rt.cjs) found team receipt photos (files projectId 'expenses') were never
+  in a backup: backup.js looseRecords = every file / photo not tied to a live site (My files, expenses, anything else) in full
+  backups. Videos still left out (as before). checkBackup(files) (no writes: every part opens, every picture decodes, part gaps,
+  records on the device made before the backup but not in it) + latestDriveBackup (newest set in 16 FSCF IRELAND APP BACKUPS,
+  all parts; Claude connector may refuse big parts → pick the files). Settings › Backup › Test a backup (#s-bktest-box: Test the
+  latest Drive backup / Test backup file(s)); a good test sets lists.restoreTestAt; restoreTestNotice (11 s after start, owner,
+  once a day, only once a Drive backup exists) reminds after RESTORE_TEST_DAYS 90 (FSCF practice). (3) TWO-STEP SIGN-IN (Supabase
+  MFA TOTP, REST only): sync.js signIn throws MfaNeeded (code 'mfa') when the account has a verified factor and the token is aal1
+  (session NOT kept until the code); mfaVerify / mfaCancel / mfaCheckSaved (emailed links) / mfaInfo / mfaEnrol / mfaConfirm /
+  mfaRemove. main.js signInWith + askMfaCode (both sign-in buttons, password-reset link), Settings › Online sync #sy-mfa (drawMfa,
+  mfaSetUp: QR via labels.js qrSvg from the otpauth uri, Open in the authenticator app link, setup key, code; Add another phone;
+  Turn off needs aal2). supabase/mfa.sql = public.mfa_ok() + restrictive policy mfa_required on every app table and
+  storage.objects (aal2 required only for accounts with a verified factor): OWNER MUST RUN IT for the database to enforce it.
+  Lost phone = remove the factor in Supabase › Authentication › Users. Tested with a stand-in Supabase ($S/mfa/t.cjs). Not tested
+  against the real Supabase (blocked here). (4) Tools & stock page: #ts-vals tiles (priced only): stock value (qty × stockCost, ex
+  VAT), tools new / second-hand, stock + tools. GUIDE_REV 145.
