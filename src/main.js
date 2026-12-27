@@ -5588,6 +5588,27 @@ async function drawMfa() {
 // Emergency recovery sheet (owner, 27 Dec 2026, roadmap B5): a spare authenticator key, set up here without a second phone
 // (the first code is worked out on this device, totp.js), printed once and never kept in the app. A new sheet removes the old one.
 const isRecF = (f) => /^recovery sheet/i.test(f.name || '');
+// Backup way to finish the recovery key: the device worked out the wrong code (its clock may be out), so the owner scans the
+// key into his authenticator app and types the code it shows. The key still goes on the printed sheet.
+async function recTypeCode(f) {
+  const secret = f.secret.replace(/(.{4})/g, '$1 ').trim();
+  for (let tries = 0; tries < 4; tries++) {
+    const r = await dialog({ title: 'One more step', body: `<p>This device could not finish the recovery key by itself (its clock may be a little out).</p>
+      <ol class="small mfa-steps"><li>In your authenticator app tap <b>+</b> › <b>Scan a QR code</b> and scan this:</li></ol>
+      <div class="mfa-qr">${qrSvg(f.uri, 190)}</div>
+      <p class="small">Or type this key into the app (Enter a setup key, time based):<br><b class="keep-case mfa-key">${esc(secret)}</b></p>
+      ${tries ? '<p class="small warn-text">That code did not work. Type the code showing now (it changes every 30 seconds).</p>' : ''}
+      <label class="field"><span>2. The 6-digit code the app shows for this new entry</span><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></label>
+      <p class="small muted">The sheet is still made and printed as normal. You can keep this extra entry in the app or delete it.</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Finish', value: true, kind: 'primary' }] });
+    if (r.value !== true) return false;
+    const code = String(r.data?.code || '').replace(/\D/g, '');
+    if (code.length < 6) continue;
+    const b2 = busy('Checking the code…');
+    try { await sync.mfaConfirm(f.id, code); b2.done(); return true; }
+    catch (err) { b2.done(); if (!/invalid|code|expired|422|400/i.test(err.message)) throw err; }
+  }
+  return false;
+}
 async function mfaRecovery(m) {
   if (m.aal !== 'aal2') return toast('Sign out and sign in again with your code first, then make the sheet.', 'error');
   const old = m.factors.filter(isRecF);
@@ -5601,7 +5622,11 @@ async function mfaRecovery(m) {
   let f; let blob;
   try {
     f = await sync.mfaEnrol(`Recovery sheet ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`);
-    await sync.mfaConfirm(f.id, await totp(f.secret));
+    const key = (String(f.uri).match(/[?&]secret=([A-Z2-7=]+)/i) || [])[1] || f.secret;
+    f.secret = key;
+    let ok = false;
+    try { ok = await sync.mfaConfirmAuto(f.id, (t) => totp(key, t)); } catch (err) { if (!/invalid|code|expired|422|400/i.test(err.message)) throw err; }
+    if (!ok) { bz.done(); ok = await recTypeCode(f); if (!ok) throw new Error('the code was not accepted'); }
     const u = await sync.signedIn();
     blob = await mfaRecoveryPdf({ email: u?.email || '', uri: f.uri, secret: f.secret, web: WEB_ADDRESS, made: new Date() });
     for (const o of old) { try { await sync.mfaRemove(o.id); } catch { /* removed elsewhere */ } }
@@ -16548,9 +16573,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.149.1';
+const VERSION_TAG = 'app v0.149.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Emergency recovery sheet for two-step sign-in (Settings › Online sync)';
+const WHATS_NEW = 'Recovery sheet: fixed "invalid code" (allows for a clock that is a little out)';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

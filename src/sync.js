@@ -131,6 +131,30 @@ export async function mfaConfirm(factorId, code) {
   const d = await device();
   await saveDevice({ session: keep({ ...s2, user: s2.user || d.session?.user }) });
 }
+// Finish setting up a factor whose key this device holds (the emergency recovery sheet): works out the code itself.
+// A phone or laptop clock that is a little out makes the code wrong, so it also tries the database's own time (read from the
+// challenge's expiry, which Supabase sets 300 s ahead) and the 30-second steps either side. codeAt(ms) → '123456'.
+export async function mfaConfirmAuto(factorId, codeAt) {
+  const tried = new Set(); let last;
+  let serverNow = null;
+  for (let round = 0; round < 5; round++) {
+    const ch = await http(`/auth/v1/factors/${factorId}/challenge`, { method: 'POST', body: {} });
+    if (serverNow === null && ch?.expires_at) serverNow = ch.expires_at * 1000 - 300000;
+    const times = [Date.now(), serverNow, Date.now() - 30000, Date.now() + 30000, serverNow && serverNow - 30000, serverNow && serverNow + 30000].filter(Boolean);
+    let code = null;
+    for (const t of times) { const c = await codeAt(t); if (!tried.has(c)) { code = c; break; } }
+    if (!code) break;
+    tried.add(code);
+    try {
+      const s2 = await http(`/auth/v1/factors/${factorId}/verify`, { method: 'POST', body: { challenge_id: ch.id, code } });
+      const d = await device();
+      await saveDevice({ session: keep({ ...s2, user: s2.user || d.session?.user }) });
+      return true;
+    } catch (err) { last = err; if (!/invalid|code|expired|422|400/i.test(err.message)) throw err; }
+  }
+  if (last) throw last;
+  return false;
+}
 export async function mfaRemove(factorId) {
   await http(`/auth/v1/factors/${factorId}`, { method: 'DELETE' });
 }

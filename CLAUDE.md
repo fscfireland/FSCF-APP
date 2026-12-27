@@ -2868,3 +2868,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   last resort via Supabase › Authentication › Users) and offers Save the PDF; the key is never stored in the app; making a new sheet
   removes the older "Recovery sheet" factors. Sign-in code dialog points to the sheet. Tested with a stand-in Supabase
   ($S/rec/t.cjs: real TOTP checked server-side, second sheet replaces the first, secret not stored). GUIDE_REV 159 (text only). Live version 1798381573-aa11 (next base_version).
+- v0.149.2 (27 Dec 2026, owner: "invalid TOTP code when trying to make the emergency recovery sheet"): the device worked out the
+  code from its own clock. sync.js `mfaConfirmAuto(factorId, codeAt)`: tries the device time, then the database's time (challenge
+  expires_at − 300 s, Supabase's default challenge life) and 30 s either side, a fresh challenge per try (up to 5); key read from the
+  otpauth uri's secret= first. If all fail → `recTypeCode` "One more step": scan the QR / type the key into the authenticator app and
+  type its code (the sheet is still made). Tested ($S/rec/t.cjs with SKEW=150000 and NOEXP=1). Owner also asked where the ID badge
+  maker is: Business tab › ID badges (owner only). Live version 1798382320-f07e (next base_version).
