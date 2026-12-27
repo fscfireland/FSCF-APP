@@ -90,6 +90,7 @@ const tidyNote = async (...a) => (await reader()).tidyNote(...a);
 import { notePdf } from './notes.js';
 import { guidePdf, GUIDE, GUIDE_REV, GUIDE_DATE, AUDIENCES } from './guide.js';
 import { BRAND_BANNER, BRAND_ROUND, OLD_BANNER_TAIL, LTD_BANNER_TAIL } from './brandlogo.js';
+import { badgeNo, badgeFrom, badgeState, BADGE_STATUS, BADGE_PRINTERS, badgePdf, badgePhoto } from './badges.js';
 import { LABEL_KINDS, labelsPdf, monoLogo, tagNo, tagLink, tagFrom, doorIdFrom, startCamera, decodePhoto, doorLink, qrSvg, nfcSupported, nfcWrite, nfcRead, NFC_HELP } from './labels.js';
 import { LIB, DEFAULT_LIB_FOLDERS, DEFAULT_FILE_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
 import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
@@ -558,7 +559,7 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr', 'vat', 'vatPeriod', 'drawings', 'ownpaid', 'fuel'].includes(state.view)) {
+    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr', 'vat', 'vatPeriod', 'drawings', 'ownpaid', 'fuel', 'badges'].includes(state.view)) {
       // the business side is the owner's only (roadmap 3)
       app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
       $('#back').onclick = back;
@@ -589,6 +590,7 @@ async function render() {
     else if (state.view === 'costing') await renderCosting();
     else if (state.view === 'po') await renderPo();
     else if (state.view === 'onboard') await renderOnboard();
+    else if (state.view === 'badges') await renderBadges();
     else if (state.view === 'onboarder') await renderOnboarder();
     else if (state.view === 'quality') await renderQuality();
     else if (state.view === 'vat') await renderVat();
@@ -2662,6 +2664,7 @@ async function renderBizHub() {
     <main class="page">
       <button class="lib-card" id="bh-customers">${icon('list')}<span><b>Customers</b><small>${nCust} customer${nCust === 1 ? '' : 's'} · codes, contacts, sites</small></span>${icon('chev')}</button>
       <button type="button" class="lib-card" id="bh-cdocs">${icon('shield')}<span><b>Company documents</b><small id="bh-cdocs-sub">Insurance, tax clearance, cards · expiry warnings · contractor pack</small></span>${icon('chev')}</button>
+      <button type="button" class="lib-card" id="bh-badges">${icon('shield')}<span><b>ID badges</b><small>Staff photo ID cards · FSCFI numbers in order · print or send to a card printer</small></span>${icon('chev')}</button>
       <button type="button" class="lib-card" id="bh-clearop">${icon('ruler')}<span><b>Clear opening calculator</b><small>Clear width with the door open at 90° · TGD M 2022 minimums</small></span>${icon('chev')}</button>
       <button type="button" class="lib-card" id="bh-portal">${icon('shield')}<span><b>Customer portal</b><small>Who can see which sites · sign-ins, views and downloads</small></span>${icon('chev')}</button>
       ${priced() ? `
@@ -2681,6 +2684,7 @@ async function renderBizHub() {
     </main>`;
   $('#bh-unlock')?.addEventListener('click', () => unlockOwner());
   $('#bh-portal')?.addEventListener('click', () => go({ view: 'portalAdmin' }));
+  $('#bh-badges')?.addEventListener('click', () => go({ view: 'badges' }));
   $('#bh-clearop')?.addEventListener('click', () => clearOpeningDialog(lists.coLast || {}, false));
   $('#bh-cdocs')?.addEventListener('click', () => go({ view: 'cdocs' }));
   cdocList().then((xs) => { const n = xs.filter((x) => !x.retired && ['red', 'amber'].includes(cdocStatus(x).tone)).length; const el = $('#bh-cdocs-sub'); if (el && n) { el.textContent = `${n} expired or expiring within ${CDOC_WARN_DAYS} days · contractor pack`; el.classList.add('cdoc-warn'); } }).catch(() => {});
@@ -2710,6 +2714,118 @@ const onbLocked = (title) => {
   $('#back').onclick = back;
   $('#onb-unlock').onclick = () => unlockOwner();
 };
+// ---------- Staff ID badges (owner, 27 Dec 2026) ----------
+// settings rows kind 'badge' {no, name, role, valid (year), photoId (My files › ID badges), issue, status, issuedAt, log, fileId}
+const badgeList = async () => (await db.all('settings')).filter((x) => x.kind === 'badge' && !x.deleted).sort((a, b) => (a.no || 0) - (b.no || 0));
+const nextBadgeNo = (xs) => xs.reduce((m, x) => Math.max(m, Number(x.no) || 0), 0) + 1;
+async function badgeOpts() {
+  const c = docSnap('hr-badge');
+  return { banner: (lists.logoBanner && /^data:image\/png/.test(lists.logoBanner)) ? lists.logoBanner : BRAND_BANNER.data, base: appWebAddress(), phone: '+353 (0)83 100 7192', email: 'f.s.c.f.ireland@gmail.com', address: lists.companyOffice || 'Copponagh, Bailieborough, Co. Cavan, A82 YK46', ctl: c ? `${c.no} REV ${c.rev}` : 'FSCF-ID-01', fmt: (d) => (d ? fmtDate(String(d).slice(0, 10)) : '') };
+}
+async function badgeWithPhoto(b) {
+  const f = b.photoId && await db.get('files', b.photoId);
+  return { ...b, photo: f?.blob ? await blobToDataUrl(f.blob) : '' };
+}
+async function renderBadges() {
+  if (isOperative()) return;
+  const all = await badgeList();
+  const c = docSnap('hr-badge');
+  const thumbs = new Map();
+  for (const b of all) { const f = b.photoId && await db.get('files', b.photoId); if (f?.thumb || f?.blob) thumbs.set(b.id, URL.createObjectURL(f.thumb || f.blob)); }
+  const row = (b) => { const st = badgeState(b); return `<button type="button" class="doc-row bdg-row" data-id="${esc(b.id)}">${thumbs.get(b.id) ? `<img class="bdg-thumb" src="${thumbs.get(b.id)}" alt="">` : `<span class="bdg-thumb bdg-none">${icon('camera')}</span>`}<span class="q-main"><b>${esc(badgeNo(b.no))} · ${esc(b.name || '')}</b><small>${esc([b.role, b.valid && 'valid until ' + b.valid, 'issue ' + (b.issue || 1)].filter(Boolean).join(' · '))}</small></span><span class="lad-pill lp-${st.ok ? 'ok' : 'out'}">${esc(st.ok ? 'Valid' : st.label.split(' (')[0])}</span></button>`; };
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+      <div class="bar-title"><b>ID badges</b><small>${esc(c ? `${c.no} · REV ${c.rev}` : 'FSCF-ID-01')} · staff photo ID cards</small></div></header>
+    <main class="page">
+      <div class="btn-stack"><button type="button" class="btn primary" id="bdg-new">${icon('plus')} New badge (${esc(badgeNo(nextBadgeNo(all)))})</button><button type="button" class="btn" id="bdg-print" ${all.length ? '' : 'disabled'}>${icon('report')} Print badges (PDF)</button></div>
+      ${all.length ? `<div class="doc-list">${all.map(row).join('')}</div>` : '<section class="panel"><p><b>No badges yet.</b></p><p class="small muted">Make the first one for yourself as FSCFI-0001 (the number on your own card), then each new badge takes the next number.</p></section>'}
+      <section class="panel">
+        <p><b>Card printing companies</b></p>
+        <p class="small muted">Make the PDF with "Card size (for a printing company)" and upload it to them as your finished design. Check prices, delivery to Ireland and the file they want before ordering.</p>
+        <div class="doc-list">${BADGE_PRINTERS.map(([n, u, note]) => `<a class="doc-row" href="${esc(u)}" target="_blank" rel="noopener"><span class="q-main"><b>${esc(n)}</b><small>${esc(note)}</small></span>${icon('chev')}</a>`).join('')}</div>
+      </section>
+      <p class="small muted">Card size 85.6 × 54 mm (the standard ID card size, ISO/IEC 7810 ID-1). Layout copied from your own badge FSCFI-0001. The QR opens the app at this badge, showing the holder and whether the card is still valid (staff signed in to the app). A replacement card gets the next issue number; the badge number stays the same.</p>
+    </main>`;
+  $('#back').onclick = back;
+  $('#bdg-new').onclick = async () => { if (await editBadge(null)) renderBadges(); };
+  $('#bdg-print').onclick = () => printBadges().catch((e) => toast(e.message, 'error'));
+  $$('.bdg-row').forEach((b) => (b.onclick = async () => { const x = all.find((y) => y.id === b.dataset.id); if (await editBadge(x)) renderBadges(); }));
+}
+async function editBadge(x0) {
+  const all = await badgeList();
+  const yr = new Date().getFullYear();
+  const x = x0 || { no: nextBadgeNo(all), valid: String(yr + 3), issue: 1 };
+  let photo = null; // new photo blob
+  const old = x.photoId && await db.get('files', x.photoId);
+  const r = await dialog({
+    title: x0 ? `Badge ${badgeNo(x.no)}` : 'New ID badge',
+    body: `<div class="bdg-edit"><div class="bdg-ph" id="bdg-ph">${old?.blob ? `<img src="${URL.createObjectURL(old.blob)}" alt="">` : `<span>${icon('camera')}<br>No photo</span>`}</div>
+        <div class="bdg-phbtn"><label class="btn sm">${icon('camera')} Take photo<input type="file" accept="image/*" capture="user" id="bdg-cam" hidden></label><label class="btn sm">${icon('image')} Gallery<input type="file" accept="image/*" id="bdg-gal" hidden></label><small class="muted">Cut to the card's photo shape (3 × 4). Face the camera, plain background.</small></div></div>
+      <div class="grid2"><label class="field"><span>Badge number</span><input type="number" inputmode="numeric" min="1" name="no" value="${esc(x.no)}" ${x0 ? 'readonly' : ''}></label>
+        <label class="field"><span>Valid until</span><select name="valid">${Array.from({ length: 11 }, (_, i) => String(yr + i - 1)).map((y) => `<option ${String(x.valid) === y ? 'selected' : ''}>${y}</option>`).join('')}</select></label></div>
+      <label class="field"><span>Name</span><input name="name" required value="${esc(x.name || '')}" autocomplete="off"></label>
+      <label class="field"><span>Role (optional)</span><input name="role" value="${esc(x.role || '')}" placeholder="e.g. Fire door inspector" autocomplete="off"></label>
+      ${x0 ? `<label class="field"><span>Status</span><select name="status">${Object.entries(BADGE_STATUS).map(([k, l]) => `<option value="${k}" ${(x.status || 'active') === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+      <label class="check-line"><input type="checkbox" name="reissue"> Replacement card: make it issue ${(x.issue || 1) + 1}</label>
+      ${(x.log || []).length ? `<p class="small muted">${x.log.slice(-4).map((l) => esc(`${fmtDate(l.at.slice(0, 10))}: ${l.what}`)).join('<br>')}</p>` : ''}` : ''}`,
+    buttons: [...(x0 ? [{ label: 'Delete', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: x0 ? 'Save' : 'Make badge', value: true, kind: 'primary' }],
+    onOpen: (form) => {
+      const take = async (inp) => { const f = inp.files?.[0]; if (!f) return; try { photo = await badgePhoto(f); $('#bdg-ph', form).innerHTML = `<img src="${URL.createObjectURL(photo)}" alt="">`; } catch (e) { toast('That photo could not be read: ' + e.message, 'error'); } inp.value = ''; };
+      $('#bdg-cam', form).onchange = (e) => take(e.target); $('#bdg-gal', form).onchange = (e) => take(e.target);
+    },
+  });
+  if (r.value === 'del') {
+    if (!await confirmBox('Delete badge?', `Delete ${badgeNo(x.no)} (${x.name})? If the card was given out, set its status to Withdrawn or Lost instead, so a scan shows it is no longer valid.`)) return null;
+    await db.remove('settings', x.id); return true;
+  }
+  if (r.value !== true || !r.data.name?.trim()) return null;
+  const no = Number(r.data.no) || x.no;
+  if (!x0 && all.some((b) => Number(b.no) === no)) { toast(`${badgeNo(no)} is already used`, 'error'); return null; }
+  const now = new Date().toISOString();
+  const rec = { ...x, id: x.id || 'badge-' + db.uid(), kind: 'badge', no, name: r.data.name.trim(), role: (r.data.role || '').trim(), valid: r.data.valid, status: r.data.status || x.status || 'active', issue: x.issue || 1, issuedAt: x.issuedAt || now, log: [...(x.log || [])], docCtl: x.docCtl || docSnap('hr-badge') };
+  if (!x0) rec.log.push({ at: now, what: 'Badge made, issue 1' });
+  if (r.data.reissue) { rec.issue += 1; rec.issuedAt = now; rec.log.push({ at: now, what: `Replacement card, issue ${rec.issue}` }); }
+  if (x0 && rec.status !== (x.status || 'active')) rec.log.push({ at: now, what: `Status: ${BADGE_STATUS[rec.status]}` });
+  if (photo) {
+    const f = await addBlob(LIB, photo, `${badgeNo(no)} ${rec.name} photo.jpg`.replace(/[\\/:*?"<>|]+/g, ' '), 'ID badges', { badgeId: rec.id });
+    if (x.photoId) await db.remove('files', x.photoId).catch(() => {});
+    rec.photoId = f.id; rec.log.push({ at: now, what: 'New photo' });
+  }
+  await db.put('settings', rec);
+  if (!x0 || r.data.reissue || photo) toastAction(`${badgeNo(no)} saved`, 'Print', () => printBadges([rec.id]).catch((e) => toast(e.message, 'error')));
+  else toast(`${badgeNo(no)} saved`);
+  return true;
+}
+async function printBadges(ids) {
+  const all = (await badgeList()).filter((b) => (b.status || 'active') === 'active');
+  const r = await dialog({
+    title: 'Print badges',
+    body: `<p class="small muted">Tick the badges to print.</p>
+      ${all.map((b) => `<label class="check-line"><input type="checkbox" name="b-${esc(b.id)}" ${!ids || ids.includes(b.id) ? 'checked' : ''}> ${esc(badgeNo(b.no))} · ${esc(b.name)}</label>`).join('') || '<p>No active badges.</p>'}
+      <label class="field"><span>Layout</span><select name="kind"><option value="card">Card size, front and back (for a printing company)</option><option value="a4" ${lists.badgeKind === 'a4' ? 'selected' : ''}>A4 sheet: print, cut, fold and laminate</option></select></label>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Make PDF', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true) return;
+  const pick = all.filter((b) => r.data['b-' + b.id]);
+  if (!pick.length) return toast('No badges ticked', 'error');
+  await saveLists({ badgeKind: r.data.kind });
+  toast('Making the badges…');
+  const doc = await badgePdf(await Promise.all(pick.map(badgeWithPhoto)), { ...(await badgeOpts()), kind: r.data.kind });
+  const blob = doc.output('blob');
+  const name = `FSCF ID badges ${pick.map((b) => badgeNo(b.no)).join(' ')}${r.data.kind === 'a4' ? ' A4' : ''}.pdf`.slice(0, 120);
+  const f = await addBlob(LIB, blob, name, 'ID badges', { badgeIds: pick.map((b) => b.id) });
+  for (const b of pick) await db.put('settings', { ...(await db.get('settings', b.id)), fileId: f.id });
+  toastAction('Badges saved in My files › ID badges', 'Open', () => openFile(f));
+}
+// a scanned badge QR (<web address>#badge=FSCFI-nnnn)
+async function showBadgeCheck(n) {
+  const b = (await badgeList()).find((x) => Number(x.no) === n);
+  if (!b) return dialog({ title: badgeNo(n), body: '<p>This badge is not on this device. Sync, or check with FSCF Ireland Ltd on 083 100 7192.</p>' });
+  const st = badgeState(b);
+  const f = b.photoId && await db.get('files', b.photoId);
+  return dialog({ title: badgeNo(n), body: `<div class="bdg-check ${st.ok ? 'ok' : 'bad'}">${f?.blob ? `<img src="${URL.createObjectURL(f.blob)}" alt="">` : ''}<p><b>${esc(b.name)}</b>${b.role ? `<br>${esc(b.role)}` : ''}<br>Valid until ${esc(b.valid || '–')} · issue ${b.issue || 1}</p><p class="bdg-st">${esc(st.ok ? 'VALID' : st.label)}</p></div>` });
+}
+
 async function renderOnboard() {
   if (!priced()) return onbLocked('Onboarding');
   const all = (await onbList()).sort((a, b) => (b.start || '').localeCompare(a.start || ''));
@@ -16392,9 +16508,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.148.5';
+const VERSION_TAG = 'app v0.149.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Vans: next service by kilometres as well as by date, with a warning on Home and a phone notification.';
+const WHATS_NEW = 'ID badges: Business tab › ID badges makes staff photo ID cards with numbers in order, ready to print.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -20031,6 +20147,7 @@ async function start() {
   { const sh = new URLSearchParams(location.search).get('share'); if (sh) { history.replaceState(history.state, '', location.pathname); setTimeout(() => takeShared(sh).catch((e) => toast(e.message, 'error')), 1500); } }
   // a door label scanned with the phone's own camera opens the app at <web address>#door=<id>
   { const tg = tagFrom(location.hash); if (tg) { history.replaceState(history.state, '', location.pathname + location.search); pendingPortalTag = tg; setTimeout(() => { if (myRole !== 'customer') { pendingPortalTag = ''; openTag(tg); } }, 1200); } }
+  { const bn = badgeFrom(location.hash); if (bn) { history.replaceState(history.state, '', location.pathname + location.search); setTimeout(() => { if (myRole !== 'customer') showBadgeCheck(bn).catch(() => {}); }, 1200); } }
   { const id = doorIdFrom(location.hash); if (id) { history.replaceState(history.state, '', location.pathname + location.search); pendingPortalDoor = id; setTimeout(() => { if (myRole !== 'customer') { pendingPortalDoor = ''; openDoorById(id); } }, 1200); } }
   window.addEventListener('fscf-toast', (e) => toast(e.detail));
   startVoice().then((ok) => initVoiceCommands(ok)).catch(() => {}); // voice notes + voice commands (Claude dictation, else Chrome's speech recognition)

@@ -2843,3 +2843,18 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   dates + km, used on Home Checks due card, H&S van rows and the van panel; notify.js vkm = daily 9:00 notification while within
   1,500 km. vanService (flag vehSvc1) fills the sticker figures on 261-CN-877 (blank boxes only). Nissan's own interval for the new
   Primastar NOT found online (only older-model schedules); service DATE left for the owner (service book / Cabra Cars). GUIDE_REV 157. Live version 1798378344-2ae6 (next base_version).
+- v0.149.0 (27 Dec 2026, owner sent a photo of his own badge FSCFI-0001: "a card for ID badge creation similar to this … photo …
+  revision number and ascending badge number and perhaps a link to a company that makes them"): ID BADGES. `src/badges.js`:
+  CR80 card 85.6 x 54 mm (ISO/IEC 7810 ID-1); front = his layout (charcoal, BRAND_BANNER, 3:4 photo with copper frame, EMPLOYEE
+  ID / NAME / ROLE / VALID UNTIL, white strip: phone | email, FSCFI-nnnn bold + QR, "FSCF-ID-01 REV n · ISSUE n · ISSUED date");
+  back = property / return-to text, address, QR "scan to check". badgePdf kind 'card' (one card per page, front then back, for a
+  printing company) or 'a4' (front + back side by side, 4 per page, cut / fold marks, print at 100 %). badgePhoto = centre crop
+  3:4 JPEG 600x800. QR = <web address>#badge=FSCFI-nnnn → showBadgeCheck (photo, name, VALID / Withdrawn / Lost / Expired).
+  main.js: Business tab card #bh-badges (outside the PIN block, owner only: 'badges' in the operative guard list) → view 'badges'
+  (renderBadges: list with photo thumbs, New badge (next number = highest + 1, editable only when new, duplicates refused),
+  Print badges, Card printing companies BADGE_PRINTERS = idcardsandaccessories.co.uk (UK, delivers to Ireland, upload own
+  design), Pixartprinting, 123ink.ie (Irish, card printers + blank cards); found 27 Dec 2026, prices not checked). editBadge:
+  photo (Take photo capture=user / Gallery), number, valid until (year), name, role, status, Replacement card tick → issue + 1;
+  log. Settings rows kind 'badge' (OWNER_KINDS in sync.js: operative devices ignore them), photo + PDFs in My files › ID badges.
+  doccontrol 'hr-badge' FSCF-ID-01 REV 0. labels.js drawQr now exported. GUIDE_REV 158 (OWNER_ONLY + guide-shots SPEC).
+  Not done: the owner's existing FSCFI-0001 is not pre-filled (he makes it himself with his photo, number 1).

@@ -49,7 +49,7 @@ export function qrSvg(text, px = 200) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" width="${px}" height="${px}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
 }
 // draw a QR in the PDF (black runs per row, white quiet zone of 2 modules)
-function drawQr(doc, text, x, y, size) {
+export function drawQr(doc, text, x, y, size) {
   const m = qrModules(text);
   const n = m.length + 4;
   const u = size / n;

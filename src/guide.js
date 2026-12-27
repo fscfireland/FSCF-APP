@@ -15,7 +15,7 @@ async function loadShots() {
 }
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '157';
+export const GUIDE_REV = '158';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -203,6 +203,7 @@ export const GUIDE = [
     ['Company documents', 'Your insurance, tax clearance, Safe Pass, manual handling, FDIS diploma, CPD certificates, safety statement and flyer, each with its expiry date: green = in date, orange = expires within 30 days, red = expired. A notice shows on Home once a day while one needs attention. Get / Get all from Google Drive brings the files into the app (My files › Company documents). Tap a document to change its dates, attach a new copy when renewed (old details kept under Previous) or archive it. Add document for anything else (e.g. Q-Mark certificate).', [
       ['Contractor pack', 'One PDF for a main contractor or tender: cover page with your company details and a contents list (document, issued by, valid until), then a copy of each document ticked. Expired ones start unticked. Saved in My files › Contractor packs; Share or Save PDF.'],
     ]],
+    ['ID badges', 'Staff photo ID cards in the layout of your own badge (FSCF-ID-01): photo (Take photo / Gallery, cut to the card shape), name, role, valid until, badge number FSCFI-0001, 0002… in order, issue number (tick Replacement card for a new issue), status Active / Withdrawn / Lost. Print badges makes a PDF: Card size front and back for a card printing company (links on the page), or an A4 sheet to print at 100 %, cut, fold and laminate. The QR on a card opens the app at that badge and shows whether it is still valid.'],
     ['Clear opening calculator', 'Works out the clear opening width with the door open at 90°: width between stops (from the wall opening, an existing frame or the leaf size) less the open leaf and the largest handle / closer projection, with swing-clear hinges. Minimum from TGD M 2022 Table 3 (other buildings) or Table 5 (dwellings), or a figure you type; shows Pass / Fail and the sizes needed to pass. For a door being replaced, use the pin › Replacement › Clear opening instead (it fills in the door\'s sizes and keeps the answer).'],
     ['Customer portal', 'Give a customer access to their sites, copy or email the web link, see what they looked at. A customer signing in sees only their shared sites; an account not given access sees only "not set up yet"; on the web address a new device opens on a sign-in page.'],
     ['Customer portal: From customers', 'Faults reported and quote answers sent from the portal, newest first, New ones marked. Photo, Signature, Add to the door (puts the fault in the door\'s notes), Record on the quote (accepted / declined with name, date and signature), Reply / status (the customer sees your reply and Seen / Done). Needs supabase/portal2.sql run once in Supabase.'],
@@ -236,6 +237,7 @@ const INK = [30, 30, 30]; const ORANGE = [194, 103, 44]; const GREY = [100, 100,
 // tree, so they change whenever GUIDE changes; saved in My files › App guides each time GUIDE_REV goes up.
 // Paths (and everything under them) an operative never sees (isOperative(): priced() false, owner-only views refused).
 export const OWNER_ONLY = [
+  'Business tab › ID badges',
   'Business tab › Fuel',
   'Settings › Google',
   'Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Document control › Issue a new revision',

@@ -174,6 +174,7 @@ const SPEC = [
   ['Business tab › Quality (ISO 9001) › Management review', { go: { view: 'quality' }, sel: '#q-mr' }],
   ['Business tab › Company documents', { go: { view: 'bizhub' }, sel: '#bh-cdocs' }],
   ['Business tab › Company documents › Contractor pack', { go: { view: 'cdocs' }, sel: '#cd-pack' }],
+  ['Business tab › ID badges', { go: { view: 'bizhub' }, sel: '#bh-badges' }],
   ['Business tab › Clear opening calculator', { go: { view: 'bizhub' }, sel: '#bh-clearop' }],
   ['Business tab › Customer portal', { go: { view: 'bizhub' }, sel: '#bh-portal' }],
   ['Defects tab', { go: { view: 'settings', focus: 's-defs', openDefs: true } }],
