@@ -4546,12 +4546,41 @@ async function vehiclePanel(id) {
         <h3 class="h3">Checks <span class="muted">${st.checks.length}</span></h3>
         <div class="doc-list">${st.checks.slice(0, 60).map((c) => `<button type="button" class="doc-row vc-row" data-c="${esc(c.id)}"><span class="q-main"><b>${esc(fmtDate(localDay(c.at)))} · ${c.result === 'fail' ? 'DO NOT DRIVE' : c.result === 'defect' ? 'Defect reported' : 'Passed'}</b><small>${esc(c.driver || '')}${c.mileage ? ` · ${esc(c.mileage)} km` : ''}${c.defects ? ' · ' + esc(c.defects) : ''}</small></span>${icon('report')}</button>`).join('') || '<p class="muted small">No checks yet.</p>'}</div>`,
       buttons: [{ label: 'Close', value: false }, { label: 'Edit', value: 'edit', kind: 'ghost' }, ...(v.retired ? [] : [{ label: 'Check now', value: 'check', kind: 'primary' }])],
-      onOpen: (f) => f.querySelectorAll('.vc-row').forEach((b) => (b.onclick = (e) => { e.preventDefault(); openVehiclePdf(v, checks.find((c) => c.id === b.dataset.c)).catch((err) => toast(err.message, 'error')); })),
+      onOpen: (f) => f.querySelectorAll('.vc-row').forEach((b) => (b.onclick = (e) => { e.preventDefault(); vehCheckOpen(v, b.dataset.c, b).catch((err) => toast(err.message, 'error')); })),
     });
     if (r.value === 'edit') await editVehicle(v);
     else if (r.value === 'check') await vehicleCheck(v);
     else return;
   }
+}
+// A saved van check: open its PDF, or add / change the mileage afterwards (owner, 27 Dec 2026). The change is kept in
+// c.mileageEdits [{at, by, was}] and the PDF is made again (the older PDF is replaced in My files › Vehicle checks).
+async function vehCheckOpen(v, cid, row) {
+  let c = await db.get('settings', cid);
+  if (!c) return;
+  const r = await dialog({
+    title: `Van check ${fmtDate(localDay(c.at))}`,
+    body: `<p class="small">${esc(v.reg)} · ${esc(c.driver || '')}</p>
+      <label class="field"><span>Mileage (km)</span><input name="mileage" type="number" inputmode="numeric" min="0" value="${esc(c.mileage || '')}"></label>
+      ${(c.mileageEdits || []).length ? `<p class="small muted">${c.mileageEdits.map((x) => `Changed ${esc(fmtDate(localDay(x.at)))}${x.by ? ' by ' + esc(x.by) : ''} (was ${x.was ? esc(x.was) + ' km' : 'blank'})`).join('<br>')}</p>` : ''}`,
+    buttons: [{ label: 'Close', value: false }, { label: 'Open PDF', value: 'pdf', kind: 'ghost' }, { label: 'Save mileage', value: 'save', kind: 'primary' }],
+  });
+  if (r.value === 'pdf') return openVehiclePdf(v, c);
+  if (r.value !== 'save') return;
+  const km = r.data.mileage ? Number(r.data.mileage) : '';
+  if (String(km) === String(c.mileage || '')) return toast('Nothing changed');
+  c = { ...c, mileage: km, mileageEdits: [...(c.mileageEdits || []), { at: new Date().toISOString(), by: (await whoAmINow().catch(() => '')) || lists.inspector || '', was: c.mileage || '' }] };
+  await db.put('settings', c);
+  try {
+    const blob = await vehiclePdf(v, c);
+    const f = await addBlob(LIB, blob, vehicleFileName(v, c), 'Vehicle checks', { vehicleCheckId: c.id });
+    if (c.fileId) await db.remove('files', c.fileId).catch(() => {});
+    c = { ...c, fileId: f.id };
+    await db.put('settings', c);
+  } catch (err) { toast('Mileage saved, but the PDF could not be made again: ' + err.message, 'error'); }
+  const sm = row?.querySelector('small');
+  if (sm) sm.textContent = [c.driver || '', c.mileage ? `${c.mileage} km` : '', c.defects || ''].filter(Boolean).join(' · ');
+  toast(`Mileage ${km ? km + ' km' : 'cleared'} saved on the ${fmtDate(localDay(c.at))} check`);
 }
 const vehicleFileName = (v, c) => `Vehicle Check ${String(v.reg).replace(/[\\/:*?"<>|]/g, '-')} ${localDay(c.at)}.pdf`;
 async function openVehiclePdf(v, c) {
@@ -16341,9 +16370,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.148.3';
+const VERSION_TAG = 'app v0.148.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Whole app checked and tidied: long names no longer squeezed or cut off, buttons even, no half-empty rows.';
+const WHATS_NEW = 'Van checks: tap a check in the van\'s list to add or change its mileage afterwards.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

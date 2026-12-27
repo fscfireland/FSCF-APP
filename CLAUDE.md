@@ -2834,3 +2834,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   VAT lines, ladders, vans, suppliers…); navigation cards / rows show › instead of ••• (••• kept only for real option menus).
   Accepted: drawing bar status line and Ask Claude subtitle end in …; 8–9 px words in the Home bar (approved design), pin numbers.
   GUIDE_REV 155 (pictures retaken). Live version 1798376180-a288 (next base_version).
+- v0.148.4 (27 Dec 2026, owner: today's van check mileage should be 30190): no way to change a saved check, so tapping a check in
+  the van's panel now opens vehCheckOpen: mileage box (Save mileage) + Open PDF; change kept in c.mileageEdits [{at, by, was}],
+  PDF made again (old file removed). The owner types 30190 himself (his data is on his devices). GUIDE_REV 156 (text only).
