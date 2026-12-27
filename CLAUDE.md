@@ -2794,4 +2794,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   vat2.sql). Tested with copies of a Radius and a Circle K invoice and his Odometer Log v125 ($S/fu/t.cjs): 20 fills, 6.6 L/100 km,
   second check adds nothing. His kilometre log = Drive › 11 ODOMETER LOGS (odometer-log skill). (4) Door import from Excel: new
   "Drawing" column (importer.js FIELDS 'plan', template column) → door.sourcePlan, so Place on this drawing lists that drawing's doors
-  first. GUIDE_REV 151.
+  first. GUIDE_REV 151. Live version 1798365319-aa54 (next base_version).
