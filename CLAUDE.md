@@ -2894,3 +2894,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   signs, ticks those questions Fail with their materials for the inspector to confirm; (7) inspection to invoice chain (portal
   quote accepted → POs, booked repair visit, invoice when repairs ticked).
   Live version 1798383248-f71a (next base_version).
+- v0.150.1 (27 Dec 2026, owner: QR 40 or 45 mm, "my logo the shield in the centre", "FSCF Ireland underneath"): label kind 'q45'
+  (LABEL_KINDS) = 45 × 45 mm page per label (labels.js squareLabels): QR 36 mm with the round shield logo on a white circle in the
+  centre (drawQr opts.logo → error correction H, logo ≈ 26 % of the code's width ≈ 7 % of its area), "DOOR 014 · E30Sa" bold
+  and FSCF IRELAND LTD in copper under it. Tested: both sample labels decode (OpenCV) at 300 and 120 dpi. __qa.labels.
+  GUIDE_REV 161 (text only).
+  Live version 1798383613-5471 (next base_version).
