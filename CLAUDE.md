@@ -2914,3 +2914,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   'q45' = soft corners (C), 'q45d' = round dots (B). Both read by jsQR (the app's scanner) at 300 and 110 dpi; OpenCV's strict
   classic detector reads neither (square blocks it reads), so the owner was told to test with his phone camera. GUIDE_REV 163.
   Live version 1798386299-039c (next base_version).
+- v0.150.4 (27 Dec 2026, owner: "remove the rating … it looks as if I'm saying what the rating is … maybe write FD inspection"):
+  labels.js TAG_LINE 'FD INSPECTION' replaces the fire rating on EVERY label kind (labelsPdf maps items' rating to it): tape = plain
+  bold line (no box), A4 = copper line, 45 mm = QR 34 mm, then ASSET nnn / FD INSPECTION (grey) / FSCF IRELAND LTD (copper). The
+  rating still shows on the passport / app when scanned. Tape title no longer wraps (split width textW + 1.5). GUIDE_REV 164 (text).
+  Live version 1798387149-430c (next base_version).

@@ -1,6 +1,6 @@
 // Door labels with a QR code, and scanning them (owner approved the mock-up 9 Dec 2026: mockups/door-labels.html).
 // A label = round logo, QR (the door's link on the app's web address, #door=<id>), DOOR nnn, place, site · drawing,
-// rating box, "SCAN TO OPEN · FSCF IRELAND LTD". Kinds: 36 mm tape and 24 mm tape (label printer, e.g. Brother PT-P910BT /
+// FD INSPECTION (no fire rating, owner 27 Dec 2026), "SCAN TO OPEN · FSCF IRELAND LTD". Kinds: 36 mm tape and 24 mm tape (label printer, e.g. Brother PT-P910BT /
 // PT-P710BT, black only, one label per PDF page) and an A4 sheet of 21 labels 63.5 × 38.1 mm (3 × 7) in colour.
 // Scanning: live camera where the browser allows it (BarcodeDetector, else jsQR on video frames), otherwise a photo of
 // the label taken with the phone camera (file input), decoded with jsQR. The QR holds only the door's link: no codes,
@@ -114,9 +114,12 @@ export async function monoLogo(dataUrl) {
 }
 
 const FOOT = 'SCAN TO OPEN · FSCF IRELAND LTD';
+// owner, 27 Dec 2026: no fire rating on a label (it reads as if FSCF states the rating; it shows when scanned): a plain line instead
+export const TAG_LINE = 'FD INSPECTION';
 // items: [{ id, no, place, where, rating }]; opts: { kind, base, logo (colour data URL), mono (b/w data URL) }
 export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) {
   const JsPDF = await loadJsPdf();
+  items = items.map((it) => ({ ...it, rating: TAG_LINE }));
   if (kind === 'a4') return a4Sheet(JsPDF, items, { base, logo });
   if (kind === 'q45' || kind === 'q45d') return squareLabels(JsPDF, items, { base, logo, style: kind === 'q45d' ? 'dots' : 'soft' });
   const H = kind === 't24' ? 24 : 36;
@@ -140,7 +143,7 @@ export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) 
     doc.setTextColor(0, 0, 0);
     // stack the lines, then centre the block on the tape
     const lines = [];
-    const add = (t, size, bold) => { if (!t) return; doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); for (const s of doc.splitTextToSize(String(t).toUpperCase(), textW)) lines.push({ s, size, bold }); };
+    const add = (t, size, bold) => { if (!t) return; doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); for (const s of doc.splitTextToSize(String(t).toUpperCase(), textW + 1.5)) lines.push({ s, size, bold }); };
     add(it.title || 'ASSET ' + it.no, L.no, true);
     add(it.place, L.place, true);
     if (L.where) add(it.where, L.where, false);
@@ -152,11 +155,8 @@ export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) 
     for (const l of lines) { doc.setFont('helvetica', l.bold ? 'bold' : 'normal'); doc.setFontSize(l.size); y += lh(l.size); doc.text(l.s, L.tx, y - 0.8, { maxWidth: textW + 2 }); }
     if (it.rating) {
       doc.setFont('helvetica', 'bold'); doc.setFontSize(L.rate);
-      const rw = doc.getTextWidth(it.rating) + 2.4;
-      y += 0.6;
-      doc.setDrawColor(0, 0, 0); doc.setLineWidth(0.45); doc.rect(L.tx, y, rw, lh(L.rate) + 0.6);
-      y += lh(L.rate);
-      doc.text(it.rating, L.tx + 1.2, y - 0.6, { maxWidth: textW + 2 });
+      y += 0.6 + lh(L.rate);
+      doc.text(it.rating, L.tx, y - 0.6, { maxWidth: textW + 2 });
       y += 1;
     }
     if (L.foot) { doc.setFont('helvetica', 'normal'); doc.setFontSize(L.foot); y += lh(L.foot); doc.text(FOOT, L.tx, y - 0.4, { maxWidth: textW + 2 }); }
@@ -164,21 +164,23 @@ export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) 
   return doc.output('blob');
 }
 
-// 45 × 45 mm square label: QR 36 mm with the logo in its centre; under it the door number and rating, then FSCF IRELAND LTD
+// 45 × 45 mm square label: QR 34 mm with the logo in its centre; under it ASSET nnn, FD INSPECTION, then FSCF IRELAND LTD
 function squareLabels(JsPDF, items, { base, logo, style }) {
-  const S = 45, Q = 36;
+  const S = 45, Q = 34;
   const doc = new JsPDF({ unit: 'mm', format: [S, S] });
   capsPdf(doc);
   items.forEach((it, i) => {
     if (i) doc.addPage([S, S]);
     drawQr(doc, it.link || doorLink(base, it.id), (S - Q) / 2, 0.6, Q, { logo, style });
-    const t = [it.title || 'ASSET ' + it.no, it.rating].filter(Boolean).join(' · ');
+    const t = it.title || 'ASSET ' + it.no;
     doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'bold');
     let fs = 9; doc.setFontSize(fs);
     while (fs > 5.5 && doc.getTextWidth(String(t).toUpperCase()) > S - 3) { fs -= 0.5; doc.setFontSize(fs); }
-    doc.text(t, S / 2, Q + 3.9, { align: 'center' });
-    doc.setFontSize(7.4); doc.setTextColor(...COPPER);
-    doc.text('FSCF IRELAND LTD', S / 2, Q + 7.4, { align: 'center' });
+    doc.text(t, S / 2, Q + 4, { align: 'center' });
+    doc.setFontSize(6.6); doc.setTextColor(70, 70, 70);
+    doc.text(TAG_LINE, S / 2, Q + 6.9, { align: 'center' });
+    doc.setFontSize(6.6); doc.setTextColor(...COPPER);
+    doc.text('FSCF IRELAND LTD', S / 2, Q + 9.7, { align: 'center' });
   });
   return doc.output('blob');
 }
