@@ -2820,3 +2820,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   line; photo viewer Delete · Draw on it · Close on one row on phones; Home: site cards never wider than the phone, live service card
   lines wrap. Whole-app LAYOUT findings elsewhere (settings, defect list, H&S, document control, business, VAT…) NOT yet fixed.
   GUIDE_REV 154. Live version 1798369244-3b43 (next base_version).
+- v0.148.3 (27 Dec 2026, owner: "do the rest of the app the same way"): whole-app layout pass. tests/layout.cjs improved: every line
+  has @y=<page y> (crop the full-page picture there to look), MIXED heights only for buttons side by side (rows grouped by overlap),
+  GAP only in wrapping rows / grids, WRAP ignored for full-width buttons, new CLIP (button words cut by its edge) and NARROW (a
+  3-column .doc-row holding only 2 items, text in the narrow column). Fixes (CSS block "v0.148.3" onwards in styles.css): phones
+  ≤ 400 px buttons 13.5 px (sm 13 px) and a button alone on a wrapped row fills it; Home tiles' small text 2 lines; site card date
+  drops under a long name (no mid-word breaks); drawing top bar name 2 lines, icons 36 px; Settings checklist buttons "Copy as a
+  new checklist" / "Import checklist" / "Download checklist" (same style); Fields rows "List (drop-down) · n options"; Defect list
+  cost tag under the name on phones; H&S Make a RAMS / Aspergillus buttons equal; Business / Quotes rows hide the Q / INV badge on
+  phones (name was 6 lines), fold summaries keep counts on one line, customer Statement / Customer name buttons level; stock rows
+  name full width; timesheet totals 3 + 2 wide; form templates Copy / Hide always on the right; Quality "+ Nonconformity" no longer
+  cut off; Company documents name column; every list row with text + one item gives the text the wide column (wages & drawings,
+  VAT lines, ladders, vans, suppliers…); navigation cards / rows show › instead of ••• (••• kept only for real option menus).
+  Accepted: drawing bar status line and Ask Claude subtitle end in …; 8–9 px words in the Home bar (approved design), pin numbers.
+  GUIDE_REV 155 (pictures retaken).

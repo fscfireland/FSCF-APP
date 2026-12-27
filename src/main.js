@@ -1890,15 +1890,15 @@ async function renderPricing() {
       <div><span>Open quotes</span><b>${openQ.length}</b><small>${money(sum(openQ))}</small></div>
       <div><span>Unpaid invoices</span><b>${unpaid.length}</b><small>${money(sum(unpaid))}</small></div>
     </div>
-    <button class="lib-card" id="ph-biz">${icon('sheet')}<span><b>Business overview</b><small>Overdue and paid invoices, year totals, customers, costs and margin</small></span>${icon('more')}</button>
+    <button class="lib-card" id="ph-biz">${icon('sheet')}<span><b>Business overview</b><small>Overdue and paid invoices, year totals, customers, costs and margin</small></span>${icon('chev')}</button>
     <h2 class="h2">By site</h2>
     ${bySite.length ? `<div class="doc-list">${bySite.map(({ p, m }) => `<button class="doc-row ph-sitem" data-id="${p.id}"><span class="q-main"><b>${esc(p.site || 'Untitled site')}</b><small>${esc([m.qs.length ? `${m.qs.length} quote${m.qs.length === 1 ? '' : 's'} ${money(m.quoted)}` : '', m.invs.length ? `${m.invs.length} invoice${m.invs.length === 1 ? '' : 's'} ${money(m.invoiced)}` : '', m.paid ? `paid ${money(m.paid)}` : ''].filter(Boolean).join(' · ') || 'Nothing quoted yet')}</small>${m.unquoted ? `<small class="ps-warn">${m.unquoted} failed door${m.unquoted === 1 ? '' : 's'} not quoted yet</small>` : ''}</span><span class="q-amt">${m.owed ? `<b>${money(m.owed)}</b><small class="muted">owed</small>` : ''}</span></button>`).join('')}</div>` : '<p class="muted small">No site has quotes, invoices or failed doors yet.</p>'}
     <h2 class="h2">Prices</h2>
-    <button class="lib-card" id="ph-costing">${icon('list')}<span><b>Costing</b><small>Material and labour for every FSCF code: used by the pricing doc and quotes</small></span>${icon('more')}</button>
-    <button class="lib-card" id="ph-list">${icon('list')}<span><b>Normal price list</b><small>${mats.length} products · used on every site · Settings › Products</small></span>${icon('more')}</button>
-    <button class="lib-card" id="ph-fails">${icon('list')}<span><b>Fail item costs</b><small>Products, prices and labour for each fail item</small></span>${icon('more')}</button>
-    <button class="lib-card" id="ph-site">${icon('door')}<span><b>Site and collection prices</b><small>Give a site, or a collection on a site, its own prices</small></span>${icon('more')}</button>
-    ${own.length ? `<div class="doc-list">${own.map(({ p, colls }) => `<button class="doc-row ph-own" data-id="${p.id}"><span class="q-main"><b>${esc(p.site || 'Untitled site')}</b><small>${esc([priceCount(p) ? `Whole site: ${priceCount(p)}` : '', ...colls.map(([c, v]) => `${collLabel(c)}: ${Object.keys(v).length}`)].filter(Boolean).join(' · '))}</small></span>${icon('more')}</button>`).join('')}</div>` : '<p class="muted small">No site has its own prices yet. Every site uses the normal price list.</p>'}
+    <button class="lib-card" id="ph-costing">${icon('list')}<span><b>Costing</b><small>Material and labour for every FSCF code: used by the pricing doc and quotes</small></span>${icon('chev')}</button>
+    <button class="lib-card" id="ph-list">${icon('list')}<span><b>Normal price list</b><small>${mats.length} products · used on every site · Settings › Products</small></span>${icon('chev')}</button>
+    <button class="lib-card" id="ph-fails">${icon('list')}<span><b>Fail item costs</b><small>Products, prices and labour for each fail item</small></span>${icon('chev')}</button>
+    <button class="lib-card" id="ph-site">${icon('door')}<span><b>Site and collection prices</b><small>Give a site, or a collection on a site, its own prices</small></span>${icon('chev')}</button>
+    ${own.length ? `<div class="doc-list">${own.map(({ p, colls }) => `<button class="doc-row ph-own" data-id="${p.id}"><span class="q-main"><b>${esc(p.site || 'Untitled site')}</b><small>${esc([priceCount(p) ? `Whole site: ${priceCount(p)}` : '', ...colls.map(([c, v]) => `${collLabel(c)}: ${Object.keys(v).length}`)].filter(Boolean).join(' · '))}</small></span>${icon('chev')}</button>`).join('')}</div>` : '<p class="muted small">No site has its own prices yet. Every site uses the normal price list.</p>'}
     <h2 class="h2">Margin</h2>
     <section class="panel">
       <label class="field"><span>Selling price from cost + labour</span><select id="ph-rule">
@@ -1907,7 +1907,7 @@ async function renderPricing() {
       <p class="small muted">Used when a door or a report is priced. You can still change the margin on each quote.</p>
     </section>
     <h2 class="h2">Quotes and invoices</h2>
-    <button class="lib-card" id="ph-quotes">${icon('report')}<span><b>Quotes &amp; invoices</b><small>${qs.length} quote${qs.length === 1 ? '' : 's'} · ${invs.length} invoice${invs.length === 1 ? '' : 's'} made in the app${book ? '' : ' · workbook not imported yet'}</small></span>${icon('more')}</button>
+    <button class="lib-card" id="ph-quotes">${icon('report')}<span><b>Quotes &amp; invoices</b><small>${qs.length} quote${qs.length === 1 ? '' : 's'} · ${invs.length} invoice${invs.length === 1 ? '' : 's'} made in the app${book ? '' : ' · workbook not imported yet'}</small></span>${icon('chev')}</button>
     <div class="row-btns">
       <button class="btn primary" id="ph-fromrep">${icon('door')} Quote from a report</button>
       <button class="btn" id="ph-new">${icon('plus')} New quote</button>
@@ -2660,22 +2660,22 @@ async function renderBizHub() {
   const nCust = (await customerList()).length;
   app.innerHTML = `${topBar('Business', priced() ? 'Owner only · never shown to the customer' : 'Owner only')}
     <main class="page">
-      <button class="lib-card" id="bh-customers">${icon('list')}<span><b>Customers</b><small>${nCust} customer${nCust === 1 ? '' : 's'} · codes, contacts, sites</small></span>${icon('more')}</button>
-      <button type="button" class="lib-card" id="bh-cdocs">${icon('shield')}<span><b>Company documents</b><small id="bh-cdocs-sub">Insurance, tax clearance, cards · expiry warnings · contractor pack</small></span>${icon('more')}</button>
-      <button type="button" class="lib-card" id="bh-clearop">${icon('ruler')}<span><b>Clear opening calculator</b><small>Clear width with the door open at 90° · TGD M 2022 minimums</small></span>${icon('more')}</button>
-      <button type="button" class="lib-card" id="bh-portal">${icon('shield')}<span><b>Customer portal</b><small>Who can see which sites · sign-ins, views and downloads</small></span>${icon('more')}</button>
+      <button class="lib-card" id="bh-customers">${icon('list')}<span><b>Customers</b><small>${nCust} customer${nCust === 1 ? '' : 's'} · codes, contacts, sites</small></span>${icon('chev')}</button>
+      <button type="button" class="lib-card" id="bh-cdocs">${icon('shield')}<span><b>Company documents</b><small id="bh-cdocs-sub">Insurance, tax clearance, cards · expiry warnings · contractor pack</small></span>${icon('chev')}</button>
+      <button type="button" class="lib-card" id="bh-clearop">${icon('ruler')}<span><b>Clear opening calculator</b><small>Clear width with the door open at 90° · TGD M 2022 minimums</small></span>${icon('chev')}</button>
+      <button type="button" class="lib-card" id="bh-portal">${icon('shield')}<span><b>Customer portal</b><small>Who can see which sites · sign-ins, views and downloads</small></span>${icon('chev')}</button>
       ${priced() ? `
-        <button class="lib-card" id="bh-business">${icon('sheet')}<span><b>Business</b><small>Invoices, customers, reminders</small></span>${icon('more')}</button>
-        <button class="lib-card" id="bh-claims">${icon('camera')}<span><b>Team receipts</b><small id="bh-claims-sub">Receipts your operatives paid for · check, approve, pay back</small></span>${icon('more')}</button>
-        <button class="lib-card" id="bh-vat">${icon('camera')}<span><b>VAT returns</b><small>Two-month periods · receipt photos · bank lines matched · pack for the accountant</small></span>${icon('more')}</button>
-        <button class="lib-card" id="bh-fuel">${icon('wrench')}<span><b>Fuel</b><small>Fills from Radius / Circle K invoices and your Odometer Log · L/100 km · cost per km</small></span>${icon('more')}</button>
-        <button class="lib-card" id="bh-pos">${icon('file')}<span><b>Purchase orders</b><small>FSCF-PO numbers · supplier, job, site, quote, items · saved in Drive</small></span>${icon('more')}</button>
-        <button class="lib-card" id="bh-spend">${icon('list')}<span><b>Suppliers &amp; subcontractors</b><small>What you spent with each this year · RCT</small></span>${icon('more')}</button>
-        <button class="lib-card" id="bh-quotes">${icon('report')}<span><b>Quotes &amp; invoices</b><small>Make, send, add to workbook</small></span>${icon('more')}</button>
-        <button class="lib-card" id="bh-onboard">${icon('list')}<span><b>Onboarding</b><small>New starters · Week 1 day by day to the 6-month review · induction, sign-offs</small></span>${icon('more')}</button>
-        <button class="lib-card" id="bh-quality">${icon('shield')}<span><b>Quality (ISO 9001)</b><small>Quality policy and objectives · complaints · nonconformities and corrective actions</small></span>${icon('more')}</button>
-        <button class="lib-card" id="bh-costing">${icon('list')}<span><b>Costing</b><small>Material and labour for every FSCF code, routing, maintenance, fail items</small></span>${icon('more')}</button>
-        <button class="lib-card" id="bh-pricing">${icon('list')}<span><b>Pricing Hub</b><small>Prices, margin, fail item costs</small></span>${icon('more')}</button>
+        <button class="lib-card" id="bh-business">${icon('sheet')}<span><b>Business</b><small>Invoices, customers, reminders</small></span>${icon('chev')}</button>
+        <button class="lib-card" id="bh-claims">${icon('camera')}<span><b>Team receipts</b><small id="bh-claims-sub">Receipts your operatives paid for · check, approve, pay back</small></span>${icon('chev')}</button>
+        <button class="lib-card" id="bh-vat">${icon('camera')}<span><b>VAT returns</b><small>Two-month periods · receipt photos · bank lines matched · pack for the accountant</small></span>${icon('chev')}</button>
+        <button class="lib-card" id="bh-fuel">${icon('wrench')}<span><b>Fuel</b><small>Fills from Radius / Circle K invoices and your Odometer Log · L/100 km · cost per km</small></span>${icon('chev')}</button>
+        <button class="lib-card" id="bh-pos">${icon('file')}<span><b>Purchase orders</b><small>FSCF-PO numbers · supplier, job, site, quote, items · saved in Drive</small></span>${icon('chev')}</button>
+        <button class="lib-card" id="bh-spend">${icon('list')}<span><b>Suppliers &amp; subcontractors</b><small>What you spent with each this year · RCT</small></span>${icon('chev')}</button>
+        <button class="lib-card" id="bh-quotes">${icon('report')}<span><b>Quotes &amp; invoices</b><small>Make, send, add to workbook</small></span>${icon('chev')}</button>
+        <button class="lib-card" id="bh-onboard">${icon('list')}<span><b>Onboarding</b><small>New starters · Week 1 day by day to the 6-month review · induction, sign-offs</small></span>${icon('chev')}</button>
+        <button class="lib-card" id="bh-quality">${icon('shield')}<span><b>Quality (ISO 9001)</b><small>Quality policy and objectives · complaints · nonconformities and corrective actions</small></span>${icon('chev')}</button>
+        <button class="lib-card" id="bh-costing">${icon('list')}<span><b>Costing</b><small>Material and labour for every FSCF code, routing, maintenance, fail items</small></span>${icon('chev')}</button>
+        <button class="lib-card" id="bh-pricing">${icon('list')}<span><b>Pricing Hub</b><small>Prices, margin, fail item costs</small></span>${icon('chev')}</button>
         <div class="row-btns"><button class="btn" id="bh-lock">${icon('shield')} Lock prices</button></div>`
       : `<section class="panel bh-lock"><p><b>Owner only</b></p><p class="small muted">Enter your PIN to open the Business page, Quotes &amp; invoices and the Pricing Hub.</p><button class="btn primary" id="bh-unlock">${icon('shield')} Unlock</button></section>`}
     </main>`;
@@ -2714,7 +2714,7 @@ async function renderOnboard() {
   if (!priced()) return onbLocked('Onboarding');
   const all = (await onbList()).sort((a, b) => (b.start || '').localeCompare(a.start || ''));
   const card = (x) => { const p = onbProgress(x); return `<button type="button" class="lib-card onb-card" data-id="${esc(x.id)}">${icon('list')}<span><b>${esc(x.name || 'New starter')}</b><small>${esc([x.role, x.start && 'started ' + fmtDate(x.start)].filter(Boolean).join(' · '))}</small>
-      <span class="onb-bar"><i style="width:${p.pct}%"></i></span><small class="${p.overdue.length ? 'onb-late' : 'muted'}">${p.done} of ${p.total} done${p.overdue.length ? ` · ${p.overdue.length} overdue` : ''}${x.status === 'done' ? ' · completed' : ''}</small></span>${icon('more')}</button>`; };
+      <span class="onb-bar"><i style="width:${p.pct}%"></i></span><small class="${p.overdue.length ? 'onb-late' : 'muted'}">${p.done} of ${p.total} done${p.overdue.length ? ` · ${p.overdue.length} overdue` : ''}${x.status === 'done' ? ' · completed' : ''}</small></span>${icon('chev')}</button>`; };
   const grp = (st, label, open) => { const xs = all.filter((x) => (x.status || 'active') === st); return xs.length ? `<details class="ffold" ${open ? 'open' : ''}><summary>${icon('folder')}<b>${label}</b><span class="muted">${xs.length}</span></summary><div class="ffold-body">${xs.map(card).join('')}</div></details>` : ''; };
   app.innerHTML = `
     <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
@@ -2894,20 +2894,20 @@ async function renderQuality() {
   const pol = q0?.approved ? `Approved ${fmtDate(q0.approved.at)} by ${q0.approved.name}${changed ? ' · changed since: approve again' : ''}` : q0 ? 'Draft saved · not approved yet' : 'Draft from the app · review and approve it';
   const card = (x) => `<button type="button" class="lib-card ncr-card ${x.status === 'closed' ? 'ncr-closed' : ''}" data-id="${esc(x.id)}">${icon(x.type === 'complaint' ? 'mail' : 'info')}<span><b>${esc(x.ref)} · ${esc(ncrType(x.type))}</b>
       <small>${esc((x.what || '').slice(0, 110))}${(x.what || '').length > 110 ? '…' : ''}</small>
-      <small class="${ncrLate(x, tdy) ? 'onb-late' : 'muted'}">${esc(fmtDate(x.date))} · ${esc(ncrStatusName(x.status))}${x.site ? ' · ' + esc(x.site) : ''}${ncrLate(x, tdy) ? ' · action overdue' : ''}</small></span>${icon('more')}</button>`;
+      <small class="${ncrLate(x, tdy) ? 'onb-late' : 'muted'}">${esc(fmtDate(x.date))} · ${esc(ncrStatusName(x.status))}${x.site ? ' · ' + esc(x.site) : ''}${ncrLate(x, tdy) ? ' · action overdue' : ''}</small></span>${icon('chev')}</button>`;
   const open = list.filter((x) => x.status !== 'closed');
   const closed = list.filter((x) => x.status === 'closed');
   app.innerHTML = `
     <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
       <div class="bar-title"><b>Quality (ISO 9001)</b><small>Owner only · policy, objectives, complaints, corrective actions</small></div></header>
     <main class="page">
-      <button type="button" class="lib-card" id="q-policy">${icon('shield')}<span><b>Quality policy, scope &amp; objectives</b><small class="${q0?.approved && !changed ? 'muted' : 'onb-late'}">${esc(pol)}</small></span>${icon('more')}</button>
-      <button type="button" class="lib-card" id="q-fb">${icon('mail')}<span><b>Customer feedback</b><small id="q-fb-sub">Ask customers how we did · scores by year</small></span>${icon('more')}</button>
-      <button type="button" class="lib-card" id="q-apv">${icon('box')}<span><b>Approved suppliers &amp; subcontractors</b><small id="q-apv-sub">Approve each one · yearly review</small></span>${icon('more')}</button>
-      <button type="button" class="lib-card" id="q-train">${icon('list')}<span><b>Training matrix</b><small>Who holds which cards and courses · expiry warnings</small></span>${icon('more')}</button>
-      <button type="button" class="lib-card" id="q-risk">${icon('info')}<span><b>Risks &amp; opportunities</b><small>What could go wrong or better · actions · yearly review</small></span>${icon('more')}</button>
-      <button type="button" class="lib-card" id="q-audit">${icon('check')}<span><b>Internal audit</b><small>Yearly check that the system works · findings become NCRs</small></span>${icon('more')}</button>
-      <button type="button" class="lib-card" id="q-mr">${icon('report')}<span><b>Management review</b><small>Yearly review of all the figures · actions</small></span>${icon('more')}</button>
+      <button type="button" class="lib-card" id="q-policy">${icon('shield')}<span><b>Quality policy, scope &amp; objectives</b><small class="${q0?.approved && !changed ? 'muted' : 'onb-late'}">${esc(pol)}</small></span>${icon('chev')}</button>
+      <button type="button" class="lib-card" id="q-fb">${icon('mail')}<span><b>Customer feedback</b><small id="q-fb-sub">Ask customers how we did · scores by year</small></span>${icon('chev')}</button>
+      <button type="button" class="lib-card" id="q-apv">${icon('box')}<span><b>Approved suppliers &amp; subcontractors</b><small id="q-apv-sub">Approve each one · yearly review</small></span>${icon('chev')}</button>
+      <button type="button" class="lib-card" id="q-train">${icon('list')}<span><b>Training matrix</b><small>Who holds which cards and courses · expiry warnings</small></span>${icon('chev')}</button>
+      <button type="button" class="lib-card" id="q-risk">${icon('info')}<span><b>Risks &amp; opportunities</b><small>What could go wrong or better · actions · yearly review</small></span>${icon('chev')}</button>
+      <button type="button" class="lib-card" id="q-audit">${icon('check')}<span><b>Internal audit</b><small>Yearly check that the system works · findings become NCRs</small></span>${icon('chev')}</button>
+      <button type="button" class="lib-card" id="q-mr">${icon('report')}<span><b>Management review</b><small>Yearly review of all the figures · actions</small></span>${icon('chev')}</button>
       <section class="panel"><p><b>${yr} so far</b></p>
         <p class="small">${st.total} recorded · ${st.open} open${st.late ? ` · <span class="onb-late">${st.late} action${st.late === 1 ? '' : 's'} overdue</span>` : ''} · ${st.complaints} complaint${st.complaints === 1 ? '' : 's'} · ${st.closed} closed (${st.verified} checked as worked)</p>
         <div class="row-btns q-new"><button type="button" class="btn primary" id="q-ncr">${icon('plus')} Nonconformity</button><button type="button" class="btn primary" id="q-comp">${icon('plus')} Complaint</button></div>
@@ -3147,7 +3147,7 @@ async function renderQFeedback() {
         <div class="row-btns"><button type="button" class="btn" id="fb-pdf">${icon('report')} Summary (PDF)</button></div></section>
       ${ys.map((x) => `<button type="button" class="lib-card fb-card" data-id="${esc(x.id)}">${icon('list')}<span><b>${esc(x.ref)} · ${esc(x.customer || x.site || 'Customer')}</b>
         <small>${esc(fmtDate(x.date))}${x.site && x.customer ? ' · ' + esc(x.site) : ''} · ${fbAvg(x) ? 'average ' + fbAvg(x).toFixed(1) : 'no scores'}${x.recommend === 'yes' ? ' · would recommend' : x.recommend === 'no' ? ' · would not recommend' : ''}</small>
-        ${fbLow(x) ? `<small class="onb-late">Score of 2 or less${x.ncrRef ? ' · ' + esc(x.ncrRef) : ''}</small>` : ''}</span>${icon('more')}</button>`).join('')}
+        ${fbLow(x) ? `<small class="onb-late">Score of 2 or less${x.ncrRef ? ' · ' + esc(x.ncrRef) : ''}</small>` : ''}</span>${icon('chev')}</button>`).join('')}
       <p class="small muted keep-case">Ref: ISO 9001:2015, 9.1.2 Customer satisfaction${esc(TBC)}. ${esc(FB_PRACTICE)}.</p>
     </main>`;
   $('#back').onclick = back;
@@ -3252,7 +3252,7 @@ async function renderQSuppliers() {
   const card = ({ a, ncrs }) => { const dd = apvDue(a); const late = dd && dd <= tdy;
     return `<button type="button" class="lib-card apv-card apv-${esc(a.status || 'pending')}" data-ref="${esc(a.refId)}">${icon(a.type === 'subcontractor' ? 'wrench' : 'box')}<span><b>${esc(a.name)}</b>
       <small>${a.type === 'subcontractor' ? 'Subcontractor' : 'Supplier'} · <span class="apv-st">${esc(apvStatusName(a.status))}</span>${a.scope ? ' · ' + esc(a.scope) : ''}</small>
-      <small class="${late ? 'onb-late' : 'muted'}">${dd ? (late ? 'Review overdue since ' : 'Review due ') + esc(fmtDate(dd)) : a.status === 'pending' ? 'Tap to assess and approve' : ''}${ncrs ? ` · ${ncrs} NCR${ncrs === 1 ? '' : 's'} in 12 months` : ''}</small></span>${icon('more')}</button>`; };
+      <small class="${late ? 'onb-late' : 'muted'}">${dd ? (late ? 'Review overdue since ' : 'Review due ') + esc(fmtDate(dd)) : a.status === 'pending' ? 'Tap to assess and approve' : ''}${ncrs ? ` · ${ncrs} NCR${ncrs === 1 ? '' : 's'} in 12 months` : ''}</small></span>${icon('chev')}</button>`; };
   const grp = (st, label, open) => { const xs = show.filter(({ a }) => (a.status || 'pending') === st); return xs.length ? `<details class="ffold" ${open || q ? 'open' : ''}><summary>${icon('folder')}<b>${label}</b><span class="muted">${xs.length}</span></summary><div class="ffold-body">${xs.map(card).join('')}</div></details>` : ''; };
   app.innerHTML = `
     <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
@@ -3418,7 +3418,7 @@ async function renderQRisk() {
   const old = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
   const stale = list.filter((x) => x.status === 'open' && (x.reviewedAt || x.at || '').slice(0, 10) < old).length;
   const card = (x) => { const s = riskScore(x); return `<button type="button" class="lib-card rk-card" data-id="${esc(x.id)}"><span class="rk-score rk-${riskBand(s)}">${s || '–'}</span><span><b>${esc(x.ref)} · ${x.type === 'opp' ? 'Opportunity' : 'Risk'}${x.area ? ' · ' + esc(x.area) : ''}</b>
-    <small>${esc(x.text || '')}</small><small class="muted">${x.status === 'open' ? 'Open' : 'Done'}${x.who ? ' · ' + esc(x.who) : ''}${x.due ? ' · by ' + esc(fmtDate(x.due)) : ''}${x.reviewedAt ? ' · reviewed ' + esc(fmtDate(x.reviewedAt)) : ''}</small></span>${icon('more')}</button>`; };
+    <small>${esc(x.text || '')}</small><small class="muted">${x.status === 'open' ? 'Open' : 'Done'}${x.who ? ' · ' + esc(x.who) : ''}${x.due ? ' · by ' + esc(fmtDate(x.due)) : ''}${x.reviewedAt ? ' · reviewed ' + esc(fmtDate(x.reviewedAt)) : ''}</small></span>${icon('chev')}</button>`; };
   app.innerHTML = `
     <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
       <div class="bar-title"><b>Risks &amp; opportunities</b><small>FSCF-QMS-07 · what could go wrong, what could go better</small></div></header>
@@ -3483,7 +3483,7 @@ async function renderQAudit() {
         <p class="small muted">Go through ${AUDIT_ITEMS.length} checks against the records in the app. Anything that does not conform becomes a nonconformity (NCR) to put right. An auditor should not audit their own work: ask the certification body whether you, as sole director, can audit, or use an outside auditor (to be confirmed).</p>
         <div class="row-btns"><button type="button" class="btn primary" id="au-new">${icon('plus')} New audit</button></div></section>
       ${list.map((x) => { const f = AUDIT_ITEMS.filter(([k]) => ['minor', 'major'].includes(x.items?.[k]?.res)).length; const done = AUDIT_ITEMS.filter(([k]) => x.items?.[k]?.res).length;
-        return `<button type="button" class="lib-card au-card" data-id="${esc(x.id)}">${icon('list')}<span><b>${esc(x.ref)} · ${esc(fmtDate(x.date))}</b><small>${done} of ${AUDIT_ITEMS.length} checked · ${f} nonconformit${f === 1 ? 'y' : 'ies'}${x.signed ? ' · signed' : ''}</small></span>${icon('more')}</button>`; }).join('')}
+        return `<button type="button" class="lib-card au-card" data-id="${esc(x.id)}">${icon('list')}<span><b>${esc(x.ref)} · ${esc(fmtDate(x.date))}</b><small>${done} of ${AUDIT_ITEMS.length} checked · ${f} nonconformit${f === 1 ? 'y' : 'ies'}${x.signed ? ' · signed' : ''}</small></span>${icon('chev')}</button>`; }).join('')}
       <p class="small muted keep-case">Ref: ISO 9001:2015, 9.2 Internal audit${esc(TBC)}. ${esc(AUDIT_PRACTICE)}.</p>
     </main>`;
   $('#back').onclick = back;
@@ -3576,7 +3576,7 @@ async function renderQMr() {
       <section class="panel"><p class="small"><b>${last ? `Last review ${esc(fmtDate(last.date))}` : 'No review yet'}</b></p>
         <p class="small muted">At least once a year sit down with the figures the app gathers (complaints, feedback, objectives, audits, suppliers, training, risks), decide what to improve and who does it.</p>
         <div class="row-btns"><button type="button" class="btn primary" id="mr-new">${icon('plus')} New review</button></div></section>
-      ${list.map((x) => `<button type="button" class="lib-card mr-card" data-id="${esc(x.id)}">${icon('report')}<span><b>${esc(x.ref)} · ${esc(fmtDate(x.date))}</b><small>${(x.actions || []).length} action${(x.actions || []).length === 1 ? '' : 's'} · ${(x.actions || []).filter((a) => a.done).length} done${x.signed ? ' · signed' : ''}</small></span>${icon('more')}</button>`).join('')}
+      ${list.map((x) => `<button type="button" class="lib-card mr-card" data-id="${esc(x.id)}">${icon('report')}<span><b>${esc(x.ref)} · ${esc(fmtDate(x.date))}</b><small>${(x.actions || []).length} action${(x.actions || []).length === 1 ? '' : 's'} · ${(x.actions || []).filter((a) => a.done).length} done${x.signed ? ' · signed' : ''}</small></span>${icon('chev')}</button>`).join('')}
       <p class="small muted keep-case">Ref: ISO 9001:2015, 9.3 Management review${esc(TBC)}. ${esc(MR_PRACTICE)}.</p>
     </main>`;
   $('#back').onclick = back;
@@ -8638,7 +8638,7 @@ async function renderFuel() {
       <h3 class="h3">Fills ${years.length > 1 ? `<span class="chips fu-years">${['', ...years].map((v) => `<button type="button" class="chip ${v === y ? 'is-on' : ''}" data-y="${v}">${v || 'All'}</button>`).join('')}</span>` : ''}</h3>
       <div class="doc-list">${shown.map((r) => `<button type="button" class="doc-row fu-row" data-id="${esc(r.id)}"><span class="q-main"><b>${esc(fmtDate(r.date))}${r.time ? ' ' + esc(r.time) : ''} · ${fuelNum(r.litres, 2)} L${r.gross ? ' · ' + fuelEuro(r.gross) : ''}</b>
         <small>${esc(r.station || 'Station not given')}${r.odo != null ? ` · ${fuelNum(r.odo, 0)} km${r.odoEst ? ' (est.)' : ''}` : ''} · ${esc((FUEL_PAID.find(([k]) => k === r.paid) || [, ''])[1] || FUEL_SRC[r.src] || '')}</small>
-        <span class="fu-chips">${doc(r)}</span></span>${icon('more')}</button>`).join('') || '<p class="muted small">No fills yet. Tap Check Google Drive, or Add a fill.</p>'}</div>
+        <span class="fu-chips">${doc(r)}</span></span>${icon('chev')}</button>`).join('') || '<p class="muted small">No fills yet. Tap Check Google Drive, or Add a fill.</p>'}</div>
     </main>`;
   $('#back').onclick = back;
   $$('[data-v]').forEach((b) => (b.onclick = () => { state.fuelV = b.dataset.v; renderFuel(); }));
@@ -9856,7 +9856,7 @@ async function pricesHome() {
   const r = await dialog({
     title: 'Prices',
     body: `<p class="small">Your normal price list applies everywhere. A site can have its own prices, and each collection on a site can have its own again (e.g. a later visit).</p>
-      <button type="button" class="lib-card" id="ph-normal">${icon('list')}<span><b>Normal price list</b><small>${(lists.materials || []).length} products · used on every site</small></span>${icon('more')}</button>
+      <button type="button" class="lib-card" id="ph-normal">${icon('list')}<span><b>Normal price list</b><small>${(lists.materials || []).length} products · used on every site</small></span>${icon('chev')}</button>
       <label class="field"><span>Site</span><select name="p" id="ph-p">${projects.map((p) => `<option value="${p.id}">${esc(p.site)}${priceCount(p) || Object.keys(p.collPrices || {}).length ? ' ✦' : ''}</option>`).join('')}</select></label>
       <label class="field"><span>Prices for</span><select name="c" id="ph-c"></select></label>
       <p class="small muted">✦ = has its own prices.</p>`,
@@ -16341,9 +16341,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.148.2';
+const VERSION_TAG = 'app v0.148.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Site page checked and tidied: header on one line, nothing cut short, even buttons on Repairs and Export.';
+const WHATS_NEW = 'Whole app checked and tidied: long names no longer squeezed or cut off, buttons even, no half-empty rows.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -18966,9 +18966,9 @@ async function renderSettings() {
         <label class="field kind-select"><span>Inspection type</span>
           <select id="s-kind">${kindIds().map((k) => `<option value="${k}" ${k === kindNow ? 'selected' : ''}>${esc(kindName(k))}</option>`).join('')}</select></label>
         <p class="muted small">The questions, ${esc(kitOf(kindNow).item.toLowerCase())} types, defects and products below are for <b>${esc(kitOf(kindNow).name.toLowerCase())}</b> only. Each drawing's type is set from its label on the Plans tab.</p>
-        <div class="row-btns"><button type="button" class="btn sm" id="s-kit-new">${icon('plus')} New checklist from this one</button>
+        <div class="row-btns"><button type="button" class="btn sm" id="s-kit-new">${icon('plus')} Copy as a new checklist</button>
           <label class="btn sm">${icon('upload')} Import checklist<input type="file" id="s-kit-import" accept=".pdf,.xlsx,.xls,.csv,.txt,.json,application/pdf" hidden></label>
-          <button type="button" class="btn ghost sm" id="s-kit-dl">${icon('download')} Download this checklist</button>
+          <button type="button" class="btn sm" id="s-kit-dl">${icon('download')} Download checklist</button>
           ${templateOf(kindNow) ? `<button type="button" class="btn ghost sm danger-text" id="s-kit-del">${icon('trash')} Remove this checklist</button>` : ''}</div>
         ${templateOf(kindNow) ? `<label class="field"><span>Checklist name</span><input id="s-kname" value="${esc(kitOf(kindNow).name)}"></label>` : ''}
         ${kindNow !== 'fd' ? `<div class="grid2"><label class="field"><span>Name of each item</span><input id="s-kitem" value="${esc(kitOf(kindNow).item)}"></label><label class="field"><span>Report title</span><input id="s-kreport" value="${esc(kitOf(kindNow).report)}"></label></div>` : ''}
@@ -19696,7 +19696,7 @@ function drawFieldsEditor(el) {
         <div class="fs-head"><span><b>${esc(sc.name)}</b><small>${sc.when === 'replacement' ? 'Shows when a door is marked for replacement' : sc.when === 'switch' ? 'Shows when ticked on the door' : 'Always shows'} · ${sc.base === 'fd' ? 'fire door and final exit checklists' : sc.base ? esc(kindName(sc.base)) : 'every inspection type'}</small></span>
           <button class="btn sm ghost" data-sec-edit="${si}">Edit</button></div>
         ${sc.fields.map((f, fi) => `
-          <div class="fs-row"><span><b>${esc(f.label)}</b><small>${esc(typeName[f.type] || f.type)}${f.unit ? ` · ${esc(f.unit)}` : ''}${f.type === 'list' ? ` · ${esc((f.options || []).join(', '))}` : ''}</small></span>
+          <div class="fs-row"><span><b>${esc(f.label)}</b><small>${esc(typeName[f.type] || f.type)}${f.unit ? ` · ${esc(f.unit)}` : ''}${f.type === 'list' ? ` · ${(f.options || []).length} options` : ''}</small></span>
             <span class="fs-btns">
               <button class="icon-btn sm" data-up="${si}:${fi}" aria-label="Move up" ${fi ? '' : 'disabled'}>${icon('up')}</button>
               <button class="icon-btn sm" data-edit="${si}:${fi}" aria-label="Edit ${esc(f.label)}">${icon('pencil')}</button>
