@@ -2836,4 +2836,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   GUIDE_REV 155 (pictures retaken). Live version 1798376180-a288 (next base_version).
 - v0.148.4 (27 Dec 2026, owner: today's van check mileage should be 30190): no way to change a saved check, so tapping a check in
   the van's panel now opens vehCheckOpen: mileage box (Save mileage) + Open PDF; change kept in c.mileageEdits [{at, by, was}],
-  PDF made again (old file removed). The owner types 30190 himself (his data is on his devices). GUIDE_REV 156 (text only).
+  PDF made again (old file removed). The owner types 30190 himself (his data is on his devices). GUIDE_REV 156 (text only). Live version 1798377086-af18 (next base_version).
