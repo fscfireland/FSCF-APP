@@ -11,11 +11,10 @@ import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 
 export const LABEL_KINDS = [
+  ['q45', 'Square 45 × 45 mm · logo in the centre, soft-cornered code'],
   ['t36', 'Label printer · 36 mm tape'],
   ['t24', 'Label printer · 24 mm tape'],
   ['a4', 'A4 sticker sheet · 21 per sheet (63.5 × 38.1 mm)'],
-  ['q45', 'Square 45 × 45 mm · logo in the centre, soft-cornered code'],
-  ['q45d', 'Square 45 × 45 mm · logo in the centre, round-dot code'],
 ];
 const COPPER = [194, 103, 44];
 
@@ -121,7 +120,7 @@ export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) 
   const JsPDF = await loadJsPdf();
   items = items.map((it) => ({ ...it, rating: TAG_LINE }));
   if (kind === 'a4') return a4Sheet(JsPDF, items, { base, logo });
-  if (kind === 'q45' || kind === 'q45d') return squareLabels(JsPDF, items, { base, logo, style: kind === 'q45d' ? 'dots' : 'soft' });
+  if (kind === 'q45' || kind === 'q45d') return squareLabels(JsPDF, items, { base, logo, style: 'soft' });
   const H = kind === 't24' ? 24 : 36;
   const probe = new JsPDF({ unit: 'mm', format: 'a4' }); capsPdf(probe);
   const L = H === 36

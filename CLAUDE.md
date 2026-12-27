@@ -2923,3 +2923,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   GUIDE_REV 165 (text). Live version 1798387443-9bfd (next base_version).
 - v0.150.6 (27 Dec 2026, owner: "say fire door inspection tag"): labels.js TAG_LINE = 'FIRE DOOR INSPECTION TAG' (all label kinds;
   45 mm and A4 lines shrink to fit). GUIDE_REV 166 (text). Live version 1798389269-f2de (next base_version).
+- v0.150.7 (27 Dec 2026, owner: "go with the soft corners one"): the round-dot label kind 'q45d' is removed (a saved choice reads as
+  q45; labelsPdf draws q45d as soft too); 'q45' (45 mm, logo centre, soft-cornered code) is first in LABEL_KINDS and the default
+  label kind (lists.labelKind unset → q45) for door labels and numbered labels. GUIDE_REV 167 (text).
+  Live version 1798389416-33d9 (next base_version).

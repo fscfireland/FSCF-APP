@@ -13850,7 +13850,7 @@ async function printLabels(project, doors, planName = '') {
   if (!doors.length) return toast('No doors here to label yet');
   const planNames = Object.fromEntries((await db.byIndex('plans', 'projectId', project.id)).map((p) => [p.id, p.name]));
   const noLabel = doors.filter((d) => !d.labelAt);
-  const kind0 = lists.labelKind || 't36';
+  const kind0 = (lists.labelKind === 'q45d' ? 'q45' : lists.labelKind) || 'q45';
   const r = await dialog({
     title: 'Door labels',
     body: `<p class="small">${esc(project.site || "")}${planName ? ' · ' + esc(planName) : ''}</p>
@@ -14277,7 +14277,7 @@ async function tagNext() {
 }
 async function numberedLabels() {
   const { next, runs } = await tagNext();
-  const kind0 = lists.labelKind || 't36';
+  const kind0 = (lists.labelKind === 'q45d' ? 'q45' : lists.labelKind) || 'q45';
   const fitted = (await db.all('doors')).filter((d) => d.tagNo).length;
   const r = await dialog({
     title: 'Numbered QR labels',
@@ -16657,9 +16657,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.150.6';
+const VERSION_TAG = 'app v0.150.7';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Door labels read ASSET number and FIRE DOOR INSPECTION TAG (no fire rating).';
+const WHATS_NEW = 'Door labels: the 45 mm soft-cornered QR label with your logo is now the standard label.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
