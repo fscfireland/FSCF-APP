@@ -2833,4 +2833,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   cut off; Company documents name column; every list row with text + one item gives the text the wide column (wages & drawings,
   VAT lines, ladders, vans, suppliers…); navigation cards / rows show › instead of ••• (••• kept only for real option menus).
   Accepted: drawing bar status line and Ask Claude subtitle end in …; 8–9 px words in the Home bar (approved design), pin numbers.
-  GUIDE_REV 155 (pictures retaken).
+  GUIDE_REV 155 (pictures retaken). Live version 1798376180-a288 (next base_version).
