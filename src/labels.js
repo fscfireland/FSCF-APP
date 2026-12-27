@@ -115,7 +115,7 @@ export async function monoLogo(dataUrl) {
 
 const FOOT = 'SCAN TO OPEN · FSCF IRELAND LTD';
 // owner, 27 Dec 2026: no fire rating on a label (it reads as if FSCF states the rating; it shows when scanned): a plain line instead
-export const TAG_LINE = 'FIRE DOOR INSPECTION';
+export const TAG_LINE = 'FIRE DOOR INSPECTION TAG';
 // items: [{ id, no, place, where, rating }]; opts: { kind, base, logo (colour data URL), mono (b/w data URL) }
 export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) {
   const JsPDF = await loadJsPdf();
@@ -177,7 +177,8 @@ function squareLabels(JsPDF, items, { base, logo, style }) {
     let fs = 9; doc.setFontSize(fs);
     while (fs > 5.5 && doc.getTextWidth(String(t).toUpperCase()) > S - 3) { fs -= 0.5; doc.setFontSize(fs); }
     doc.text(t, S / 2, Q + 4, { align: 'center' });
-    doc.setFontSize(6.6); doc.setTextColor(70, 70, 70);
+    let ts = 6.6; doc.setFontSize(ts); doc.setTextColor(70, 70, 70);
+    while (ts > 4.5 && doc.getTextWidth(TAG_LINE) > S - 3) { ts -= 0.2; doc.setFontSize(ts); }
     doc.text(TAG_LINE, S / 2, Q + 6.9, { align: 'center' });
     doc.setFontSize(6.6); doc.setTextColor(...COPPER);
     doc.text('FSCF IRELAND LTD', S / 2, Q + 9.7, { align: 'center' });
@@ -205,7 +206,8 @@ function a4Sheet(JsPDF, items, { base, logo }) {
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.2);
     for (const s of doc.splitTextToSize(String(it.where || '').toUpperCase(), tw).slice(0, 3)) { doc.text(s, tx, ty); ty += 2.7; }
     if (it.rating) {
-      ty += 1; doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...COPPER);
+      ty += 1; doc.setFont('helvetica', 'bold'); let rs = 8; doc.setFontSize(rs); doc.setTextColor(...COPPER);
+      while (rs > 5 && doc.getTextWidth(it.rating) > tw) { rs -= 0.2; doc.setFontSize(rs); }
       doc.text(it.rating, tx, ty); ty += 3.4;
     }
     doc.setTextColor(90, 90, 90); doc.setFont('helvetica', 'normal'); doc.setFontSize(5.4);

@@ -2921,3 +2921,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Live version 1798387149-430c (next base_version).
 - v0.150.5 (27 Dec 2026, owner: "change it to FIRE DOOR INSPECTION"): labels.js TAG_LINE = 'FIRE DOOR INSPECTION' (all label kinds).
   GUIDE_REV 165 (text). Live version 1798387443-9bfd (next base_version).
+- v0.150.6 (27 Dec 2026, owner: "say fire door inspection tag"): labels.js TAG_LINE = 'FIRE DOOR INSPECTION TAG' (all label kinds;
+  45 mm and A4 lines shrink to fit). GUIDE_REV 166 (text). Live version 1798389269-f2de (next base_version).
