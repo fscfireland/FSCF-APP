@@ -2857,4 +2857,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   photo (Take photo capture=user / Gallery), number, valid until (year), name, role, status, Replacement card tick → issue + 1;
   log. Settings rows kind 'badge' (OWNER_KINDS in sync.js: operative devices ignore them), photo + PDFs in My files › ID badges.
   doccontrol 'hr-badge' FSCF-ID-01 REV 0. labels.js drawQr now exported. GUIDE_REV 158 (OWNER_ONLY + guide-shots SPEC).
-  Not done: the owner's existing FSCFI-0001 is not pre-filled (he makes it himself with his photo, number 1).
+  Not done: the owner's existing FSCFI-0001 is not pre-filled (he makes it himself with his photo, number 1). Live version 1798380157-32ee (next base_version).
