@@ -10501,8 +10501,8 @@ async function renderProject() {
       <button class="icon-btn" id="proj-edit" aria-label="Project details">${icon('more')}</button>
     </header>
     <nav class="tabs" role="tablist">
-      ${[['plans', 'Plans', allPlans.length], ['doors', 'Doors', doors.length], ['repairs', 'Repairs', ''], ['photos', 'Photos', ''], ['files', 'Files', files.length || ''], ['export', 'Export', '']].map(([id, label, n]) =>
-        `<button role="tab" class="tab ${tab === id ? 'is-on' : ''}" data-tab="${id}" aria-selected="${tab === id}">${label}${n !== '' ? ` <span class="tab-n">${n}</span>` : ''}</button>`).join('')}
+      ${[['plans', 'Plans', allPlans.length, 'plan'], ['doors', 'Doors', doors.length, 'door'], ['repairs', 'Repairs', '', 'wrench'], ['photos', 'Photos', '', 'camera'], ['files', 'Files', files.length || '', 'folder'], ['export', 'Export', '', 'download']].map(([id, label, n, ic]) =>
+        `<button role="tab" class="tab tab-ic ${tab === id ? 'is-on' : ''}" data-tab="${id}" aria-selected="${tab === id}" aria-label="${label}${n !== '' ? ' (' + n + ')' : ''}"><span class="tab-ico">${icon(ic)}${n !== '' ? `<span class="tab-n">${n}</span>` : ''}</span><span class="tab-l">${label}</span></button>`).join('')}
     </nav>
     <main class="page" id="tab-body"></main>
   `;
@@ -14756,16 +14756,18 @@ function renderDoorsTab(body, project, plans, doors) {
   body.innerHTML = `
     <div class="row-btns import-row door-tools">
       <button class="btn sm primary dt-wide" id="add-nodraw">${icon('plus')} Add door (no drawing)</button>
-      <button class="btn sm" id="door-labels">${SCAN_ICON} Labels</button>
-      <button class="btn sm" id="door-logbook">${icon('report')} Logbook</button>
-      <button class="btn sm" id="door-types">${icon('door')} Door types</button>
-      <button class="btn sm dt-wide" id="site-icert">${icon('report')} Installation certificate</button>
-      <button class="btn sm" id="site-forms">${icon('check')} Forms</button>
-      <button class="btn sm dt-wide" id="site-mats">${icon('list')} Materials needed</button>
-      ${isOperative() ? '' : `<button class="btn sm dt-wide" id="site-sfpack">${icon('report')} Safety file pack</button>`}
-      ${doors.some((d) => kitOf(kindOfDoor(d, plans.find((p) => p.id === d.planId))).base === 'fstop') ? `<button class="btn sm dt-wide" id="fs-register">${icon('sheet')} Fire stopping register</button>` : ''}
-      <label class="btn sm">${icon('upload')} Import Excel<input type="file" id="imp-file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label>
-      <button class="btn sm" id="imp-template">${icon('download')} Template</button>
+    </div>
+    <div class="dt-tiles">
+      <button class="dt-tile" id="door-labels" title="Door labels">${SCAN_ICON}<span>Labels</span></button>
+      <button class="dt-tile" id="door-logbook" title="Door logbook">${icon('report')}<span>Logbook</span></button>
+      <button class="dt-tile" id="door-types" title="Door types (A3)">${icon('door')}<span>Door types</span></button>
+      <button class="dt-tile" id="site-icert" title="Installation certificate">${icon('report')}<span>Install cert</span></button>
+      <button class="dt-tile" id="site-forms" title="Forms">${icon('check')}<span>Forms</span></button>
+      <button class="dt-tile" id="site-mats" title="Materials needed">${icon('list')}<span>Materials</span></button>
+      ${isOperative() ? '' : `<button class="dt-tile" id="site-sfpack" title="Safety file pack">${icon('report')}<span>Safety file</span></button>`}
+      ${doors.some((d) => kitOf(kindOfDoor(d, plans.find((p) => p.id === d.planId))).base === 'fstop') ? `<button class="dt-tile" id="fs-register" title="Fire stopping register">${icon('sheet')}<span>FS register</span></button>` : ''}
+      <label class="dt-tile" title="Import doors from Excel">${icon('upload')}<span>Import Excel</span><input type="file" id="imp-file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label>
+      <button class="dt-tile" id="imp-template" title="Excel template for importing doors">${icon('download')}<span>Template</span></button>
     </div>
     <div class="chips" role="group" aria-label="Filter by status">
       <button class="chip ${filter === 'all' ? 'is-on' : ''}" data-f="all">All <b>${doors.length}</b></button>
@@ -16339,9 +16341,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.148.0';
+const VERSION_TAG = 'app v0.148.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New Photos tab on every site: all the photos and videos from every pin in one place, with filters and Save as a zip file.';
+const WHATS_NEW = 'Site page tidied: the tabs are equal with an icon each, and the Doors tab tools are neat tiles.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

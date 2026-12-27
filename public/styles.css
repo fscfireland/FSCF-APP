@@ -3156,3 +3156,25 @@ body.gloves .vc-btn { width: 64px; height: 64px; }
 .ph-tag.ph-after { background: #2f8a4a; }
 .ph-tag.ph-repair { background: #c2672c; }
 @media (max-width: 380px) { .ph-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* v0.148.1 site tabs (owner, 27 Dec 2026: "cluttered and messy"): six equal tabs, icon over a short word, count as a badge */
+nav.tabs:has(.tab-ic) { overflow: visible; }
+.tab.tab-ic { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 0 4px; min-height: 52px; white-space: nowrap; }
+.tab-ic .tab-ico { position: relative; display: inline-flex; }
+.tab-ic .tab-ico svg { width: 20px; height: 20px; }
+.tab-ic .tab-l { font-size: 11px; line-height: 1.1; letter-spacing: .02em; }
+.tab-ic .tab-n { position: absolute; top: -6px; left: 14px; margin: 0; min-width: 16px; padding: 0 4px; font-size: 10px; line-height: 15px; text-align: center; border-radius: 8px; background: var(--surface-2); color: var(--ink-2); }
+.tab-ic.is-on .tab-n { background: var(--accent); color: #fff; }
+.tab-ic.is-on .tab-ico svg { color: var(--accent); }
+@media (max-width: 340px) { .tab-ic .tab-l { font-size: 10px; letter-spacing: 0; } }
+
+/* v0.148.1 Doors tab tools (owner: "cluttered and messy"): equal tiles, icon over a short word, full name in the title */
+.dt-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 0 0 14px; }
+.dt-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; padding: 8px 4px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: 700 11px/1.15 var(--font);
+  letter-spacing: .02em; text-align: center; cursor: pointer; }
+.dt-tile svg { width: 22px; height: 22px; color: var(--accent); }
+.dt-tile:active { background: var(--surface-2); }
+.door-tools:has(> :only-child) { margin-bottom: 10px; }
+@media (max-width: 400px) { .dt-tiles { grid-template-columns: repeat(3, 1fr); gap: 6px; } .dt-tile { min-height: 60px; font-size: 10.5px; } }
+@media (min-width: 700px) { .dt-tiles { grid-template-columns: repeat(5, 1fr); } }

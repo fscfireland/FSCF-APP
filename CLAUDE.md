@@ -2801,3 +2801,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Repairs (stage repair) / Videos with counts (state.phF); thumbnails load as they scroll into view (IntersectionObserver, object URLs
   revoked on redraw); tap = openPhoto (tags + Draw on it); pin heading opens the pin (go plan + doorId); Save as a zip file (JSZip,
   folder per drawing, "001 LOCATION date tag.jpg", marked-up copy where drawn). Tested $S/fu/ph.cjs (S9+, Tab S4). GUIDE_REV 152. Live version 1798366296-d9f8 (next base_version).
+- v0.148.1 (27 Dec 2026, owner: site page "cluttered and messy" since the Photos tab): site tabs (Plans · Doors · Repairs · Photos ·
+  Files · Export) are six equal tabs, icon over a short word, count as a small badge on the icon (copper on the open tab), no
+  sideways scrolling (.tab-ic). Doors tab: Add door (no drawing) full width, then the tools as equal tiles `.dt-tiles` / `.dt-tile`
+  (icon over a short word, full name in the title; 3 across on phones, 5 on tablets): Labels, Logbook, Door types, Install cert,
+  Forms, Materials, Safety file (owner), FS register (fire stopping sites), Import Excel, Template. Same ids. GUIDE_REV 153.
