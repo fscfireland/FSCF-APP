@@ -115,7 +115,7 @@ export async function monoLogo(dataUrl) {
 
 const FOOT = 'SCAN TO OPEN · FSCF IRELAND LTD';
 // owner, 27 Dec 2026: no fire rating on a label (it reads as if FSCF states the rating; it shows when scanned): a plain line instead
-export const TAG_LINE = 'FD INSPECTION';
+export const TAG_LINE = 'FIRE DOOR INSPECTION';
 // items: [{ id, no, place, where, rating }]; opts: { kind, base, logo (colour data URL), mono (b/w data URL) }
 export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) {
   const JsPDF = await loadJsPdf();

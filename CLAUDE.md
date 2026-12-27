@@ -2919,3 +2919,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   bold line (no box), A4 = copper line, 45 mm = QR 34 mm, then ASSET nnn / FD INSPECTION (grey) / FSCF IRELAND LTD (copper). The
   rating still shows on the passport / app when scanned. Tape title no longer wraps (split width textW + 1.5). GUIDE_REV 164 (text).
   Live version 1798387149-430c (next base_version).
+- v0.150.5 (27 Dec 2026, owner: "change it to FIRE DOOR INSPECTION"): labels.js TAG_LINE = 'FIRE DOOR INSPECTION' (all label kinds).
+  GUIDE_REV 165 (text). Live version 1798387443-9bfd (next base_version).
