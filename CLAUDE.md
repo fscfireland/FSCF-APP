@@ -2860,3 +2860,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Not done: the owner's existing FSCFI-0001 is not pre-filled (he makes it himself with his photo, number 1). Live version 1798380157-32ee (next base_version).
 - 27 Dec 2026: owner ran supabase/fuel.sql and supabase/mfa.sql ("both done"): fuel records are owner only online, and two-step
   sign-in is enforced by the database for accounts that have it turned on.
+- v0.149.1 (27 Dec 2026, owner: "emergency access would now be needed that I have 2 step sign in"): EMERGENCY RECOVERY SHEET.
+  Settings › Online sync › Two-step sign-in (needs a sign-in with the code, aal2): red box "No emergency recovery sheet yet" /
+  "Emergency recovery sheet made" + button (`mfaRecovery` in main.js): enrols a second TOTP factor named "Recovery sheet <date>",
+  confirms it with a code worked out on the device (src/totp.js, RFC 6238, checked against the RFC test vector), makes the PDF
+  (listpdf.js mfaRecoveryPdf, FSCF-SEC-01 REV 0: QR + setup key, account, app address, steps for lost phone / forgotten password /
+  last resort via Supabase › Authentication › Users) and offers Save the PDF; the key is never stored in the app; making a new sheet
+  removes the older "Recovery sheet" factors. Sign-in code dialog points to the sheet. Tested with a stand-in Supabase
+  ($S/rec/t.cjs: real TOTP checked server-side, second sheet replaces the first, secret not stored). GUIDE_REV 159 (text only). Live version 1798381573-aa11 (next base_version).

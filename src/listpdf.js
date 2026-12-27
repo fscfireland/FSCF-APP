@@ -111,3 +111,64 @@ export async function materialsPdf(data, { site = '', client = '' } = {}) {
   foot(doc, 'From each door\'s current fail items and the stock materials linked to them in the app (Settings › Defect list › Materials, or changed on the door). The materials for each fail item are set by FSCF Ireland Ltd (FSCF practice, source to be confirmed); each fail item cites its own source on the inspection report. Codes and quantities only.');
   return doc.output('blob');
 }
+
+// Emergency sign-in recovery sheet (owner, 27 Dec 2026, roadmap B5): a spare authenticator key printed on paper, so losing
+// the phone never locks the owner out of two-step sign-in. The key is shown and printed once and never kept in the app.
+// o = { email, uri, secret, web, made }
+export async function mfaRecoveryPdf(o) {
+  const JsPDF = await loadJsPdf();
+  const { drawQr } = await import('./labels.js');
+  const doc = new JsPDF({ unit: 'mm', format: 'a4' });
+  capsPdf(doc);
+  const W = 210; const L = 16; const R = W - 16;
+  doc.setFillColor(...CHAR); doc.rect(0, 0, W, 22, 'F');
+  doc.setFillColor(...COPPER); doc.rect(0, 22, W, 1.2, 'F');
+  doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.text('FSCF IRELAND LTD', L, 10);
+  doc.setFontSize(11); doc.text('EMERGENCY SIGN-IN RECOVERY SHEET', L, 17);
+  doc.setFillColor(253, 236, 234); doc.setDrawColor(190, 40, 40); doc.setLineWidth(0.5); doc.rect(L, 29, R - L, 19, 'FD');
+  doc.setTextColor(170, 20, 20); doc.setFontSize(10.5); doc.text('KEEP THIS SHEET SECRET AND SAFE', L + 4, 35);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.6); doc.setTextColor(...INK);
+  doc.text(doc.splitTextToSize('Anyone with this sheet and your password can sign in to your FSCF app account. Keep it locked away, apart from your phone and your password. Do not photograph it, email it or save it in Google Drive. Delete the downloaded file once it is printed.', R - L - 8), L + 4, 40);
+  let y = 56;
+  const row = (k, v, written) => { doc.setFont('helvetica', 'bold'); doc.text(k, L, y); doc.setFont('helvetica', 'normal'); doc.text(written ? doc.asWritten(v) : v, L + 46, y); y += 6; };
+  doc.setFontSize(9.5);
+  row('Account', o.email || '', true);
+  row('App address', o.web || '', true);
+  row('Made', fmt(o.made || new Date()));
+  row('Shows in the app as', 'Recovery sheet');
+  y += 2;
+  drawQr(doc, o.uri, L, y, 62);
+  const x2 = L + 70;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.text('Setup key (if the QR will not scan)', x2, y + 6);
+  doc.setFont('courier', 'bold'); doc.setFontSize(12.5);
+  const key = String(o.secret || '').replace(/(.{4})/g, '$1 ').trim();
+  doc.text(doc.splitTextToSize(doc.asWritten(key), R - x2), x2, y + 14);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4); doc.setTextColor(...GREY);
+  doc.text(doc.splitTextToSize('In the authenticator app: + › Enter a setup key › Account name FSCF Ireland Ltd › Key as printed › Time based.', R - x2), x2, y + 40);
+  doc.setTextColor(...INK);
+  y += 70;
+  const steps = (title, list) => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...COPPER); doc.text(title, L, y); y += 5.5;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...INK);
+    list.forEach((t, i) => { const lines = doc.splitTextToSize(t, R - L - 7); doc.text(`${i + 1}.`, L, y); doc.text(lines, L + 6, y); y += lines.length * 4.4 + 1.4; });
+    y += 3;
+  };
+  steps('IF YOU LOSE OR CHANGE YOUR PHONE', [
+    'Install Google Authenticator or Microsoft Authenticator (free) on any phone or tablet.',
+    'In it tap + › Scan a QR code and scan the QR above (or type the setup key).',
+    'Open the app address above, sign in with your email and password, and type the 6-digit code the authenticator now shows.',
+    'Then in the app: Settings › Online sync › Two-step sign-in › Add another phone, to set up your new phone properly.',
+    'Make a new recovery sheet there too (Emergency recovery sheet). The new sheet replaces this one: this one stops working, so shred it.',
+  ]);
+  steps('IF YOU FORGET YOUR PASSWORD', [
+    'On the sign-in page tap Forgot password? Set a new one. A link comes to your email; open it on the device and choose a new password. You will still need the code from your phone or this sheet.',
+  ]);
+  steps('LAST RESORT (NO PHONE AND NO SHEET)', [
+    'Sign in to your Supabase account (supabase.com, project zjvgssnjkosqgsixnisn, with your own Supabase login, which is separate from the app) › Authentication › Users › your account › remove its two-step (MFA) factors. Then sign in with your password only and turn two-step sign-in on again.',
+    'Your work is never lost with a lost phone: it is kept on each of your other devices and in your Google Drive backups (16 FSCF IRELAND APP BACKUPS).',
+  ]);
+  doc.setFontSize(7.4); doc.setTextColor(...GREY);
+  doc.text(doc.splitTextToSize('Codes follow RFC 6238 (time-based one-time passwords), used by Google and Microsoft Authenticator. Keeping a printed recovery key: FSCF practice, source to be confirmed. The key is printed once and is not kept in the app.', R - L), L, 284);
+  stampDoc(doc, 'hs-mfarec');
+  return doc.output('blob');
+}

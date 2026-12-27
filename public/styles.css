@@ -3317,3 +3317,9 @@ details.rep-intro[open] > summary { margin-bottom: 12px; }
 .bdg-check .bdg-st { font-weight: 800; font-size: 20px; padding: 8px; border-radius: 8px; }
 .bdg-check.ok .bdg-st { background: #e3f4e6; color: #1b6b2a; }
 .bdg-check.bad .bdg-st { background: #fde4e1; color: #a3271b; }
+/* v0.149.1 emergency recovery sheet */
+.mfa-rec { margin-top: 12px; padding: 9px 10px; border-radius: 8px; background: #fdecea; border: 1px solid #e3a8a1; }
+.mfa-rec.ok { background: transparent; border-color: var(--line, #ddd); }
+.mfa-rec p { margin: 4px 0 8px; }
+.mfa-rec b svg { vertical-align: -3px; }
+:root[data-theme="dark"] .mfa-rec:not(.ok) { background: #3a2422; border-color: #7a3b34; }

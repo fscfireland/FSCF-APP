@@ -43,7 +43,8 @@ import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
 import { ITEMS as VEH_ITEMS, FORM_REF as VEH_REF, DAILY_REF as VEH_DAILY, DEFECT_REF as VEH_DEFECT, STATUS_LABEL as VEH_STATUS, DATE_FIELDS as VEH_DATES, vehicleStatus, vehicleDates, vehicleKm, vehicleKmDue, SERVICE_KM_WARN, vehiclePdf, localDay } from './vehicles.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
-import { stockPdf, toolsPdf, docRegisterPdf, materialsPdf } from './listpdf.js';
+import { stockPdf, toolsPdf, docRegisterPdf, materialsPdf, mfaRecoveryPdf } from './listpdf.js';
+import { totp } from './totp.js';
 import { stampDoc, DC_FIRST, DC_REF, DC_PRACTICE, DC_GROUPS, CHK_NOS, fnv, dcDate, setDocRows, setDocExtra, docEntries, docEntry, docHistory, docCurrent, docSnap, stampText, sweepRows, changeLines, ramsKey } from './doccontrol.js';
 import { coForm, coWire, coLine } from './clearop.js';
 import { markupPhoto, plainThumb } from './photomark.js';
@@ -5550,7 +5551,7 @@ async function signInWith(email, pass, bz) {
 }
 async function askMfaCode() {
   for (let tries = 0; tries < 5; tries++) {
-    const r = await dialog({ title: 'Two-step sign-in', body: `<p>Open your authenticator app and type the 6-digit code for <b>FSCF Ireland Ltd</b>.</p>${tries ? '<p class="small warn-text">That code did not work. Codes change every 30 seconds: type the one showing now.</p>' : ''}<label class="field"><span>Code</span><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9 ]*" required autofocus></label><p class="small muted">Lost the phone with the app? Sign in on a device that has a second phone set up, or ask your Supabase admin to remove two-step sign-in from your account (Supabase › Authentication › Users).</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Sign in', value: true, kind: 'primary' }] });
+    const r = await dialog({ title: 'Two-step sign-in', body: `<p>Open your authenticator app and type the 6-digit code for <b>FSCF Ireland Ltd</b>.</p>${tries ? '<p class="small warn-text">That code did not work. Codes change every 30 seconds: type the one showing now.</p>' : ''}<label class="field"><span>Code</span><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9 ]*" required autofocus></label><p class="small muted">Lost the phone with the app? Scan the QR on your emergency recovery sheet into an authenticator app on any phone, then type its code here. No sheet: Supabase › Authentication › Users › your account › remove the two-step factors.</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Sign in', value: true, kind: 'primary' }] });
     if (r.value !== true) { sync.mfaCancel(); throw new Error('Sign in cancelled'); }
     const code = String(r.data?.code || '').replace(/\D/g, '');
     if (code.length < 6) continue;
@@ -5568,11 +5569,14 @@ async function drawMfa() {
     ? `<div class="mfa-box on"><b>${icon('check')} Two-step sign-in is on</b><p class="small">Signing in on a new device asks for the code from your authenticator app as well as the password.</p>
         <ul class="small">${m.factors.map((f) => `<li>${esc(f.name)}${f.at ? ` · set up ${esc(fmtDate(f.at.slice(0, 10)))}` : ''}</li>`).join('')}</ul>
         <div class="row-btns"><button type="button" class="btn sm" id="mfa-add">${icon('plus')} Add another phone</button><button type="button" class="btn ghost sm" id="mfa-off">Turn off</button></div>
-        <p class="small muted">Tip: add a second phone or tablet, so losing one phone never locks you out.</p></div>`
+        <div class="mfa-rec${m.factors.some(isRecF) ? ' ok' : ''}"><b>${m.factors.some(isRecF) ? `${icon('check')} Emergency recovery sheet made` : 'No emergency recovery sheet yet'}</b>
+          <p class="small">${m.factors.some(isRecF) ? 'If you lose your phone, scan the QR on the printed sheet into an authenticator app on any phone and sign in as normal. Lost the sheet? Make a new one: the old one stops working.' : 'If you lose your phone you could be locked out. Print a recovery sheet now and keep it locked away: it lets you set up the codes on any phone.'}</p>
+          <button type="button" class="btn ${m.factors.some(isRecF) ? '' : 'primary '}sm" id="mfa-rec">${icon('file')} ${m.factors.some(isRecF) ? 'Make a new recovery sheet' : 'Make an emergency recovery sheet'}</button></div></div>`
     : `<div class="mfa-box"><b>Two-step sign-in is off</b><p class="small">Your prices, VAT records, customers and staff files are online. With two-step sign-in, someone who learns your password still can't get in without the code on your phone.</p>
         <div class="row-btns"><button type="button" class="btn primary sm" id="mfa-on">Turn on two-step sign-in</button></div></div>`;
   $('#mfa-on', box)?.addEventListener('click', () => mfaSetUp());
   $('#mfa-add', box)?.addEventListener('click', () => mfaSetUp(true));
+  $('#mfa-rec', box)?.addEventListener('click', () => mfaRecovery(m));
   $('#mfa-off', box)?.addEventListener('click', async () => {
     if (m.aal !== 'aal2') return toast('Sign out and sign in again with your code first, then turn it off.', 'error');
     if (!(await confirmBox('Turn off two-step sign-in?', 'Signing in will need only your password again.', 'Turn off', true))) return;
@@ -5580,6 +5584,42 @@ async function drawMfa() {
     try { for (const f of m.factors) await sync.mfaRemove(f.id); bz.done(); toast('Two-step sign-in turned off'); } catch (err) { bz.done(); toast(err.message, 'error'); }
     drawMfa();
   });
+}
+// Emergency recovery sheet (owner, 27 Dec 2026, roadmap B5): a spare authenticator key, set up here without a second phone
+// (the first code is worked out on this device, totp.js), printed once and never kept in the app. A new sheet removes the old one.
+const isRecF = (f) => /^recovery sheet/i.test(f.name || '');
+async function mfaRecovery(m) {
+  if (m.aal !== 'aal2') return toast('Sign out and sign in again with your code first, then make the sheet.', 'error');
+  const old = m.factors.filter(isRecF);
+  const go = await dialog({ title: 'Emergency recovery sheet', body: `<p>This makes a one-page PDF with a spare key for your two-step sign-in (a QR code and the same key in letters).</p>
+      <p>If your phone is lost, broken or changed, you scan the sheet into an authenticator app on any phone and sign in as normal.</p>
+      <p><b>Print it, keep it locked away</b> apart from your phone and password, and delete the downloaded file. Anyone with the sheet and your password can sign in.</p>
+      ${old.length ? '<p class="small warn-text">Your earlier recovery sheet stops working once this one is made: shred it.</p>' : ''}
+      <p class="small muted">The key is shown once and is not kept in the app or online in a readable form.</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Make the sheet', value: true, kind: 'primary' }] });
+  if (go.value !== true) return;
+  const bz = busy('Making the recovery key…');
+  let f; let blob;
+  try {
+    f = await sync.mfaEnrol(`Recovery sheet ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`);
+    await sync.mfaConfirm(f.id, await totp(f.secret));
+    const u = await sync.signedIn();
+    blob = await mfaRecoveryPdf({ email: u?.email || '', uri: f.uri, secret: f.secret, web: WEB_ADDRESS, made: new Date() });
+    for (const o of old) { try { await sync.mfaRemove(o.id); } catch { /* removed elsewhere */ } }
+    bz.done();
+  } catch (err) {
+    bz.done();
+    if (f?.id && !blob) { try { await sync.mfaRemove(f.id); } catch { /* not finished */ } }
+    toast('Could not make the sheet: ' + err.message, 'error');
+    return drawMfa();
+  }
+  for (;;) {
+    const r = await dialog({ title: 'Recovery sheet ready', body: '<p>Save the PDF, print it, then delete the downloaded file.</p><p class="small">The key on it will not be shown again. If you close this without saving, make a new sheet.</p>', buttons: [{ label: 'Done', value: false }, { label: 'Save the PDF', value: true, kind: 'primary' }] });
+    if (r.value !== true) break;
+    try { await saveFile('FSCF recovery sheet - keep secret.pdf', blob); } catch (err) { toast(err.message, 'error'); }
+  }
+  blob = null; f = null;
+  toast('Recovery sheet made: keep it safe');
+  drawMfa();
 }
 async function mfaSetUp(another = false) {
   const bz = busy('Getting ready…');
@@ -16508,9 +16548,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.149.0';
+const VERSION_TAG = 'app v0.149.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'ID badges: Business tab › ID badges makes staff photo ID cards with numbers in order, ready to print.';
+const WHATS_NEW = 'Emergency recovery sheet for two-step sign-in (Settings › Online sync)';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

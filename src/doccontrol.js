@@ -220,3 +220,4 @@ export function changeLines(before = [], after = []) {
 // 26 Dec 2026 (owner): videos in reports link to the online copy for 2 years; a note at the end says so
 for (const k of ['rep-insp', 'rep-rem', 'rep-log']) { const d = STATIC_DOCS.find((x) => x.key === k); d.revs.push([d.revs.length, '2026-12-26', 'Videos link to the online copy (2 years); note at the end of the report']); }
 STATIC_DOCS.push({ key: 'hr-badge', no: 'FSCF-ID-01', group: 'hs', title: 'Staff ID badge (card design)', revs: [[0, '2026-12-27', 'First controlled issue (layout of the owner\'s own badge FSCFI-0001)']] });
+STATIC_DOCS.push({ key: 'hs-mfarec', no: 'FSCF-SEC-01', group: 'hs', title: 'Emergency sign-in recovery sheet', revs: [[0, '2026-12-27', 'First controlled issue']] });
