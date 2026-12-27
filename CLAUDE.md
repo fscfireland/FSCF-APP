@@ -2842,4 +2842,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   check mileage or Odometer Log reading) + vehicleKmDue (warn from SERVICE_KM_WARN 1,500 km before, FSCF practice); main.js vanWarns =
   dates + km, used on Home Checks due card, H&S van rows and the van panel; notify.js vkm = daily 9:00 notification while within
   1,500 km. vanService (flag vehSvc1) fills the sticker figures on 261-CN-877 (blank boxes only). Nissan's own interval for the new
-  Primastar NOT found online (only older-model schedules); service DATE left for the owner (service book / Cabra Cars). GUIDE_REV 157.
+  Primastar NOT found online (only older-model schedules); service DATE left for the owner (service book / Cabra Cars). GUIDE_REV 157. Live version 1798378344-2ae6 (next base_version).
