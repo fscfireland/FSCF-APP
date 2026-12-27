@@ -41,7 +41,7 @@ import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
-import { ITEMS as VEH_ITEMS, FORM_REF as VEH_REF, DAILY_REF as VEH_DAILY, DEFECT_REF as VEH_DEFECT, STATUS_LABEL as VEH_STATUS, DATE_FIELDS as VEH_DATES, vehicleStatus, vehicleDates, vehiclePdf, localDay } from './vehicles.js';
+import { ITEMS as VEH_ITEMS, FORM_REF as VEH_REF, DAILY_REF as VEH_DAILY, DEFECT_REF as VEH_DEFECT, STATUS_LABEL as VEH_STATUS, DATE_FIELDS as VEH_DATES, vehicleStatus, vehicleDates, vehicleKm, vehicleKmDue, SERVICE_KM_WARN, vehiclePdf, localDay } from './vehicles.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { stockPdf, toolsPdf, docRegisterPdf, materialsPdf } from './listpdf.js';
 import { stampDoc, DC_FIRST, DC_REF, DC_PRACTICE, DC_GROUPS, CHK_NOS, fnv, dcDate, setDocRows, setDocExtra, docEntries, docEntry, docHistory, docCurrent, docSnap, stampText, sweepRows, changeLines, ramsKey } from './doccontrol.js';
@@ -3760,7 +3760,7 @@ async function docDialog(key) {
 async function renderHealthSafety() {
   const projects = await db.all('projects');
   const { ladders, checks: lchecks } = await ladderData(true);
-  const { vehicles, checks: vchecks } = await vehicleData(true);
+  const { vehicles, checks: vchecks, odos: vodos } = await vehicleData(true);
   const allSet = await db.all('settings');
   const signed = projects.flatMap((p) => Object.values(p.rams || {}).map((r) => ({ ...r, p })))
     .concat(allSet.filter((x) => x.kind === 'ramsDoc').map((r) => ({ ...r, p: {} })))
@@ -3806,7 +3806,7 @@ async function renderHealthSafety() {
       </div></details>
       <h2 class="h2" id="hs-veh">Vehicle checks <span class="muted">${vehicles.filter((v) => !v.retired).length}</span></h2>
       <p class="small muted">A walk-around check of each van before the first journey every day, signed on the phone.</p>
-      <div class="doc-list">${vehicles.map((v) => { const st = vehicleStatus(v, vchecks); const dts = v.retired ? [] : vehicleDates(v); return `<button type="button" class="doc-row veh-row" data-id="${esc(v.id)}"><span class="q-main"><b>${esc(v.reg)}</b><small>${esc([v.make, v.driver].filter(Boolean).join(' · '))} · ${st.last ? `last ${esc(fmtDate(localDay(st.last.at)))}` : 'never checked'}${dts.map((d) => ` · <span class="warn-text">${esc(d.label)} ${d.st === 'overdue' ? 'overdue' : esc(fmtDate(d.date))}</span>`).join('')}</small></span><span class="lad-pill lp-${{ ok: 'ok', defect: 'due', due: 'due', out: 'out', retired: 'retired', new: 'new' }[st.st]}">${esc(VEH_STATUS[st.st])}</span></button>`; }).join('') || '<p class="muted small">No vehicles yet.</p>'}</div>
+      <div class="doc-list">${vehicles.map((v) => { const st = vehicleStatus(v, vchecks); const dts = v.retired ? [] : vanWarns(v, vchecks, vodos); return `<button type="button" class="doc-row veh-row" data-id="${esc(v.id)}"><span class="q-main"><b>${esc(v.reg)}</b><small>${esc([v.make, v.driver].filter(Boolean).join(' · '))} · ${st.last ? `last ${esc(fmtDate(localDay(st.last.at)))}` : 'never checked'}${dts.map((d) => ` · <span class="warn-text">${d.text ? esc(d.text) : `${esc(d.label)} ${d.st === 'overdue' ? 'overdue' : esc(fmtDate(d.date))}`}</span>`).join('')}</small></span><span class="lad-pill lp-${{ ok: 'ok', defect: 'due', due: 'due', out: 'out', retired: 'retired', new: 'new' }[st.st]}">${esc(VEH_STATUS[st.st])}</span></button>`; }).join('') || '<p class="muted small">No vehicles yet.</p>'}</div>
       <button type="button" class="btn" id="veh-add">${icon('plus')} Add vehicle</button>
       <details class="type-note fold-note"><summary>Sources</summary><small class="muted keep-case">Ref: ${esc(VEH_REF)}. ${esc(VEH_DAILY)} ${esc(VEH_DEFECT)}</small></details>
       <h2 class="h2">Ladder checks <span class="muted">${ladders.filter((l) => !l.retired).length}</span></h2>
@@ -3897,11 +3897,11 @@ async function hsTile() {
   const { ladders, checks } = await ladderData();
   const due = ladders.filter((l) => ['due', 'overdue', 'new'].includes(ladderStatus(l, checks).st)).length;
   const out = ladders.filter((l) => ladderStatus(l, checks).st === 'out').length;
-  const { vehicles, checks: vc } = await vehicleData();
+  const { vehicles, checks: vc, odos: vo } = await vehicleData();
   const vst = vehicles.map((v) => vehicleStatus(v, vc).st);
   const vdue = vst.filter((s) => s === 'due' || s === 'new').length;
   const vout = vst.filter((s) => s === 'out').length;
-  const vdates = vehicles.reduce((n, v) => n + vehicleDates(v).length, 0);
+  const vdates = vehicles.reduce((n, v) => n + vanWarns(v, vc, vo).length, 0);
   // Home card under the time bar (owner, 23 Dec 2026): each ladder / van check that is due, overdue or failed, and each van
   // date (CVRT / NCT, tax, insurance, service) overdue or within 30 days; tap a line to open that ladder / van.
   const box = $('#hs-alert');
@@ -3912,7 +3912,7 @@ async function hsTile() {
       if (st === 'out') rows.push(['red', v.id, 'veh', `${v.reg}: do not drive (failed check)`]);
       else if (st === 'due' || st === 'new') rows.push(['amber', v.id, 'veh', `${v.reg}: daily van check ${st === 'new' ? 'not done yet' : 'due today'}`]);
       else if (st === 'defect') rows.push(['amber', v.id, 'veh', `${v.reg}: defect reported`]);
-      for (const d of vehicleDates(v)) rows.push([d.st === 'overdue' ? 'red' : 'amber', v.id, 'veh', `${v.reg}: ${d.st === 'overdue' ? `${d.label.replace(/ due$/i, '')} overdue (${fmtDate(d.date)})` : `${d.label} ${fmtDate(d.date)}${d.days === 0 ? ' (today)' : ` (in ${d.days} day${d.days === 1 ? '' : 's'})`}`}`]);
+      for (const d of vanWarns(v, vc, vo)) rows.push([d.st === 'overdue' ? 'red' : 'amber', v.id, 'veh', d.text ? `${v.reg}: ${d.text}` : `${v.reg}: ${d.st === 'overdue' ? `${d.label.replace(/ due$/i, '')} overdue (${fmtDate(d.date)})` : `${d.label} ${fmtDate(d.date)}${d.days === 0 ? ' (today)' : ` (in ${d.days} day${d.days === 1 ? '' : 's'})`}`}`]);
     }
     for (const l of ladders) {
       const st = ladderStatus(l, checks);
@@ -4475,11 +4475,26 @@ async function ladderCheck(l) {
 async function vehicleData(withRetired = false) {
   const all = await db.all('settings');
   const vehicles = all.filter((x) => x.kind === 'vehicle' && (withRetired || !x.retired)).sort((a, b) => !!a.retired - !!b.retired || String(a.reg).localeCompare(String(b.reg)));
-  return { vehicles, checks: all.filter((x) => x.kind === 'vehicleCheck') };
+  return { vehicles, checks: all.filter((x) => x.kind === 'vehicleCheck'), odos: all.filter((x) => x.kind === 'odo') };
 }
+// every warning for a van: its dates (CVRT, tax, insurance, service date) and the service by kilometres
+const vanWarns = (v, checks, odos) => { const w = vehicleDates(v); const k = vehicleKmDue(v, vehicleKm(v, checks, odos)); if (k) w.push(k); return w; };
 // the owner's van (22 Dec 2026), added once per device with a fixed id so devices never add it twice
 // dates found 22 Dec 2026: CVRT (CRW) due 12-Mar-2027 on the motor tax renewal form in Drive; motor tax period
 // 01-09-2026 to 31-08-2027 (Motor Tax Online confirmation, 15-08-2026). Fills blank boxes only, once per device.
+// service sticker on the van (Cabra Cars, Nissan; photo from the owner 27 Dec 2026): 1st service 21/09/2026 at 21,126 km,
+// next oil change 41,126 km. Filled once (flag vehSvc1), blank boxes only.
+const VAN_SERVICE = { lastServiceDate: '2026-09-21', lastServiceKm: 21126, serviceKm: 41126 };
+async function vanService() {
+  if (lists.vehSvc1 || isOperative()) return;
+  const norm = (r) => String(r || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
+  const v = (await db.all('settings')).find((x) => x.kind === 'vehicle' && norm(x.reg) === '261CN877');
+  if (!v) return;
+  let ch = false;
+  for (const [k, val] of Object.entries(VAN_SERVICE)) if (!v[k]) { v[k] = val; ch = true; }
+  if (ch) { v.notes = [v.notes, 'Service: 1st service 21/09/2026 at 21,126 km, next at 41,126 km (Cabra Cars service sticker)'].filter(Boolean).join(' · '); await db.put('settings', v); }
+  await saveLists({ vehSvc1: true });
+}
 const VAN_DATES = { cvrt: ['2027-03-12', 'CVRT due 12/03/2027 (motor tax renewal form, Drive)'], tax: ['2027-08-31', 'Motor tax paid to 31/08/2027 (Motor Tax Online confirmation 15/08/2026)'], insurance: ['2027-03-17', 'Insurance due to be paid 17/03/2027 (owner, 22/12/2026)'] };
 async function vanDates() {
   if (lists.vehDates2 || isOperative()) return;
@@ -4492,7 +4507,7 @@ async function vanDates() {
   await saveLists({ vehDates2: true });
 }
 async function seedVehicles() {
-  if (lists.vehSeed1 || isOperative()) { if (lists.vehSeed1) await vanDates(); return; }
+  if (lists.vehSeed1 || isOperative()) { if (lists.vehSeed1) { await vanDates(); await vanService(); } return; }
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
   const all = (await db.all('settings')).filter((x) => x.kind === 'vehicle');
@@ -4500,6 +4515,7 @@ async function seedVehicles() {
   if (!all.some((v) => norm(v.reg) === '261CN877')) await db.put('settings', { id: 'vehicle-261cn877', kind: 'vehicle', reg: '261-CN-877', make: 'Nissan Primastar', driver: lists.inspector || 'Mark Crosby', cvrt: '', tax: '', insurance: '', service: '', notes: '' });
   await saveLists({ vehSeed1: true });
   await vanDates();
+  await vanService();
   if (state.view === 'hs' && !document.querySelector('.modal-wrap')) renderHealthSafety();
   hsTile().catch(() => {});
 }
@@ -4513,7 +4529,12 @@ async function editVehicle(v0 = null) {
       </div>
       <label class="field"><span>Usual driver</span><input name="driver" value="${esc(v.driver || '')}"></label>
       <div class="grid2">${VEH_DATES.map(([k, label]) => `<label class="field"><span>${esc(label)}</span><input type="date" name="${k}" value="${esc(v[k] || '')}"></label>`).join('')}</div>
-      <p class="small muted">The app warns on Home and here 30 days before each date (FSCF practice, source to be confirmed).</p>
+      <div class="grid2">
+        <label class="field"><span>Last service date</span><input type="date" name="lastServiceDate" value="${esc(v.lastServiceDate || '')}"></label>
+        <label class="field"><span>Last service at (km)</span><input type="number" inputmode="numeric" min="0" name="lastServiceKm" value="${esc(v.lastServiceKm || '')}"></label>
+      </div>
+      <label class="field"><span>Next service at (km)</span><input type="number" inputmode="numeric" min="0" name="serviceKm" value="${esc(v.serviceKm || '')}" placeholder="from the garage's service sticker"></label>
+      <p class="small muted">The app warns on Home and here 30 days before each date, and ${SERVICE_KM_WARN.toLocaleString('en-IE')} km before the next service, going by the mileage on your van checks and Odometer Log (FSCF practice, source to be confirmed). Whichever comes first.</p>
       <label class="field"><span>Notes</span><input name="notes" value="${esc(v.notes || '')}" placeholder="e.g. breakdown cover, tyre pressures"></label>
       ${v0 ? `<label class="check-line"><input type="checkbox" name="retired" ${v.retired ? 'checked' : ''}> No longer in use (checks are kept)</label>` : ''}`,
     buttons: [...(v0 ? [{ label: 'Delete', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: v0 ? 'Save' : 'Add vehicle', value: true, kind: 'primary' }],
@@ -4526,23 +4547,24 @@ async function editVehicle(v0 = null) {
     return null;
   }
   if (r.value !== true || !r.data.reg?.trim()) return null;
-  return db.put('settings', { ...v, id: v.id || 'vehicle-' + db.uid(), kind: 'vehicle', reg: r.data.reg.trim().toUpperCase(), make: r.data.make || '', driver: r.data.driver || '', cvrt: r.data.cvrt || '', tax: r.data.tax || '', insurance: r.data.insurance || '', service: r.data.service || '', notes: r.data.notes || '', retired: !!r.data.retired });
+  return db.put('settings', { ...v, id: v.id || 'vehicle-' + db.uid(), kind: 'vehicle', reg: r.data.reg.trim().toUpperCase(), make: r.data.make || '', driver: r.data.driver || '', cvrt: r.data.cvrt || '', tax: r.data.tax || '', insurance: r.data.insurance || '', service: r.data.service || '', serviceKm: r.data.serviceKm ? Number(r.data.serviceKm) : '', lastServiceKm: r.data.lastServiceKm ? Number(r.data.lastServiceKm) : '', lastServiceDate: r.data.lastServiceDate || '', notes: r.data.notes || '', retired: !!r.data.retired });
 }
 async function vehiclePanel(id) {
   for (;;) {
-    const { checks } = await vehicleData(true);
+    const { checks, odos } = await vehicleData(true);
     const v = await db.get('settings', id);
     if (!v) return;
     const st = vehicleStatus(v, checks);
-    const dts = vehicleDates(v);
+    const dts = vanWarns(v, checks, odos);
+    const kmNow = vehicleKm(v, checks, odos);
     const r = await dialog({
       title: `Vehicle ${v.reg}`,
       body: `<p><span class="lad-pill lp-${{ ok: 'ok', defect: 'due', due: 'due', out: 'out', retired: 'retired', new: 'new' }[st.st]}">${esc(VEH_STATUS[st.st])}</span></p>
         ${st.st === 'out' ? `<p class="warn-box"><b>Do not drive.</b> The last check found a safety critical defect${st.last.defects ? ` (${esc(st.last.defects)})` : ''}. Fix it, then do a new check before the van is used on the road.</p>` : ''}
         ${st.st === 'defect' ? `<p class="small warn-text">Defect reported today: ${esc(st.last.defects || '')}</p>` : ''}
         <p class="small">${esc([v.make, v.driver && 'driver ' + v.driver].filter(Boolean).join(' · '))}</p>
-        <p class="small">${VEH_DATES.map(([k, label]) => `${esc(label)}: <b>${v[k] ? esc(fmtDate(v[k])) : '–'}</b>`).join('<br>')}</p>
-        ${dts.length ? `<p class="small warn-text">${dts.map((d) => `${esc(d.label)} ${d.st === 'overdue' ? 'is overdue' : `in ${d.days} day${d.days === 1 ? '' : 's'}`}`).join(' · ')}</p>` : ''}
+        <p class="small">${VEH_DATES.map(([k, label]) => `${esc(label)}: <b>${v[k] ? esc(fmtDate(v[k])) : '–'}</b>`).join('<br>')}<br>Next service at: <b>${v.serviceKm ? esc(Number(v.serviceKm).toLocaleString('en-IE')) + ' km' : '–'}</b>${kmNow ? ` · latest reading <b>${esc(kmNow.km.toLocaleString('en-IE'))} km</b>` : ''}${v.lastServiceKm || v.lastServiceDate ? `<br>Last service: ${esc([v.lastServiceDate && fmtDate(v.lastServiceDate), v.lastServiceKm && Number(v.lastServiceKm).toLocaleString('en-IE') + ' km'].filter(Boolean).join(' at '))}` : ''}</p>
+        ${dts.length ? `<p class="small warn-text">${dts.map((d) => d.text ? esc(d.text) : `${esc(d.label)} ${d.st === 'overdue' ? 'is overdue' : `in ${d.days} day${d.days === 1 ? '' : 's'}`}`).join(' · ')}</p>` : ''}
         <h3 class="h3">Checks <span class="muted">${st.checks.length}</span></h3>
         <div class="doc-list">${st.checks.slice(0, 60).map((c) => `<button type="button" class="doc-row vc-row" data-c="${esc(c.id)}"><span class="q-main"><b>${esc(fmtDate(localDay(c.at)))} · ${c.result === 'fail' ? 'DO NOT DRIVE' : c.result === 'defect' ? 'Defect reported' : 'Passed'}</b><small>${esc(c.driver || '')}${c.mileage ? ` · ${esc(c.mileage)} km` : ''}${c.defects ? ' · ' + esc(c.defects) : ''}</small></span>${icon('report')}</button>`).join('') || '<p class="muted small">No checks yet.</p>'}</div>`,
       buttons: [{ label: 'Close', value: false }, { label: 'Edit', value: 'edit', kind: 'ghost' }, ...(v.retired ? [] : [{ label: 'Check now', value: 'check', kind: 'primary' }])],
@@ -16370,9 +16392,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.148.4';
+const VERSION_TAG = 'app v0.148.5';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Van checks: tap a check in the van\'s list to add or change its mileage afterwards.';
+const WHATS_NEW = 'Vans: next service by kilometres as well as by date, with a warning on Home and a phone notification.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -18898,7 +18920,7 @@ const KIND_CATS = {
 function addDaysIso(day, n) { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
 async function notifPlanData() {
   const { ladders, checks } = await ladderData();
-  const { vehicles, checks: vc } = await vehicleData();
+  const { vehicles, checks: vc, odos: vo } = await vehicleData();
   const projects = new Map((await db.all('projects')).filter((p) => !p.demo).map((p) => [p.id, p]));
   const today = localDay();
   const soon = addDaysIso(today, 31);
@@ -18914,6 +18936,7 @@ async function notifPlanData() {
   return {
     vehicles: vehicles.map((v) => ({ v, st: vehicleStatus(v, vc).st })),
     vdates: vehicles.flatMap((v) => VEH_DATES.filter(([k]) => v[k]).map(([k, label]) => ({ v, k, label, date: v[k] }))),
+    vkm: vehicles.map((v) => ({ v, w: vehicleKmDue(v, vehicleKm(v, vc, vo)) })).filter((x) => x.w),
     ladders: ladders.map((l) => { const x = ladderStatus(l, checks); return { l, st: x.st, next: x.next }; }),
     tasks: await allTasks(),
     doorsDue: [...byP.values()],

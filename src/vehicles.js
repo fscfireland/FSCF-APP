@@ -86,6 +86,27 @@ export function vehicleDates(v, today = localDay()) {
   return out;
 }
 
+// Service by kilometres (owner, 27 Dec 2026): the van's own service label gives the km for the next service ("Next oil
+// change" on the dealer's sticker). Latest reading = the highest of the van check mileages and the Odometer Log readings.
+// Warn from SERVICE_KM_WARN km before (FSCF practice, source to be confirmed).
+export const SERVICE_KM_WARN = 1500;
+export function vehicleKm(v, checks = [], odos = []) {
+  let km = 0, at = '';
+  for (const c of checks) if (c.vehicleId === v.id && Number(c.mileage) > km) { km = Number(c.mileage); at = c.at; }
+  for (const o of odos) if (o.vehicleId === v.id) for (const [t, k] of o.readings || []) if (Number(k) > km) { km = Number(k); at = t; }
+  return km ? { km, at } : null;
+}
+export function vehicleKmDue(v, reading) {
+  const due = Number(v.serviceKm);
+  if (!due || !reading) return null;
+  const left = due - reading.km;
+  if (left > SERVICE_KM_WARN) return null;
+  const n = (x) => Math.abs(x).toLocaleString('en-IE');
+  return { k: 'serviceKm', st: left <= 0 ? 'overdue' : 'soon', left, due, km: reading.km,
+    label: 'Service due by km',
+    text: left <= 0 ? `service overdue: due at ${n(due)} km, now ${n(reading.km)} km` : `service due at ${n(due)} km (${n(left)} km to go)` };
+}
+
 // ---------- PDF ----------
 const ORANGE = [194, 103, 44];
 const PEACH = [246, 228, 210];

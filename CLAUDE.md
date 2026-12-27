@@ -2837,3 +2837,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.148.4 (27 Dec 2026, owner: today's van check mileage should be 30190): no way to change a saved check, so tapping a check in
   the van's panel now opens vehCheckOpen: mileage box (Save mileage) + Open PDF; change kept in c.mileageEdits [{at, by, was}],
   PDF made again (old file removed). The owner types 30190 himself (his data is on his devices). GUIDE_REV 156 (text only). Live version 1798377086-af18 (next base_version).
+- v0.148.5 (27 Dec 2026, owner sent photos of the van's Cabra Cars service sticker: 1st service 21/09/2026 at 21,126 km, next oil
+  change 41,126 km): vehicles carry serviceKm / lastServiceKm / lastServiceDate (edit dialog). vehicles.js vehicleKm (highest van
+  check mileage or Odometer Log reading) + vehicleKmDue (warn from SERVICE_KM_WARN 1,500 km before, FSCF practice); main.js vanWarns =
+  dates + km, used on Home Checks due card, H&S van rows and the van panel; notify.js vkm = daily 9:00 notification while within
+  1,500 km. vanService (flag vehSvc1) fills the sticker figures on 261-CN-877 (blank boxes only). Nissan's own interval for the new
+  Primastar NOT found online (only older-model schedules); service DATE left for the owner (service book / Cabra Cars). GUIDE_REV 157.

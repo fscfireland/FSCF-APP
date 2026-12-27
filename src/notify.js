@@ -21,7 +21,7 @@ const addDays = (day, n) => { const d = new Date(day + 'T12:00:00'); d.setDate(d
 const localDay = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const fmt = (day) => new Date(day + 'T12:00:00').toLocaleDateString('en-IE', { day: 'numeric', month: 'short' });
 
-// d = { vehicles: [{v, st}], vdates: [{v, k, label, date}], ladders: [{l, st, next}], tasks, doorsDue: [{site, projectId, date, n}], lastDrive, owner }
+// d = { vehicles: [{v, st}], vdates: [{v, k, label, date}], vkm: [{v, w}], ladders: [{l, st, next}], tasks, doorsDue: [{site, projectId, date, n}], lastDrive, owner }
 export function buildPlan(d, kinds, now = Date.now()) {
   const today = localDay(now);
   const out = [];
@@ -41,6 +41,11 @@ export function buildPlan(d, kinds, now = Date.now()) {
       if (day < addDays(today, -1)) continue;
       add('van', `vd-${x.v.id}-${x.k}-${x.date}-${back}`, at(day, 9), `${x.v.reg}: ${x.label}`, back ? `Due ${fmt(x.date)} (in ${back} days).` : `Due today (${fmt(x.date)}).`, 'hs');
     }
+  }
+  // service by kilometres: once a day at 9:00 while within the warning distance, again each time the km left drops a 500 km band
+  for (const { v, w } of d.vkm || []) {
+    const band = w.left <= 0 ? 'over' : Math.ceil(w.left / 500);
+    add('van', `vkm-${v.id}-${w.due}-${band}-${today}`, at(today, 9), `${v.reg}: service due`, w.left <= 0 ? `Overdue: due at ${w.due.toLocaleString('en-IE')} km, now ${w.km.toLocaleString('en-IE')} km.` : `Due at ${w.due.toLocaleString('en-IE')} km (${w.left.toLocaleString('en-IE')} km to go).`, 'hs');
   }
   for (const { l, st, next } of d.ladders || []) {
     if (st === 'retired' || st === 'out') continue;
