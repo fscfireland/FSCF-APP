@@ -4,6 +4,7 @@
 // Reports anything wider than the screen, page errors, and saves a screenshot per page.
 const { chromium, devices } = require('playwright');
 const spacing = require('./spacing.cjs'); // button spacing / alignment (owner, 12 Dec 2026)
+const layout = require('./layout.cjs'); // mixed sizes, wrapped words, half-empty rows, … (owner, 27 Dec 2026)
 const VIEWS = process.env.VIEWS ? process.env.VIEWS.split(',') : null; // only these pages (quick re-checks)
 const SCHEMES = process.env.SCHEMES ? process.env.SCHEMES.split(',') : ['light', 'dark'];
 const fs = require('fs');
@@ -55,7 +56,7 @@ const overflow = (p) => p.evaluate(() => {
     const U = 'http://localhost:8765/index.html?qa=1';
     await p.goto(U); await p.waitForTimeout(1500);
     await p.click('#demo'); await p.waitForTimeout(2500);
-    const closeModals = async () => { for (let i = 0; i < 4 && await p.locator('.modal-wrap').count(); i++) { await p.evaluate(() => { const w = [...document.querySelectorAll('.modal-wrap')].pop(); (w.querySelector('.modal-actions button') || w.querySelector('button')).click(); }); await p.waitForTimeout(500); } };
+    const closeModals = async () => { await p.evaluate(() => document.querySelectorAll('.lightbox').forEach((x) => x.querySelector('#lb-close')?.click())); for (let i = 0; i < 4 && await p.locator('.modal-wrap').count(); i++) { await p.evaluate(() => { const w = [...document.querySelectorAll('.modal-wrap')].pop(); (w.querySelector('.modal-actions button') || w.querySelector('button')).click(); }); await p.waitForTimeout(500); } };
     await closeModals();
     // no Saturday timesheet reminder in the way (it opens 9 s after the app starts on a Saturday)
     await p.evaluate(() => { const d = new Date(); window.__qa.saveLists({ tsRemindDay: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }); }); await p.waitForTimeout(300);
@@ -71,6 +72,30 @@ const overflow = (p) => p.evaluate(() => {
       const pr = projects[0]; const pl = plans.find((x) => x.projectId === pr.id); const dr = doors.filter((x) => x.planId === pl.id).sort((a, b) => (b.defects?.length || 0) - (a.defects?.length || 0))[0];
       return { pid: pr.id, plid: pl.id, did: dr.id, qid: quotes[0]?.id };
     });
+    // make the demo site look like a real one: second collection + drawing, long names, photos of every kind, repairs done, files
+    await p.evaluate(async (ids) => {
+      const db = window.__qa.db; const pr = await db.get('projects', ids.pid);
+      await db.put('projects', { ...pr, site: 'ST MARYS HOSPITAL CASTLEBLAYNEY – DROMORE UNIT', client: 'HSE ESTATES NORTH EAST', frequency: 'monthly' });
+      const pl = await db.get('plans', ids.plid);
+      if (!(await db.get('plans', 'pl-rich-2'))) {
+        await db.put('plans', { ...pl, collection: 'JANUARY 2027' });
+        await db.put('plans', { ...pl, id: 'pl-rich-2', name: 'FIRST FLOOR – WARD B AND CROSS CORRIDOR DOORS', order: 1, collection: 'JANUARY 2027' });
+        await db.put('plans', { ...pl, id: 'pl-rich-3', name: 'Ground floor', order: 0, collection: 'FEBRUARY 2027' });
+        const cv = document.createElement('canvas'); cv.width = 320; cv.height = 240; const g = cv.getContext('2d');
+        const pic = async (c) => { g.fillStyle = c; g.fillRect(0, 0, 320, 240); g.fillStyle = '#fff'; g.fillRect(100, 40, 120, 160); return new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.8)); };
+        const doors = (await db.all('doors')).filter((d) => d.planId === ids.plid);
+        let k = 0;
+        for (const d of doors.slice(0, 5)) {
+          for (const [stage, extra, col] of [['before', {}, '#866'], ['after', {}, '#686'], ['', { defectKey: 'd:' + (d.defects?.[0]?.label || 'x') }, '#a44'], ['repair', { ba: 'after' }, '#468']]) {
+            const b = await pic(col); await db.put('photos', { id: 'ph-rich-' + (k++), projectId: ids.pid, doorId: d.id, blob: b, thumb: b, stage, ...extra, createdAt: new Date(Date.now() - k * 6e4).toISOString() });
+          }
+        }
+        for (const d of doors.filter((x) => x.defects?.length)) await db.put('doors', { ...d, location: d.location + ' – LONG CORRIDOR NAME BESIDE NURSES STATION' });
+        const fb = new Blob(['%PDF-1.4'], { type: 'application/pdf' });
+        await db.put('files', { id: 'f-rich-1', projectId: ids.pid, name: 'FSCF_INSPECTION_REPORT_ST_MARYS_DROMORE_UNIT_JANUARY_2027_REV_A.PDF', folder: 'Reports', blob: fb, size: 8, createdAt: new Date().toISOString() });
+        await db.put('files', { id: 'f-rich-2', projectId: ids.pid, name: 'RAMS FSCF-RAMS-23.pdf', folder: 'RAMS', blob: fb, size: 8, createdAt: new Date().toISOString() });
+      }
+    }, ids);
     // PINKIND=emlight (etc.): the demo pin uses that check, to look at another checklist's questions on the pin
     if (process.env.PINKIND) await p.evaluate(async ([id, k]) => { const db = window.__qa.db; const d = await db.get('doors', id); await db.put('doors', { ...d, kind: k }); }, [ids.did, process.env.PINKIND]);
     const views = [
@@ -125,6 +150,7 @@ const overflow = (p) => p.evaluate(() => {
       ['site-plans', { view: 'project', projectId: ids.pid, tab: 'plans' }],
       ['site-doors', { view: 'project', projectId: ids.pid, tab: 'doors' }],
       ['site-repairs', { view: 'project', projectId: ids.pid, tab: 'repairs' }],
+      ['site-photos', { view: 'project', projectId: ids.pid, tab: 'photos', coll: '*' }],
       ['site-files', { view: 'project', projectId: ids.pid, tab: 'files' }],
       ['site-export', { view: 'project', projectId: ids.pid, tab: 'export' }],
       ['drawing', { view: 'plan', projectId: ids.pid, planId: ids.plid }],
@@ -136,7 +162,8 @@ const overflow = (p) => p.evaluate(() => {
       pin: ['#add-defect', '#sh-copyfrom', '#sh-kind', '#sh-copyto'],
       'defect-list': ['.def-cost, [data-act="cost"], button:has-text("Set cost")'],
       business: ['.biz-cust:not(.biz-site)|.biz-soa'],
-      'site-plans': ['.coll-copy', '.site-cust'],
+      'site-plans': ['.coll-copy', '.site-cust', '#proj-edit'],
+      'site-doors': ['#door-labels', '#door-logbook', '#site-icert', '#site-mats', '#door-types', '#site-sfpack'],
       customers: ['.cu-row', '#cu-new'],
       'health-safety': ['.hs-tpl', '#lad-add'],
       tools: ['#tool-add'],
@@ -162,6 +189,7 @@ const overflow = (p) => p.evaluate(() => {
           o = [...new Set(o)];
           await p.evaluate(() => document.getElementById('sheet').scrollTo(0, 0));
         }
+        if (scheme === 'light') o = o.concat((await layout(p)).map((x) => 'LAYOUT ' + x));
         if (scheme === 'light') { let sp = await spacing(p); if (name === 'pin') { const H2 = await p.evaluate(() => document.getElementById('sheet')?.scrollHeight || 0); for (let y = 600; y < H2; y += 600) { await p.evaluate((y) => document.getElementById('sheet').scrollTo(0, y), y); await p.waitForTimeout(60); sp = sp.concat(await spacing(p)); } await p.evaluate(() => document.getElementById('sheet').scrollTo(0, 0)); } o = o.concat([...new Set(sp)].map((x) => 'SPACING ' + x)); }
         if (scheme === 'light' || o.length) await p.screenshot({ path: `${OUT}/${tag}.png`, fullPage: name !== 'pin' && name !== 'drawing' });
         if (name === 'pin' && process.env.PINKIND && scheme === 'light') { await p.evaluate(() => document.getElementById('sj-insp')?.scrollIntoView()); await p.waitForTimeout(200); await p.screenshot({ path: `${OUT}/${tag}-insp.png` }); }
@@ -173,7 +201,7 @@ const overflow = (p) => p.evaluate(() => {
           if (!(await btn.count()) || !(await btn.isVisible().catch(() => false))) { report.push([`${tag} dialog ${sel}`, ['(button not found)']]); continue; }
           await btn.click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(900);
           const has = await p.locator('.modal-wrap').count();
-          const d = has ? (await overflow(p)).concat((await spacing(p)).map((x) => 'SPACING ' + x)) : ['(no dialog opened)'];
+          const d = has ? (await overflow(p)).concat((await spacing(p)).map((x) => 'SPACING ' + x), (await layout(p)).map((x) => 'LAYOUT ' + x)) : ['(no dialog opened)'];
           report.push([`${tag} dialog ${sel}`, d]);
           if (has) await p.screenshot({ path: `${OUT}/${tag}-dlg-${sel.replace(/\W+/g, '')}.png` });
           await closeModals();

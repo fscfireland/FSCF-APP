@@ -2806,3 +2806,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   sideways scrolling (.tab-ic). Doors tab: Add door (no drawing) full width, then the tools as equal tiles `.dt-tiles` / `.dt-tile`
   (icon over a short word, full name in the title; 3 across on phones, 5 on tablets): Labels, Logbook, Door types, Install cert,
   Forms, Materials, Safety file (owner), FS register (fire stopping sites), Import Excel, Template. Same ids. GUIDE_REV 153. Live version 1798367222-4abc (next base_version).
+- v0.148.2 (27 Dec 2026, owner: "you have done 1 if not 2 site reviews and haven't picked up on faults … do a proper check"): NEW CHECK
+  tests/layout.cjs (run by screen-check in the light pass, lines start LAYOUT): WRAP (button words on 2+ lines beside ones that fit),
+  MIXED (button heights / widths differ in one group), GAP (a row of a button group ending well short), DOTS (text cut with … in a box
+  under 60 % of the screen), TINY (< 10 px). screen-check now fills the demo site like a real one (long site / client / room names, 3
+  drawings in 2 collections, 20 photos of every tag, 2 files), adds view site-photos and dialogs on the site (… menu, Doors tab tiles),
+  and closes the photo viewer between pages. RULE: look at the pictures, not just the printed lines. Fixed on the site page: header
+  back · name · map · … on ONE row (… used to drop under the back arrow), site name / client 2 lines; collection drop-down label above
+  on phones (name was cut); door rows wrap room and type lines (2 lines) instead of …; collection heading "Copy collection" + … together;
+  Repairs: Instructions for the repairer = fold (open until confirmed, red / green status line), buttons in equal grids (.btn-stack),
+  "Repair sheet (PDF)"; Export: workbook sheet list folded, Export Excel / Production list equal, long drawing names in filter chips wrap,
+  Backup wording updated; Photos: count readable on the chosen chip, pin heading "Open pin ›"; Files: names 2 lines, empty folder = one
+  line; photo viewer Delete · Draw on it · Close on one row on phones; Home: site cards never wider than the phone, live service card
+  lines wrap. Whole-app LAYOUT findings elsewhere (settings, defect list, H&S, document control, business, VAT…) NOT yet fixed.
+  GUIDE_REV 154.

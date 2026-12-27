@@ -10573,7 +10573,7 @@ async function renderPhotosTab(body, project, plans, doors) {
   };
   const doorBlock = ([did, ps]) => {
     const d = doorById[did];
-    return `<section class="ph-door"><button type="button" class="ph-pin" data-door="${esc(did)}"><span><b>${esc(padNo(d.pinNo))}</b> ${esc(d.location || d.ref || '')}<span class="muted"> · ${ps.length}</span></span>${icon('more')}</button><div class="ph-grid">${ps.map(cell).join('')}</div></section>`;
+    return `<section class="ph-door"><button type="button" class="ph-pin" data-door="${esc(did)}"><span><b>${esc(padNo(d.pinNo))}</b> ${esc(d.location || d.ref || '')}<span class="muted"> · ${ps.length}</span></span><span class="ph-open">Open pin ${icon('chev')}</span></button><div class="ph-grid">${ps.map(cell).join('')}</div></section>`;
   };
   const chips = PH_FILTERS.map(([k, l]) => { const n = count(k); return k !== 'all' && !n ? '' : `<button type="button" class="chip ${k === f ? 'is-on' : ''}" data-f="${k}">${l} <span class="tab-n">${n}</span></button>`; }).join('');
   const planIdx = (name) => { const i = plans.findIndex((x) => (x.name || 'Drawing') === name); return i < 0 ? 1e9 : i; };
@@ -12785,11 +12785,11 @@ function renderRepairsTab(body, project, plans, doors) {
   }
   const when = (iso) => (iso ? new Date(iso).toLocaleString('en-IE', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
   body.innerHTML = `
-    <section class="panel rep-intro">
-      <div class="block-head"><h2 class="h2">${icon('shield')} Instructions for the repairer</h2>
-        <button class="btn ghost sm" id="rep-reset">Use default wording</button></div>
+    <details class="panel rep-intro" ${ack ? '' : 'open'}>
+      <summary class="rep-intro-sum">${icon('shield')}<span><b>Instructions for the repairer</b><small class="${ack ? 'rep-ok' : 'rep-todo'}">${ack ? `Read and confirmed by ${esc(ack.by || 'unknown')}` : 'Not confirmed yet: read and tick below'}</small></span>${icon('down')}</summary>
       <label class="field"><span>Shown at the top of the repair list and the printed sheet. Change it for this project, e.g. the standard to repair to and the competencies required.</span>
-        <textarea id="rep-text" rows="7">${esc(instructions)}</textarea></label>
+        <textarea id="rep-text" rows="5">${esc(instructions)}</textarea></label>
+      <button class="link-btn rep-reset" id="rep-reset">Use default wording</button>
       <div class="rep-ack ${ack ? 'is-done' : ''}">
         <label class="rep-check"><input type="checkbox" id="rep-ack" ${ack ? 'checked' : ''}>
           <span><b>I have read these instructions and have the competencies required to carry out these repairs</b>
@@ -12797,23 +12797,23 @@ function renderRepairsTab(body, project, plans, doors) {
         ${ack ? (ack.sig
           ? `<div class="sig-show"><img alt="Signature of ${esc(ack.by)}" src="${ack.sig.data}"><span><small>Repairer's signature</small></span><button class="btn ghost sm" id="rep-sign">Sign again</button></div>`
           : '<div class="row-btns"><button class="btn sm" id="rep-sign">' + icon('pencil') + ' Add repairer\'s signature</button></div>') : ''}
-        ${ack ? '' : `<label class="field"><span>Repairer's name</span><input id="rep-name" value="${esc(lists.inspector || '')}" placeholder="Name of the person doing the repairs"></label>`}
+        ${ack ? '' : `<label class="field"><span>Repairer's name</span><input id="rep-name" value="${esc(lists.inspector || '')}" placeholder="Repairer's name"></label>`}
       </div>
-    </section>
+    </details>
 
     <section class="panel rep-summary">
       <div class="rep-bar"><i style="--w:${prog.items ? (prog.done / prog.items) * 100 : 0}%"></i></div>
       <p><b>${prog.done} of ${prog.items}</b> repair items done · <b>${prog.verified}</b> verified · <b>${prog.doorsDone} of ${prog.doorsWith}</b> doors complete (${prog.doorsVerified} verified)</p>
       <div class="rep-bar verify"><i style="--w:${prog.items ? (prog.verified / prog.items) * 100 : 0}%"></i></div>
-      <div class="row-btns">
-        <button class="btn primary sm" id="rep-pdf">${icon('download')} Repair sheet for repairer (PDF)</button>
+      <div class="btn-stack">
+        <button class="btn primary sm" id="rep-pdf">${icon('download')} Repair sheet (PDF)</button>
         <button class="btn sm" id="rep-report">${icon('report')} Completion report (PDF)</button>
         <button class="btn sm" id="rep-xlsx">${icon('sheet')} Repairs (Excel)</button>
       </div>
-      <div class="row-btns rep-price">
-        <span class="rf-label">For a subcontractor to price</span>
+      <span class="rf-label rep-price-l">For a subcontractor to price</span>
+      <div class="btn-stack">
         <button class="btn sm" id="price-xlsx">${icon('sheet')} Pricing sheet (Excel)</button>
-        <button class="btn ghost sm" id="price-pdf">${icon('download')} Pricing sheet (PDF)</button>
+        <button class="btn sm" id="price-pdf">${icon('download')} Pricing sheet (PDF)</button>
       </div>
       <p class="muted small rep-out-note">These cover the doors shown below (${esc((FILTERS[show] || FILTERS.outstanding)[0].toLowerCase())}). Choose <b>All</b> to include every door with repairs.</p>
     </section>
@@ -13142,7 +13142,7 @@ function renderPlansTab(body, project, plans, doors, active) {
         <div class="coll-head">
           <span class="coll-name">${icon('plan')}<span><b>${esc(splitColl(c).folder ? sectionLabel(c) : collLabel(c))}</b><small>${ps.length} drawing${ps.length === 1 ? '' : 's'} · ${pins} pin${pins === 1 ? '' : 's'}${c === active && colls.length > 1 ? ' · <span class="coll-cur">current</span>' : ''}</small></span></span>
           <span class="row-btns">
-            <button class="btn sm coll-copy" title="Repeat service: start next month's folder with the same drawings and pins">${icon('plus')} Copy to new collection</button>
+            <button class="btn sm coll-copy" title="Repeat service: start next month's folder with the same drawings and pins">${icon('plus')} Copy collection</button>
             <button class="icon-btn sm coll-menu" aria-label="Collection options">${icon('more')}</button>
           </span>
         </div>
@@ -14531,7 +14531,7 @@ async function copyPinsDialog(plan) {
   const doors = (await db.byIndex('doors', 'planId', plan.id)).sort((a, b) => (a.pinNo || 0) - (b.pinNo || 0));
   if (!doors.length) return toast('No pins on this drawing yet');
   const plans = (await db.projectPlans(plan.projectId)).filter((pl) => pl.id !== plan.id).sort((a, b) => (a.collection || '').localeCompare(b.collection || '') || (a.order || 0) - (b.order || 0));
-  if (!plans.length) return toast('There is no other drawing on this site to copy to. Add one first (or use Copy to new collection).');
+  if (!plans.length) return toast('There is no other drawing on this site to copy to. Add one first (or use Copy collection).');
   const r = await dialog({
     title: 'Copy pins to another drawing',
     body: `<p class="small">Each pin is copied as the <b>same door</b> for another service: all its details (door, checklist answers, defects, products, notes). Photos stay on the original. Door labels open the newest copy.</p>
@@ -14912,7 +14912,7 @@ function renderExportTab(body, project, plans, allDoors) {
 
     <section class="panel">
       <h2 class="h2">${icon('sheet')} Excel for pricing</h2>
-      <p>One workbook with these sheets:</p>
+      <details class="sheet-fold"><summary>What is in the workbook (8 sheets)</summary>
       <ul class="sheet-list">
         <li><b>Summary</b>: counts and the materials total</li>
         <li><b>Doors</b>: one row per door, with all its actions</li>
@@ -14922,15 +14922,15 @@ function renderExportTab(body, project, plans, allDoors) {
         <li><b>Material totals</b>: what to order for the whole site</li>
         <li><b>Defect totals</b>: how many of each defect</li>
         <li><b>Inspection history</b>: every inspection of every door, by date</li>
-      </ul>
+      </ul></details>
       <p class="muted">${doors.length} doors · ${nDef} defects${priced() ? ` · materials ${euro(doors.reduce((t, d) => t + materialsTotal(d), 0))} ex VAT` : ' · prices hidden (locked)'}</p>
       ${(() => {
         const pk = Object.fromEntries(plans.map((pl) => [pl.id, kindOfPlan(pl)]));
         const n = doors.filter((d) => uncostedFails(d, kitOf(d.kind || pk[d.planId]).questions, lists.materials || []).count).length;
         return n ? `<p class="fill-note">${icon('sheet')} <span>${n} door${n === 1 ? ' has' : 's have'} fails that aren't costed yet (failed checks with no defect, or defects with no product). <button class="link-btn" id="fill-all">Cost all fails</button> so they're on the repairs and pricing sheets.</span></p>` : '';
       })()}
-      <div class="row-btns"><button class="btn primary" id="xlsx">${icon('download')} Export Excel</button>
-        <button class="btn" id="prod-xlsx">${icon('sheet')} Production list (replacements)</button></div>
+      <div class="btn-stack"><button class="btn primary" id="xlsx">${icon('download')} Export Excel</button>
+        <button class="btn" id="prod-xlsx">${icon('sheet')} Production list</button></div>
       ${(() => { const n = doors.filter((d) => d.replacement).length; return `<p class="muted small">${n ? `${n} door${n === 1 ? '' : 's'} marked for replacement. The production list has one row per door with its sizes and choices, for the joinery. No prices.` : 'No doors are marked for replacement yet. Set the Replacement box on a door to add it to the production list.'}</p>`; })()}
     </section>
     ${`<section class="panel">
@@ -14942,7 +14942,7 @@ function renderExportTab(body, project, plans, allDoors) {
     </section>`}
     <section class="panel">
       <h2 class="h2">${icon('shield')} Backup</h2>
-      <p>Until cloud sync is switched on, this project is stored only on this phone. Save a backup file (includes plans and photos; videos are too large and stay on the phone) and keep it in Google Drive or email it to yourself.</p>
+      <p>A file of this site only (plans and photos; videos are too large and stay on the device), e.g. to send to another device. The Google Drive backup on Home covers every site.</p>
       <button class="btn" id="backup">Save backup of this project</button>
     </section>
     <section class="panel">
@@ -16341,9 +16341,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.148.1';
+const VERSION_TAG = 'app v0.148.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Site page tidied: the tabs are equal with an icon each, and the Doors tab tools are neat tiles.';
+const WHATS_NEW = 'Site page checked and tidied: header on one line, nothing cut short, even buttons on Repairs and Export.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

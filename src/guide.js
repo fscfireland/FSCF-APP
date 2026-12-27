@@ -15,7 +15,7 @@ async function loadShots() {
 }
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '153';
+export const GUIDE_REV = '154';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -117,7 +117,7 @@ export const GUIDE = [
       ['Fire stopping register', 'Shows when the site has fire stopping pins. One register of every penetration: number, location, service, wall / floor, required rating, size, product, tested system / ETA, label, work done, result, fail items and data sheet, as a PDF (with the before / during / after photos) or Excel. No prices. Saved in the site\'s Files › Reports; Save or Share.'],
     ]],
     ['Photos tab', 'Every photo and video taken on the site\'s pins in one place (this collection, or all), grouped by drawing and then by pin, so you don\'t have to open each pin. Filters: All, Fail items, Before, After, Repairs, Videos (with counts). Tap a photo to see it full size, tag it Before / After or Draw on it; tap a pin\'s heading to open that pin. Save all (or the filtered ones) as a zip file, with a folder per drawing and each photo named by pin number, location and date.'],
-    ['Repairs tab', 'Remedial and replacement work, kept separate from inspections, with its own photos and sheet. When the last repair on a door is ticked done (the door is complete), the app asks once "Take materials off stock?": the door\'s materials are listed ticked with their quantities; change them, untick what wasn\'t used, add another item, or Skip. Nothing comes off stock by itself. Materials off stock on the door\'s repair sheet does it again at any time; Tools & stock › Used on jobs shows each one with the door number and Undo.'],
+    ['Repairs tab', 'Remedial and replacement work, kept separate from inspections, with its own photos and sheet. The Instructions for the repairer fold at the top stays open until the repairer has read them and ticked the box, then folds away (tap to open). When the last repair on a door is ticked done (the door is complete), the app asks once "Take materials off stock?": the door\'s materials are listed ticked with their quantities; change them, untick what wasn\'t used, add another item, or Skip. Nothing comes off stock by itself. Materials off stock on the door\'s repair sheet does it again at any time; Tools & stock › Used on jobs shows each one with the door number and Undo.'],
     ['Files tab', 'The site\'s documents in folders: Reports, Certificates, RAMS, Notes and more. Tap a file › Move to another folder or site moves it to another folder, or to another site.'],
     ['Export tab', 'The inspection report PDF, Excel, production list for the joinery and other exports.'],
   ]],

@@ -3178,3 +3178,63 @@ nav.tabs:has(.tab-ic) { overflow: visible; }
 .door-tools:has(> :only-child) { margin-bottom: 10px; }
 @media (max-width: 400px) { .dt-tiles { grid-template-columns: repeat(3, 1fr); gap: 6px; } .dt-tile { min-height: 60px; font-size: 10.5px; } }
 @media (min-width: 700px) { .dt-tiles { grid-template-columns: repeat(5, 1fr); } }
+
+/* v0.148.2 site page proper check (owner, 27 Dec 2026: "do a proper check") */
+/* site header: back · name · map · menu on ONE row (the menu used to drop under the back arrow); long site names on 2 lines */
+.bar:has(#proj-edit) { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px; }
+.bar:has(#proj-edit) .bar-title b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
+/* collection drop-down: label above on phones so the collection name shows in full */
+@media (max-width: 400px) {
+  .coll-bar { flex-wrap: wrap; padding: 8px; }
+  .coll-bar > span { flex: 1; }
+  .coll-bar select { flex: 1 1 100%; }
+}
+/* door list: room names wrap onto a second line instead of being cut with … */
+.door-table .dr-main b { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.door-table .dr-side { align-self: start; }
+/* collection heading: Copy to new collection and its … menu stay together */
+.coll-head .row-btns { flex-wrap: nowrap; margin: 0; }
+@media (max-width: 400px) { .coll-head .coll-copy { flex: 1; } .coll-head > .row-btns { width: 100%; } }
+/* plan card: Live · timer · Pause · End service in one tidy wrap */
+/* equal-width button groups (repairs, export) */
+.btn-stack { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin: 12px 0; }
+.btn-stack > .btn { width: 100%; margin: 0; justify-content: center; min-height: 44px; }
+.rep-price-l { display: block; margin-top: 4px; }
+/* repairer instructions as a fold */
+details.rep-intro > summary { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+details.rep-intro > summary::-webkit-details-marker { display: none; }
+details.rep-intro > summary > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+details.rep-intro > summary b { font: 650 16px/1.25 var(--font-head); }
+details.rep-intro > summary small { font-size: 12.5px; font-weight: 600; }
+details.rep-intro > summary .ico:first-child { color: var(--accent); }
+details.rep-intro[open] > summary .ico:last-child { transform: rotate(180deg); }
+details.rep-intro[open] > summary { margin-bottom: 12px; }
+.rep-todo { color: var(--st-fail); }
+.rep-ok { color: var(--st-pass); }
+.link-btn.rep-reset { margin: -4px 0 4px; }
+/* photos tab: filter count readable on the dark (chosen) chip; pin heading says Open pin */
+.chip.is-on .tab-n { background: rgba(255,255,255,.22); color: inherit; }
+.ph-open { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.ph-open .ico, .ph-open svg { width: 16px; height: 16px; }
+/* files: long file names on two lines instead of … */
+.file-row .dr-main b { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+.file-row .dr-main small { white-space: normal; }
+/* photo viewer bottom bar: Delete · Draw on it · Close on one row on phones */
+@media (max-width: 400px) { .lb-bar { flex-wrap: nowrap; gap: 6px; padding-left: 10px; padding-right: 10px; } .lb-bar .btn { padding-inline: 10px; } }
+/* filter chips with long drawing names wrap inside the screen instead of running off it */
+.chip { max-width: 100%; }
+.rf-group .chip { white-space: normal; text-align: left; overflow-wrap: anywhere; height: auto; min-height: 36px; }
+/* export page: list of workbook sheets folded away */
+.sheet-fold { margin: 6px 0 10px; }
+.sheet-fold > summary { cursor: pointer; font-weight: 650; color: var(--accent); padding: 6px 0; }
+/* files: an empty folder is one plain line, not an empty box */
+.file-list:has(> p:only-child) { border: 0; background: none; box-shadow: none; padding: 0; min-height: 0; }
+.file-list > p.muted:only-child { padding: 2px 4px 4px; margin: 0; }
+/* nothing on the site page is cut with …: the header's client line and the door's type / drawing line wrap (2 lines at most) */
+.bar:has(#proj-edit) .bar-title small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+.door-table .dr-main small { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+/* Home site cards never get wider than the phone, whatever the site name (found by the 27 Dec 2026 check) */
+@media (max-width: 999px) { .project-list { grid-template-columns: minmax(0, 1fr); } }
+.project-card { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.project-card .pc-title { overflow-wrap: anywhere; }
+.lc-main small { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
