@@ -2795,3 +2795,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   second check adds nothing. His kilometre log = Drive › 11 ODOMETER LOGS (odometer-log skill). (4) Door import from Excel: new
   "Drawing" column (importer.js FIELDS 'plan', template column) → door.sourcePlan, so Place on this drawing lists that drawing's doors
   first. GUIDE_REV 151. Live version 1798365319-aa54 (next base_version).
+- v0.148.0 (27 Dec 2026, owner: "a section that stores all the photos from each site so that I don't have to go into each pin"):
+  site tab Photos (between Repairs and Files; renderPhotosTab in main.js): every photo / video of the site's doors in the chosen
+  collection, grouped by drawing (site's drawing order) then pin; filter chips All / Fail items (defectKey) / Before / After (baOf) /
+  Repairs (stage repair) / Videos with counts (state.phF); thumbnails load as they scroll into view (IntersectionObserver, object URLs
+  revoked on redraw); tap = openPhoto (tags + Draw on it); pin heading opens the pin (go plan + doorId); Save as a zip file (JSZip,
+  folder per drawing, "001 LOCATION date tag.jpg", marked-up copy where drawn). Tested $S/fu/ph.cjs (S9+, Tab S4). GUIDE_REV 152.

@@ -104,6 +104,7 @@ const SPEC = [
   ['A site › Doors tab › Safety file pack', { go: 'doors', sel: '#site-sfpack' }],
   ['A pin (door) › History › Door logbook', { go: 'pin', sel: '#sh-logbook', prep: 'svc' }],
   ['A site › Repairs tab', { go: 'repairs' }],
+  ['A site › Photos tab', { go: 'photos' }],
   ['A site › Files tab', { go: 'files' }],
   ['A site › Export tab', { go: 'export' }],
   ['A pin (door)', { go: 'pin', prep: 'svc' }],

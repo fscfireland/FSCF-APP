@@ -3138,3 +3138,21 @@ body.gloves .vc-btn { width: 64px; height: 64px; }
 .fu-chip.warn { border-color: var(--accent, #c2672c); color: var(--accent, #c2672c); }
 .fu-years { display: inline-flex; gap: 4px; margin-left: 6px; vertical-align: middle; }
 @media (max-width: 380px) { .fu-tile { padding: 8px 3px; } .fu-tile b { font-size: 14px; white-space: nowrap; } .fu-table { font-size: 11px; } .fu-table th, .fu-table td { padding: 5px 2px; } }
+
+/* v0.148.0 site Photos tab (owner, 27 Dec 2026) */
+.ph-filters { flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.ph-plan { display: flex; align-items: center; gap: 6px; margin-top: 18px; }
+.ph-plan svg { width: 18px; height: 18px; }
+.ph-door { margin: 8px 0 14px; }
+.ph-pin { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 40px; padding: 6px 4px; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--ink); text-align: left; font: inherit; }
+.ph-pin svg { width: 18px; height: 18px; flex: none; }
+.ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-top: 8px; }
+.ph-cell { position: relative; aspect-ratio: 1; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface-2, #eee); }
+.ph-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ph-play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; }
+.ph-play svg { width: 28px; height: 28px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+.ph-tag { position: absolute; left: 3px; bottom: 3px; font-size: 10px; line-height: 1.3; padding: 0 5px; border-radius: 6px; background: rgba(35,40,45,.85); color: #fff; }
+.ph-tag.ph-fail { background: #b3261e; }
+.ph-tag.ph-after { background: #2f8a4a; }
+.ph-tag.ph-repair { background: #c2672c; }
+@media (max-width: 380px) { .ph-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

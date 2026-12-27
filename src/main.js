@@ -73,6 +73,7 @@ import { readChecklistFile, guessDefect, downloadChecklist } from './checkimport
 import { readFieldwire, ratingToType } from './fieldwire.js';
 import { textDoors, readerEstimate, readerGrid } from './drawingtext.js';
 import { loadScript, saveFile, safeName, loadSheetJS } from './files.js';
+import { baOf } from './photopairs.js';
 import { startVoice, listenCommand, stopCommand } from './voice.js';
 import { parseCommand, bestMatch, VOICE_HELP, isYes, isNo } from './voicecmd.js';
 import { statementRows, statementPdf } from './statement.js';
@@ -10500,7 +10501,7 @@ async function renderProject() {
       <button class="icon-btn" id="proj-edit" aria-label="Project details">${icon('more')}</button>
     </header>
     <nav class="tabs" role="tablist">
-      ${[['plans', 'Plans', allPlans.length], ['doors', 'Doors', doors.length], ['repairs', 'Repairs', ''], ['files', 'Files', files.length || ''], ['export', 'Export', '']].map(([id, label, n]) =>
+      ${[['plans', 'Plans', allPlans.length], ['doors', 'Doors', doors.length], ['repairs', 'Repairs', ''], ['photos', 'Photos', ''], ['files', 'Files', files.length || ''], ['export', 'Export', '']].map(([id, label, n]) =>
         `<button role="tab" class="tab ${tab === id ? 'is-on' : ''}" data-tab="${id}" aria-selected="${tab === id}">${label}${n !== '' ? ` <span class="tab-n">${n}</span>` : ''}</button>`).join('')}
     </nav>
     <main class="page" id="tab-body"></main>
@@ -10533,7 +10534,94 @@ async function renderProject() {
   }
   if (tab === 'doors') renderDoorsTab($('#tab-inner'), project, plans, doors);
   else if (tab === 'repairs') renderRepairsTab($('#tab-inner'), project, plans, doors);
+  else if (tab === 'photos') await renderPhotosTab($('#tab-inner'), project, plans, doors);
   else renderExportTab($('#tab-inner'), project, plans, doors);
+}
+
+// ---------- Site › Photos tab (owner, 27 Dec 2026: "a section that stores all the photos from each site so that I don't have
+// to go into each pin"): every photo and video of the site's pins (this collection, or all), grouped by drawing and pin, with
+// filters; tap one to view / tag / draw on it, the pin heading opens the pin; Save as a zip file. ----------
+const PH_FILTERS = [['all', 'All'], ['fail', 'Fail items'], ['before', 'Before'], ['after', 'After'], ['repair', 'Repairs'], ['video', 'Videos']];
+let phUrls = [];
+async function renderPhotosTab(body, project, plans, doors) {
+  phUrls.forEach((u) => URL.revokeObjectURL(u)); phUrls = [];
+  const f = state.phF || 'all';
+  const doorById = Object.fromEntries(doors.map((d) => [d.id, d]));
+  const all = (await db.byIndex('photos', 'projectId', project.id).catch(() => [])).filter((p) => !p.deleted && doorById[p.doorId]);
+  const test = {
+    all: () => true, video: (p) => isVideo(p), repair: (p) => p.stage === 'repair',
+    fail: (p) => !!p.defectKey && p.stage !== 'repair', before: (p) => baOf(p) === 'before', after: (p) => baOf(p) === 'after',
+  };
+  const shown = all.filter(test[f] || test.all).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  const count = (k) => all.filter(test[k]).length;
+  const planOf = Object.fromEntries(plans.map((p) => [p.id, p]));
+  // drawing → pin → photos
+  const groups = new Map();
+  for (const p of shown) {
+    const d = doorById[p.doorId];
+    const pk = d.planId && planOf[d.planId] ? planOf[d.planId].name || 'Drawing' : 'No drawing';
+    if (!groups.has(pk)) groups.set(pk, new Map());
+    const g = groups.get(pk);
+    if (!g.has(d.id)) g.set(d.id, []);
+    g.get(d.id).push(p);
+  }
+  const tag = (p) => (isVideo(p) ? 'Video' : p.stage === 'repair' ? (p.ba === 'before' ? 'Repair before' : 'Repair after') : p.defectKey ? 'Fail' : baOf(p) === 'before' ? 'Before' : baOf(p) === 'after' ? 'After' : '');
+  const byPin = (a, b) => (doorById[a[0]].pinNo || 0) - (doorById[b[0]].pinNo || 0);
+  const cell = (p) => {
+    const t = tag(p);
+    return `<button type="button" class="ph-cell" data-ph="${esc(p.id)}" title="${esc(fmtDate(String(p.createdAt).slice(0, 10)))}"><img alt="" data-src="${esc(p.id)}">${isVideo(p) ? `<span class="ph-play">${icon('play')}</span>` : ''}${t ? `<span class="ph-tag ph-${t.split(' ')[0].toLowerCase()}">${esc(t)}</span>` : ''}</button>`;
+  };
+  const doorBlock = ([did, ps]) => {
+    const d = doorById[did];
+    return `<section class="ph-door"><button type="button" class="ph-pin" data-door="${esc(did)}"><span><b>${esc(padNo(d.pinNo))}</b> ${esc(d.location || d.ref || '')}<span class="muted"> · ${ps.length}</span></span>${icon('more')}</button><div class="ph-grid">${ps.map(cell).join('')}</div></section>`;
+  };
+  const chips = PH_FILTERS.map(([k, l]) => { const n = count(k); return k !== 'all' && !n ? '' : `<button type="button" class="chip ${k === f ? 'is-on' : ''}" data-f="${k}">${l} <span class="tab-n">${n}</span></button>`; }).join('');
+  const planIdx = (name) => { const i = plans.findIndex((x) => (x.name || 'Drawing') === name); return i < 0 ? 1e9 : i; };
+  const blocks = [...groups.entries()].sort((a, b) => planIdx(a[0]) - planIdx(b[0]))
+    .map(([pk, g]) => `<h3 class="h3 ph-plan">${icon('plan')} ${esc(pk)}</h3>${[...g.entries()].sort(byPin).map(doorBlock).join('')}`).join('');
+  body.innerHTML = `<div class="chips ph-filters">${chips}</div>
+    ${shown.length ? `<div class="row-btns"><button type="button" class="btn" id="ph-zip">${icon('download')} Save ${shown.length === all.length ? 'all' : 'these'} ${shown.length} as a zip file</button></div>` : ''}
+    ${blocks || `<p class="muted small">${all.length ? 'No photos with this filter.' : 'No photos on this site yet. Photos taken on any pin show here.'}</p>`}`;
+  const byId = Object.fromEntries(shown.map((p) => [p.id, p]));
+  // pictures load as they scroll into view (a big site can have hundreds)
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    const img = e.target; io.unobserve(img);
+    const p = byId[img.dataset.src]; const b = p && (p.thumb || (!isVideo(p) && (p.marked || p.blob)));
+    if (b instanceof Blob) { const u = URL.createObjectURL(b); phUrls.push(u); img.src = u; }
+  }), { rootMargin: '400px' });
+  $$('.ph-cell img', body).forEach((img) => io.observe(img));
+  const again = () => renderPhotosTab(body, project, plans, doors);
+  $$('.ph-filters .chip', body).forEach((b) => (b.onclick = () => { state.phF = b.dataset.f; again(); }));
+  $$('.ph-cell', body).forEach((b) => (b.onclick = () => {
+    const p = byId[b.dataset.ph]; if (!p) return;
+    const d = doorById[p.doorId];
+    openPhoto(p, again, { stages: p.stage === 'repair' ? 'repair' : kitOf(kindOfDoor(d, planOf[d.planId])).base === 'fstop' ? 'fstop' : 'ba' });
+  }));
+  $$('.ph-pin', body).forEach((b) => (b.onclick = () => {
+    const d = doorById[b.dataset.door];
+    if (d.planId) go({ view: 'plan', projectId: project.id, planId: d.planId, doorId: d.id });
+    else toast('This door is not on a drawing: open it from the Doors tab');
+  }));
+  $('#ph-zip', body)?.addEventListener('click', async () => {
+    const bz = busy('Making the zip file…');
+    try {
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+      const zip = new window.JSZip(); const used = new Set();
+      for (const p of shown) {
+        const d = doorById[p.doorId]; const b = isVideo(p) ? p.blob : p.marked || p.blob; if (!(b instanceof Blob)) continue;
+        const ext = isVideo(p) ? ((b.type || '').includes('quicktime') ? 'mov' : 'mp4') : (b.type || '').includes('png') ? 'png' : 'jpg';
+        const folder = safeName(d.planId && planOf[d.planId] ? planOf[d.planId].name || 'Drawing' : 'No drawing');
+        const base = safeName(`${padNo(d.pinNo)} ${d.location || ''} ${String(p.createdAt || '').slice(0, 10)} ${tag(p)}`.replace(/\s+/g, ' ').trim());
+        let n = 1; while (used.has(`${folder}/${base}${n > 1 ? ' ' + n : ''}`)) n++;
+        const name = `${base}${n > 1 ? ' ' + n : ''}`; used.add(`${folder}/${name}`);
+        zip.file(`${folder}/${name}.${ext}`, b);
+      }
+      const out = await zip.generateAsync({ type: 'blob' });
+      bz.done();
+      await saveFile(safeName(`Photos ${project.site || 'site'} ${today()}`) + '.zip', out);
+    } catch (e) { bz.done(); toast(e.message || String(e), 'error'); }
+  });
 }
 
 // ---------- Start / End service bar (project screen) ----------
@@ -16251,9 +16339,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.147.0';
+const VERSION_TAG = 'app v0.148.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Draw on photos (Draw on it after a photo), Before / After photo pairs on the reports, and Business › Fuel: fills from your Radius / Circle K invoices and Odometer Log, fuel use per month.';
+const WHATS_NEW = 'New Photos tab on every site: all the photos and videos from every pin in one place, with filters and Save as a zip file.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
