@@ -2900,3 +2900,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   and FSCF IRELAND LTD in copper under it. Tested: both sample labels decode (OpenCV) at 300 and 120 dpi. __qa.labels.
   GUIDE_REV 161 (text only).
   Live version 1798383613-5471 (next base_version).
+- 27 Dec 2026: owner ran supabase/passport.sql ("door passport SQL is done"): the door passport is live in the database.
+  Owner asked whether QR labels should number up rather than per site: advised numbered labels (NO. 000001 up, one series for
+  the company; the 45 mm shield label is offered for numbered labels too).
