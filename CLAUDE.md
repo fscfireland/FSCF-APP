@@ -2874,3 +2874,23 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   otpauth uri's secret= first. If all fail → `recTypeCode` "One more step": scan the QR / type the key into the authenticator app and
   type its code (the sheet is still made). Tested ($S/rec/t.cjs with SKEW=150000 and NOEXP=1). Owner also asked where the ID badge
   maker is: Business tab › ID badges (owner only). Live version 1798382320-f07e (next base_version).
+- v0.150.0 (27 Dec 2026, owner: "5 and 6 definitely … rating, last inspected, next inspected, link to FSCF website and phone
+  number"): (5) FIRE DOOR SCORE (`src/score.js`): score = doors pass / repaired out of doors pass + fail + repaired, latest copy of
+  each door family (SCORE_NOTE, FSCF practice, source to be confirmed); trend = one point per service (collection, else drawing),
+  last 12. scoreCard (ring 90+ green / 70+ copper / red, trend line, note) on the customer portal (site page; home when one site;
+  "Score n" pill on each site row) and in the app on the site's Plans tab (#site-score fold "as the customer sees it",
+  siteScoreHtml). (6) DOOR PASSPORT: site details tick `project.passport`. Staff devices after every sync (sendPassports →
+  sync.pushPassports, only changed rows, deletes rows no longer wanted, device record `pp`) send rows {id = each copy's door id,
+  tag (numbered label), ref, rating = doorType, last_inspected, next_due, company, phone 083 100 7192, web = lists.companyWeb} with
+  the NEWEST copy's data on every copy of the family. Public read: rpc door_passport_get(p_key) (anon, one row by id or tag).
+  On the web address, a #door= / #tag= link with nobody signed in → renderPassport (logo, DOOR nnn, rating, last inspected, next due
+  (red overdue), inspected by, Call, Website (only https), "Staff or customer: sign in" → gate). Signed-in staff / customers still
+  open the door in the app / portal. Website box: Business › Customer portal › Door passport (lists.companyWeb, https only).
+  supabase/passport.sql (table door_passport, RLS staff + mfa_ok, function door_passport_get granted to anon): OWNER MUST RUN IT.
+  Tested ($S/pp/t.cjs: anonymous scan, not shared, rows from a 2-service family, portal + app score). GUIDE_REV 160.
+  ROADMAP (owner, 27 Dec 2026: "keep all of the above on the roadmap"): (1) "Same as last time" on repeat services; (2) swipe right
+  = Pass / left = Fail on questions; (3) best walking route between pins; (4) PHOTO SPOTS THE FAULTS (owner "really interested"):
+  photo of a door → Claude vision (plan inside the Claude app, API key on the web address) marks gaps / seals / closer / wedge /
+  signs, ticks those questions Fail with their materials for the inspector to confirm; (7) inspection to invoice chain (portal
+  quote accepted → POs, booked repair visit, invoice when repairs ticked).
+  Live version 1798383248-f71a (next base_version).

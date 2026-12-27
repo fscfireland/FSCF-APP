@@ -526,3 +526,31 @@ export function syncNow(onProgress) {
   })();
   return running;
 }
+
+// ---------- door passport (owner, 27 Dec 2026; supabase/passport.sql) ----------
+// Public read of one door by its id or numbered label: no sign-in. null = not found / not shared / table not there yet.
+export async function passportGet(key) {
+  try { return (await http('/rest/v1/rpc/door_passport_get', { method: 'POST', body: { p_key: String(key || '') }, auth: false })) || null; }
+  catch (err) { if (/could not find|does not exist|404|PGRST/i.test(err.message)) return null; throw err; }
+}
+// Staff devices send the passport rows for sites with the passport on: only rows that changed since the last send, and
+// delete the ones no longer wanted. rows = [{id, tag, project_id, ref, rating, last_inspected, next_due, company, phone, web}]
+export async function pushPassports(rows) {
+  const d = await device();
+  if (!d.session) return { skipped: true };
+  const prev = d.pp || {};
+  const next = {};
+  const sig = (r) => JSON.stringify([r.tag, r.project_id, r.ref, r.rating, r.last_inspected, r.next_due, r.company, r.phone, r.web]);
+  const changed = [];
+  for (const r of rows) { next[r.id] = sig(r); if (prev[r.id] !== next[r.id]) changed.push({ ...r, updated_at: new Date().toISOString() }); }
+  const gone = Object.keys(prev).filter((id) => !(id in next));
+  try {
+    for (let i = 0; i < changed.length; i += 200) await http('/rest/v1/door_passport', { method: 'POST', body: changed.slice(i, i + 200), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+    for (let i = 0; i < gone.length; i += 60) await http(`/rest/v1/door_passport?id=in.(${gone.slice(i, i + 60).map((x) => `"${String(x).replace(/"/g, '')}"`).join(',')})`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+  } catch (err) {
+    if (/does not exist|could not find|404|PGRST205|42P01/i.test(err.message)) return { missing: true };
+    throw err;
+  }
+  await saveDevice({ pp: next });
+  return { sent: changed.length, removed: gone.length };
+}

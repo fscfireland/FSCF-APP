@@ -45,6 +45,7 @@ import { ITEMS as VEH_ITEMS, FORM_REF as VEH_REF, DAILY_REF as VEH_DAILY, DEFECT
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { stockPdf, toolsPdf, docRegisterPdf, materialsPdf, mfaRecoveryPdf } from './listpdf.js';
 import { totp } from './totp.js';
+import { scoreCard, fireDoorScore } from './score.js';
 import { stampDoc, DC_FIRST, DC_REF, DC_PRACTICE, DC_GROUPS, CHK_NOS, fnv, dcDate, setDocRows, setDocExtra, docEntries, docEntry, docHistory, docCurrent, docSnap, stampText, sweepRows, changeLines, ramsKey } from './doccontrol.js';
 import { coForm, coWire, coLine } from './clearop.js';
 import { markupPhoto, plainThumb } from './photomark.js';
@@ -157,7 +158,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, passportRows: () => passportRows(), sendPassports: () => sendPassports(), claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -548,6 +549,7 @@ async function render() {
     const st = await sync.status();
     if (st.role) myRole = st.role;
     if (myRole === 'customer') { document.body.classList.add('is-portal'); mountedKey = null; updateTabBar(); await renderPortal(); return; }
+    if (!myRole && !st.user && passportKey && await needsGate()) { document.body.classList.add('is-portal'); mountedKey = null; updateTabBar(); await renderPassport(passportKey); return; }
     if (!myRole && (st.user || await needsGate())) { document.body.classList.add('is-portal'); mountedKey = null; updateTabBar(); await renderGate(st); return; }
   }
   const key = viewKey(state);
@@ -5741,6 +5743,7 @@ async function runSync(loud = false) {
     const r = await sync.syncNow((m) => bz?.update(m));
     await fixOldDoorTypes().catch(() => {});
     await removeTestInvoice().catch(() => {});
+    await sendPassports().catch((err) => console.warn('passport', err));
     bz?.done();
     const role = (await sync.status()).role;
     if (role !== myRole) { myRole = role; if (!r.got) render(); }
@@ -7835,6 +7838,77 @@ async function needsGate() {
   if (window.claude || !/^https?:$/.test(location.protocol) || /localhost|127\.0\.0\.1/.test(location.hostname) && !/[?&]gate=1/.test(location.search)) return false;
   return true;
 }
+// ---- Door passport (owner, 27 Dec 2026): anyone who scans a door label without signing in sees the door's rating, last and
+// next inspection, and FSCF Ireland Ltd's phone and website, for sites with "Door passport" ticked. Rows sent by staff devices
+// after each sync (supabase/passport.sql); the public reads one door at a time. No results, defects, prices or site details.
+let passportKey = '';
+const PASSPORT_PHONE = '083 100 7192';
+const passportWeb = () => String(lists.companyWeb || '').trim();
+async function passportRows() {
+  const projects = (await db.all('projects')).filter((p) => p.passport);
+  const rows = [];
+  for (const p of projects) {
+    const doors = await db.byIndex('doors', 'projectId', p.id);
+    const by = new Map(doors.map((d) => [d.id, d]));
+    const rootOf = (d) => { let cur = d; const seen = new Set(); while (cur?.sourceDoorId && by.get(cur.sourceDoorId) && !seen.has(cur.id)) { seen.add(cur.id); cur = by.get(cur.sourceDoorId); } return cur.id; };
+    const fam = new Map();
+    for (const d of doors) { const r = rootOf(d); if (!fam.has(r)) fam.set(r, []); fam.get(r).push(d); }
+    for (const list of fam.values()) {
+      list.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      const n = list[0];
+      const tag = list.map((d) => d.tagNo).find(Boolean) || '';
+      const base = { tag: tag ? String(tag) : '', project_id: p.id, ref: padNo(n.pinNo), rating: String(n.doorType || ''), last_inspected: n.inspectedOn || '', next_due: n.nextDue || '', company: 'FSCF Ireland Ltd', phone: PASSPORT_PHONE, web: passportWeb() };
+      for (const d of list) rows.push({ id: d.id, ...base });
+    }
+  }
+  return rows;
+}
+async function sendPassports() {
+  const st = await sync.status();
+  if (st.role !== 'owner' && st.role !== 'operative') return;
+  const r = await sync.pushPassports(await passportRows());
+  if (r.missing && !lists.ppWarned) { await saveLists({ ppWarned: true }); toast('Door passport: run supabase/passport.sql in Supabase once to switch it on', 'error'); }
+}
+async function renderPassport(key) {
+  app.innerHTML = `<main class="page gate-page pp-page"><div class="pp-card"><img class="pp-logo" alt="FSCF Ireland Ltd" src="${lists.logoBanner?.data || BRAND_BANNER.data}"><p class="muted">Loading the door…</p></div></main>`;
+  let d = null; let err = '';
+  try { d = await sync.passportGet(key); } catch (e) { err = e.message; }
+  const t0 = today();
+  const card = $('.pp-card');
+  const tel = (x) => 'tel:' + String(x).replace(/[^\d+]/g, '').replace(/^0/, '+353');
+  const web = d?.web || passportWeb();
+  const contact = `<div class="pp-contact"><a class="btn primary" href="${esc(tel(d?.phone || PASSPORT_PHONE))}">${icon('phone')} Call ${esc(d?.phone || PASSPORT_PHONE)}</a>${/^https:\/\//.test(web) ? `<a class="btn" href="${esc(web)}" target="_blank" rel="noopener">${icon('link')} FSCF Ireland Ltd website</a>` : ''}</div>`;
+  if (!d) {
+    card.innerHTML = `<img class="pp-logo" alt="FSCF Ireland Ltd" src="${lists.logoBanner?.data || BRAND_BANNER.data}"><h1 class="h1">Fire door</h1><p>${err ? 'Could not reach the door details just now (' + esc(err) + '). Check the signal and scan again.' : 'This door\'s details are not shared publicly.'}</p><p class="small muted">For information about this door, contact FSCF Ireland Ltd.</p>${contact}<button type="button" class="btn ghost sm" id="pp-sign">Staff or customer: sign in</button>`;
+  } else {
+    const over = d.next_due && d.next_due < t0;
+    card.innerHTML = `<img class="pp-logo" alt="FSCF Ireland Ltd" src="${lists.logoBanner?.data || BRAND_BANNER.data}">
+      <p class="pp-kicker">Fire door</p><h1 class="pp-no">DOOR ${esc(d.ref || '')}</h1>
+      <div class="pp-grid">
+        <div><small>Fire rating</small><b>${esc(d.rating || 'Not recorded')}</b></div>
+        <div><small>Last inspected</small><b>${d.last_inspected ? esc(fmtDate(d.last_inspected)) : 'Not yet'}</b></div>
+        <div class="${over ? 'is-over' : ''}"><small>Next inspection due</small><b>${d.next_due ? esc(fmtDate(d.next_due)) : 'Not set'}${over ? ' (overdue)' : ''}</b></div>
+        <div><small>Inspected by</small><b>${esc(d.company || 'FSCF Ireland Ltd')}</b></div>
+      </div>
+      ${contact}
+      <button type="button" class="btn ghost sm" id="pp-sign">Staff or customer: sign in</button>`;
+  }
+  $('#pp-sign').onclick = () => { passportKey = ''; render(); };
+}
+// Fire door score for a site in the app (same as the customer sees on the portal)
+async function siteScoreHtml(project, plans) {
+  const doors = await db.byIndex('doors', 'projectId', project.id);
+  if (!doors.length) return '';
+  const pl = Object.fromEntries((plans || []).map((x) => [x.id, x]));
+  const by = new Map(doors.map((d) => [d.id, d]));
+  const rootOf = (d) => { let cur = d; const seen = new Set(); while (cur?.sourceDoorId && by.get(cur.sourceDoorId) && !seen.has(cur.id)) { seen.add(cur.id); cur = by.get(cur.sourceDoorId); } return cur.id; };
+  const fam = new Map();
+  for (const d of doors) { const r = rootOf(d); if (!fam.has(r)) fam.set(r, []); fam.get(r).push(d); }
+  const latest = [...fam.values()].map((l) => l.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0]);
+  const all = doors.map((d) => ({ ...d, collection: pl[d.planId]?.collection || '', plan: pl[d.planId]?.name || '' }));
+  const h = scoreCard(latest, all, { esc, fmtDate, small: true });
+  return h ? `<details class="sc-fold"><summary>${icon('shield')} Fire door score <b>${fireDoorScore(latest).score}</b> <small class="muted">as the customer sees it</small></summary>${h}</details>` : '';
+}
 async function renderGate(st) {
   const signed = !!st.user;
   app.innerHTML = `<header class="bar themed"><div class="brand"><span class="brand-mark">${icon('shield')}</span><div class="brand-txt"><b>FSCF Ireland Ltd</b><small>${signed ? esc(st.user.email || '') : 'Sign in'}</small></div></div></header>
@@ -7969,7 +8043,8 @@ async function renderPortal() {
     const allLatest = sites.flatMap((x) => families(x.doors).map((l) => l[0]));
     main.innerHTML = `<h1 class="h1">Your sites <span class="muted">${sites.length}</span></h1>
       ${allLatest.length ? `<div class="pt-sum"><b>All your doors · ${allLatest.length}</b><small class="muted">Result of each door's latest inspection</small>${ptBar(allLatest, { big: true })}</div>` : ''}
-      <div class="doc-list">${sites.map((x) => { const fams = families(x.doors).map((l) => l[0]); const n = (k) => fams.filter((d) => (d.status || 'not_inspected') === k).length; const due = nextDueOf(x); return `<button type="button" class="doc-row pt-site" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.site || 'Site')}</b><small>${fams.length} doors · ${n('pass')} pass · ${n('fail')} fail${due ? ` · next inspection due ${esc(fmtDate(due))}${due < t0 ? ' (overdue)' : ''}` : ''}</small>${ptBar(fams)}</span>${icon('down')}</button>`; }).join('') || '<p class="muted">No sites have been shared with you yet. FSCF Ireland Ltd will let you know when they are.</p>'}</div>
+      ${sites.length === 1 ? scoreCard(families(sites[0].doors).map((l) => l[0]), sites[0].doors, { esc, fmtDate }) : ''}
+      <div class="doc-list">${sites.map((x) => { const fams = families(x.doors).map((l) => l[0]); const n = (k) => fams.filter((d) => (d.status || 'not_inspected') === k).length; const due = nextDueOf(x); const sc = fireDoorScore(fams); return `<button type="button" class="doc-row pt-site" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.site || 'Site')}${sc ? ` <span class="sc-pill sc-${sc.score >= 90 ? 'good' : sc.score >= 70 ? 'ok' : 'low'}">Score ${sc.score}</span>` : ''}</b><small>${fams.length} doors · ${n('pass')} pass · ${n('fail')} fail${due ? ` · next inspection due ${esc(fmtDate(due))}${due < t0 ? ' (overdue)' : ''}` : ''}</small>${ptBar(fams)}</span>${icon('down')}</button>`; }).join('') || '<p class="muted">No sites have been shared with you yet. FSCF Ireland Ltd will let you know when they are.</p>'}</div>
       ${reqs.length ? `<h2 class="h2">Your messages <span class="muted">${reqs.length}</span></h2><div class="doc-list">${reqs.slice(0, 20).map(reqLine).join('')}</div>` : ''}`;
     $$('.pt-site', main).forEach((b) => (b.onclick = () => go({ ...state, ptSite: b.dataset.id })));
     return;
@@ -7990,6 +8065,7 @@ async function renderPortal() {
       <div class="doc-list">${quotes.map((q) => { const a = answerOf(q); return `<div class="doc-row pt-quote"><span class="q-main"><b>${esc(q.quoteRef || q.name || 'Quote')}</b><small>${q.quoteTotal ? esc(`€${Number(q.quoteTotal).toLocaleString('en-IE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} incl. VAT · `) : ''}${a ? (a.decision === 'accept' ? `Accepted by ${esc(a.name || '')} on ${esc(fmtDate(String(a.created_at).slice(0, 10)))}` : `Declined on ${esc(fmtDate(String(a.created_at).slice(0, 10)))}`) : 'Waiting for your answer'}</small></span><span class="row-btns"><button type="button" class="btn sm pt-file" data-path="${esc(q.path || '')}" data-name="${esc(q.name || 'quote.pdf')}">Open</button>${a ? '' : `<button type="button" class="btn sm primary pt-answer" data-id="${esc(q.id)}">Accept or decline</button>`}</span></div>`; }).join('')}</div>` : ''}
     <h2 class="h2">Reports, certificates &amp; logbooks <span class="muted">${reports.length}</span></h2>
     <div class="doc-list">${reports.map((f) => `<button type="button" class="doc-row pt-file" data-path="${esc(f.path || '')}" data-name="${esc(f.name || 'file')}" data-type="${esc(f.type || '')}"><span class="q-main"><b>${esc(f.name || 'File')}</b><small>${esc(f.folder || '')}${f.date ? ' · ' + esc(fmtDate(String(f.date).slice(0, 10))) : ''}</small></span>${icon('down')}</button>`).join('') || '<p class="muted small">No reports yet.</p>'}</div>
+    ${scoreCard(fams.map((l) => l[0]), site.doors, { esc, fmtDate })}
     ${ptBar(fams.map((l) => l[0]), { big: true })}
     ${ptDefects(fams.map((l) => l[0]))}
     <h2 class="h2">Doors <span class="muted">${fams.length}</span></h2>
@@ -8138,8 +8214,12 @@ async function renderPortalAdmin() {
     <div class="doc-list">${ppl.map((x) => `<div class="doc-row"><span class="q-main"><b>${esc(x.name || x.email)}</b><small><a class="keep-case" href="${esc(gmailCompose(x.email || ''))}" target="_blank" rel="noopener">${esc(x.email || '')}</a> · ${esc(x.customer_code || '')} · ${shared((x.customer_code || '').toUpperCase()).length} shared site(s)</small></span><a class="btn ghost sm" href="${esc(gmailCompose(x.email || '', INVITE_SU, inviteBody(x.name || '')))}" target="_blank" rel="noopener">Invite</a><button type="button" class="btn ghost sm pa-del" data-email="${esc(x.email || '')}">Remove</button></div>`).join('') || '<p class="muted small">Nobody yet.</p>'}</div>
     <button type="button" class="btn primary" id="pa-add">${icon('plus')} Give a customer access</button>
     <p class="muted small">The customer opens the app's web address, taps Create account and clicks the email link. Then give them access here and tick "Share this site with the customer on the customer portal" in each site's details. They see doors, results, defects and the site's reports, certificates and RAMS, never prices.</p>
+    <h2 class="h2">Door passport</h2>
+    <p class="small muted">Sites with "Door passport" ticked in the site details: anyone who scans a door label without signing in sees the door number, fire rating, last and next inspection, FSCF Ireland Ltd's phone (${PASSPORT_PHONE}) and website. No results, defects, prices or site details. ${projects.filter((p) => p.passport).length} site${projects.filter((p) => p.passport).length === 1 ? '' : 's'} switched on. Needs supabase/passport.sql run once in Supabase.</p>
+    <label class="field"><span>Website shown on the door passport</span><input id="pa-web" type="url" placeholder="https://… (blank = no website link)" value="${esc(passportWeb())}"></label>
     <h2 class="h2">Activity <span class="muted">${acts.length}</span></h2>
     <div class="doc-list">${acts.map((a) => `<div class="doc-row"><span class="q-main"><b>${esc(nameOf(a.user_id))} · ${esc(a.action)}</b><small>${esc(new Date(a.at).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}${a.detail ? ' · ' + esc(a.detail) : ''}</small></span></div>`).join('') || '<p class="muted small">No activity yet.</p>'}</div>`;
+  $('#pa-web').onchange = async (e) => { const v = e.target.value.trim(); if (v && !/^https:\/\//.test(v)) return toast('Start the address with https://', 'error'); await saveLists({ companyWeb: v }); toast('Saved: sent with the next sync'); sendPassports().catch(() => {}); };
   const reqOf = (id) => reqs.find((r) => r.id === id);
   $$('.pa-ph', main).forEach((b) => (b.onclick = async () => { const bz = busy('Opening…'); try { const blob = await sync.storageBlob(b.dataset.path); bz.done(); await saveFile('customer-photo.jpg', blob); } catch (err) { bz.done(); toast(err.message, 'error'); } }));
   $$('.pa-sig', main).forEach((b) => (b.onclick = () => { const r = reqOf(b.dataset.id); dialog({ title: `Signed by ${r.name || ''}`, body: `<p class="small">${esc(new Date(r.created_at).toLocaleString('en-IE'))}</p><img class="pa-sigimg" alt="Signature" src="${esc(String(r.signature).startsWith('data:image/') ? r.signature : '')}">` }); }));
@@ -10629,6 +10709,7 @@ async function editProject(existing) {
       <datalist id="pf-groups">${groupNames.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist>
       <label class="field"><span>Customer</span><select name="customerCode" id="pf-cust"><option value="">Not set</option>${custs.map((c) => `<option value="${esc(c.code)}" ${c.code === curCust ? 'selected' : ''}>${esc(customerLabel(c))}</option>`).join('')}<option value="__new">+ New customer…</option></select></label>
       <label class="check-line"><input type="checkbox" name="portalShare" ${p.portalShare ? 'checked' : ''}> <span>Share this site with the customer on the customer portal</span></label>
+      <label class="check-line"><input type="checkbox" name="passport" ${p.passport ? 'checked' : ''}> <span>Door passport: anyone who scans a door label sees the door's rating, last and next inspection, and FSCF Ireland Ltd's phone and website (no sign-in, no results or prices)</span></label>
       <datalist id="pf-clients">${clientNames.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist>
       <label class="field"><span>Address</span><input name="address" id="pf-address" value="${esc(p.address)}" placeholder="Town, county / Eircode"></label>
       <div class="grid2">
@@ -10653,6 +10734,7 @@ async function editProject(existing) {
   const { zones: zonesRaw, workTypeOther, ...form } = r.data;
   if (form.customerCode === '__new') form.customerCode = curCust;
   form.portalShare = !!r.data.portalShare;
+  form.passport = !!r.data.passport;
   if (form.workType === '__other') form.workType = (workTypeOther || '').trim();
   r.data.workType = form.workType;
   form.frequency = Number(form.frequency) || 0;
@@ -13383,6 +13465,7 @@ function renderPlansTab(body, project, plans, doors, active) {
   };
   body.innerHTML = `
     ${siteCustLine(project)}
+    <div id="site-score"></div>
     ${isOperative() ? '' : `<button type="button" class="btn sm site-mail" data-site-mail>${icon('mail')} Emails for this site</button>`}
     ${colls.filter((c) => !splitColl(c).folder).map(group).join('')}
     ${listFolders(colls).map((f) => {
@@ -13410,6 +13493,7 @@ function renderPlansTab(body, project, plans, doors, active) {
         <small>No drawing? Draw the rooms with your finger: the app straightens them, then add pins as usual.</small>
       </button>
     </div>`;
+  siteScoreHtml(project, plans).then((h) => { const el = body.querySelector('#site-score'); if (el) el.innerHTML = h; }).catch(() => {});
   bindSvc(body, project, plans);
   $$('.plan-open', body).forEach((b) => (b.onclick = async () => {
     // opening a drawing makes its collection the current one
@@ -16573,9 +16657,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.149.2';
+const VERSION_TAG = 'app v0.150.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Recovery sheet: fixed "invalid code" (allows for a clock that is a little out)';
+const WHATS_NEW = 'Fire door score on each site and the customer portal; door passport when anyone scans a door label';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -20211,9 +20295,9 @@ async function start() {
   { const g = new URLSearchParams(location.search).get('go'); if (g) { history.replaceState(history.state, '', location.pathname); setTimeout(() => { if (document.querySelector('.gate-page, #pt-main')) return; if (g === 'newsite') newProjectMenu(); else if (g === 'scan') scanDoor(); else if (g === 'time') go({ view: 'time' }); else notifGo(g); }, 1600); } }
   { const sh = new URLSearchParams(location.search).get('share'); if (sh) { history.replaceState(history.state, '', location.pathname); setTimeout(() => takeShared(sh).catch((e) => toast(e.message, 'error')), 1500); } }
   // a door label scanned with the phone's own camera opens the app at <web address>#door=<id>
-  { const tg = tagFrom(location.hash); if (tg) { history.replaceState(history.state, '', location.pathname + location.search); pendingPortalTag = tg; setTimeout(() => { if (myRole !== 'customer') { pendingPortalTag = ''; openTag(tg); } }, 1200); } }
+  { const tg = tagFrom(location.hash); if (tg) { history.replaceState(history.state, '', location.pathname + location.search); pendingPortalTag = tg; passportKey = tg; setTimeout(() => { if (myRole !== 'customer' && !document.querySelector('.pp-page')) { pendingPortalTag = ''; openTag(tg); } }, 1200); } }
   { const bn = badgeFrom(location.hash); if (bn) { history.replaceState(history.state, '', location.pathname + location.search); setTimeout(() => { if (myRole !== 'customer') showBadgeCheck(bn).catch(() => {}); }, 1200); } }
-  { const id = doorIdFrom(location.hash); if (id) { history.replaceState(history.state, '', location.pathname + location.search); pendingPortalDoor = id; setTimeout(() => { if (myRole !== 'customer') { pendingPortalDoor = ''; openDoorById(id); } }, 1200); } }
+  { const id = doorIdFrom(location.hash); if (id) { history.replaceState(history.state, '', location.pathname + location.search); pendingPortalDoor = id; passportKey = id; setTimeout(() => { if (myRole !== 'customer' && !document.querySelector('.pp-page')) { pendingPortalDoor = ''; openDoorById(id); } }, 1200); } }
   window.addEventListener('fscf-toast', (e) => toast(e.detail));
   startVoice().then((ok) => initVoiceCommands(ok)).catch(() => {}); // voice notes + voice commands (Claude dictation, else Chrome's speech recognition)
   startAutoSync();

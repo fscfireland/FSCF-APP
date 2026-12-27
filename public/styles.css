@@ -3323,3 +3323,35 @@ details.rep-intro[open] > summary { margin-bottom: 12px; }
 .mfa-rec p { margin: 4px 0 8px; }
 .mfa-rec b svg { vertical-align: -3px; }
 :root[data-theme="dark"] .mfa-rec:not(.ok) { background: #3a2422; border-color: #7a3b34; }
+
+/* v0.150.0 fire door score + door passport */
+.sc-card { display: grid; grid-template-columns: 84px 1fr; gap: 6px 14px; align-items: center; background: var(--card, #fff); border: 1px solid var(--line, #dde1e6); border-radius: 14px; padding: 12px 14px; margin: 12px 0; }
+.sc-ring { width: 84px; height: 84px; }
+.sc-bg { fill: none; stroke: var(--line, #e3e6ea); stroke-width: 8; }
+.sc-fg { fill: none; stroke-width: 8; stroke-linecap: round; }
+.sc-num { font: 700 24px system-ui, sans-serif; fill: var(--ink, #23282d); }
+.sc-good .sc-fg { stroke: #2e7d32; } .sc-ok .sc-fg { stroke: #c2672c; } .sc-low .sc-fg { stroke: #c62828; }
+.sc-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sc-txt > b { font-size: 16px; }
+.sc-trend svg { width: 100%; height: 62px; display: block; margin-top: 4px; }
+.sc-line { fill: none; stroke: #c2672c; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.sc-dot { fill: var(--ink, #23282d); }
+.sc-note { grid-column: 1 / -1; margin: 2px 0 0; }
+.sc-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 10px; color: #fff; vertical-align: middle; margin-left: 4px; }
+.sc-pill.sc-good { background: #2e7d32; } .sc-pill.sc-ok { background: #c2672c; } .sc-pill.sc-low { background: #c62828; }
+.sc-fold { margin: 8px 0; } .sc-fold > summary { cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 8px 0; font-weight: 600; flex-wrap: wrap; }
+.sc-fold .sc-card { margin-top: 2px; }
+.pp-page { display: flex; align-items: flex-start; justify-content: center; min-height: 100vh; padding: 24px 14px; }
+.pp-card { width: 100%; max-width: 440px; background: var(--card, #fff); border-radius: 18px; padding: 18px; box-shadow: 0 8px 30px rgba(0,0,0,.25); border-top: 4px solid #c2672c; }
+.pp-logo { width: 100%; border-radius: 10px; display: block; margin-bottom: 14px; }
+.pp-kicker { margin: 0; color: #c2672c; font-weight: 700; letter-spacing: .08em; font-size: 12px; }
+.pp-no { margin: 2px 0 12px; font-size: 30px; }
+.pp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.pp-grid > div { background: var(--surface-2, #f3f4f6); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.pp-grid small { color: var(--muted, #667); font-size: 11px; }
+.pp-grid b { font-size: 16px; }
+.pp-grid .is-over { background: #fdecea; }
+.pp-grid .is-over b { color: #c62828; }
+.pp-contact { display: grid; gap: 8px; margin: 8px 0 12px; }
+.pp-contact .btn { justify-content: center; }
+.pp-contact a.btn { text-decoration: none; }

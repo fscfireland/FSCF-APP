@@ -15,7 +15,7 @@ async function loadShots() {
 }
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '159';
+export const GUIDE_REV = '160';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -92,7 +92,8 @@ export const GUIDE = [
     ['Fire icon (on each site card)', 'Marks the site as important: it moves to the Important list at the top of Home and stays there whatever its group or client. Tap it again to unmark.'],
   ]],
   ['A site', 'Opened from Home. Tabs across the top; the … button (top right) edits the site details.', [
-    ['… (site details)', 'Name, client, address, customer, share on the customer portal, frequency of inspection, Delete.'],
+    ['… (site details)', 'Name, client, address, customer, share on the customer portal, door passport (anyone scanning a door label sees its number, fire rating, last and next inspection, and FSCF Ireland Ltd\'s phone and website; no results or prices), frequency of inspection, Delete.'],
+    ['Fire door score', 'Under the customer line on the Plans tab: the site\'s score out of 100 as the customer sees it on the portal (doors that passed or were repaired out of the doors inspected, latest visit to each door), with a line showing the score at each service.'],
     ['Directions (map pin, top right)', 'Opens Google Maps with directions to the site (its saved location, or its address). With no address yet, it asks you to add one in the site details.'],
     ['Emails for this site (Plans tab)', 'Owner, inside the Claude app. Your recent Gmail emails with the site\'s customer or naming the site. Open one to read it, Save to site (into Files › Emails) or Reply (draft): a Gmail draft for you to check and send.'],
     ['Plans tab', 'The drawings, in collections and sections. Add drawings (PDF or photo); each drawing\'s check type and building type; Start service on a drawing.', [
@@ -205,7 +206,7 @@ export const GUIDE = [
     ]],
     ['ID badges', 'Staff photo ID cards in the layout of your own badge (FSCF-ID-01): photo (Take photo / Gallery, cut to the card shape), name, role, valid until, badge number FSCFI-0001, 0002… in order, issue number (tick Replacement card for a new issue), status Active / Withdrawn / Lost. Print badges makes a PDF: Card size front and back for a card printing company (links on the page), or an A4 sheet to print at 100 %, cut, fold and laminate. The QR on a card opens the app at that badge and shows whether it is still valid.'],
     ['Clear opening calculator', 'Works out the clear opening width with the door open at 90°: width between stops (from the wall opening, an existing frame or the leaf size) less the open leaf and the largest handle / closer projection, with swing-clear hinges. Minimum from TGD M 2022 Table 3 (other buildings) or Table 5 (dwellings), or a figure you type; shows Pass / Fail and the sizes needed to pass. For a door being replaced, use the pin › Replacement › Clear opening instead (it fills in the door\'s sizes and keeps the answer).'],
-    ['Customer portal', 'Give a customer access to their sites, copy or email the web link, see what they looked at. A customer signing in sees only their shared sites; an account not given access sees only "not set up yet"; on the web address a new device opens on a sign-in page.'],
+    ['Customer portal', 'Give a customer access to their sites, copy or email the web link, see what they looked at, and the website shown on the door passport. A customer signing in sees only their shared sites; an account not given access sees only "not set up yet"; on the web address a new device opens on a sign-in page.'],
     ['Customer portal: From customers', 'Faults reported and quote answers sent from the portal, newest first, New ones marked. Photo, Signature, Add to the door (puts the fault in the door\'s notes), Record on the quote (accepted / declined with name, date and signature), Reply / status (the customer sees your reply and Seen / Done). Needs supabase/portal2.sql run once in Supabase.'],
     ['Quotes & invoices: Customer portal', 'On a quote, Customer portal puts the quote PDF (customer prices only) on the site\'s portal so the customer can open it and accept or decline it with a signature.'],
   ]],
@@ -261,6 +262,7 @@ export const OWNER_ONLY = [
 ];
 // The customer portal, as a customer sees it on the web address (renderGate, renderPortal)
 export const CLIENT_GUIDE = [
+  ['Scanning a door label', 'Anyone who scans the QR label on a door with a phone camera sees the door number, its fire rating, when it was last inspected, when the next inspection is due, and FSCF Ireland Ltd\'s phone and website. No sign-in needed. Sign in to see more.'],
   ['Signing in', 'Open the FSCF Ireland Ltd web address that FSCF Ireland Ltd sent you, on your phone, tablet or computer.', [
     ['Create account (first time)', 'Type your email and a password (at least 8 characters) and tap Create account. Open the confirmation email, tap the link in it, then come back and tap Sign in.'],
     ['Forgot password? Set a new one', 'Type your email and tap it. Open the email on the same phone and tap the link: the page opens and asks for a new password.'],
@@ -270,6 +272,7 @@ export const CLIENT_GUIDE = [
   ['Your sites', 'Every site FSCF Ireland Ltd has shared with you. At the top, a bar chart of all your doors by result at their latest inspection (pass, fail, not inspected…) with the number and percentage of each; each site has its own bar. Tap a site to open it.'],
   ['A site', 'The site\'s address and its doors at a glance.', [
     ['Next inspection due', 'The date the next inspection of the site falls due (red when overdue).'],
+    ['Fire door score', 'A score out of 100: the doors that passed or were repaired out of the doors inspected, at the latest visit to each door. The line shows the score at each service, so you can see it go up as the work is done.'],
     ['Pass / Fail / Not inspected', 'How many doors are in each result at the last inspection, with a bar chart of the same.'],
     ['Most common defects', 'The defects found most often on the site\'s doors, longest bar first, with the number of doors for each.'],
     ['Report a fault', 'Tell FSCF Ireland Ltd about a problem on the site, or on one door (Report a fault on this door), with words and a photo if you like. It shows under Your messages with Sent / Seen / Done and any reply.'],
