@@ -2800,4 +2800,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   collection, grouped by drawing (site's drawing order) then pin; filter chips All / Fail items (defectKey) / Before / After (baOf) /
   Repairs (stage repair) / Videos with counts (state.phF); thumbnails load as they scroll into view (IntersectionObserver, object URLs
   revoked on redraw); tap = openPhoto (tags + Draw on it); pin heading opens the pin (go plan + doorId); Save as a zip file (JSZip,
-  folder per drawing, "001 LOCATION date tag.jpg", marked-up copy where drawn). Tested $S/fu/ph.cjs (S9+, Tab S4). GUIDE_REV 152.
+  folder per drawing, "001 LOCATION date tag.jpg", marked-up copy where drawn). Tested $S/fu/ph.cjs (S9+, Tab S4). GUIDE_REV 152. Live version 1798366296-d9f8 (next base_version).
