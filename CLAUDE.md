@@ -2819,4 +2819,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Backup wording updated; Photos: count readable on the chosen chip, pin heading "Open pin ›"; Files: names 2 lines, empty folder = one
   line; photo viewer Delete · Draw on it · Close on one row on phones; Home: site cards never wider than the phone, live service card
   lines wrap. Whole-app LAYOUT findings elsewhere (settings, defect list, H&S, document control, business, VAT…) NOT yet fixed.
-  GUIDE_REV 154.
+  GUIDE_REV 154. Live version 1798369244-3b43 (next base_version).
