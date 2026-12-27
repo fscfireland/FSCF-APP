@@ -16657,9 +16657,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.150.2';
+const VERSION_TAG = 'app v0.150.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Door labels now read ASSET (e.g. ASSET 014, ASSET 000123) instead of DOOR or NO.';
+const WHATS_NEW = '45 mm labels: your logo in a black ring with a clean circle round it, in two looks (soft corners or round dots).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

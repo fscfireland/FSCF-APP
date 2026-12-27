@@ -2907,3 +2907,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   reads ASSET <pin no.> (labels.js default title) and numbered labels ASSET 000123 with "LOCATION ____" (was NO. / DOOR ____);
   door passport heading ASSET <ref>; pin Info / Doors list label tag "Asset 000123". GUIDE_REV 162 (text only).
   Live version 1798385815-babe (next base_version).
+- v0.150.3 (27 Dec 2026, owner after mock-ups: black ring round the logo, codes not touching it, rounded squares; "I prefer B and
+  C"): labels.js drawQr(…, {logo, style}) style 'square' | 'soft' | 'dots'; with a logo the code stops in a smooth white circle
+  (logo r = 0.115 × code width, black ring 1.1 modules, white gap 1 module) round a black ring and the logo. Soft = full-size
+  modules rx 0.25u, finders rounded (outer 1.0u / inner 0.6u); dots = 0.88u modules rx 0.3u, finders 1.6u / 0.9u. Label kinds
+  'q45' = soft corners (C), 'q45d' = round dots (B). Both read by jsQR (the app's scanner) at 300 and 110 dpi; OpenCV's strict
+  classic detector reads neither (square blocks it reads), so the owner was told to test with his phone camera. GUIDE_REV 163.
+  Live version 1798386299-039c (next base_version).

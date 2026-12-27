@@ -14,7 +14,8 @@ export const LABEL_KINDS = [
   ['t36', 'Label printer · 36 mm tape'],
   ['t24', 'Label printer · 24 mm tape'],
   ['a4', 'A4 sticker sheet · 21 per sheet (63.5 × 38.1 mm)'],
-  ['q45', 'Square 45 × 45 mm · QR with your shield logo in the centre'],
+  ['q45', 'Square 45 × 45 mm · logo in the centre, soft-cornered code'],
+  ['q45d', 'Square 45 × 45 mm · logo in the centre, round-dot code'],
 ];
 const COPPER = [194, 103, 44];
 
@@ -52,25 +53,41 @@ export function qrSvg(text, px = 200) {
 // draw a QR in the PDF (black runs per row, white quiet zone of 2 modules)
 // opts.logo (data URL): the round logo in the centre on a white circle; the QR then uses error correction H (about 30 % can be
 // covered and it still reads), and the logo covers at most about 7 % of the code (owner, 27 Dec 2026)
-export function drawQr(doc, text, x, y, size, { logo = '' } = {}) {
+// style: 'square' (plain blocks), 'soft' (soft corners) or 'dots' (round dots, rounded corner squares).
+// With a logo (owner, 27 Dec 2026): error correction H, the code stops in a smooth circle with a white gap, a black ring, then the logo.
+export function drawQr(doc, text, x, y, size, { logo = '', style = 'square' } = {}) {
   const m = qrModules(text, logo ? 'H' : 'M');
-  const n = m.length + 4;
+  const N = m.length, n = N + 4;
   const u = size / n;
   doc.setFillColor(255, 255, 255); doc.rect(x, y, size, size, 'F');
-  doc.setFillColor(0, 0, 0);
-  m.forEach((row, r) => {
-    let c = 0;
-    while (c < row.length) {
-      if (!row[c]) { c++; continue; }
-      let e = c; while (e < row.length && row[e]) e++;
-      doc.rect(x + (c + 2) * u, y + (r + 2) * u, (e - c) * u + 0.01, u + 0.01, 'F');
-      c = e;
+  doc.setFillColor(0, 0, 0); doc.setDrawColor(0, 0, 0);
+  const finder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= N - 7) || (r >= N - 7 && c < 7);
+  const px = (c) => x + (c + 2) * u, py = (r) => y + (r + 2) * u;
+  if (style === 'square') {
+    m.forEach((row, r) => {
+      let c = 0;
+      while (c < row.length) {
+        if (!row[c]) { c++; continue; }
+        let e = c; while (e < row.length && row[e]) e++;
+        doc.rect(px(c), py(r), (e - c) * u + 0.01, u + 0.01, 'F');
+        c = e;
+      }
+    });
+  } else {
+    const dots = style === 'dots', inset = dots ? u * 0.06 : 0, w = u - 2 * inset, rr = dots ? u * 0.3 : u * 0.25;
+    m.forEach((row, r) => row.forEach((on, c) => { if (on && !finder(r, c)) doc.roundedRect(px(c) + inset, py(r) + inset, w, w, rr, rr, 'F'); }));
+    const ko = dots ? 1.6 : 1.0, ki = dots ? 0.9 : 0.6;
+    doc.setLineWidth(u);
+    for (const [r, c] of [[0, 0], [0, N - 7], [N - 7, 0]]) {
+      doc.roundedRect(px(c) + u / 2, py(r) + u / 2, u * 6, u * 6, u * ko, u * ko, 'S');
+      doc.roundedRect(px(c) + u * 2, py(r) + u * 2, u * 3, u * 3, u * ki, u * ki, 'F');
     }
-  });
+  }
   if (logo) {
-    const cx = x + size / 2, cy = y + size / 2, d = Math.round(m.length * 0.26) * u;
-    doc.setFillColor(255, 255, 255); doc.circle(cx, cy, d / 2 + u * 0.6, 'F');
-    doc.addImage(logo, 'PNG', cx - d / 2, cy - d / 2, d, d);
+    const cx = x + size / 2, cy = y + size / 2, lr = N * u * 0.115, ring = u * 1.1, gap = u;
+    doc.setFillColor(255, 255, 255); doc.circle(cx, cy, lr + ring + gap, 'F');
+    doc.setFillColor(0, 0, 0); doc.circle(cx, cy, lr + ring, 'F');
+    doc.addImage(logo, 'PNG', cx - lr, cy - lr, lr * 2, lr * 2);
   }
 }
 
@@ -101,7 +118,7 @@ const FOOT = 'SCAN TO OPEN · FSCF IRELAND LTD';
 export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) {
   const JsPDF = await loadJsPdf();
   if (kind === 'a4') return a4Sheet(JsPDF, items, { base, logo });
-  if (kind === 'q45') return squareLabels(JsPDF, items, { base, logo });
+  if (kind === 'q45' || kind === 'q45d') return squareLabels(JsPDF, items, { base, logo, style: kind === 'q45d' ? 'dots' : 'soft' });
   const H = kind === 't24' ? 24 : 36;
   const probe = new JsPDF({ unit: 'mm', format: 'a4' }); capsPdf(probe);
   const L = H === 36
@@ -148,13 +165,13 @@ export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) 
 }
 
 // 45 × 45 mm square label: QR 36 mm with the logo in its centre; under it the door number and rating, then FSCF IRELAND LTD
-function squareLabels(JsPDF, items, { base, logo }) {
+function squareLabels(JsPDF, items, { base, logo, style }) {
   const S = 45, Q = 36;
   const doc = new JsPDF({ unit: 'mm', format: [S, S] });
   capsPdf(doc);
   items.forEach((it, i) => {
     if (i) doc.addPage([S, S]);
-    drawQr(doc, it.link || doorLink(base, it.id), (S - Q) / 2, 0.6, Q, { logo });
+    drawQr(doc, it.link || doorLink(base, it.id), (S - Q) / 2, 0.6, Q, { logo, style });
     const t = [it.title || 'ASSET ' + it.no, it.rating].filter(Boolean).join(' · ');
     doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'bold');
     let fs = 9; doc.setFontSize(fs);
