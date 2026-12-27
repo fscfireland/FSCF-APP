@@ -110,7 +110,7 @@ export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) 
   // label length: long enough for the longest line (up to 90 mm of text, longer lines wrap)
   const w = (t, size, bold) => { probe.setFont('helvetica', bold ? 'bold' : 'normal'); probe.setFontSize(size); return probe.getTextWidth(String(t || '').toUpperCase()); };
   let textW = 30;
-  for (const it of items) textW = Math.max(textW, w(it.title || 'DOOR ' + it.no, L.no, true), w(it.place, L.place, true), L.where ? w(it.where, L.where) : 0, w(it.rating, L.rate, true) + 3, L.foot ? w(FOOT, L.foot) : 0);
+  for (const it of items) textW = Math.max(textW, w(it.title || 'ASSET ' + it.no, L.no, true), w(it.place, L.place, true), L.where ? w(it.where, L.where) : 0, w(it.rating, L.rate, true) + 3, L.foot ? w(FOOT, L.foot) : 0);
   textW = Math.min(textW, 90);
   const len = Math.ceil(L.tx + textW + 4);
   const doc = new JsPDF({ unit: 'mm', format: [H, len], orientation: 'landscape' });
@@ -124,7 +124,7 @@ export async function labelsPdf(items, { kind = 't36', base, logo, mono } = {}) 
     // stack the lines, then centre the block on the tape
     const lines = [];
     const add = (t, size, bold) => { if (!t) return; doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); for (const s of doc.splitTextToSize(String(t).toUpperCase(), textW)) lines.push({ s, size, bold }); };
-    add(it.title || 'DOOR ' + it.no, L.no, true);
+    add(it.title || 'ASSET ' + it.no, L.no, true);
     add(it.place, L.place, true);
     if (L.where) add(it.where, L.where, false);
     const lh = (size) => size * 0.3528 * 1.18;
@@ -155,7 +155,7 @@ function squareLabels(JsPDF, items, { base, logo }) {
   items.forEach((it, i) => {
     if (i) doc.addPage([S, S]);
     drawQr(doc, it.link || doorLink(base, it.id), (S - Q) / 2, 0.6, Q, { logo });
-    const t = [it.title || 'DOOR ' + it.no, it.rating].filter(Boolean).join(' · ');
+    const t = [it.title || 'ASSET ' + it.no, it.rating].filter(Boolean).join(' · ');
     doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'bold');
     let fs = 9; doc.setFontSize(fs);
     while (fs > 5.5 && doc.getTextWidth(String(t).toUpperCase()) > S - 3) { fs -= 0.5; doc.setFontSize(fs); }
@@ -180,7 +180,7 @@ function a4Sheet(JsPDF, items, { base, logo }) {
     const tx = x + 24, tw = W - 26;
     let ty = y + 7;
     doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
-    doc.text(it.title || 'DOOR ' + it.no, tx, ty); ty += 4.6;
+    doc.text(it.title || 'ASSET ' + it.no, tx, ty); ty += 4.6;
     doc.setFontSize(7.4);
     for (const s of doc.splitTextToSize(String(it.place || '').toUpperCase(), tw).slice(0, 3)) { doc.text(s, tx, ty); ty += 3.1; }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.2);

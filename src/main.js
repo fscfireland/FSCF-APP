@@ -7883,7 +7883,7 @@ async function renderPassport(key) {
   } else {
     const over = d.next_due && d.next_due < t0;
     card.innerHTML = `<img class="pp-logo" alt="FSCF Ireland Ltd" src="${lists.logoBanner?.data || BRAND_BANNER.data}">
-      <p class="pp-kicker">Fire door</p><h1 class="pp-no">DOOR ${esc(d.ref || '')}</h1>
+      <p class="pp-kicker">Fire door</p><h1 class="pp-no">ASSET ${esc(d.ref || '')}</h1>
       <div class="pp-grid">
         <div><small>Fire rating</small><b>${esc(d.rating || 'Not recorded')}</b></div>
         <div><small>Last inspected</small><b>${d.last_inspected ? esc(fmtDate(d.last_inspected)) : 'Not yet'}</b></div>
@@ -14301,7 +14301,7 @@ async function numberedLabels() {
     const logo = (lists.logoRound || BRAND_ROUND)?.data || BRAND_ROUND?.data || '';
     const base = appWebAddress();
     const items = [];
-    for (let i = from; i <= to; i++) items.push({ id: '', link: tagLink(base, i), title: 'NO. ' + tagNo(i), no: tagNo(i), place: 'DOOR ______________', where: '', rating: '' });
+    for (let i = from; i <= to; i++) items.push({ id: '', link: tagLink(base, i), title: 'ASSET ' + tagNo(i), no: tagNo(i), place: 'LOCATION ______________', where: '', rating: '' });
     const blob = await labelsPdf(items, { kind, base, logo, mono: kind === 'a4' ? '' : await monoLogo(logo) });
     await db.put('settings', { id: 'labelrun-' + db.uid(), kind: 'labelRun', from, to, label: kind, at: new Date().toISOString(), by: await whoAmINow() });
     const name = safeName(`Numbered QR labels ${tagNo(from)}-${tagNo(to)}`) + '.pdf';
@@ -16657,9 +16657,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.150.1';
+const VERSION_TAG = 'app v0.150.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'New door label: 45 x 45 mm square with your shield in the centre of the QR';
+const WHATS_NEW = 'Door labels now read ASSET (e.g. ASSET 014, ASSET 000123) instead of DOOR or NO.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -16762,7 +16762,7 @@ async function drawSheet(door) {
           <div class="acc-chips" role="radiogroup" aria-label="Access">${[['', 'None'], ['code', 'Code'], ['swipe', 'Swipe']].map(([v, n]) => `<label class="acc-chip"><input type="radio" name="f-access" data-k="access" value="${v}" ${v === (door.access || '') ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
           <input id="f-acode" data-k="accessCode" value="${esc(door.accessCode || '')}" placeholder="Door code" autocomplete="off" inputmode="text" ${door.access === 'code' ? '' : 'hidden'}>
         </div>
-      <label class="lab-fit"><input type="checkbox" id="f-label" ${door.labelAt ? 'checked' : ''}> <span>Door label fitted</span> <small class="muted" id="f-label-at">${door.labelAt ? esc(new Date(door.labelAt).toLocaleDateString('en-IE')) : ''}</small>${door.tagNo ? ` <span class="acc-tag lab-tag">No. ${esc(door.tagNo)}</span>` : ''}</label>
+      <label class="lab-fit"><input type="checkbox" id="f-label" ${door.labelAt ? 'checked' : ''}> <span>Door label fitted</span> <small class="muted" id="f-label-at">${door.labelAt ? esc(new Date(door.labelAt).toLocaleDateString('en-IE')) : ''}</small>${door.tagNo ? ` <span class="acc-tag lab-tag">Asset ${esc(door.tagNo)}</span>` : ''}</label>
       <div class="nfc-row"><button type="button" class="btn sm" id="f-nfc">Write NFC tag</button><small class="muted" id="f-nfc-at">${door.nfcAt ? 'NFC tag written ' + esc(new Date(door.nfcAt).toLocaleDateString('en-IE')) : ''}</small></div>
       </div>
       <datalist id="zone-nos">${zones.map(([n, nm]) => `<option value="${esc(n)}">${esc(nm)}</option>`).join('')}</datalist>
@@ -17218,7 +17218,7 @@ async function drawSheet(door) {
     // access for the inspector (owner, 22 Dec 2026): the code itself, Swipe, or N/A; codes still never go in reports / exports
     const accV = d.access === 'code' ? String(d.accessCode || '').trim() : '';
     l2.push(`<span class="is-tag"><em>Access:</em>${accV ? `<span class="keep-case">${esc(accV)}</span>` : esc(d.access === 'code' ? 'Code (not entered)' : d.access === 'swipe' ? 'Swipe' : 'N/A')}</span>`);
-    if (d.tagNo || d.labelAt) l2.push(tag(d.tagNo ? 'No. ' + d.tagNo : 'Fitted', '', 'Label'));
+    if (d.tagNo || d.labelAt) l2.push(tag(d.tagNo ? 'Asset ' + d.tagNo : 'Fitted', '', 'Label'));
     if (d.nfcAt) l2.push(tag('Written', '', 'NFC'));
     const open = !form.hidden;
     // pin ref and location are in the pin's title bar already (owner, 22 Dec 2026): not repeated here

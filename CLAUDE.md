@@ -2903,3 +2903,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - 27 Dec 2026: owner ran supabase/passport.sql ("door passport SQL is done"): the door passport is live in the database.
   Owner asked whether QR labels should number up rather than per site: advised numbered labels (NO. 000001 up, one series for
   the company; the 45 mm shield label is offered for numbered labels too).
+- v0.150.2 (27 Dec 2026, owner: "don't call it DOOR 14 as it confuses people, call it ASSET"): every QR label (tape, A4, 45 mm)
+  reads ASSET <pin no.> (labels.js default title) and numbered labels ASSET 000123 with "LOCATION ____" (was NO. / DOOR ____);
+  door passport heading ASSET <ref>; pin Info / Doors list label tag "Asset 000123". GUIDE_REV 162 (text only).
+  Live version 1798385815-babe (next base_version).
