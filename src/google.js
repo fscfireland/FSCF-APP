@@ -155,12 +155,15 @@ const TOOLS = {
     // the connector's query words (parentId = 'x', title contains 'y') turned into Drive API v3 words (VAT section)
     async search_files(i) {
       const q = String(i.query || '').replace(/parentId\s*=\s*('[^']+')/g, '$1 in parents').replace(/\btitle\b/g, 'name') + (/trashed/.test(i.query || '') ? '' : ' and trashed = false');
-      const r = await gjson(`https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&includeItemsFromAllDrives=true&pageSize=${Math.min(1000, i.pageSize || 200)}${i.pageToken ? '&pageToken=' + encodeURIComponent(i.pageToken) : ''}&q=${encodeURIComponent(q)}&fields=nextPageToken,files(id,name,mimeType,webViewLink)`);
-      return { payload: { files: (r.files || []).map((f) => ({ id: f.id, title: f.name, mimeType: f.mimeType, viewUrl: f.webViewLink })), nextPageToken: r.nextPageToken || '' } };
+      const r = await gjson(`https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&includeItemsFromAllDrives=true&pageSize=${Math.min(1000, i.pageSize || 200)}${i.pageToken ? '&pageToken=' + encodeURIComponent(i.pageToken) : ''}&q=${encodeURIComponent(q)}&fields=nextPageToken,files(id,name,mimeType,webViewLink,modifiedTime)`);
+      return { payload: { files: (r.files || []).map((f) => ({ id: f.id, title: f.name, mimeType: f.mimeType, viewUrl: f.webViewLink, modifiedTime: f.modifiedTime })), nextPageToken: r.nextPageToken || '' } };
     },
     async download_file_content(i) {
       const meta = await gjson(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(i.fileId)}?supportsAllDrives=true&fields=name,mimeType`);
-      const blob = await (await gfetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(i.fileId)}?alt=media&supportsAllDrives=true`)).blob();
+      // Google Docs / Sheets can't be downloaded as they are: export them (text / CSV by default, as the connector does)
+      const gx = /^application\/vnd\.google-apps\./.test(meta.mimeType || '');
+      const ex = i.exportMimeType || (/spreadsheet/.test(meta.mimeType) ? 'text/csv' : 'text/plain');
+      const blob = await (await gfetch(gx ? `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(i.fileId)}/export?mimeType=${encodeURIComponent(ex)}` : `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(i.fileId)}?alt=media&supportsAllDrives=true`)).blob();
       return { payload: { title: meta.name, mimeType: meta.mimeType }, blob };
     },
   },

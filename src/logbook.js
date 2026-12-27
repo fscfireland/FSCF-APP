@@ -1,3 +1,4 @@
+import { baOf } from './photopairs.js';
 // Door logbook (roadmap, owner 1 Dec 2026): one section per door with its whole history –
 // details, every inspection (current + earlier ones kept in `history`), repairs done and checked,
 // signs, products, photos, the same door on other services and the change log.
@@ -149,7 +150,8 @@ export async function logbookPdf(project, doors, lists, opts = {}) {
           if (link) doc.link(x, y, w, h, { url: link });
         }
         else { font('normal', 8, C.muted); doc.text('Photo', x + w / 2, y + h / 2, { align: 'center' }); }
-        const tag = p.stage === 'repair' ? 'Repair' : p.defectKey ? 'Fail item' : p.inspection ? 'Insp. ' + fmtDate(p.inspection) : 'Inspection';
+        const ba = baOf(p);
+        const tag = (p.stage === 'repair' ? 'Repair' : p.defectKey ? 'Fail item' : p.inspection ? 'Insp. ' + fmtDate(p.inspection) : 'Inspection') + (ba ? (ba === 'before' ? ' · before' : ' · after') : '');
         font('normal', 6.8, p.defectKey ? ST.fail : C.ink2); doc.text(t(`${fmtDate(String(p.createdAt || '').slice(0, 10))} · ${tag}`), x, y + h + 3.2);
         if (++c === cols) { c = 0; y += h + 6; }
       }

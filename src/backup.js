@@ -316,10 +316,12 @@ export function mergeSetting(here, there, preferThere = false) {
 // One Drive file's bytes (inside the Claude app only, Google Drive connector download_file_content). The connector sends the
 // file as a base64 block beside a small JSON note, so every block is searched for the bytes. Returns { blob } or
 // { unavailable: reason }; throws when Drive answers without the file (e.g. too big to send).
-export async function driveDownload(fileId) {
+export async function driveDownload(fileId, exportMimeType) {
   const st = await driveStatus();
+  // reading needs no file upload support, so an older Claude app ('nofiles') can still read
+  if (!st.mcp && st.reason === 'nofiles') st.mcp = await window.claude?.use?.('mcp').catch(() => null);
   if (!st.mcp) return { unavailable: st.reason };
-  const r = await st.mcp.callTool(DRIVE, 'download_file_content', { fileId });
+  const r = await st.mcp.callTool(DRIVE, 'download_file_content', { fileId, ...(exportMimeType ? { exportMimeType } : {}) });
   if (r?.blob) return { blob: r.blob, title: r.payload?.title || '' }; // web address (Google sign-in)
   const blocks = [...(r?.content || [])];
   const meta = r?.payload && typeof r.payload === 'object' ? r.payload : {};
@@ -329,6 +331,8 @@ export async function driveDownload(fileId) {
     if (typeof cand === 'string' && cand.length > b64.length) { b64 = cand; type = b?.resource?.mimeType || b?.mimeType || type; }
   }
   if (!b64 && typeof meta.content === 'string' && meta.content.length > 200 && /^[A-Za-z0-9+/=\s]+$/.test(meta.content)) b64 = meta.content;
+  // a Google Sheet exported as text / CSV can come back as plain text
+  if (!b64 && exportMimeType) { const tx = blocks.find((b) => b?.type === 'text' && b.text && !/^\s*\{/.test(b.text))?.text || blocks.find((b) => typeof b?.resource?.text === 'string')?.resource?.text; if (tx) return { blob: new Blob([tx], { type: exportMimeType }), title: meta.title || '' }; }
   if (!b64) throw new Error('Google Drive did not send the file (it may be too big to send through Claude).');
   const bin = atob(b64.replace(/\s+/g, ''));
   const bytes = new Uint8Array(bin.length);

@@ -116,6 +116,7 @@ const overflow = (p) => p.evaluate(() => {
       ['qrisk', { view: 'qrisk' }],
       ['qaudit', { view: 'qaudit' }],
       ['qmr', { view: 'qmr' }],
+      ['fuel', { view: 'fuel' }],
       ['vat', { view: 'vat' }],
       ['vat-period', { view: 'vatPeriod', vatP: '2026-6' }],
       ['drawings', { view: 'drawings' }],

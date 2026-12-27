@@ -2773,3 +2773,25 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   .co-grid field = label (2 lines, bottom aligned) / 46 px box / hint; head-on tick on its own line under the corridor width;
   breakdown figures never split; "Which rules" options shortened (Table 3 / Table 5). Checked S9+ and Tab S4 (all boxes in a row
   same top and height). LESSON: measure box tops / heights per row, a screenshot glance missed it. Live version 1798295496-4b8e (next base_version).
+- v0.147.0 (27 Dec 2026, owner: "draw on photos and before after pairs … a section for fuel … Radius and Circle K docs … add fuel fills
+  … cross reference with Google Drive docs at a button touch … fuel efficiency"): (1) DRAW ON PHOTOS (markupPhoto already existed):
+  after one photo is saved on a pin / repair sheet a toast offers "Draw on it"; the lightbox button reads Draw on it / Edit drawing.
+  (2) BEFORE / AFTER: src/photopairs.js baOf / photoPairs (before = stage 'before', else the door's fail item photos; after = stage
+  'after' or a repair photo (field ba, default after); zipped in time order). Pin photo strip chips "New photos are" Untagged / Before /
+  After on every check (fire stopping keeps Before / During / After); lightbox chips change a photo's tag. report.js drawPairs = "BEFORE
+  AND AFTER (n)" two columns under each door (inspection report) and first in the remedial completion report (repair photos used as
+  After not repeated); logbook tags. FSCF-REP-01 REV 4, FSCF-REP-02 REV 1. exportRemedialPdf opts.returnBlob; __qa.remPdf.
+  (3) FUEL (Business tab card #bh-fuel, view 'fuel', owner / priced()): src/fuel.js (parseInvoice for Radius and Circle K invoice
+  lines, invoiceNo, receiptFacts from pump receipt names "STATION - DD-MM-YYYY - DIESEL nn.nnL", parseOdoLog = the owner's Odometer
+  Log Google Sheet as CSV, cleanReadings drops a reading lower than the one before or +2,500 km within a day (his log has two such
+  typos), fuelFigures = litres after the first fill ÷ km × 100 overall and per month, €/km, MPG). Settings rows kind 'fuel' (one per
+  fill: date, time, station, litres, gross, net, vat, ppl, km, paid, src radius / circlek / receipt / odolog / manual, invNo, driveId,
+  rcptIds, inLog), 'odo' (id odo-<vehicle>, readings [[iso, km]], from), 'fuelDocs' (id fueldocs, Drive files already read). Check
+  Google Drive (fuelFromDrive): search_files for the fuel card invoices (one per invoice number), DIESEL receipts and the newest
+  Odometer Log (highest vN, not SNAPSHOT / SUPERSEDED), driveDownload (now takes exportMimeType; google.js exports Google Sheets as CSV)
+  → pdfLines → fills merged by sameFill (date ± 1 day, litres ± 0.6), never doubled; nothing in Drive is changed. Add a fill dialog
+  (odometer placeholder = estimate from readings + van check mileage). OWNER_KINDS + supabase/fuel.sql (OWNER MUST RUN IT, after
+  vat2.sql). Tested with copies of a Radius and a Circle K invoice and his Odometer Log v125 ($S/fu/t.cjs): 20 fills, 6.6 L/100 km,
+  second check adds nothing. His kilometre log = Drive › 11 ODOMETER LOGS (odometer-log skill). (4) Door import from Excel: new
+  "Drawing" column (importer.js FIELDS 'plan', template column) → door.sourcePlan, so Place on this drawing lists that drawing's doors
+  first. GUIDE_REV 151.

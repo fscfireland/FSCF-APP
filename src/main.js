@@ -10,7 +10,8 @@ import {
   DEFAULT_SIGNS, SIGN_FACES, signsNeeded, MAT_CATEGORIES, matCat, defectCat, QUESTION_DEFECT, defaultProductsFor, fillDefectProducts, uncostedFails, costAllFails, DEFAULT_KITS, KIND_IDS, kindForWork, DEFAULT_TEMPLATES,
 } from './defaults.js';
 import { PlanViewer } from './viewer.js';
-import { importDrawing, compressImage, thumbFromCanvas, loadPdfJs, pdfThumb } from './files.js';
+import { importDrawing, compressImage, thumbFromCanvas, loadPdfJs, pdfThumb, pdfLines } from './files.js';
+import { FUEL_PAID, FUEL_SRC, FUEL_NOTE, fuelFigures, odoAt, cleanReadings, invoiceKind, invoiceNo, parseInvoice, receiptFacts, parseOdoLog, sameFill } from './fuel.js';
 import { TOOLS as AI_TOOLS, systemPrompt, makeRunner, activityText } from './assistant.js';
 import { exportProjectXlsx, exportRemedialXlsx, exportPricingXlsx, exportProductionXlsx } from './export.js';
 import { startCaps, setHeadTexts, capsPdf, capsWorkbook, ltd } from './caps.js';
@@ -153,7 +154,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -556,7 +557,7 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr', 'vat', 'vatPeriod', 'drawings', 'ownpaid'].includes(state.view)) {
+    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr', 'vat', 'vatPeriod', 'drawings', 'ownpaid', 'fuel'].includes(state.view)) {
       // the business side is the owner's only (roadmap 3)
       app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
       $('#back').onclick = back;
@@ -590,6 +591,7 @@ async function render() {
     else if (state.view === 'onboarder') await renderOnboarder();
     else if (state.view === 'quality') await renderQuality();
     else if (state.view === 'vat') await renderVat();
+    else if (state.view === 'fuel') await renderFuel();
     else if (state.view === 'vatPeriod') await renderVatPeriod();
     else if (state.view === 'drawings') await renderDrawings();
     else if (state.view === 'ownpaid') await renderOwnPaid();
@@ -2665,6 +2667,7 @@ async function renderBizHub() {
         <button class="lib-card" id="bh-business">${icon('sheet')}<span><b>Business</b><small>Invoices, customers, reminders</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-claims">${icon('camera')}<span><b>Team receipts</b><small id="bh-claims-sub">Receipts your operatives paid for · check, approve, pay back</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-vat">${icon('camera')}<span><b>VAT returns</b><small>Two-month periods · receipt photos · bank lines matched · pack for the accountant</small></span>${icon('more')}</button>
+        <button class="lib-card" id="bh-fuel">${icon('wrench')}<span><b>Fuel</b><small>Fills from Radius / Circle K invoices and your Odometer Log · L/100 km · cost per km</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-pos">${icon('file')}<span><b>Purchase orders</b><small>FSCF-PO numbers · supplier, job, site, quote, items · saved in Drive</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-spend">${icon('list')}<span><b>Suppliers &amp; subcontractors</b><small>What you spent with each this year · RCT</small></span>${icon('more')}</button>
         <button class="lib-card" id="bh-quotes">${icon('report')}<span><b>Quotes &amp; invoices</b><small>Make, send, add to workbook</small></span>${icon('more')}</button>
@@ -2686,6 +2689,7 @@ async function renderBizHub() {
   $('#bh-spend')?.addEventListener('click', () => go({ view: 'spend' }));
   $('#bh-pos')?.addEventListener('click', () => go({ view: 'pos' }));
   $('#bh-vat')?.addEventListener('click', () => go({ view: 'vat' }));
+  $('#bh-fuel')?.addEventListener('click', () => go({ view: 'fuel' }));
   $('#bh-claims')?.addEventListener('click', () => go({ view: 'claims' }));
   if ($('#bh-claims-sub')) claimsToReview().then((n) => { if (n && $('#bh-claims-sub')) $('#bh-claims-sub').textContent = `${n} to check · approve, send back, pay back`; });
   $('#bh-costing')?.addEventListener('click', () => go({ view: 'costing' }));
@@ -8579,6 +8583,191 @@ async function pickReceiptPhotos(after, opts = {}) {
 // a year whose Drive folder lists are neither built in nor saved within the last 12 hours
 const vatNeedsDrive = (y) => [1, 2, 3, 4, 5, 6].map((p) => `${y}-${p}`).some((k) => vatFolderId(k) && !(VAT_DRIVE_2026[k] || []).length && !(state.vatStore?.[k] && Date.now() - Date.parse(state.vatStore[k].at || 0) < 12 * 3600e3));
 const vatWebNote = (y) => (googleHere() && !googleState().signedIn && vatNeedsDrive(y) ? `<div class="warn-box">${icon("info")} <span>Receipts saved in your Google Drive VAT folders only show here once the app has read them. Sign in with Google and it reads every folder (about a minute).</span></div><div class="row-btns"><button type="button" class="btn primary" id="vat-gsign">${icon('cloud')} Sign in with Google and read Drive</button></div>` : '');
+// ---------- Fuel log (owner, 27 Dec 2026): fills from Radius / Circle K invoices, pump receipts and the Odometer Log
+// in Drive, fills added by hand, and fuel use worked out (fuel.js). Owner only (kinds 'fuel', 'odo', 'fuelDocs'). ----------
+async function fuelData(vehId) {
+  const all = await db.all('settings');
+  const vehicles = all.filter((x) => x.kind === 'vehicle' && !x.retired).sort((a, b) => String(a.reg).localeCompare(String(b.reg)));
+  const v = vehicles.find((x) => x.id === vehId) || vehicles.find((x) => /261\s*CN\s*877/i.test(x.reg)) || vehicles[0] || null;
+  const vid = v?.id || '';
+  const fills = all.filter((x) => x.kind === 'fuel' && (x.vehicleId || vid) === vid);
+  const odo = all.find((x) => x.kind === 'odo' && x.vehicleId === vid);
+  // van check mileage readings count too
+  const checkKm = all.filter((x) => x.kind === 'vehicleCheck' && x.vehicleId === vid && Number(x.mileage) > 0).map((c) => [String(c.at).slice(0, 16), Number(c.mileage)]);
+  const readings = [...(odo?.readings || []), ...checkKm];
+  return { vehicles, v, vid, fills, odo, readings, docs: all.find((x) => x.id === 'fueldocs') || { id: 'fueldocs', kind: 'fuelDocs', done: {} } };
+}
+const fuelEuro = (x) => (x == null || !isFinite(x) ? '–' : '€' + Number(x).toLocaleString('en-IE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const fuelNum = (x, d = 1) => (x == null || !isFinite(x) ? '–' : Number(x).toLocaleString('en-IE', { minimumFractionDigits: d, maximumFractionDigits: d }));
+const FUEL_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+async function renderFuel() {
+  if (!priced()) return vatLocked('Fuel', renderFuel);
+  const d = await fuelData(state.fuelV);
+  const { all: A, months, rows } = fuelFigures(d.fills, d.readings);
+  const y = state.fuelY || '';
+  const shown = [...rows].reverse().filter((r) => !y || r.date.startsWith(y));
+  const years = [...new Set(rows.map((r) => r.date.slice(0, 4)))].sort();
+  const doc = (r) => [r.driveId ? `<a class="fu-chip ok" href="https://drive.google.com/file/d/${esc(r.driveId)}/view" target="_blank" rel="noopener">${icon('file')} Invoice</a>` : '',
+    (r.rcptIds || []).length ? `<a class="fu-chip ok" href="https://drive.google.com/file/d/${esc(r.rcptIds[0])}/view" target="_blank" rel="noopener">${icon('file')} Receipt</a>` : '',
+    r.inLog ? '<span class="fu-chip ok">In odometer log</span>' : '',
+    !r.driveId && !(r.rcptIds || []).length ? '<span class="fu-chip warn">No invoice or receipt found</span>' : ''].join('');
+  app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Fuel</b><small>${esc(d.v ? `${d.v.reg}${d.v.make ? ' · ' + d.v.make : ''}` : 'Add a van in Health & safety first')}</small></div></header>
+    <main class="page fuel-page">
+      ${d.vehicles.length > 1 ? `<div class="chips">${d.vehicles.map((v) => `<button type="button" class="chip ${v.id === d.vid ? 'is-on' : ''}" data-v="${esc(v.id)}">${esc(v.reg)}</button>`).join('')}</div>` : ''}
+      <div class="fu-tiles">
+        <div class="fu-tile"><b>${fuelNum(A.l100)}</b><small>L / 100 km</small></div>
+        <div class="fu-tile"><b>${A.l100 ? fuelNum(282.48 / A.l100, 0) : '–'}</b><small>MPG (UK)</small></div>
+        <div class="fu-tile"><b>${A.perKm == null ? '–' : '€' + fuelNum(A.perKm, 3)}</b><small>Fuel cost per km</small></div>
+        <div class="fu-tile"><b>${fuelNum(A.km, 0)}</b><small>km between first and last fill</small></div>
+        <div class="fu-tile"><b>${fuelNum(A.litres, 0)} L</b><small>${rows.length} fills</small></div>
+        <div class="fu-tile"><b>${fuelEuro(A.gross)}</b><small>Spent (inc VAT)</small></div>
+      </div>
+      <p class="small muted">${esc(A.from ? `${fmtDate(A.from)} to ${fmtDate(A.to)}. ` : '')}${esc(FUEL_NOTE)}</p>
+      <div class="row-btns">
+        <button class="btn primary" id="fu-add">${icon('plus')} Add a fill</button>
+        <button class="btn" id="fu-drive">${icon('cloud')} Check Google Drive</button>
+      </div>
+      <p class="small muted">Check Google Drive reads your Radius and Circle K fuel card invoices, pump receipts named "… DIESEL nn.nnL" and your newest Odometer Log, adds any fill the app hasn't got and ticks off which fills have an invoice or receipt. ${d.odo?.from ? `Odometer log last read: ${esc(d.odo.from.title)} (${esc(fmtDate(d.odo.from.at.slice(0, 10)))}), ${d.odo.readings.length} readings.` : 'Odometer log not read yet.'}</p>
+      <h3 class="h3">By month</h3>
+      <div class="table-wrap"><table class="fu-table"><thead><tr><th>Month</th><th>km</th><th>Litres</th><th>Spent</th><th>L/100 km</th><th>€/km</th></tr></thead><tbody>
+        ${[...months].reverse().map((m) => `<tr><td>${FUEL_MONTHS[Number(m.ym.slice(5)) - 1]} ${m.ym.slice(0, 4)}</td><td>${fuelNum(m.km, 0)}</td><td>${fuelNum(m.litres)}</td><td>${fuelEuro(m.gross)}</td><td>${fuelNum(m.l100)}</td><td>${m.perKm == null ? '–' : fuelNum(m.perKm, 3)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No fills yet.</td></tr>'}
+      </tbody></table></div>
+      <p class="small muted">A month much lower than the others usually means a fill is missing: add it, or check Drive.</p>
+      <h3 class="h3">Fills ${years.length > 1 ? `<span class="chips fu-years">${['', ...years].map((v) => `<button type="button" class="chip ${v === y ? 'is-on' : ''}" data-y="${v}">${v || 'All'}</button>`).join('')}</span>` : ''}</h3>
+      <div class="doc-list">${shown.map((r) => `<button type="button" class="doc-row fu-row" data-id="${esc(r.id)}"><span class="q-main"><b>${esc(fmtDate(r.date))}${r.time ? ' ' + esc(r.time) : ''} · ${fuelNum(r.litres, 2)} L${r.gross ? ' · ' + fuelEuro(r.gross) : ''}</b>
+        <small>${esc(r.station || 'Station not given')}${r.odo != null ? ` · ${fuelNum(r.odo, 0)} km${r.odoEst ? ' (est.)' : ''}` : ''} · ${esc((FUEL_PAID.find(([k]) => k === r.paid) || [, ''])[1] || FUEL_SRC[r.src] || '')}</small>
+        <span class="fu-chips">${doc(r)}</span></span>${icon('more')}</button>`).join('') || '<p class="muted small">No fills yet. Tap Check Google Drive, or Add a fill.</p>'}</div>
+    </main>`;
+  $('#back').onclick = back;
+  $$('[data-v]').forEach((b) => (b.onclick = () => { state.fuelV = b.dataset.v; renderFuel(); }));
+  $$('.fu-years [data-y]').forEach((b) => (b.onclick = () => { state.fuelY = b.dataset.y; renderFuel(); }));
+  $('#fu-add').onclick = async () => { if (!d.vid) return toast('Add the van first: Health & safety › Vehicle checks', 'error'); if (await editFuel(null, d)) renderFuel(); };
+  $('#fu-drive').onclick = async () => { if (!d.vid) return toast('Add the van first: Health & safety › Vehicle checks', 'error'); if (await fuelFromDrive(d)) renderFuel(); };
+  $$('.fu-row').forEach((b) => (b.onclick = async () => { if (await editFuel(d.fills.find((f) => f.id === b.dataset.id), d)) renderFuel(); }));
+}
+
+async function editFuel(f, d) {
+  const isNew = !f;
+  const x = f || { id: 'fuel-' + db.uid(), kind: 'fuel', vehicleId: d.vid, src: 'manual', date: today(), time: new Date().toTimeString().slice(0, 5), paid: 'radius' };
+  const est = odoAt(cleanReadings(d.readings).readings, `${x.date}T${x.time || '12:00'}`);
+  const r = await dialog({
+    title: isNew ? 'Add a fuel fill' : 'Fuel fill',
+    body: `<div class="grid2">
+        <label class="field"><span>Date</span><input type="date" name="date" value="${esc(x.date)}" required></label>
+        <label class="field"><span>Time</span><input type="time" name="time" value="${esc(x.time || '')}"></label>
+        <label class="field"><span>Litres</span><input name="litres" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(x.litres ?? '')}" required></label>
+        <label class="field"><span>Total paid € (inc VAT)</span><input name="gross" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(x.gross ?? '')}"></label>
+        <label class="field"><span>Odometer (km)</span><input name="km" type="number" inputmode="numeric" min="0" value="${esc(x.km || '')}" placeholder="${est ? esc(String(est.km)) + ' (estimated)' : ''}"></label>
+        <label class="field"><span>Paid with</span><select name="paid">${FUEL_PAID.map(([k, l]) => `<option value="${k}" ${k === x.paid ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+      </div>
+      <label class="field"><span>Station</span><input name="station" value="${esc(x.station || '')}" placeholder="e.g. Circle K Kells"></label>
+      <label class="field"><span>Note</span><input name="note" value="${esc(x.note || '')}"></label>
+      ${isNew ? '' : `<p class="small muted">From: ${esc(FUEL_SRC[x.src] || x.src || '')}${x.invNo ? ` · invoice ${esc(x.invNo)}` : ''}${x.driveTitle ? ` · ${esc(x.driveTitle)}` : ''}</p>`}
+      <p class="small muted">Type the odometer reading at the pump when you can: it makes the fuel figures exact. Left empty, the app works it out from your other readings.</p>`,
+    buttons: [...(isNew ? [] : [{ label: 'Delete', value: 'del', kind: 'ghost danger-text' }]), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
+  });
+  if (r.value === 'del') { if (!(await confirmBox('Delete this fill?', 'It comes off the fuel log. A fill from a Drive invoice comes back the next time you check Drive.'))) return false; await db.remove('settings', x.id); toast('Fill deleted'); return true; }
+  if (r.value !== true) return false;
+  const v = r.data; const litres = Number(v.litres);
+  if (!v.date || !(litres > 0)) { toast('Give the date and the litres', 'error'); return false; }
+  const gross = v.gross === '' ? null : Number(v.gross);
+  await db.put('settings', { ...x, date: v.date, time: v.time || '', litres, gross, ppl: gross && litres ? Math.round((gross / litres) * 1000) / 1000 : x.ppl || null, km: v.km ? Number(v.km) : null, paid: v.paid, station: v.station.trim(), note: v.note.trim(), vehicleId: x.vehicleId || d.vid });
+  toast(isNew ? 'Fill added' : 'Fill saved');
+  return true;
+}
+
+// Reads the fuel card invoices, pump receipts and newest Odometer Log in Drive; never changes anything in Drive
+async function fuelFromDrive(d) {
+  const st = await driveStatus();
+  let mcp = st.mcp;
+  if (!mcp && st.reason === 'nofiles') mcp = await window.claude?.use?.('mcp').catch(() => null);
+  if (!mcp) {
+    if (st.reason === 'google') { try { await googleSignIn(); } catch (e) { toast(e.message, 'error'); return false; } return fuelFromDrive(d); }
+    toast(driveError(st.reason) || 'Google Drive can\'t be reached from here', 'error'); return false;
+  }
+  const search = async (query, pages = 6) => {
+    const out = []; let pageToken;
+    for (let n = 0; n < pages; n++) {
+      const r = await mcp.callTool('Google Drive', 'search_files', { query, pageSize: 100, excludeContentSnippets: true, ...(pageToken ? { pageToken } : {}) });
+      const p = r?.payload || {}; out.push(...(p.files || p.items || [])); pageToken = p.nextPageToken; if (!pageToken) break;
+    }
+    return out.map((f) => ({ id: f.id, title: f.title || f.name || '', mime: f.mimeType || '', modified: f.modifiedTime || '' }));
+  };
+  const bz = busy('Looking in Google Drive…');
+  const fills = d.fills.map((x) => ({ ...x }));
+  const changed = new Set();
+  const add = (row) => { fills.push(row); changed.add(row.id); return row; };
+  const merge = (row, extra) => { let ch = false; for (const [k, val] of Object.entries(extra)) if (val != null && val !== '' && (row[k] == null || row[k] === '' || row[k] === 0)) { row[k] = val; ch = true; } if (ch) changed.add(row.id); };
+  const done = { ...(d.docs.done || {}) };
+  const res = { inv: 0, newFills: 0, rcpt: 0, odo: 0, failed: [] };
+  try {
+    // 1. fuel card invoices (one copy per invoice number: the same invoice can sit in two folders)
+    const invs = await search("(title contains 'RADIUS FUEL CARD' or title contains 'CIRCLE K FUEL CARD' or title contains 'FUEL CARD - INV') and mimeType = 'application/pdf'");
+    const seenInv = new Set();
+    for (const f of invs) {
+      const kind = invoiceKind(f.title); const no = invoiceNo(f.title);
+      if (!kind || seenInv.has(no || f.id)) continue;
+      seenInv.add(no || f.id);
+      if (done[f.id] || (no && Object.values(done).includes('inv:' + no))) continue;
+      bz.update(`Reading ${f.title}…`);
+      try {
+        const got = await driveDownload(f.id);
+        if (!got?.blob) { res.failed.push(f.title); continue; }
+        const text = (await pdfLines(got.blob, 4)).join(' ');
+        const lines = parseInvoice(invoiceKind(f.title, text) || kind, text);
+        lines.forEach((ln, i) => {
+          const hit = fills.find((x) => sameFill(x, ln));
+          const extra = { station: ln.station, time: ln.time, gross: ln.gross, net: ln.net, vat: ln.vat, ppl: ln.ppl, invNo: no || invoiceNo('', text), driveId: f.id, driveTitle: f.title, paid: kind };
+          if (hit) merge(hit, extra);
+          else { add({ id: `fuel-${kind}-${no || f.id}-${i}`, kind: 'fuel', vehicleId: d.vid, src: kind, date: ln.date, litres: ln.litres, km: ln.mileage || null, ...extra }); res.newFills++; }
+        });
+        done[f.id] = no ? 'inv:' + no : 'inv'; res.inv++;
+      } catch (e) { res.failed.push(f.title); }
+    }
+    // 2. pump receipts named "STATION - DD-MM-YYYY - DIESEL 46.34L …"
+    bz.update('Matching pump receipts…');
+    const rcs = await search("title contains 'DIESEL' and mimeType = 'application/pdf'");
+    for (const f of rcs) {
+      const fx = receiptFacts(f.title); if (!fx || !fx.litres) continue;
+      const hit = fills.find((x) => sameFill(x, fx));
+      if (hit) { if (!(hit.rcptIds || []).includes(f.id)) { hit.rcptIds = [...(hit.rcptIds || []), f.id]; changed.add(hit.id); res.rcpt++; } if (!hit.station) merge(hit, { station: fx.station }); }
+      else if (!done[f.id]) { add({ id: 'fuel-rc-' + f.id, kind: 'fuel', vehicleId: d.vid, src: 'receipt', date: fx.date, litres: fx.litres, station: fx.station, rcptIds: [f.id], paid: /FUEL CARD/i.test(f.title) ? 'other' : 'card' }); res.newFills++; res.rcpt++; }
+      done[f.id] = 'rc';
+    }
+    // 3. the newest Odometer Log (Google Sheet): every reading, and its fills (with km)
+    bz.update('Reading your Odometer Log…');
+    const logs = (await search("title contains 'Odometer Log' and mimeType = 'application/vnd.google-apps.spreadsheet'", 3))
+      .filter((f) => !/SNAPSHOT|SUPERSEDED/i.test(f.title))
+      .sort((a, b) => (Number((/v\s*(\d+)/i.exec(b.title) || [])[1]) || 0) - (Number((/v\s*(\d+)/i.exec(a.title) || [])[1]) || 0) || String(b.modified).localeCompare(String(a.modified)));
+    if (logs[0]) {
+      const got = await driveDownload(logs[0].id, 'text/csv');
+      if (got?.blob) {
+        const log = parseOdoLog(await got.blob.text());
+        res.odo = log.readings.length;
+        const odoRow = { ...(d.odo || { id: 'odo-' + d.vid, kind: 'odo', vehicleId: d.vid }), readings: log.readings, from: { driveId: logs[0].id, title: logs[0].title, at: new Date().toISOString() } };
+        await db.put('settings', odoRow);
+        for (const lf of log.fills) {
+          const hit = fills.find((x) => sameFill(x, lf));
+          if (hit) { merge(hit, { km: lf.km, time: lf.time, gross: lf.gross || null, station: lf.station }); if (!hit.inLog) { hit.inLog = true; changed.add(hit.id); } }
+          else { add({ id: `fuel-log-${lf.date}-${String(lf.litres).replace('.', '_')}`, kind: 'fuel', vehicleId: d.vid, src: 'odolog', inLog: true, date: lf.date, time: lf.time, litres: lf.litres, gross: lf.gross || null, ppl: lf.ppl || null, km: lf.km, station: lf.station, note: lf.note }); res.newFills++; }
+        }
+      }
+    }
+    for (const id of changed) { const row = fills.find((x) => x.id === id); if (row) await db.put('settings', row); }
+    await db.put('settings', { ...d.docs, done });
+    bz.done();
+    await dialog({
+      title: 'Fuel: Google Drive checked',
+      body: `<p>${res.inv} new invoice${res.inv === 1 ? '' : 's'} read · ${res.newFills} fill${res.newFills === 1 ? '' : 's'} added · ${res.rcpt} pump receipt${res.rcpt === 1 ? '' : 's'} matched${res.odo ? ` · ${res.odo} odometer readings from ${esc(logs[0].title)}` : ' · no Odometer Log found'}.</p>
+        ${res.failed.length ? `<p class="small warn-text">Couldn't read: ${res.failed.map(esc).join(', ')}</p>` : ''}
+        <p class="small muted">Nothing in Google Drive was changed.</p>`,
+      buttons: [{ label: 'OK', value: true, kind: 'primary' }],
+    });
+    return true;
+  } catch (e) { bz.done(); toast('Drive: ' + (e.message || e), 'error'); return changed.size > 0; }
+}
+
 async function renderVat() {
   if (!priced()) return vatLocked('VAT returns', renderVat);
   const { lines, rcpts, draws, own } = await vatData();
@@ -12441,13 +12630,14 @@ async function drawRepairSheet(door) {
     $('#rs-photos').innerHTML = photos.length
       ? photos.map((x) => isVideo(x)
         ? `<button class="photo is-video" data-id="${x.id}" aria-label="Play video"><img alt="" src="${objUrl(x.thumb)}"><span class="play">${icon('play')}</span><span class="dur">${esc(fmtDuration(x.duration))}</span></button>`
-        : `<button class="photo" data-id="${x.id}"><img alt="Repair photo" src="${objUrl(x.thumb)}"></button>`).join('')
+        : `<button class="photo" data-id="${x.id}"><img alt="Repair photo" src="${objUrl(x.thumb)}"><span class="ph-stage-tag st-${x.ba === 'before' ? 'before' : 'after'}">${x.ba === 'before' ? 'Before' : 'After'}</span></button>`).join('')
       : '<p class="muted small">No repair photos or videos yet. Photograph each door after repair.</p>';
-    $$('#rs-photos .photo', el).forEach((b) => (b.onclick = () => openPhoto(photos.find((x) => x.id === b.dataset.id), drawPhotos)));
+    $$('#rs-photos .photo', el).forEach((b) => (b.onclick = () => openPhoto(photos.find((x) => x.id === b.dataset.id), drawPhotos, { stages: 'repair' })));
   };
   const addRepairPhotos = async (files) => {
     if (!files.length) return;
     const bz = busy('Saving…');
+    let lastPh = null;
     try {
       let nVid = 0;
       let bigVideo = false;
@@ -12463,7 +12653,7 @@ async function drawRepairSheet(door) {
         bz.update('Saving photo…');
         const { blob, thumb, width, height } = await compressImage(f, 1600, 0.8);
         const gps = lists.gps !== false ? await getPosition({ timeout: 4000 }) : null;
-        await db.put('photos', { id: db.uid(), projectId: d.projectId, doorId: d.id, stage: 'repair', inspection: '', blob, thumb, width, height, ...(gps ? { gps } : {}) });
+        lastPh = await db.put('photos', { id: db.uid(), projectId: d.projectId, doorId: d.id, stage: 'repair', inspection: '', blob, thumb, width, height, ...(gps ? { gps } : {}) });
       }
       bz.done();
       const nPh = files.length - nVid;
@@ -12471,6 +12661,7 @@ async function drawRepairSheet(door) {
       if (bigVideo) toast('Large video saved. Short clips (under a minute) keep the phone from filling up.');
       delete repPhotoCache[project.id];
       drawPhotos();
+      if (!bigVideo && nPh === 1 && lastPh) toastAction('Repair photo saved (counts as After)', 'Draw on it', () => drawOnPhoto(lastPh, drawPhotos));
     } catch (e) {
       bz.done();
       toast('Could not save: ' + e.message, 'error');
@@ -15091,7 +15282,7 @@ async function importDoors(project, file, coll) {
     const location = [row.floor, row.location].filter(Boolean).join(' · ');
     await saveDoor({
       id: db.uid(), projectId: project.id, planId: null, collection: coll, pinNo, x: null, y: null,
-      ref: row.ref, location, doorType: matchListValue(row.doorType, lists.doorTypes || []), leaf: matchListValue(row.leaf, LEAF_CONFIGS.filter(Boolean)),
+      ref: row.ref, location, sourcePlan: row.plan || '', doorType: matchListValue(row.doorType, lists.doorTypes || []), leaf: matchListValue(row.leaf, LEAF_CONFIGS.filter(Boolean)),
       zoneNo: row.zoneNo.replace(/^zone\s*/i, ''), zoneName: row.zoneName, risk: matchListValue(row.risk, lists.risks || DEFAULT_RISKS), category: matchListValue(row.category, lists.categories || DEFAULT_CATEGORIES),
       status: 'not_inspected', defects: [], actions: [], checks: {}, materials: [], notes: row.notes, inspectedOn: '', inspectedBy: '',
     }, [`Imported from ${file.name}`]);
@@ -16060,9 +16251,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.146.0';
+const VERSION_TAG = 'app v0.147.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Site › Doors tab › Installation certificate (A4, with an optional SAMPLE watermark). Clear opening calculator boxes now line up.';
+const WHATS_NEW = 'Draw on photos (Draw on it after a photo), Before / After photo pairs on the reports, and Business › Fuel: fills from your Radius / Circle K invoices and Odometer Log, fuel use per month.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -16210,7 +16401,9 @@ async function drawSheet(door) {
             <label class="btn sm">${icon('image')} Gallery<input type="file" accept="image/*,video/*" multiple id="ph-lib" hidden></label>
           </div>
         </div>
-        ${kitOf(kindNow).base === 'fstop' ? `<div class="ph-stage" role="group" aria-label="New photos are">${PHOTO_STAGES.map(([v, l]) => `<button type="button" class="chip ${v === 'before' ? 'is-on' : ''}" data-stage="${v}">${l}</button>`).join('')}<small class="muted">New photos are tagged with this</small></div>` : ''}
+        ${kitOf(kindNow).base === 'fstop'
+    ? `<div class="ph-stage" role="group" aria-label="New photos are">${PHOTO_STAGES.map(([v, l]) => `<button type="button" class="chip ${v === 'before' ? 'is-on' : ''}" data-stage="${v}">${l}</button>`).join('')}<small class="muted">New photos are tagged with this</small></div>`
+    : `<div class="ph-stage" role="group" aria-label="New photos are">${BA_TAGS.map(([v, l]) => `<button type="button" class="chip ${v === '' ? 'is-on' : ''}" data-stage="${v}">${l}</button>`).join('')}<small class="muted">New photos: tag Before / After to put them side by side in the report</small></div>`}
         <div class="photo-strip" id="photos"></div>
       </section>
 
@@ -17766,7 +17959,7 @@ async function drawSheet(door) {
         ? `<button class="photo is-video" data-id="${p.id}" aria-label="Play video"><img alt="" src="${objUrl(p.thumb)}"><span class="play">${icon('play')}</span><span class="dur">${esc(fmtDuration(p.duration))}</span>${p.link ? `<span class="has-link">${icon('link')}</span>` : ''}</button>`
         : `<button class="photo ${p.defectKey ? 'is-def' : ''}" data-id="${p.id}"><img alt="Door photo" src="${objUrl(p.thumb)}">${p.defectKey ? '<span class="ph-def-tag">Fail</span>' : ''}${p.stage ? `<span class="ph-stage-tag st-${esc(p.stage)}">${esc(stageLabel(p.stage))}</span>` : ''}</button>`).join('')
       : '<p class="muted small">No photos or videos yet.</p>';
-    $$('.photo', el).forEach((b) => (b.onclick = () => openPhoto(photos.find((p) => p.id === b.dataset.id), drawPhotos, { stages: kitOf(kindNow).base === 'fstop' })));
+    $$('.photo', el).forEach((b) => (b.onclick = () => openPhoto(photos.find((p) => p.id === b.dataset.id), drawPhotos, { stages: kitOf(kindNow).base === 'fstop' ? 'fstop' : 'ba' })));
   };
   drawPhotos();
   drawPhotosRef = () => { drawPhotos(); };
@@ -17774,6 +17967,7 @@ async function drawSheet(door) {
   const addPhotos = async (files) => {
     if (!files.length) return;
     const bz = busy('Saving…');
+    let lastPh = null;
     try {
       let bigVideo = false;
       for (const f of files) {
@@ -17790,7 +17984,7 @@ async function drawSheet(door) {
           const { blob, thumb, width, height } = await compressImage(f, 1600, 0.8);
           const gps = lists.gps !== false ? await getPosition({ timeout: 4000 }) : null;
           const stage = $('.ph-stage .chip.is-on', el)?.dataset.stage || '';
-          await db.put('photos', { id: db.uid(), projectId: door.projectId, doorId: door.id, inspection: current.inspectedOn || '', blob, thumb, width, height, ...(gps ? { gps } : {}), ...(stage ? { stage } : {}) });
+          lastPh = await db.put('photos', { id: db.uid(), projectId: door.projectId, doorId: door.id, inspection: current.inspectedOn || '', blob, thumb, width, height, ...(gps ? { gps } : {}), ...(stage ? { stage } : {}) });
         }
       }
       bz.done();
@@ -17801,6 +17995,7 @@ async function drawSheet(door) {
       drawPhotos();
       drawHistory();
       if (bigVideo) toast('Large video saved. Short clips (under a minute) keep the phone from filling up.');
+      else if (nPh === 1 && lastPh) toastAction('Photo saved', 'Draw on it', () => drawOnPhoto(lastPh, drawPhotos));
     } catch (e) {
       bz.done();
       toast('Could not save: ' + e.message, 'error');
@@ -18459,6 +18654,20 @@ async function viewInspection(door, h, allPhotos, onDelete) {
   if (r.value === 'delete' && (await confirmBox('Delete this inspection record?', `The inspection of ${h.inspectedOn ? fmtDate(h.inspectedOn) : '(no date)'} and its ${photos.length} photo(s) will be removed. This cannot be undone.`))) onDelete();
 }
 
+// Before / after tags on door photos (owner, 27 Dec 2026; report pairs in photopairs.js)
+const BA_TAGS = [['', 'Untagged'], ['before', 'Before'], ['after', 'After']];
+const lbTag = (p, mode) => (mode === 'repair' ? p.ba || 'after' : p.stage || '');
+
+// Draw on a photo straight after taking it (toast button)
+async function drawOnPhoto(photo, onChange) {
+  const r = await markupPhoto(photo);
+  if (!r) return;
+  const next = r.marks.length ? { ...photo, marks: r.marks, marked: r.marked, thumb: r.thumb } : { ...photo, marks: [], marked: null, thumb: await plainThumb(photo) };
+  await db.put('photos', next);
+  toast(r.marks.length ? 'Drawing saved' : 'Drawing removed');
+  onChange?.();
+}
+
 function openPhoto(photo, onChange, opts = {}) {
   const video = isVideo(photo);
   const wrap = document.createElement('div');
@@ -18474,10 +18683,10 @@ function openPhoto(photo, onChange, opts = {}) {
            <small>${esc([fmtDuration(photo.duration), fmtSize(photo.size)].filter(Boolean).join(' · '))}. Leave it empty and, once this video has synced on the web address, the PDF report links to the online copy by itself (the link works for 2 years, with no sign-in). A link pasted here is used instead.</small>
          </div>`
       : `<img alt="Door photo" src="${u}">`}
-    ${opts.stages && !video ? `<div class="lb-stage">${PHOTO_STAGES.map(([v, l]) => `<button type="button" class="chip ${photo.stage === v ? 'is-on' : ''}" data-stage="${v}">${l}</button>`).join('')}</div>` : ''}
+    ${opts.stages && !video ? `<div class="lb-stage">${(opts.stages === 'fstop' ? PHOTO_STAGES : BA_TAGS.filter(([v]) => v)).map(([v, l]) => `<button type="button" class="chip ${lbTag(photo, opts.stages) === v ? 'is-on' : ''}" data-stage="${v}">${l}</button>`).join('')}</div>` : ''}
     <div class="lb-bar">
       <button class="btn ghost danger-text" id="lb-del">${icon('trash')} Delete</button>
-      ${video ? '' : `<button class="btn" id="lb-mark">${icon('pencil')} ${photo.marks?.length ? 'Edit markup' : 'Mark up'}</button>`}
+      ${video ? '' : `<button class="btn" id="lb-mark">${icon('pencil')} ${photo.marks?.length ? 'Edit drawing' : 'Draw on it'}</button>`}
       <button class="btn" id="lb-close">Close</button>
     </div>`;
   document.body.append(wrap);
@@ -18501,9 +18710,12 @@ function openPhoto(photo, onChange, opts = {}) {
   };
   $('img', wrap)?.addEventListener('click', close);
   $$('.lb-stage .chip', wrap).forEach((c) => (c.onclick = async () => {
-    const stage = photo.stage === c.dataset.stage ? '' : c.dataset.stage;
-    Object.assign(photo, await db.put('photos', { ...photo, stage }));
-    $$('.lb-stage .chip', wrap).forEach((x) => x.classList.toggle('is-on', x.dataset.stage === stage));
+    const cur = lbTag(photo, opts.stages);
+    // repair photos keep stage 'repair' and carry ba (before / after, after by default)
+    if (opts.stages === 'repair') Object.assign(photo, await db.put('photos', { ...photo, ba: c.dataset.stage }));
+    else Object.assign(photo, await db.put('photos', { ...photo, stage: cur === c.dataset.stage ? '' : c.dataset.stage }));
+    const now = lbTag(photo, opts.stages);
+    $$('.lb-stage .chip', wrap).forEach((x) => x.classList.toggle('is-on', x.dataset.stage === now));
     onChange();
   }));
   $('#lb-mark', wrap)?.addEventListener('click', async () => {
@@ -18516,8 +18728,8 @@ function openPhoto(photo, onChange, opts = {}) {
     URL.revokeObjectURL(u);
     u = URL.createObjectURL(photo.marked || photo.blob);
     $('img', wrap).src = u;
-    $('#lb-mark', wrap).innerHTML = `${icon('pencil')} ${photo.marks?.length ? 'Edit markup' : 'Mark up'}`;
-    toast(r.marks.length ? 'Markup saved' : 'Markup removed');
+    $('#lb-mark', wrap).innerHTML = `${icon('pencil')} ${photo.marks?.length ? 'Edit drawing' : 'Draw on it'}`;
+    toast(r.marks.length ? 'Drawing saved' : 'Drawing removed');
     onChange();
   });
   $('#lb-del', wrap).onclick = async () => {

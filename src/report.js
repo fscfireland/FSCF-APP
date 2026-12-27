@@ -20,6 +20,7 @@ import { videoLink, VIDEO_LINK_YEARS } from './sync.js';
 // small note at the end of a report that has videos: their links end after VIDEO_LINK_YEARS (owner, 26 Dec 2026)
 export const videoNote = () => `Video links in this report work for ${VIDEO_LINK_YEARS} years from the date the report was made. After that, ask FSCF Ireland Ltd for a new copy of the report.`;
 import { photoInView } from './history.js';
+import { photoPairs } from './photopairs.js';
 import { drawOnCanvas, measureRows, symbolRows, SYMBOL_REF } from './markup.js';
 import { remedialItems } from './remedial.js';
 import { gpsText } from './geo.js';
@@ -90,6 +91,62 @@ async function loadBitmap(blob) {
   img.src = URL.createObjectURL(blob);
   await img.decode();
   return img;
+}
+
+// Before / after photo pairs, two columns (owner, 27 Dec 2026; photopairs.js).
+// Draws from y; adds pages through newPage() (returns the new y). Returns the y below the block.
+async function drawPairs(doc, pairs, y, newPage, bottom = A4.h - M - 6) {
+  if (!pairs.length) return y;
+  const gap = 4;
+  const cellW = (CW - gap) / 2;
+  const cellH = cellW * 0.72;
+  const head = (yy) => {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    [['BEFORE', C.ink], ['AFTER', STATUS_RGB.pass]].forEach(([l, col], i) => {
+      const x = M + i * (cellW + gap);
+      doc.setFillColor(...col);
+      doc.rect(x, yy, cellW, 5.5, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.text(l, x + cellW / 2, yy + 3.9, { align: 'center' });
+    });
+    return yy + 5.5;
+  };
+  if (y + 12 + cellH > bottom) y = newPage();
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(...C.ink);
+  doc.text(`BEFORE AND AFTER (${pairs.length})`, M, y + 4);
+  y = head(y + 6);
+  for (const pr of pairs) {
+    if (y + cellH > bottom) y = head(newPage());
+    for (const [i, p] of [pr.before, pr.after].entries()) {
+      const x = M + i * (cellW + gap);
+      doc.setFillColor(...C.soft);
+      doc.rect(x, y, cellW, cellH, 'F');
+      if (!p) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(...C.muted);
+        doc.text('NO PHOTO', x + cellW / 2, y + cellH / 2, { align: 'center' });
+        continue;
+      }
+      const img = await reportImage(p.marked || p.blob, 900, 0.72);
+      const k = Math.min(cellW / img.w, cellH / img.h);
+      doc.addImage(img.data, 'JPEG', x + (cellW - img.w * k) / 2, y + (cellH - img.h * k) / 2, img.w * k, img.h * k, undefined, 'FAST');
+      const when = String(p.createdAt || '').slice(0, 10);
+      if (when) {
+        doc.setFillColor(...C.ink);
+        doc.rect(x, y + cellH - 5, 22, 5, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.setTextColor(255, 255, 255);
+        doc.text(fmtDate(when), x + 11, y + cellH - 1.5, { align: 'center' });
+      }
+    }
+    y += cellH + 2;
+  }
+  return y + 3;
 }
 
 function drawPin(g, x, y, r, color, label, hollow = false) {
@@ -958,6 +1015,9 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
           if (col === cols - 1 || i === photos.length - 1) y += cellH + gap;
         }
       }
+      // before / after pairs (photopairs.js): inspection photos + repair photos of this door
+      const pairs = photoPairs(await db.doorPhotos(d.id));
+      if (pairs.length) y = await drawPairs(doc, pairs, y + 2, () => { newPage(); return y; }, A4.h - M - 8);
     }
   }
 
@@ -1385,7 +1445,12 @@ export async function exportRemedialPdf(project, lists, opts = {}, onProgress = 
       y += 5 + lines.length * 4 + 4;
     }
     if (isReport && opts.photos !== false) {
-      const all = (await db.doorPhotos(d.id)).filter((p) => p.stage === 'repair');
+      const every = await db.doorPhotos(d.id);
+      const pairs = photoPairs(every);
+      if (pairs.length) y = await drawPairs(doc, pairs, y, () => { doc.addPage('a4', 'portrait'); return M; });
+      // repair photos already shown as "after" in the pairs are not repeated
+      const inPairs = new Set(pairs.map((x) => x.after?.id).filter(Boolean));
+      const all = every.filter((p) => p.stage === 'repair' && !inPairs.has(p.id));
       for (let row = 0; row < Math.min(2, Math.ceil(all.length / 3)); row++) {
       const ph = all.slice(row * 3, row * 3 + 3);
       if (ph.length) {
@@ -1461,5 +1526,6 @@ export async function exportRemedialPdf(project, lists, opts = {}, onProgress = 
   stampDoc(doc, 'rep-rem');
   onProgress('Saving PDF…');
   const blob = doc.output('blob');
+  if (opts.returnBlob) return { blob };
   return saveFile(`FSCF_${isPrice ? 'Pricing_schedule' : isReport ? 'Remedial_completion_report' : 'Remedial_works_sheet'}_${safeName(project.site || project.client)}_${new Date().toISOString().slice(0, 10)}.pdf`, blob);
 }

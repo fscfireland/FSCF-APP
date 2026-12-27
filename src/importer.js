@@ -9,6 +9,7 @@ import { loadSheetJS, saveFile } from './files.js';
 
 const FIELDS = [
   { key: 'ref', label: 'Pin ref', re: /^((door|pin)\s*)?(ref(erence)?|no\.?|number|id|tag|code)\b|^door$/i },
+  { key: 'plan', label: 'Drawing', re: /^(drawing|plan|sheet|drg)\b/i },
   { key: 'zoneName', label: 'Fire alarm zone name', re: /zone\s*(name|desc|description|location)/i },
   { key: 'zoneNo', label: 'Fire alarm zone no.', re: /(^|\b)(f\.?a\.?\s*)?zone(\s*(no\.?|number|#|ref))?$|fire\s*alarm\s*zone/i },
   { key: 'floor', label: 'Floor / level', re: /^(floor|level|storey|building\s*level)/i },
@@ -20,16 +21,16 @@ const FIELDS = [
   { key: 'notes', label: 'Notes', re: /note|comment|remark/i },
 ];
 
-const TEMPLATE_HEADERS = ['Pin ref', 'Location / room', 'Floor / level', 'Door type', 'Leaf configuration', 'Fire alarm zone no.', 'Fire alarm zone name', 'Risk rating', 'Category', 'Notes'];
+const TEMPLATE_HEADERS = ['Pin ref', 'Drawing', 'Location / room', 'Floor / level', 'Door type', 'Leaf configuration', 'Fire alarm zone no.', 'Fire alarm zone name', 'Risk rating', 'Category', 'Notes'];
 
 export async function downloadTemplate() {
   const XLSX = await loadSheetJS();
   const ws = XLSX.utils.aoa_to_sheet([
     TEMPLATE_HEADERS,
-    ['GF-001', 'Bedroom 1', 'Ground floor', 'FD30S', 'Single leaf', '1', 'East wing ground floor', '', 'Bedroom', ''],
-    ['GF-002', 'Corridor to stairs', 'Ground floor', 'FD60S', 'Double leaf', '2', 'Stair core', 'Medium', 'Stair core', 'Hold-open device fitted'],
+    ['001', 'Ground floor', 'Bedroom 1', 'Ground floor', 'FD30S', 'Single leaf', '1', 'East wing ground floor', '', 'Bedroom', ''],
+    ['002', 'First floor', 'Corridor to stairs', 'Ground floor', 'FD60S', 'Double leaf', '2', 'Stair core', 'Medium', 'Stair core', 'Hold-open device fitted'],
   ]);
-  ws['!cols'] = [12, 24, 16, 14, 16, 12, 26, 12, 18, 30].map((wch) => ({ wch }));
+  ws['!cols'] = [12, 18, 24, 16, 14, 16, 12, 26, 12, 18, 30].map((wch) => ({ wch }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Doors');
   const out = XLSX.write(capsWorkbook(wb), { bookType: 'xlsx', type: 'array' });
