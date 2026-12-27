@@ -2805,4 +2805,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Files · Export) are six equal tabs, icon over a short word, count as a small badge on the icon (copper on the open tab), no
   sideways scrolling (.tab-ic). Doors tab: Add door (no drawing) full width, then the tools as equal tiles `.dt-tiles` / `.dt-tile`
   (icon over a short word, full name in the title; 3 across on phones, 5 on tablets): Labels, Logbook, Door types, Install cert,
-  Forms, Materials, Safety file (owner), FS register (fire stopping sites), Import Excel, Template. Same ids. GUIDE_REV 153.
+  Forms, Materials, Safety file (owner), FS register (fire stopping sites), Import Excel, Template. Same ids. GUIDE_REV 153. Live version 1798367222-4abc (next base_version).
