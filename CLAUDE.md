@@ -2927,3 +2927,23 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   q45; labelsPdf draws q45d as soft too); 'q45' (45 mm, logo centre, soft-cornered code) is first in LABEL_KINDS and the default
   label kind (lists.labelKind unset → q45) for door labels and numbered labels. GUIDE_REV 167 (text).
   Live version 1798389416-33d9 (next base_version).
+- ROADMAP H (owner, 28 Dec 2026: "put all on roadmap"): H1 remedial work not yet quoted (failed doors with no quote, value
+  waiting, one-tap quote), H2 time per door per check type (from service sessions), H3 service contracts (yearly agreement →
+  visits, reminders, invoices), H4 read the door certificate label (photo → cert no. + maker, Claude plan in the Claude app);
+  H5 customer signs on the day = done as the service docket; H6 videos to Drive = done. docs/FSCF-APP-FINISH-ROADMAP.pdf rebuilt.
+- v0.151.0 (28 Dec 2026, owner: "do 6 now … Ferdia Print made me a service docket duplicate book, add that to the app"):
+  (1) SERVICE DOCKET: `src/docket.js` = his docket book (Ferdia Print proof "DOCKET BOOK.pdf", Gmail 1 Jul 2026): "Fire Door
+  Inspection Service Certificate", his wording word for word (SD_*), company name FSCF Ireland Ltd (owner: "update it to Ltd"),
+  location / date / description of work (+ extra line), declaration, on-site responsible person + service provider signature /
+  name / date, retain note, address + VAT footer. Two copies in one PDF (COPY 1 · CLIENT, COPY 2 · FSCF IRELAND LTD).
+  doccontrol 'oth-docket' FSCF-SD-01 REV 0 (owner: "it should get a revision"), printed top right + control line. main.js
+  serviceDocket(project, {location, date, extra, forReport}): dialog → signaturePad on-site person, then FSCF (saved
+  signature) → PDF to the site's Files › Certificates; settings rows kind 'docket' (no SD-YYYY-NNNN = highest + 1, year, n,
+  projectId, location, date, names, fileId, imgId, docCtl). Entry: site Doors tab tile #site-docket "Docket"; End service
+  dialog button #co-docket "Sign the docket here" → also saves a JPEG of the client copy (pdfPageJpeg) as a declaration file,
+  so it prints on the end of service report as the client declaration. (2) VIDEOS TO DRIVE: videosToDrive (owner devices,
+  40 s after opening + after every Drive backup; Settings › Backup "Videos in Google Drive" line + Copy videos now):
+  each video (photos isVideo, blob, no driveId) → Drive › 17 FSCF IRELAND SITE VIDEOS (new top-level folder, made on first
+  use) › one folder per site (lists.videoDrive {root, sites}); photo gets driveId / driveAt (synced); too-big refusals get
+  driveErr and wait 7 days; stops at the first other failure. backup.js driveMakeFolder. Drive upload not testable here
+  (no Google). __qa.docket / vids / vidsWaiting. GUIDE_REV 168. Live version 1798494807-0068 (next base_version).

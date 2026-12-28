@@ -163,6 +163,16 @@ export async function fileToDrive(blob, title, folderId, type = blob.type || 'ap
   return { id: r?.payload?.id || '' };
 }
 
+// make a Drive folder (inside parentId, or at the top of My Drive). Returns its id or throws.
+export async function driveMakeFolder(title, parentId = '') {
+  const st = await driveStatus();
+  if (!st.mcp) throw Object.assign(new Error(DRIVE_REASONS[st.reason] || 'Google Drive is not available here'), { reason: st.reason });
+  const r = await st.mcp.callTool(DRIVE, 'create_file', { title, contentMimeType: 'application/vnd.google-apps.folder', ...(parentId ? { parentId } : {}) });
+  const id = r?.payload?.id;
+  if (!id) throw new Error('Could not make the folder ' + title + ' in Google Drive.');
+  return id;
+}
+
 export async function backupToDrive(projects, { library = false, folderId = '', onProgress = () => {} } = {}) {
   const st = await driveStatus();
   if (!st.mcp) return { unavailable: st.reason };

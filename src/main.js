@@ -158,7 +158,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, passportRows: () => passportRows(), labels: async (items, o) => Array.from(new Uint8Array(await (await labelsPdf(items, { base: appWebAddress(), logo: (lists.logoRound || BRAND_ROUND)?.data, ...o })).arrayBuffer())), sendPassports: () => sendPassports(), claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, passportRows: () => passportRows(), labels: async (items, o) => Array.from(new Uint8Array(await (await labelsPdf(items, { base: appWebAddress(), logo: (lists.logoRound || BRAND_ROUND)?.data, ...o })).arrayBuffer())), sendPassports: () => sendPassports(), claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), docket: async (info) => Array.from(new Uint8Array(await (await (await import('./docket.js')).docketPdf(await pdfLists(), info)).output('blob').arrayBuffer())), vids: (o) => videosToDrive(o), vidsWaiting: async () => (await videosWaiting()).length, pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -7655,6 +7655,60 @@ async function tsDriveLine() {
   const waiting = (await db.all('files')).filter((f) => f.projectId === LIB && f.timesheet && !f.driveId && f.blob).length;
   return `Every week's timesheet PDF is kept in My files › Timesheets and in Google Drive › 01 COMPANY & ADMIN › TIMESHEETS (FROM THE APP).${waiting ? ` ${waiting} not in Drive yet. <button type="button" class="btn sm" id="ts-drivenow">${icon('cloud')} Send now</button>` : ' All in Drive.'}`;
 }
+// VIDEOS KEPT SAFE (owner, 28 Dec 2026, roadmap idea 6): videos are not in backups (too big), so each video is copied
+// once to Google Drive › 17 FSCF IRELAND SITE VIDEOS (new top-level folder, next number after 16) › one folder per site.
+// The photo record gets driveId / driveAt (synced, so other devices don't send it again). Runs 40 s after opening and
+// after every Drive backup, owner devices only, one video at a time; stops at the first failure (tried again next time).
+// A video Drive refuses (e.g. too big) gets driveErr and is skipped for 7 days. lists.videoDrive {root, sites {pid: id}}.
+const VIDEO_ROOT = '17 FSCF IRELAND SITE VIDEOS';
+let videosBusy = false;
+async function videosWaiting() {
+  const out = [];
+  for (const p of (await db.all('projects')).filter((x) => !x.deleted)) {
+    for (const ph of await db.byIndex('photos', 'projectId', p.id)) {
+      if (ph.deleted || !isVideo(ph) || ph.driveId || !(ph.blob instanceof Blob)) continue;
+      if (ph.driveErrAt && Date.now() - Date.parse(ph.driveErrAt) < 7 * 864e5) continue;
+      out.push([p, ph]);
+    }
+  }
+  return out;
+}
+async function videosToDrive({ manual = false } = {}) {
+  if (videosBusy || isOperative()) return { sent: 0, left: 0 };
+  videosBusy = true;
+  let sent = 0, left = 0;
+  try {
+    const todo = await videosWaiting();
+    left = todo.length;
+    if (!todo.length) return { sent, left };
+    const { driveMakeFolder } = await import('./backup.js');
+    const st = await driveStatus();
+    if (!st.mcp) { if (manual) toast(DRIVE_REASONS[st.reason] || 'Google Drive is not available here', 'error'); return { sent, left, reason: st.reason }; }
+    const vd = { root: '', sites: {}, ...(lists.videoDrive || {}) };
+    if (!vd.root) { vd.root = await driveMakeFolder(VIDEO_ROOT); await saveLists({ videoDrive: { ...vd } }); }
+    const doorsBy = {};
+    for (const [p, ph] of todo) {
+      if (!vd.sites[p.id]) { vd.sites[p.id] = await driveMakeFolder(safeName(p.site || p.client || 'SITE').toUpperCase(), vd.root); await saveLists({ videoDrive: { ...vd, sites: { ...vd.sites } } }); }
+      doorsBy[p.id] ||= Object.fromEntries((await db.projectDoors(p.id)).map((d) => [d.id, d]));
+      const d = doorsBy[p.id][ph.doorId];
+      const ext = (ph.blob.type || '').includes('quicktime') ? 'mov' : (ph.blob.type || '').includes('webm') ? 'webm' : 'mp4';
+      const title = safeName([d ? (d.ref || padNo(d.pinNo)) : 'SITE', d?.location || '', String(ph.createdAt || '').slice(0, 10), ph.id.slice(-5)].filter(Boolean).join(' ')) + '.' + ext;
+      try {
+        const r = await fileToDrive(ph.blob, title, vd.sites[p.id], ph.blob.type || 'video/mp4');
+        if (r.unavailable || !r.id) throw new Error(DRIVE_REASONS[r.unavailable] || 'Drive did not take the video');
+        await db.put('photos', { ...(await db.get('photos', ph.id)), driveId: r.id, driveAt: new Date().toISOString(), driveErr: '', driveErrAt: '' });
+        sent++; left--;
+      } catch (err) {
+        const msg = String(err?.message || err);
+        if (/too large|size|413|limit/i.test(msg)) { await db.put('photos', { ...(await db.get('photos', ph.id)), driveErr: msg.slice(0, 200), driveErrAt: new Date().toISOString() }); left--; continue; }
+        if (manual) toast('Video not copied to Drive: ' + msg, 'error');
+        break;
+      }
+    }
+    if (sent && manual) toast(`${sent} video${sent === 1 ? '' : 's'} copied to Google Drive › ${VIDEO_ROOT}`);
+    return { sent, left };
+  } catch (err) { if (manual) toast(err.message || 'Could not copy videos to Drive', 'error'); return { sent, left }; } finally { videosBusy = false; }
+}
 async function timesheetsToDrive() {
   const todo = (await db.all('files')).filter((f) => f.projectId === LIB && f.timesheet && !f.driveId && f.blob);
   let n = 0;
@@ -12066,6 +12120,7 @@ async function closeService(project, plan, doors0) {
       <div class="row-btns">
         <label class="btn sm">${icon('camera')} Take photo<input type="file" id="co-cam" accept="image/*" capture="environment" hidden></label>
         <label class="btn ghost sm">${icon('image')} From library<input type="file" id="co-lib" accept="image/*" multiple hidden></label>
+        <button type="button" class="btn sm primary" id="co-docket">${icon('pencil')} Sign the docket here</button>
       </div>
       <input class="co-valid" id="co-decl-ok" tabindex="-1" aria-hidden="true" required value="${declFiles.length || draft.reason ? 'ok' : ''}">
       <details class="co-nodecl" ${draft.reason ? 'open' : ''}><summary>No signed sheet available?</summary>
@@ -12119,6 +12174,14 @@ async function closeService(project, plan, doors0) {
         }
         redrawDecl();
         setValid();
+        await saveDraft(Object.fromEntries(new FormData(form).entries()));
+      };
+      $('#co-docket', form).onclick = async () => {
+        const out = await serviceDocket(project, { date: dates[0], extra: groupName(allIn), forReport: true });
+        if (!out?.img) return;
+        declFiles.push(out.img);
+        redrawDecl(); setValid();
+        toast(`Docket ${out.no} signed: it goes on the report as the client declaration`);
         await saveDraft(Object.fromEntries(new FormData(form).entries()));
       };
       $('#co-cam', form).onchange = addDecl;
@@ -14022,6 +14085,48 @@ async function privacyExport() {
 }
 // Fire door installation certificate (owner, 26 Dec 2026, mock-up approved): from the site's doors marked for replacement,
 // numbered FSCF-IC-YYYY-NNN (lists.icNext per year), optional SAMPLE watermark, signatures on the phone. src/installcert.js
+// SERVICE DOCKET (owner, 28 Dec 2026): his Ferdia Print duplicate docket book, signed on the phone. Settings rows kind
+// 'docket' {no, year, n, projectId, site, location, date, extra, clientName, fscfName, fileId, imgId, at, by, docCtl}.
+// Number SD-YYYY-NNNN = highest saved + 1 (read again just before saving). PDF = copy 1 client + copy 2 FSCF.
+async function nextDocketNo(y) {
+  const rows = (await db.all('settings')).filter((x) => x.kind === 'docket' && !x.deleted && x.year === y);
+  return Math.max(0, ...rows.map((x) => Number(x.n) || 0)) + 1;
+}
+async function serviceDocket(project, { location = '', date = '', extra = '', forReport = false } = {}) {
+  const y = new Date().getFullYear();
+  const addr = [project.site, project.address].filter(Boolean).join(', ');
+  const r = await dialog({
+    title: 'Service docket',
+    body: `<p class="small">Your Fire Door Inspection Service Certificate (the docket book), signed on this device by the on-site responsible person and by you. Two copies in one PDF: client and FSCF Ireland Ltd.</p>
+      <label class="field"><span>Location</span><textarea name="location" rows="2">${esc(location || addr)}</textarea></label>
+      <label class="field"><span>Date of inspection</span><input type="date" name="date" value="${esc(date || today())}"></label>
+      <label class="field"><span>Extra detail under the description of work (optional)</span><textarea name="extra" rows="2" placeholder="e.g. 3rd floor, 24 doors, monthly check">${esc(extra)}</textarea></label>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Sign', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true) return null;
+  const client = await signaturePad({ title: 'On-site responsible person signs', name: '' });
+  if (!client) return toast('Docket not made: the on-site person has not signed'), null;
+  const fscf = await signaturePad({ title: 'Service provider signs (FSCF Ireland Ltd)', name: lists.inspector || 'Mark Crosby', saved: lists.signature });
+  if (!fscf) return toast('Docket not made: not signed for FSCF Ireland Ltd'), null;
+  const bz = busy('Making the docket…');
+  try {
+    const { docketPdf, pdfPageJpeg } = await import('./docket.js');
+    const n = await nextDocketNo(y);
+    const no = `SD-${y}-${String(n).padStart(4, '0')}`;
+    const signedOn = fmtDate(today());
+    const docCtl = docSnap('oth-docket');
+    const info = { no, location: r.data.location.trim(), date: fmtDate(r.data.date || today()), extra: r.data.extra.trim(), client: { ...client, date: signedOn }, fscf: { ...fscf, date: signedOn }, docCtl };
+    const pdf = (await docketPdf(await pdfLists(), info)).output('blob');
+    const name = safeName(`Service docket ${no} ${project.site || ''}`) + '.pdf';
+    const file = await addBlob(project.id, pdf, name, 'Certificates', { notes: 'Signed service docket' });
+    let img = null;
+    if (forReport) img = await addBlob(project.id, await pdfPageJpeg(pdf), safeName(`Service docket ${no} (client copy)`) + '.jpg', 'Certificates', { notes: 'Signed service docket, picture for the end of service report' });
+    await db.put('settings', { id: 'docket-' + db.uid(), kind: 'docket', no, year: y, n, projectId: project.id, site: project.site || '', location: info.location, date: r.data.date || today(), extra: info.extra, clientName: client.name || '', fscfName: fscf.name || '', fileId: file.id, imgId: img?.id || null, at: new Date().toISOString(), by: await whoAmINow(), docCtl });
+    bz.done();
+    if (!forReport) toastAction(`Docket ${no} saved in the site's Files › Certificates`, 'Open', () => openFile(file));
+    return { no, file, img };
+  } catch (err) { bz.done(); toast(err.message || 'Could not make the docket', 'error'); return null; }
+}
 async function installCert(project, doors, plans) {
   doors = [...doors].filter((d) => !d.deleted).sort((a, b) => (a.pinNo || 0) - (b.pinNo || 0));
   if (!doors.length) return toast('No doors here yet');
@@ -15078,6 +15183,7 @@ function renderDoorsTab(body, project, plans, doors) {
       <button class="dt-tile" id="door-logbook" title="Door logbook">${icon('report')}<span>Logbook</span></button>
       <button class="dt-tile" id="door-types" title="Door types (A3)">${icon('door')}<span>Door types</span></button>
       <button class="dt-tile" id="site-icert" title="Installation certificate">${icon('report')}<span>Install cert</span></button>
+      <button class="dt-tile" id="site-docket" title="Service docket (signed on this device)">${icon('pencil')}<span>Docket</span></button>
       <button class="dt-tile" id="site-forms" title="Forms">${icon('check')}<span>Forms</span></button>
       <button class="dt-tile" id="site-mats" title="Materials needed">${icon('list')}<span>Materials</span></button>
       ${isOperative() ? '' : `<button class="dt-tile" id="site-sfpack" title="Safety file pack">${icon('report')}<span>Safety file</span></button>`}
@@ -15132,6 +15238,7 @@ function renderDoorsTab(body, project, plans, doors) {
   $('#site-mats', body)?.addEventListener('click', () => failMaterials(project, doors, plans));
   $('#site-sfpack', body)?.addEventListener('click', () => safetyFilePack(project));
   $('#site-icert', body)?.addEventListener('click', () => installCert(project, doors, plans));
+  $('#site-docket', body)?.addEventListener('click', () => serviceDocket(project, {}));
   $('#fs-register', body)?.addEventListener('click', () => fstopRegister(project));
   $('#site-forms', body)?.addEventListener('click', () => go({ view: 'forms', projectId: project.id }));
   $('#add-nodraw', body)?.addEventListener('click', async () => {
@@ -16657,9 +16764,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.150.7';
+const VERSION_TAG = 'app v0.151.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Door labels: the 45 mm soft-cornered QR label with your logo is now the standard label.';
+const WHATS_NEW = 'Service docket: your docket book signed on the phone (site Doors tab › Docket, or Sign the docket here at End service). Videos are now copied to Google Drive by themselves.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -19432,6 +19539,10 @@ async function renderSettings() {
             <label class="btn sm">Test backup file(s)<input type="file" accept="application/json,.json" id="s-bktest" multiple hidden></label>
           </div>
         </div>
+        <div class="bk-test" id="s-vid-box">
+          <p class="small"><b>Videos in Google Drive</b> · videos are too big for backups, so each one is copied once to Drive › ${VIDEO_ROOT}, a folder per site. <span id="s-vid-line">Checking…</span></p>
+          <div class="row-btns"><button class="btn sm" id="s-vid-now">${icon('cloud')} Copy videos now</button></div>
+        </div>
         <label class="check-line"><input type="checkbox" id="s-autobk" ${lists.autoBackup ? 'checked' : ''}> Try to back up to Google Drive once a day by itself</label>
         <p class="muted small">It only tries while the app is open on this device (never while it is closed), and only when Google Drive can be reached. ${googleHere() ? '<b>On the web address that means you must be signed in to Google</b> (Settings › Google), and the sign-in runs out after about an hour, so most days it will not run by itself: tap <b>Backup</b> on Home and sign in when asked.' : 'Inside the Claude app it uses Claude\'s Google Drive connection.'} Check the Backup button on Home: orange = 2 days since the last Drive backup, red = 3 days or more. Turns on after your first Google Drive backup on this device.${lists.autoBackupIssue ? ` <b class="warn-text">Last automatic backup didn't run: ${esc(DRIVE_REASONS[lists.autoBackupIssue] || DRIVE_REASONS.error)}</b>` : ''}</p>
         <p class="muted small">Google Drive backups go in the <b>16 FSCF IRELAND APP BACKUPS</b> folder: every site, drawing, pin, photo, file, quote and your settings. Big backups are split into parts; to restore, pick all the parts together. Videos over 50 MB stay on the device. Last upload to Google Drive: <b>${(lists.lastDriveAt || (lists.driveBackupFolder && lists.lastBackupAt)) ? esc(new Date(lists.lastDriveAt || lists.lastBackupAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })) : 'never from this device'}</b>.${lists.lastFileAt ? ` Last backup file saved on this device: ${esc(new Date(lists.lastFileAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }))}.` : ''}${lists.autoBackupIssue ? ` Why Drive didn't work: ${esc(DRIVE_REASONS[lists.autoBackupIssue] || DRIVE_REASONS.error)}` : ''}</p>
@@ -19950,6 +20061,15 @@ async function renderSettings() {
         : DRIVE_REASONS[got.why] || DRIVE_REASONS.error;
     toast(why, 'error');
   };
+  const vidLine = async () => {
+    const el = $('#s-vid-line'); if (!el) return;
+    let done = 0;
+    for (const p of await db.all('projects')) for (const ph of await db.byIndex('photos', 'projectId', p.id)) if (!ph.deleted && isVideo(ph) && ph.driveId) done++;
+    const wait = (await videosWaiting()).length;
+    el.textContent = `${done} copied${wait ? ` · ${wait} waiting` : ' · none waiting'}.`;
+  };
+  vidLine().catch(() => {});
+  $('#s-vid-now').onclick = async () => { const bz = busy('Copying videos to Google Drive…'); await videosToDrive({ manual: true }); bz.done(); vidLine().catch(() => {}); };
   $('#s-restore-drive').onclick = async () => {
     const b = busy('Getting the latest backup from Google Drive…');
     let got;
@@ -20243,6 +20363,7 @@ async function backupEverythingToDrive(projects, { quiet = false } = {}) {
     await saveLists({ lastBackupAt: new Date().toISOString(), lastDriveAt: new Date().toISOString(), driveBackupFolder: r.folderId, autoBackupIssue: '' });
     timesheetsToDrive().catch(() => {}); // Drive works now: send any weekly timesheets still waiting
     receiptsToDrive().catch(() => {}); // and receipts snapped while Drive could not be reached
+    videosToDrive().catch(() => {}); // and videos (not in backups) to 17 FSCF IRELAND SITE VIDEOS
     toast(`Backed up to Google Drive › 16 FSCF IRELAND APP BACKUPS${googleHere() && googleState().email ? ` (${googleState().email})` : ''}${r.parts > 1 ? ` (${r.parts} parts)` : ''}${r.videosLeftOut ? ` · ${r.videosLeftOut} large video(s) left on the device` : ''}`);
     if (!quiet && first && lists.autoBackup === undefined) {
       const ok = await confirmBox('Back up automatically?', `Try to back up to the same Google Drive folder once a day while the app is open on this device.${googleHere() ? ' On the web address it only works while you are signed in to Google (about an hour each time), so most days you will still need to tap Backup on Home and sign in.' : ''} You can turn this off in Settings › Backup.`, 'Yes, every day', false);
@@ -20306,6 +20427,7 @@ async function start() {
   setTimeout(() => { if (!document.querySelector('.modal-wrap')) tsSaturday().catch((err) => console.error(err)); }, 9000);
   setTimeout(() => autoGuides().catch((err) => console.error(err)), 12000);
   setTimeout(() => posToDrive().catch((err) => console.error(err)), 15000);
+  setTimeout(() => videosToDrive().catch((err) => console.error(err)), 40000);
   refreshDocs().catch(() => {});
   docSweepSoon(8000);
   // Inside the Claude app a published update can't announce itself while the app is open,

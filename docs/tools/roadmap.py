@@ -133,6 +133,16 @@ story.append(items([
  ('G18. Data protection (GDPR) tools', 'Delete old records after the retention periods in your privacy notice, export everything held about a person on request, and a breach log.'),
 ]))
 
+story.append(Paragraph('H. MORE IDEAS (OWNER, 28 DEC 2026)', H1))
+story.append(items([
+ ('H1. Remedial work not yet quoted', 'Every failed door on every site with no quote yet, the value waiting, and one tap to make the quote.'),
+ ('H2. Time per door', 'Average minutes per door for each check type, worked out from your service times, to help price inspections.'),
+ ('H3. Service contracts', 'A yearly maintenance agreement per customer: books the visits, sends reminders and makes the invoices.'),
+ ('H4. Read the door certificate label', 'Photo of the label on the door edge: Claude reads the certificate number and maker (uses your Claude plan inside the Claude app).'),
+ ('H5. Customer signs on the day', 'DONE 28/12/2026 as the service docket: your Ferdia Print docket book in the app, signed on the phone at End service, on the report.'),
+ ('H6. Videos kept safe', 'DONE 28/12/2026: every video copied once to Google Drive › 17 FSCF IRELAND SITE VIDEOS, a folder per site.'),
+]))
+
 story.append(Paragraph('F. ON HOLD (WAITING FOR YOU)', H1))
 story.append(items([
  ('F1. Single-leaf N/A on floor springs', 'You were undecided.'),
@@ -173,7 +183,7 @@ def deco(c, d):
     c.setFillColor(CU); c.rect(0, h-23.2*mm, w, 1.2*mm, fill=1, stroke=0)
     c.setFillColor(colors.white); c.setFont('Helvetica-Bold', 15); c.drawString(15*mm, h-13*mm, 'FSCF IRELAND LTD')
     c.setFont('Helvetica-Bold', 11); c.drawRightString(w-15*mm, h-10.5*mm, 'APP FINISH-OUT ROADMAP'); c.setFont('Helvetica', 8.5)
-    c.drawRightString(w-15*mm, h-16.5*mm, 'App v0.141.0 · 25/12/2026')
+    c.drawRightString(w-15*mm, h-16.5*mm, 'App v0.151.0 · 28/12/2026')
     c.setFillColor(GR); c.setFont('Helvetica', 7.5); c.drawString(15*mm, 9*mm, 'Tick when done and write the date. Ask Claude for "the next roadmap item" to build sections B to G.')
     c.drawRightString(w-15*mm, 9*mm, f'Page {d.page}'); c.restoreState()
 
