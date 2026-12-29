@@ -4123,11 +4123,29 @@ async function seedOwnerLeave() {
   await saveLists({ ownerLeave1: true });
   if (n) toast(`Annual leave added to your timesheet: ${n} days, 19 – 23 July 2027`);
 }
+// owner, 29 Dec 2026: 2027 service values from the quotes of 05/01/2027 in FSCF PRICING HUB 2027 REV 7
+// (B-016 Beaufort GF 141 doors + B-017 Beaufort FF 28 doors; B-018 St Josephs CNU Trim 207 doors; €10.50 per door, 2 visits).
+// Saved as app contracts over the REC CON rows (fromSheet = row key), so the workbook is not changed and re-imports keep them.
+const CONTRACT_FIX = [
+  { id: 'contract-fix-beau27', fromSheet: 'REC CON#53#2027', name: 'Beaufort House Nursing Home', cust: 'BEAUGF-001', quote: 'B-016', value: 3549, what: 'Service: June and December 2027, 2 × €1,774.50 (B-016 GF 141 doors €1,480.50 + B-017 FF 28 doors €294.00 per visit, €10.50 per door)' },
+  { id: 'contract-fix-stjoe27', fromSheet: 'REC CON#55#2027', name: 'St Joseph Trim', cust: 'STJOE-001', quote: 'B-018', value: 4347, what: 'Service: June and December 2027, 2 × €2,173.50 (B-018, 207 doors, €10.50 per door)' },
+];
+async function seedContractFix() {
+  if (lists.conFix1 || isOperative()) return;
+  const st = await sync.status().catch(() => ({}));
+  if (st.user && !st.lastSync) return;
+  for (const c of CONTRACT_FIX) {
+    if (await db.get('settings', c.id)) continue;
+    await db.put('settings', { ...c, kind: 'contract', year: 2027, status: 'agreed', start: '2027-06-01', end: '2027-12-31', notes: 'Value from the quotes dated 05/01/2027 in FSCF PRICING HUB 2027 REV 7 (was ' + (c.cust === 'STJOE-001' ? '2 × €2,152.50 = €4,305.00' : '2 × €1,732.50 = €3,465.00') + ' on REC CON).' });
+  }
+  await saveLists({ conFix1: true });
+}
 async function seedBankHols() {
   // owner, 29 Dec 2026: the 2027 bank holidays move from Annual leave to the Public holiday type (they are not taken from annual leave)
   // (every start, keeping updatedAt, so a copy that arrives later from a device on the older version is changed too)
   if (!isOperative()) for (const x of await db.all('settings')) if (x.id.startsWith('time-bh-') && x.cat === 'annual' && /^Public holiday: /.test(x.note || '')) await db.putRaw('settings', { ...x, cat: 'bank', note: x.note.replace(/^Public holiday: /, '') });
   await seedOwnerLeave();
+  await seedContractFix();
   if (lists.bankHol2027 || isOperative()) return;
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
@@ -17240,9 +17258,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.156.1';
+const VERSION_TAG = 'app v0.156.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Business › Contracts now reads your REC CON tab: service contracts per customer and year, and the remedial repair projections';
+const WHATS_NEW = 'Contracts 2027: Beaufort House and St Joseph Trim service values updated from your quotes B-016, B-017 and B-018';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

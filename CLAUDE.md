@@ -3075,3 +3075,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Contracts page: tiles Projected remedials + Total projected; 2027 matches his tab (72,754.07 + 160,527.33 = 233,281.40).
   Invoiced so far = invoices with the contract's quote number dated in its year, or listed in the Invoice column.
   Live version 1798570492-ca3f (next base_version).
+- v0.156.2 (29 Dec 2026, owner: "change the Beaufort and Trim service values based on today's quotes on the FSCF Pricing Hub"):
+  CONTRACT_FIX in main.js → seedContractFix (from seedBankHols, flag conFix1, owner only, waits for first sync): app contracts
+  over REC CON rows 53 / 55 (fromSheet 'REC CON#53#2027' / '#55#2027'): Beaufort House €3,549.00 (B-016 GF 141 doors €1,480.50 +
+  B-017 FF 28 doors €294.00 per visit × 2) and St Joseph Trim €4,347.00 (B-018, 207 doors, 2 × €2,173.50), all €10.50 per door,
+  quotes dated 05/01/2027 in Pricing Hub 2027 REV 7. Agreed 2027 now €72,880.07, total €233,407.40. REC CON in the workbook not changed.
