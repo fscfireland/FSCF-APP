@@ -15,7 +15,7 @@ async function loadShots() {
 }
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '173';
+export const GUIDE_REV = '174';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -149,6 +149,7 @@ export const GUIDE = [
     ['FDIS 86 point inspection', 'A check type (pick it for a drawing, or tap the check name for one pin): your FDIS scheme checks, 25 sections and 86 checks, each citing its FDIS number. Each section has a heading with Section N/A (e.g. no panic set or floor spring): tap it to answer the whole section N/A, tap again to undo. Each fail gives an FDIS fail item whose remedial quotes the R.N. repair numbers of the FDIS inspection sheet (Rev 3).'],
     ['Photos', 'Photo, Video, Gallery. New photos are: Untagged / Before / After (the chips above the buttons; fire stopping keeps Before / During / After). Before and after photos are paired on the PDF report (BEFORE beside AFTER); with no Before photos, the fail item photos are used. After a photo is saved, Draw on it opens the drawing tools (arrow, line, circle, box, pen, text, colours); the original is kept. Tap any photo to change its tag or draw on it. Photo opens the back camera: take as many photos as you need, then Done saves them all (Cancel keeps none). Inside the Claude app the phone\'s own camera opens instead; after each photo tap Take another for the next one. Videos in the PDF report and door logbook: once a video has synced on the web address, its picture in the PDF can be tapped to play it (a private link that needs no sign-in and works for 2 years; anyone with the PDF can play it). A video that has not synced says held on file. A link pasted in the video\'s box (tap the video) is used instead.'],
     ['Fail items & materials', 'Door checks: called Other defects, it only holds defects you type in that no question covers (Add defect), each with its remedial and repair technique folded away; a failed question\'s fault and materials are under the question itself, and photos go in Photos & videos. Other checks: one card per failed question or fail item: its question number, the materials drop-downs with quantities (the only place materials are picked), and Photo / Gallery for the fail item. Remedial work and the BM TRADA ART are folded under the card. No prices; with prices unlocked the folded part and the Prices section show the priced products.'],
+    ['Recommended actions', 'Add action picks recommendations for this door (cross takes one off). Door checks also have Standard recommendations to tick on any door, e.g. Hold open / free swing / door access device: tested manually only and releasing as required, client to carry out a weekly fire alarm activation (I.S. 3218:2024). Ticked ones print with the door\'s recommended actions on the report, Excel and logbook. They are advice for the client, not repair items.'],
     ['Prev / Done / Next', 'Moves between pins on the same drawing.'],
   ]],
   ['Schedule tab', 'Three tabs: Calendar, Tasks and Inspections. The tab badge counts overdue inspections and overdue tasks.', [

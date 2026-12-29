@@ -10,7 +10,7 @@ import { replacementLine, mfssLine } from './fields.js';
 import { fstopLine } from './fstop.js';
 import { capsPdf } from './caps.js';
 import * as db from './db.js';
-import { STATUSES, statusById, doorActions, materialsTotal, euro, questionsFor, useScheme, isInspected, statusesInUse, matLabel, zoneText, riskText, signText, DOOR_TYPE_NOTES, LEAF_KEY, fdStatusNote } from './defaults.js';
+import { STATUSES, statusById, doorActions, doorRecs, materialsTotal, euro, questionsFor, useScheme, isInspected, statusesInUse, matLabel, zoneText, riskText, signText, DOOR_TYPE_NOTES, LEAF_KEY, fdStatusNote } from './defaults.js';
 import { coLine, CO_REF } from './clearop.js';
 import { artName, artRemedial } from './arts.js';
 import { loadScript, saveFile, safeName, compressImage } from './files.js';
@@ -686,7 +686,7 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
   const head = [['Pin', 'Pin ref', 'Location', 'Plan', 'Door type', 'FA zone', 'Risk', 'Status', 'Defects', 'Recommended actions', ...(showCosts ? ['Materials (ex VAT)'] : [])]];
   const body = doors.map((d) => [
     String(d.pinNo ?? ''), t(d.ref), t(d.location), t(planById[d.planId]?.name), t(d.doorType), t(zoneText(d).replace(/^Zone /, '')), t(d.risk || '–'),
-    statusById[d.status || 'not_inspected'].label, String((d.defects || []).length || ''), t(doorActions(d).join('; ')),
+    statusById[d.status || 'not_inspected'].label, String((d.defects || []).length || ''), t(doorRecs(d).join('; ')),
     ...(showCosts ? [materialsTotal(d) ? t(euro(materialsTotal(d))) : ''] : []),
   ]);
   doc.autoTable({
@@ -807,7 +807,7 @@ export async function exportProjectPdf(project, lists, opts = {}, onProgress = (
       doc.text(lines, M + 36, y + 4);
       y += lines.length * 4 + 3;
     }
-    const acts = doorActions(d);
+    const acts = doorRecs(d);
     if (acts.length) {
       y += 2;
       font('bold', 10);

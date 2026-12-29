@@ -274,6 +274,21 @@ export function doorActions(d) {
   return d.action ? [d.action] : [];
 }
 
+// Standard recommendations (owner, 29 Dec 2026): a tick on every door check,
+// like ironmongery maintenance; ticked ones print with the door's
+// recommended actions (reports, Excel, logbook). Not repair items.
+export const STD_RECS = [
+  { key: 'holdopen', label: 'Hold open / free swing / door access device',
+    text: 'HOLD OPEN: the hold open / free swing / door access device has been tested manually only and is releasing as required. Recommend the client carries out a weekly fire alarm activation to ensure the device operates on the fire alarm signal (I.S. 3218:2024, clause to be confirmed; weekly test I.S. 3218:2013, 9.2.2.4)' },
+];
+export function stdRecTexts(d) {
+  return STD_RECS.filter((r) => d?.stdRecs?.[r.key]).map((r) => r.text);
+}
+// Recommended actions as printed: the door's own + ticked standard ones.
+export function doorRecs(d) {
+  return [...doorActions(d), ...stdRecTexts(d)];
+}
+
 // Risk ratings offered on each door (editable in Settings). A door with no
 // rating shows "No risk assessment".
 export const DEFAULT_RISKS = ['Low', 'Medium', 'High'];

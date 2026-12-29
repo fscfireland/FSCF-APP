@@ -132,6 +132,7 @@ const SPEC = [
   ['A pin (door) › FDIS 86 point inspection', { go: 'pin', sel: '#sh-kind', prep: 'svc' }],
   ['A pin (door) › Photos', { go: 'pin', sel: '#sj-photos', prep: 'svc' }],
   ['A pin (door) › Fail items & materials', { go: 'pin', sel: '#sj-defs', prep: 'svc' }],
+  ['A pin (door) › Recommended actions', { go: 'pin', sel: '#sj-acts', prep: 'svc' }],
   ['A pin (door) › Prev / Done / Next', { go: 'pin', sel: '#sheet-nav', prep: 'svc' }],
   ['Schedule tab', { go: { view: 'schedule' } }],
   ['Schedule tab › Calendar', { go: { view: 'schedule', schedTab: 'cal' }, sel: '#cal-grid' }],

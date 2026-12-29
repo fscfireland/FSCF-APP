@@ -4,7 +4,7 @@ import * as db from './db.js';
 import { logbookPdf } from './logbook.js';
 import {
   STATUSES, statusById, DEFAULT_DOOR_TYPES, DEFAULT_DEFECTS, LEAF_CONFIGS, OLD_LEAF, DEFAULT_ACTIONS, DEFAULT_QUESTIONS, OLD_8_POINT_IDS, setDefectCosts, defectCostSummary, DEFAULT_MATERIALS,
-  ANSWERS, doorActions, materialsTotal, labourTotal, euro, questionsFor, drawDemoPlan, SCHEMES, DEFAULT_SCHEME, useScheme,
+  ANSWERS, doorActions, STD_RECS, materialsTotal, labourTotal, euro, questionsFor, drawDemoPlan, SCHEMES, DEFAULT_SCHEME, useScheme,
   setCustomSchemes, allSchemes, schemeById, OPTIONAL_STATUSES, statusesInUse, matLabel, zoneText, MATERIALS_VERSION, OLD_DOOR_TYPES, DOOR_TYPES_VERSION, DOOR_TYPE_NOTES, doorTypeGroup, FD_STATUSES, fdStatusNote, exitKindOf,
   DEFAULT_RISKS, NO_RISK, parseZones, zonesToText, DEFAULT_CATEGORIES, DEFAULT_WORK_TYPES, isInspected,
   DEFAULT_SIGNS, SIGN_FACES, signsNeeded, MAT_CATEGORIES, matCat, defectCat, QUESTION_DEFECT, defaultProductsFor, fillDefectProducts, uncostedFails, costAllFails, DEFAULT_KITS, KIND_IDS, kindForWork, DEFAULT_TEMPLATES,
@@ -17021,9 +17021,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.154.0';
+const VERSION_TAG = 'app v0.154.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Business › Subcontractor compliance: tax clearance, RCT, insurance, Safe Pass and more per subcontractor, with copies, expiry warnings and a warning before a PO.';
+const WHATS_NEW = 'Every door has a Standard recommendations tick: hold open / free swing device tested manually, weekly fire alarm activation by the client.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -17202,6 +17202,7 @@ async function drawSheet(door) {
           <button class="btn sm" id="add-action">${icon('plus')} Add action</button>
         </div>
         <div id="actions"></div>
+        <div id="std-recs"></div>
       </section>
 
       <section class="block" id="sj-signs" ${(door.signs || []).length && !K.callout ? '' : 'hidden'}>
@@ -18585,15 +18586,30 @@ async function drawSheet(door) {
     $$('.tag', el).forEach((t) => ($('.tag-x', t).onclick = () => {
       const actions = doorActions(current).filter((_, j) => j !== Number(t.dataset.i));
       queue({ actions, action: '' });
-      drawActions();
+      drawActions(); drawStdRecs();
     }));
   };
   drawActions();
+  // standard recommendations: a tick on every door (owner, 29 Dec 2026)
+  const drawStdRecs = () => {
+    const box = $('#std-recs'); if (!box) return;
+    const kb = kitOf(current.kind || kindNow);
+    const on = current.stdRecs || {};
+    const n = doorActions(current).length + STD_RECS.filter((r) => on[r.key]).length;
+    $('#act-n').textContent = n ? `(${n})` : '';
+    if (kb.base !== 'fd' || kb.callout) { box.innerHTML = ''; return; }
+    box.innerHTML = `<p class="std-recs-h">Standard recommendations (tick if they apply)</p>` + STD_RECS.map((r) => `<label class="iron-maint std-rec"><input type="checkbox" data-sr="${r.key}" ${on[r.key] ? 'checked' : ''}><span class="hc"><b>${esc(r.label)}</b><small>${esc(r.text.replace(/^[^:]*:\s*(.)/, (m, c) => c.toUpperCase()))}</small></span></label>`).join('');
+    $$('[data-sr]', box).forEach((c) => (c.onchange = () => {
+      queue({ stdRecs: { ...(current.stdRecs || {}), [c.dataset.sr]: c.checked } });
+      drawStdRecs();
+    }));
+  };
+  drawStdRecs();
   $('#add-action').onclick = async () => {
     const picked = await pickActions(doorActions(current));
     if (!picked?.length) return;
     queue({ actions: [...doorActions(current), ...picked], action: '' });
-    drawActions();
+    drawActions(); drawStdRecs();
   };
 
   // fire safety signs: several types per door, each with a quantity

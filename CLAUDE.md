@@ -3014,3 +3014,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   GUIDE_REV 173 (OWNER_ONLY + guide-shots SPEC). Roadmap PDF: B7 done; B8 leave requests, B9 company deadlines calendar, B10 staff
   file per employee, B11 director's loan statement, B12 before your first employee (not app work) added.
   Live version 1798531063-d26b (next base_version).
+- v0.154.1 (29 Dec 2026, owner: hold open recommendation "like the maintenance bit … a permanent selectable feature on every door"):
+  defaults.js STD_RECS [{key, label, text}] (first: 'holdopen' = his wording: hold open / free swing / door access device tested
+  manually only and releasing as required; client to carry out a weekly fire alarm activation; ref "I.S. 3218:2024, clause to be
+  confirmed; weekly test I.S. 3218:2013, 9.2.2.4" — no 2024 copy), stdRecTexts(d), doorRecs(d) = doorActions + ticked standard
+  ones (report table + door page, Excel, logbook; NOT repair items). Pin › Recommended actions `#std-recs` (drawStdRecs): ticks on
+  door checks (kit base fd, not call-out), unticked by default, door.stdRecs {key: bool}. More standard recommendations = add rows
+  to STD_RECS. GUIDE_REV 174 (new entry Recommended actions).
+  Live version 1798541875-8575 (next base_version).

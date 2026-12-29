@@ -4,7 +4,7 @@ import { capsWorkbook } from './caps.js';
 //         Material totals · Defect totals
 
 import * as db from './db.js';
-import { STATUSES, statusById, doorActions, materialsTotal, ANSWERS, useScheme, statusesInUse, matLabel, riskText, signText } from './defaults.js';
+import { STATUSES, statusById, doorActions, doorRecs, materialsTotal, ANSWERS, useScheme, statusesInUse, matLabel, riskText, signText } from './defaults.js';
 import { loadSheetJS, saveFile, safeName } from './files.js';
 import { photoInView } from './history.js';
 import { doorViews } from './filters.js';
@@ -90,7 +90,7 @@ export async function exportProjectXlsx(project, questions = [], opts = {}) {
     d.doorType || '',
     d.leaf || '',
     statusLabel(d),
-    doorActions(d).join('; '),
+    doorRecs(d).join('; '),
     Object.values(d.checks || {}).filter((c) => c?.answer === 'fail').length,
     (d.defects || []).length,
     (d.defects || []).map((x) => x.label).join('; '),
