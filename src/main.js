@@ -9533,6 +9533,7 @@ async function renderVat() {
   const maxY = Math.max(thisY + 1, ...lines.map((l) => Number(l.date.slice(0, 4))), ...rcpts.filter((r) => r.date).map((r) => Number(r.date.slice(0, 4))));
   const ys = []; for (let v = Math.min(2026, thisY); v <= maxY; v++) ys.push(v);
   const y = state.vatY || thisY;
+  const rosCard = await rosSummary(y).catch(() => null);
   const vbk = await quoteBook().catch(() => null);
   const vIn = (c) => !c.date || c.date.startsWith(String(y));
   const vatCapIn = (vbk?.capitalIn || []).filter((c) => c.amount && vIn(c));
@@ -9562,7 +9563,7 @@ async function renderVat() {
       ${vatWebNote(y)}
       <div class="row-btns"><button type="button" class="btn" id="vat-chkall">${icon('cloud')} Check all ${y} Drive folders</button><button type="button" class="btn" id="vat-year">${icon('file')} ${y} year report (PDF)</button></div>
       <div class="doc-list"><button type="button" class="doc-row" id="vat-draws"><span class="q-main"><b>Wages & drawings</b><small>${draws.filter((l) => l.date.startsWith(String(y))).length} payments in ${y}, kept out of the VAT returns</small></span><span class="q-amt"><b>${esc(euro(draws.filter((l) => l.date.startsWith(String(y))).reduce((t, l) => t + (l.out || 0), 0)))}</b></span></button>
-        <button type="button" class="doc-row" id="vat-ros"><span class="q-main"><b>Revenue (ROS) record</b><small>VAT and RCT returns, payments and refunds as shown on ROS, matched to your bank</small></span><span class="q-amt">›</span></button>
+        <button type="button" class="doc-row" id="vat-ros"><span class="q-main"><b>Revenue (ROS) record</b><small>${rosCard ? esc(rosCard.line) : 'VAT and RCT returns, payments and refunds as shown on ROS, matched to your bank'}</small></span><span class="q-amt">${rosCard ? `<b>${esc(euro(rosCard.net))}</b><small>paid less refunds</small>` : '›'}</span></button>
         ${own.length ? `<button type="button" class="doc-row" id="vat-own"><span class="q-main"><b>Paid from your own money</b><small>${own.filter((l) => l.date.startsWith(String(y))).length} business costs in ${y} (personal account, credit card, cash), kept to one side</small></span><span class="q-amt"><b>${esc(euro(own.filter((l) => l.date.startsWith(String(y))).reduce((t, l) => t + (l.out || 0), 0)))}</b></span></button>` : ''}
         ${vatCapIn.length ? `<button type="button" class="doc-row vat-cap" id="vat-cap"><span class="q-main"><b>Capital you put in</b><small>${vatCapIn.length} payments in ${y} (money put straight into the business)</small></span><span class="q-amt"><b>${esc(euro(vatCapIn.reduce((t, c) => t + c.amount, 0)))}</b></span></button>` : ''}
         ${vatCapIn.length || vatBack.length ? `<button type="button" class="doc-row vat-cap" id="vat-back"><span class="q-main"><b>Capital returned to you</b><small>${vatBack.length} payments in ${y} (MONIES RETURNED on the FSCF tab)</small></span><span class="q-amt"><b>${esc(euro(vatBack.reduce((t, c) => t + c.amount, 0)))}</b></span></button>` : ''}</div>
@@ -9578,7 +9579,7 @@ async function renderVat() {
   $('#vat-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; await fillReceipts(rs, { lines }); renderVat(); };
   $('#vat-draws').onclick = () => go({ view: 'drawings' });
   if ($('#vat-own')) $('#vat-own').onclick = () => go({ view: 'ownpaid' });
-  $('#vat-ros').onclick = () => { state.rosY = y; go({ view: 'ros' }); };
+  $('#vat-ros').onclick = () => { state.rosY = rosCard ? rosCard.year : y; state.rosPicked = false; go({ view: 'ros' }); };
   $$('.vat-cap').forEach((b) => (b.onclick = () => { state.ownY = y; go({ view: 'ownpaid' }); }));
   const checkAll = async (quiet) => {
     const keys = [1, 2, 3, 4, 5, 6].map((p) => `${y}-${p}`).filter((k) => vatFolderId(k) && lines.some((l) => periodOf(l.date) === k));
@@ -9803,11 +9804,23 @@ async function rosBank(y) {
   const { lines, draws, own } = await vatData();
   return [...lines, ...draws, ...own].filter((l) => (l.date || '').startsWith(String(y)) || (l.date || '').startsWith(String(y + 1)));
 }
+// short totals for the VAT page card: the chosen year, else the latest year that has ROS figures
+async function rosSummary(y) {
+  const has = (r) => r && ((r.pays || []).length || (r.reps || []).length || (r.liab || []).length || (r.own || []).length);
+  const recs = (await rosRecs()).filter(has).sort((a, b) => a.year - b.year);
+  const rec = recs.find((r) => r.year === y) || recs[recs.length - 1];
+  if (!rec) return null;
+  const r = rosOf(rec); const sum = (xs, t) => xs.filter((p) => p.tax === t && !p.dup).reduce((a, p) => a + (Number(p.amount) || 0), 0);
+  const vp = sum(r.pays, 'VAT'); const vr = sum(r.reps, 'VAT'); const rp = sum(r.pays, 'RCT'); const rr = sum(r.reps, 'RCT');
+  return { year: rec.year, net: vp + rp - vr - rr, line: `${rec.year}${rec.year !== y ? ' (no ROS figures for ' + y + ' yet)' : ''}: VAT paid ${euro(vp)} · VAT refunded ${euro(vr)} · RCT paid ${euro(rp)} · RCT refunded ${euro(rr)}` };
+}
 async function renderRos() {
   if (!priced()) return vatLocked('Revenue (ROS) record', renderRos);
   const recs = await rosRecs();
   const ys = [...new Set([...recs.map((r) => r.year), new Date().getFullYear()])].sort();
-  const y = state.rosY || ys[ys.length - 1];
+  const withData = recs.filter((r) => (r.pays || []).length || (r.reps || []).length || (r.liab || []).length || (r.own || []).length).map((r) => r.year).sort();
+  let y = state.rosY || ys[ys.length - 1];
+  if (!withData.includes(y) && withData.length && !state.rosPicked) y = withData[withData.length - 1]; // opened on a year with nothing yet: show the latest year that has figures
   const rec = recs.find((r) => r.year === y) || { id: `vatdrv-ros-${y}`, kind: 'vatDrive', ros: true, year: y, liab: [], pays: [], reps: [], own: [] };
   const m = rosMatch(rosOf(rec), await rosBank(y));
   const notes = rosNotes(m);
@@ -9843,7 +9856,7 @@ async function renderRos() {
       <p class="small muted keep-case">${esc(ROS_REF)}</p>
     </main>`;
   $('#back').onclick = back;
-  $$('.vat-years button').forEach((b) => (b.onclick = () => { state.rosY = Number(b.dataset.y); renderRos(); }));
+  $$('.vat-years button').forEach((b) => (b.onclick = () => { state.rosY = Number(b.dataset.y); state.rosPicked = true; renderRos(); }));
   $('#ros-add').onclick = async () => { if (await rosAddLine(rec)) renderRos(); };
   $$('.ros-own').forEach((r) => (r.onclick = async () => {
     if (!(await confirmBox('Remove this line?', 'It is a line you added by hand.', 'Remove', true))) return;
@@ -17258,9 +17271,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.156.2';
+const VERSION_TAG = 'app v0.156.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Contracts 2027: Beaufort House and St Joseph Trim service values updated from your quotes B-016, B-017 and B-018';
+const WHATS_NEW = 'VAT returns: the Revenue (ROS) card now shows your VAT and RCT paid and refunded, and opens on the year that has figures';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

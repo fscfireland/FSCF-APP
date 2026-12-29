@@ -3084,3 +3084,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   29 Jan 2027). Owner: "it will keep growing, I'll pay" = upgrading to Supabase Pro (org fscf-app). Made INVOICES AND QUOTES REV 88
   (REC CON rows 53–56 = new Beaufort / St Joseph 2027 values; private/, sent to the owner, 8.8 MB, he saves it to Drive).
   TO DO once he confirms Pro: main.js ONLINE_LIMIT 1 GB → 100 GB (Settings › Online sync space bar).
+- v0.156.3 (29 Dec 2026, owner: "VAT ROS still zero", in the Claude app too): figures were there on a test device (2026 VAT paid
+  €1,283, refunded €8,403, RCT paid €7,927.66, refunded €198); the VAT page's ROS card showed no amount and the ROS page opened on
+  the VAT page's year (2027 = empty). Now `rosSummary(y)` puts the totals on the card (that year, else the latest year with ROS
+  figures, "no ROS figures for 2027 yet") and renderRos opens on the latest year with figures unless a year chip was tapped
+  (state.rosPicked). Live version 1798573453-3e75 (next base_version).
