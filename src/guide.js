@@ -15,7 +15,7 @@ async function loadShots() {
 }
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '176';
+export const GUIDE_REV = '177';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -177,6 +177,7 @@ export const GUIDE = [
       ['Sales invoices', 'Tap an invoice: PDF copy (an app invoice as made; a workbook invoice laid out again from its tab), Add your own copy / Photo of it (kept in My files › Sales invoices and used instead of the copy). All sales invoices (one PDF); Send to the accountant can add it to Drive and the email.'],
       ['Wages & drawings', 'Wages, drawings and money you put in (FSCF tab category EQUITY, or WAGES / DRAWINGS on the bank line) are kept out of the VAT returns and listed here by month with totals. Tap a line that is really a purchase to put it back in the VAT returns.'],
       ['Revenue (ROS) record', 'Your VAT and RCT returns, payments and refunds as shown on ROS (Revenue Record). Each payment is matched to a bank payment of the same amount within 7 days; each refund to a bank credit of the same amount. Shows what was paid and refunded, what is not found on the bank, and points for the accountant (paid twice, credits left with Revenue, refunds listed twice). Add a line from ROS for later periods. Also in the year report.'],
+      ['RCT payments made', 'Every subcontractor payment with RCT taken off, month by month (from the FSCF tab and Suppliers & subcontractors), set against that month\'s RCT return and payment on ROS. Shows matches, and months where ROS and the app differ.'],
       ['Paid from your own money', 'Business costs you paid from your personal account, credit card or cash (the owner-funded table under your FSCF tab) are kept to one side, out of the VAT periods, until your accountant says how to treat them. Each is still matched to its receipt in the Drive VAT folders: Receipt found / No receipt yet. Tap a line to add a receipt photo or a note.'],
       ['Check the Drive folder', 'Done by itself the first time a period with missing payments is opened (Check all Drive folders on the VAT page does the whole year). Reads the period\'s Drive folder and its sub-folders: a payment is matched by the amount in a file name, by the supplier\'s folder or files (PROLINE, FRAZERS, RADIUS…) or, for fuel, parking, tolls and food, by counting the receipts filed in those folders. Food and hotel payments with no receipt show No VAT to claim.'],
       ['For the accountant', 'Payments the accountant must deal with are highlighted in copper with a flag and the reason, listed first on the missing list and the accountant\'s pack, and named in the email. The shed (paid from the business account by mistake) and KSA (accountant\'s fees, no receipts) are flagged by the app; tap any payment and tick Flag for the accountant to flag it (the note box gives the reason).'],

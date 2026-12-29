@@ -564,7 +564,7 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'subcomp', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr', 'vat', 'vatPeriod', 'drawings', 'ownpaid', 'ros', 'fuel', 'badges', 'contracts'].includes(state.view)) {
+    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'subcomp', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr', 'vat', 'vatPeriod', 'drawings', 'ownpaid', 'ros', 'rct', 'fuel', 'badges', 'contracts'].includes(state.view)) {
       // the business side is the owner's only (roadmap 3)
       app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
       $('#back').onclick = back;
@@ -606,6 +606,7 @@ async function render() {
     else if (state.view === 'drawings') await renderDrawings();
     else if (state.view === 'ownpaid') await renderOwnPaid();
     else if (state.view === 'ros') await renderRos();
+    else if (state.view === 'rct') await renderRct();
     else if (state.view === 'claims') await renderClaims();
     else if (state.view === 'qpolicy') await renderQPolicy();
     else if (state.view === 'qfeedback') await renderQFeedback();
@@ -9563,6 +9564,7 @@ async function renderVat() {
       ${vatWebNote(y)}
       <div class="row-btns"><button type="button" class="btn" id="vat-chkall">${icon('cloud')} Check all ${y} Drive folders</button><button type="button" class="btn" id="vat-year">${icon('file')} ${y} year report (PDF)</button></div>
       <div class="doc-list"><button type="button" class="doc-row" id="vat-draws"><span class="q-main"><b>Wages & drawings</b><small>${draws.filter((l) => l.date.startsWith(String(y))).length} payments in ${y}, kept out of the VAT returns</small></span><span class="q-amt"><b>${esc(euro(draws.filter((l) => l.date.startsWith(String(y))).reduce((t, l) => t + (l.out || 0), 0)))}</b></span></button>
+        <button type="button" class="doc-row" id="vat-rct"><span class="q-main"><b>RCT payments made</b><small>Subcontractor payments with RCT taken off, month by month, against your RCT returns on ROS</small></span><span class="q-amt">›</span></button>
         <button type="button" class="doc-row" id="vat-ros"><span class="q-main"><b>Revenue (ROS) record</b><small>${rosCard ? esc(rosCard.line) : 'VAT and RCT returns, payments and refunds as shown on ROS, matched to your bank'}</small></span><span class="q-amt">${rosCard ? `<b>${esc(euro(rosCard.net))}</b><small>paid less refunds</small>` : '›'}</span></button>
         ${own.length ? `<button type="button" class="doc-row" id="vat-own"><span class="q-main"><b>Paid from your own money</b><small>${own.filter((l) => l.date.startsWith(String(y))).length} business costs in ${y} (personal account, credit card, cash), kept to one side</small></span><span class="q-amt"><b>${esc(euro(own.filter((l) => l.date.startsWith(String(y))).reduce((t, l) => t + (l.out || 0), 0)))}</b></span></button>` : ''}
         ${vatCapIn.length ? `<button type="button" class="doc-row vat-cap" id="vat-cap"><span class="q-main"><b>Capital you put in</b><small>${vatCapIn.length} payments in ${y} (money put straight into the business)</small></span><span class="q-amt"><b>${esc(euro(vatCapIn.reduce((t, c) => t + c.amount, 0)))}</b></span></button>` : ''}
@@ -9579,6 +9581,7 @@ async function renderVat() {
   $('#vat-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; await fillReceipts(rs, { lines }); renderVat(); };
   $('#vat-draws').onclick = () => go({ view: 'drawings' });
   if ($('#vat-own')) $('#vat-own').onclick = () => go({ view: 'ownpaid' });
+  $('#vat-rct').onclick = () => { state.rctY = y; go({ view: 'rct' }); };
   $('#vat-ros').onclick = () => { state.rosY = rosCard ? rosCard.year : y; state.rosPicked = false; go({ view: 'ros' }); };
   $$('.vat-cap').forEach((b) => (b.onclick = () => { state.ownY = y; go({ view: 'ownpaid' }); }));
   const checkAll = async (quiet) => {
@@ -9814,6 +9817,61 @@ async function rosSummary(y) {
   const r = rosOf(rec); const sum = (xs, t) => xs.filter((p) => p.tax === t && !p.dup).reduce((a, p) => a + (Number(p.amount) || 0), 0);
   const vp = sum(r.pays, 'VAT'); const vr = sum(r.reps, 'VAT'); const rp = sum(r.pays, 'RCT'); const rr = sum(r.reps, 'RCT');
   return { year: rec.year, net: vp + rp - vr - rr, line: `${rec.year}${rec.year !== y ? ' (no ROS figures for ' + y + ' yet)' : ''}: VAT paid ${euro(vp)} · VAT refunded ${euro(vr)} · RCT paid ${euro(rp)} · RCT refunded ${euro(rr)}` };
+}
+// v0.157.0 (owner, 29 Dec 2026: "a section for RCT payments made"): every subcontractor payment with RCT deducted (Suppliers &
+// subcontractors rows), grouped by the month paid, set against that month's RCT return and payment on ROS. The month a deduction
+// belongs to = the month of payment (Revenue RCT: deduction made when the payment is made; RCT_REF section to be confirmed).
+async function renderRct() {
+  if (!priced()) return vatLocked('RCT payments made', renderRct);
+  const { rows, rctRemitted } = await spendData();
+  const recs = await rosRecs();
+  const y = state.rctY || new Date().getFullYear();
+  const ys = [...new Set([2026, new Date().getFullYear(), ...rows.map((r) => Number((r.date || '').slice(0, 4))).filter((n) => n >= 2026)])].sort();
+  const subs = rows.filter((r) => r.payee?.kind === 'subcontractor' && (r.date || '').startsWith(String(y)));
+  const ros = rosOf(recs.find((r) => r.year === y) || { liab: [], pays: [], reps: [], own: [] });
+  const months = Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`);
+  const mName = (m) => new Date(m + '-15T12:00:00').toLocaleDateString('en-IE', { month: 'long', year: 'numeric' });
+  const sum = (xs, f) => Math.round(xs.reduce((t, x) => t + (Number(f(x)) || 0), 0) * 100) / 100;
+  const prevMonth = (d) => { const x = new Date(d + 'T12:00:00'); x.setDate(1); x.setMonth(x.getMonth() - 1); return x.toISOString().slice(0, 7); };
+  const tot = { paid: 0, inv: 0, rct: 0, ros: 0, toRev: 0 };
+  const blocks = months.map((m) => {
+    const ps = subs.filter((r) => r.date.startsWith(m)).sort((a, b) => a.date.localeCompare(b.date));
+    const ded = sum(ps, (r) => r.rct);
+    const liab = ros.liab.filter((l) => l.tax === 'RCT' && (l.from || '').startsWith(m));
+    const lv = sum(liab, (l) => l.liab);
+    const pd = ros.pays.filter((p) => p.tax === 'RCT' && (p.from || '').startsWith(m));
+    const rem = rctRemitted.filter((r) => r.date && prevMonth(r.date) === m);
+    const toRev = pd.length ? sum(pd, (p) => p.amount) : sum(rem, (r) => r.paid);
+    if (!ps.length && !liab.some((l) => Number(l.liab) || Number(l.coll)) && !pd.length && !rem.length) return '';
+    tot.paid += sum(ps, (r) => r.paid); tot.inv += sum(ps, (r) => r.invoice); tot.rct += ded; tot.ros += lv; tot.toRev += toRev;
+    const diff = Math.round((ded - lv) * 100) / 100;
+    const chip = !liab.length ? '<span class="vat-chip grey">No ROS return for this month in the app</span>'
+      : Math.abs(diff) < 1 ? '<span class="vat-chip green">Matches your ROS return</span>'
+      : `<span class="vat-chip red">${diff > 0 ? 'App shows ' + euro(diff) + ' more than ROS' : 'ROS shows ' + euro(-diff) + ' more than the app'}</span>`;
+    const notes = liab.filter((l) => l.ownerNote).map((l) => `<p class="small muted keep-case">${esc(l.ownerNote)}</p>`).join('');
+    const row = (r) => `<button type="button" class="doc-row rct-row"><span class="q-main"><b>${esc(r.payee?.name || '')}</b><small>${esc(fmtDate(r.date))} · invoice ${esc(euro(r.invoice))} · ${r.payee?.rct === '' || r.payee?.rct == null ? 'RCT rate not set' : 'RCT ' + esc(String(r.payee.rct)) + ' %'}${r.how === 'rct' || r.how === 'unknown' ? ' · invoice amount to check' : ''}</small></span><span class="q-amt"><b>${esc(euro(r.rct))}</b><small>paid ${esc(euro(r.paid))}</small></span></button>`;
+    const paidTxt = toRev ? `<p class="small">Paid to Revenue: <b>${esc(euro(toRev))}</b> ${pd.length ? '(ROS receipt ' + esc(pd.map((p) => p.rcpt).join(', ')) + ', ' + esc(fmtDate(pd[0].date)) + ')' : '(from the FSCF tab)'}</p>` : '';
+    return `<details class="st-cat"${ps.length || Math.abs(diff) >= 1 ? ' open' : ''}><summary><b>${esc(mName(m))}</b> · RCT taken off ${esc(euro(ded))} · ROS return ${esc(liab.length ? euro(lv) : '–')}</summary>
+      <div class="rct-body">${chip}${paidTxt}${notes}
+      <div class="doc-list">${ps.map(row).join('') || '<p class="small muted">No subcontractor payments with RCT found in the FSCF tab for this month.</p>'}</div></div></details>`;
+  }).join('');
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>RCT payments made</b><small>Subcontractor payments · RCT deducted · ROS returns</small></div></header>
+    <main class="page">
+      <div class="seg vat-years">${ys.map((v) => `<button type="button" class="${v === y ? 'on' : ''}" data-y="${v}">${v}</button>`).join('')}</div>
+      <section class="panel vat-sum"><div class="vat-tiles">
+        <div class="vat-tile"><small>Paid to subcontractors</small><b>${esc(euro(tot.paid))}</b><small>invoices ${esc(euro(tot.inv))}</small></div>
+        <div class="vat-tile"><small>RCT taken off</small><b>${esc(euro(tot.rct))}</b><small>from the payments in the app</small></div>
+        <div class="vat-tile"><small>RCT on your ROS returns</small><b>${esc(euro(tot.ros))}</b><small>${recs.length ? 'from the ROS record' : 'load the ROS figures first'}</small></div>
+        <div class="vat-tile"><small>Paid to Revenue</small><b>${esc(euro(tot.toRev))}</b><small>RCT payments</small></div>
+      </div></section>
+      ${blocks || `<p class="muted">No RCT payments found for ${y}. Subcontractors need their RCT rate set in Business › Suppliers &amp; subcontractors, and the workbook imported.</p>`}
+      <p class="small muted">The RCT on each payment comes from the invoice amount, or from the amount paid and the subcontractor's RCT rate when no invoice amount is entered (marked "to check"). Tap a payment to open Suppliers &amp; subcontractors. The accountant confirms the figures.</p>
+      <p class="small muted keep-case">${esc(RCT_REF)}</p>
+    </main>`;
+  $('#back').onclick = back;
+  $$('.vat-years button').forEach((b) => (b.onclick = () => { state.rctY = Number(b.dataset.y); renderRct(); }));
+  $$('.rct-row').forEach((b) => (b.onclick = () => go({ view: 'spend' })));
 }
 async function renderRos() {
   if (!priced()) return vatLocked('Revenue (ROS) record', renderRos);
@@ -17301,9 +17359,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.156.5';
+const VERSION_TAG = 'app v0.157.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Revenue (ROS) record: Get ROS figures from Google Drive button';
+const WHATS_NEW = 'VAT returns › RCT payments made: subcontractor payments with RCT, month by month, against your ROS returns';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

@@ -3099,3 +3099,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (15VRUqne5M0u79fteYIRFOdtrGlSVv04_, ROS_DRIVE in main.js). ROS page button #ros-load "Get ROS figures from Google Drive"
   (rosLoad: From Google Drive = Google sign-in on the web address / connector in Claude; or From a file) → rosApply writes the
   synced owner-only row vatdrv-ros-<year>, then syncs. Tested on a build without the private file. Live version 1798574935-af20 (next base_version).
+- v0.157.0 (29 Dec 2026, owner: "a section for RCT payments made"): VAT page card #vat-rct → view 'rct' (renderRct, owner / PIN):
+  per month of the year, every subcontractor payment from spendData (payee type subcontractor; invoice, RCT taken off, paid; "to check"
+  where the invoice is worked out from the rate; "RCT rate not set"), against that month's ROS RCT return (liab, by `from` month) and
+  payment to Revenue (ROS pays, else FSCF tab RCT remittances the next month); chip Matches / differs. Real 2026 data: May, June, July
+  match; Aug ROS €198 more, Sept €220 more, Nov €1,776 more (payments missing / rates not set in the app). GUIDE_REV 177.
+  Live version 1798575664-ce70 (next base_version).
