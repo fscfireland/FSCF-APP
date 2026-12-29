@@ -3067,3 +3067,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   supabase/contracts.sql (OWNER MUST RUN IT, after fuel.sql): yearBook, contract and badge kinds + ids 'quoteBook-%' owner only;
   sync.js OWNER_KINDS + yearBook, contract. Tested with his real REV 87 + hub REV 7 ($S/yb/t.cjs). GUIDE_REV 176.
   Live version 1798570171-633b (next base_version).
+- v0.156.1 (29 Dec 2026, owner: "the Beaufort and Joseph services are on it, the remedial repair values are on it"): the contracts
+  tab is REC CON in INVOICES AND QUOTES REV 87 (not an F tab). quotes.js readRecCon: Customer | Month | Value | Year | Quote |
+  Invoice | Customer Code rows → one contract per customer + year + quote ("Service: Jan–Dec (12 × €529.00)", Replacements for
+  names with REPLACEMENT), the year from column D (not the book's year); "Remedial Repair Projections" table (customer (CODE) |
+  year columns) → status 'projected'; "Customer Totals" and TOTAL rows skipped. Contract key sheet#row#year (mergeBooks dedupes).
+  Contracts page: tiles Projected remedials + Total projected; 2027 matches his tab (72,754.07 + 160,527.33 = 233,281.40).
+  Invoiced so far = invoices with the contract's quote number dated in its year, or listed in the Invoice column.
+  Live version 1798570492-ca3f (next base_version).

@@ -9253,15 +9253,16 @@ const FUEL_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 // ---------- Contracts (owner, 29 Dec 2026): the year's contracts and their value. Read from a contracts tab of
 // that year's workbook (CONTRACT_TAB in quotes.js) and / or added here (settings rows kind 'contract', owner only).
 // Values are ex VAT. "Invoiced so far" = the year's invoices against the contract's quote number. ----------
-const CON_STATUS = { agreed: 'Agreed', quoted: 'Quoted, waiting', ended: 'Ended' };
+const CON_STATUS = { agreed: 'Agreed', quoted: 'Quoted, waiting', projected: 'Projected remedials', ended: 'Ended' };
 async function contractRows(year) {
   const book = await quoteBook();
   const own = (await db.all('settings')).filter((x) => x.kind === 'contract' && !x.deleted && +x.year === +year);
-  const fromBook = (book?.contracts || []).filter((c) => +c.bookYear === +year && !own.some((o) => o.fromSheet === `${c.sheet}#${c.row}`))
-    .map((c) => ({ ...c, id: `book-${c.sheet}-${c.row}`, book: true, status: /END|CLOS|COMPLETE/i.test(c.status) ? 'ended' : /QUOT|PEND|AWAIT/i.test(c.status) ? 'quoted' : 'agreed' }));
+  const keyOf = (c) => c.key || `${c.sheet}#${c.row}`;
+  const fromBook = (book?.contracts || []).filter((c) => +(c.year || c.bookYear) === +year && !own.some((o) => o.fromSheet === keyOf(c)))
+    .map((c) => ({ ...c, id: 'book-' + keyOf(c), book: true, status: c.status === 'projected' ? 'projected' : /END|CLOS|COMPLETE/i.test(c.status) ? 'ended' : /QUOT|PEND|AWAIT/i.test(c.status) ? 'quoted' : 'agreed' }));
   const inv = (book?.register || []).filter((r) => r.kind === 'INV');
-  const invoiced = (q) => (q ? inv.filter((r) => r.quote === q).reduce((a, r) => a + (Number(r.subtotal) || 0), 0) : 0);
-  return [...own, ...fromBook].map((c) => ({ ...c, invoiced: invoiced(String(c.quote || '').toUpperCase()) }))
+  const invoiced = (c) => { const q = String(c.quote || '').toUpperCase(); const ns = new Set((c.invoices || []).map((x) => x.toUpperCase())); return inv.filter((r) => (q && r.quote === q && (!r.date || r.date.slice(0, 4) === String(c.year || year))) || ns.has(r.inv)).reduce((a, r) => a + (Number(r.subtotal) || 0), 0); };
+  return [...own, ...fromBook].map((c) => ({ ...c, invoiced: invoiced(c) }))
     .sort((a, b) => (a.status === 'ended') - (b.status === 'ended') || (Number(b.value) || 0) - (Number(a.value) || 0));
 }
 async function renderContracts() {
@@ -9277,9 +9278,9 @@ async function renderContracts() {
   const rows = await contractRows(y);
   if (!body.isConnected) return;
   const sum = (k) => rows.filter((r) => r.status === k).reduce((a, r) => a + (Number(r.value) || 0), 0);
-  const inv = rows.filter((r) => r.status !== 'quoted').reduce((a, r) => a + r.invoiced, 0);
+  const inv = rows.filter((r) => r.status === 'agreed' || r.status === 'ended').reduce((a, r) => a + r.invoiced, 0);
   const agreed = sum('agreed') + sum('ended');
-  const row = (c) => `<button class="doc-row con-row" data-id="${esc(c.id)}"><span class="q-main"><b>${esc(c.name || 'Contract')}</b><small>${esc([c.what, c.quote, c.start || c.end ? `${c.start ? fmtDate(c.start) : ''}–${c.end ? fmtDate(c.end) : ''}` : '', c.book ? `from ${c.sheet}` : ''].filter(Boolean).join(' · '))}${c.invoiced ? ` · invoiced ${money(c.invoiced)}` : ''}</small></span>
+  const row = (c) => `<button class="doc-row con-row" data-id="${esc(c.id)}"><span class="q-main"><b>${esc(c.name || 'Contract')}</b><small>${esc([c.what, c.quote, c.start || c.end ? `${c.start ? fmtDate(c.start) : ''}–${c.end ? fmtDate(c.end) : ''}` : '', c.book ? `from your ${c.sheet} tab` : ''].filter(Boolean).join(' · '))}${c.invoiced ? ` · invoiced ${money(c.invoiced)}` : ''}</small></span>
     <span class="q-amt"><b>${money(c.value)}</b><small>${esc(CON_STATUS[c.status] || c.status || '')}</small></span></button>`;
   const grp = (k) => rows.filter((r) => r.status === k);
   body.innerHTML = `
@@ -9289,9 +9290,11 @@ async function renderContracts() {
       <div class="vat-tile"><small>Quoted, waiting</small><b>${money(sum('quoted'))}</b><small>${grp('quoted').length} contract${grp('quoted').length === 1 ? '' : 's'}</small></div>
       <div class="vat-tile"><small>Invoiced so far</small><b>${money(inv)}</b><small>against agreed contracts</small></div>
       <div class="vat-tile"><small>Still to invoice</small><b>${money(Math.max(0, agreed - inv))}</b><small>estimate</small></div>
+      ${grp('projected').length ? `<div class="vat-tile"><small>Projected remedials</small><b>${money(sum('projected'))}</b><small>${grp('projected').length} customers</small></div>
+      <div class="vat-tile"><small>Total projected ${y}</small><b>${money(agreed + sum('projected'))}</b><small>agreed + projected remedials</small></div>` : ''}
     </div>
     <div class="row-btns"><button class="btn primary" id="con-add">${icon('plus')} Add a contract</button><button class="btn" id="con-fromq">${icon('list')} From a ${y} quote</button></div>
-    ${['agreed', 'quoted', 'ended'].map((k) => grp(k).length ? `<h3 class="sec-h">${CON_STATUS[k]} · ${money(sum(k))}</h3><div class="doc-list">${grp(k).map(row).join('')}</div>` : '').join('') || `<section class="panel"><p class="small muted">No contracts for ${y} yet. Add one, or pick one of your ${y} quotes. A tab in your ${y} workbook whose name has CONTRACT, FRAMEWORK, FORECAST or PIPELINE in it is read too when you import it (one row per contract with a value column).</p></section>`}
+    ${['agreed', 'quoted', 'projected', 'ended'].map((k) => grp(k).length ? `<h3 class="sec-h">${CON_STATUS[k]} · ${money(sum(k))}</h3><div class="doc-list">${grp(k).map(row).join('')}</div>` : '').join('') || `<section class="panel"><p class="small muted">No contracts for ${y} yet. Add one, or pick one of your ${y} quotes. Your REC CON tab (and any tab whose name has CONTRACT, FRAMEWORK, FORECAST or PIPELINE) is read when you import your workbook.</p></section>`}
     <p class="small muted">Values are ex VAT. "Invoiced so far" adds up the invoices in your workbooks with the contract's quote number.</p>`;
   $$('.con-y').forEach((b) => (b.onclick = () => { state.conYear = +b.dataset.y; renderContracts(); }));
   $('#con-add').onclick = async () => { if (await editContract(null, y)) renderContracts(); };
@@ -9329,7 +9332,7 @@ async function editContract(c, year) {
   if (r?.value !== 'save') return false;
   const d = r.data;
   const num = (v) => (v === '' || v == null ? null : Math.round(Number(v) * 100) / 100);
-  const rec = { ...(x.book ? {} : x), id: x.id && !x.book ? x.id : 'contract-' + db.uid(), kind: 'contract', year: +d.year || year, name: d.name.trim(), what: d.what.trim(), value: num(d.value), status: d.status, start: d.start, end: d.end, quote: d.quote.trim().toUpperCase(), notes: d.notes.trim(), ...(x.book ? { fromSheet: `${x.sheet}#${x.row}` } : {}) };
+  const rec = { ...(x.book ? {} : x), id: x.id && !x.book ? x.id : 'contract-' + db.uid(), kind: 'contract', year: +d.year || year, name: d.name.trim(), what: d.what.trim(), value: num(d.value), status: d.status, start: d.start, end: d.end, quote: d.quote.trim().toUpperCase(), notes: d.notes.trim(), ...(x.book ? { fromSheet: x.key || `${x.sheet}#${x.row}` } : {}) };
   delete rec.invoiced; delete rec.book;
   if (!rec.name) return false;
   await db.put('settings', rec);
@@ -17237,9 +17240,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.156.0';
+const VERSION_TAG = 'app v0.156.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Each year keeps its own workbook (you are asked which year when importing), and Business › Contracts shows the year\'s contracts and their value';
+const WHATS_NEW = 'Business › Contracts now reads your REC CON tab: service contracts per customer and year, and the remedial repair projections';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

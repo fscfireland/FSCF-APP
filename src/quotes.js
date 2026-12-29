@@ -261,10 +261,11 @@ export async function readWorkbook(file, onProgress = () => {}) {
 
 // Contracts tabs: names with CONTRACT / FRAMEWORK / FORECAST / PIPELINE. The header row is the first with a value column
 // (VALUE / AMOUNT / TOTAL / €) and a name column (CONTRACT / CLIENT / CUSTOMER / SITE / PROJECT / NAME).
-export const CONTRACT_TAB = /CONTRACT|FRAMEWORK|FORECAST|PIPELINE/i;
+export const CONTRACT_TAB = /CONTRACT|FRAMEWORK|FORECAST|PIPELINE|^REC\s*CON\b/i;
 export function readContractTab(XLSX, ws, sheet) {
   if (!ws) return [];
   const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
+  if (rows.some((r) => { const c = (r || []).map((v) => str(v).toUpperCase()); return c.includes('MONTH') && c.includes('YEAR') && c.includes('VALUE'); })) return readRecCon(rows, sheet);
   let h = null; const out = [];
   for (let i = 0; i < rows.length; i++) {
     const cells = (rows[i] || []).map((v) => str(v).toUpperCase());
@@ -280,6 +281,48 @@ export function readContractTab(XLSX, ws, sheet) {
     if (val == null) continue;
     const d = (j) => (j >= 0 ? (typeof r[j] === 'number' ? excelDate(r[j]) : str(r[j])) : '');
     out.push({ src: 'book', sheet, row: i + 1, name, what: h.what >= 0 ? str(r[h.what]) : '', value: val, start: d(h.start), end: d(h.end), quote: h.q >= 0 ? str(r[h.q]) : '', status: h.st >= 0 ? str(r[h.st]) : '' });
+  }
+  return out;
+}
+
+// The owner's REC CON tab (recurring contracts, INVOICES AND QUOTES): one row per service month (Customer, Month, Value,
+// Year, Quote, Invoice, Customer Code), joined here into one contract per customer, year and quote; and the "Remedial Repair
+// Projections" table (customer (CODE) | one column per year) as projected remedial work.
+const MONTHS_EN = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+function readRecCon(rows, sheet) {
+  const out = []; const groups = new Map();
+  let h = null; let proj = null;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i] || []; const cells = r.map((v) => str(v).toUpperCase());
+    if (!h && cells.includes('MONTH') && cells.includes('YEAR')) { h = { name: cells.indexOf('CUSTOMER'), m: cells.indexOf('MONTH'), v: cells.indexOf('VALUE'), y: cells.indexOf('YEAR'), q: cells.indexOf('QUOTE'), inv: cells.indexOf('INVOICE'), code: cells.findIndex((c) => /CODE/.test(c)) }; continue; }
+    if (/REMEDIAL REPAIR PROJECTION/.test(cells[0] || '')) { proj = cells.map((c, j) => (/^20\d\d$/.test(c) ? [j, +c] : null)).filter(Boolean); continue; }
+    if (/^CUSTOMER TOTALS/.test(cells[0] || '')) { h = null; continue; }
+    const name = str(r[0]);
+    if (!name || /TOTAL/i.test(name)) { if (/^TOTAL/i.test(name)) proj = null; continue; }
+    if (proj) {
+      const code = (/\(([A-Z]+-\d{3})\)/i.exec(name) || [])[1] || '';
+      for (const [j, y] of proj) {
+        const v = num(r[j]);
+        if (v) out.push({ src: 'book', sheet, row: i + 1, key: `${sheet}#${i + 1}#${y}`, year: y, name: name.replace(/\s*\([A-Z]+-\d{3}(\s*\+[^)]*)?\)/i, '').replace(/\s*-\s*quote\s*$/i, '').trim(), cust: code.toUpperCase(), what: 'Remedial repair projection', value: v, status: 'projected', quote: '' });
+      }
+      continue;
+    }
+    if (!h) continue;
+    const y = num(r[h.y]); if (!y) continue;
+    const q = h.q >= 0 ? str(r[h.q]).toUpperCase() : '';
+    const k = `${name.toUpperCase()}|${y}|${q}`;
+    const g = groups.get(k) || { src: 'book', sheet, row: i + 1, key: `${sheet}#${i + 1}#${y}`, year: y, name, cust: h.code >= 0 ? str(r[h.code]).toUpperCase() : '', quote: q, months: [], value: 0, invoices: [], status: 'agreed' };
+    const m = str(r[h.m]).toUpperCase(); const v = num(r[h.v]) || 0;
+    g.months.push([MONTHS_EN.indexOf(m), v]); g.value += v;
+    const inv = h.inv >= 0 ? str(r[h.inv]).toUpperCase() : ''; if (inv) g.invoices.push(inv);
+    groups.set(k, g);
+  }
+  for (const g of groups.values()) {
+    const ms = g.months.sort((a, b) => a[0] - b[0]);
+    const nm = (i) => (MONTHS_EN[i] || '').slice(0, 3);
+    const each = [...new Set(ms.map((x) => x[1]))];
+    const when = ms.length > 2 && ms.every((x, i) => !i || x[0] === ms[i - 1][0] + 1) ? `${nm(ms[0][0])}–${nm(ms[ms.length - 1][0])}` : ms.map((x) => nm(x[0])).join(', ');
+    out.push({ ...g, value: r2(g.value), what: `${/REPLACEMENT/i.test(g.name) ? 'Replacements' : 'Service'}: ${when}${ms.length > 1 && each.length === 1 ? ` (${ms.length} × ${money(each[0])})` : ''}`, months: ms.map((x) => x[0]) });
   }
   return out;
 }
@@ -347,21 +390,21 @@ export function mergeBooks(books) {
   if (bs.length === 1) return { ...bs[0], books: [{ year: bs[0].year, id: bs[0].id, sourceName: bs[0].sourceName, importedAt: bs[0].importedAt }] };
   const last = bs[bs.length - 1];
   const reg = new Map(); const led = new Map(); const cust = new Map(); const lines = new Map();
-  const own = []; const cap = []; const contracts = [];
+  const own = []; const cap = []; const conMap = new Map();
   for (const b of bs) {
     for (const r of b.register || []) { const k = docKey(r); const was = reg.get(k); reg.set(k, { ...r, bookYear: b.year, ...(was && was.sheet !== r.sheet ? { oldSheets: [...(was.oldSheets || []), was.sheet] } : {}) }); }
     for (const r of b.ledgerRows || []) led.set(ledKey(r), r);
     for (const c of b.customers || []) cust.set(c.id, { ...(cust.get(c.id) || {}), ...c });
     for (const l of b.pastLines || []) lines.set((l.desc || '') + '|' + l.unit, l);
     own.push(...(b.ownFunded || [])); cap.push(...(b.capitalIn || []));
-    contracts.push(...(b.contracts || []).map((c) => ({ ...c, bookYear: b.year })));
+    for (const c of b.contracts || []) conMap.set(c.key || `${c.sheet}#${c.row}`, { ...c, bookYear: b.year });
   }
   const quotes = {};
   for (const b of bs) for (const [k, v] of Object.entries(b.seq?.quotes || {})) quotes[k] = Math.max(quotes[k] || 0, v);
   return {
     ...last,
     seq: { ...(last.seq || {}), quotes, inv: Math.max(...bs.map((b) => b.seq?.inv || 0)), tabFrom: `${last.year}-01-01` },
-    register: [...reg.values()], ledgerRows: [...led.values()], ownFunded: own, capitalIn: cap, contracts,
+    register: [...reg.values()], ledgerRows: [...led.values()], ownFunded: own, capitalIn: cap, contracts: [...conMap.values()],
     customers: [...cust.values()].sort((a, b) => a.id.localeCompare(b.id)),
     pastLines: [...lines.values()].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 4000),
     rates: last.rates?.length ? last.rates : bs.map((b) => b.rates).filter((r) => r?.length).pop() || [],
