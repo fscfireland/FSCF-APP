@@ -158,7 +158,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { bankHols: () => seedBankHols(),  vehCheck: (v) => vehicleCheck(v), wxNow: (a, b) => weatherNow(a, b), vehPdf: (v, c) => vehiclePdf(v, c),  planTap: (x, y, m) => { mode = m || 'add'; return onPlanTap(x, y); },  wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, passportRows: () => passportRows(), labels: async (items, o) => Array.from(new Uint8Array(await (await labelsPdf(items, { base: appWebAddress(), logo: (lists.logoRound || BRAND_ROUND)?.data, ...o })).arrayBuffer())), sendPassports: () => sendPassports(), claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), docket: async (info) => Array.from(new Uint8Array(await (await (await import('./docket.js')).docketPdf(await pdfLists(), info)).output('blob').arrayBuffer())), vids: (o) => videosToDrive(o), vidsWaiting: async () => (await videosWaiting()).length, pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { leaveRange: (o) => addLeaveRange(o),  bankHols: () => seedBankHols(),  vehCheck: (v) => vehicleCheck(v), wxNow: (a, b) => weatherNow(a, b), vehPdf: (v, c) => vehiclePdf(v, c),  planTap: (x, y, m) => { mode = m || 'add'; return onPlanTap(x, y); },  wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, passportRows: () => passportRows(), labels: async (items, o) => Array.from(new Uint8Array(await (await labelsPdf(items, { base: appWebAddress(), logo: (lists.logoRound || BRAND_ROUND)?.data, ...o })).arrayBuffer())), sendPassports: () => sendPassports(), claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), docket: async (info) => Array.from(new Uint8Array(await (await (await import('./docket.js')).docketPdf(await pdfLists(), info)).output('blob').arrayBuffer())), vids: (o) => videosToDrive(o), vidsWaiting: async () => (await videosWaiting()).length, pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -7420,6 +7420,39 @@ async function sheetFor(who, from) {
   sh.leaveYear = leaveYear(events, who, new Date(from).getFullYear(), lists.leaveAllow?.[who]?.[new Date(from).getFullYear()], today());
   return sh;
 }
+// Leave over several days (owner, 29 Dec 2026: "book that week off … added to my calendar and taken off my leave days"):
+// one entry per weekday from..to (weekends and days that already have a public holiday entry skipped), then one all-day
+// event across the days in Google Calendar (web address: Google sign-in; Claude app: connector). Never adds guests.
+async function addLeaveRange({ who, cat, from, to, mins, note, cal, me }) {
+  if (to < from) [from, to] = [to, from];
+  const have = new Set((await timeRows()).filter((e) => e.ev === 'entry' && !e.void && e.who === who && (e.cat === 'bank' || e.cat === cat)).map((e) => e.date));
+  const days = [];
+  for (let d = from; d <= to && days.length < 370; d = isoAdd(d, 1)) { const wd = new Date(d + 'T12:00:00').getDay(); if (wd !== 0 && wd !== 6 && !have.has(d)) days.push(d); }
+  if (!days.length) return toast('No working days to add in those dates (weekends, public holidays or already added)', 'error');
+  const ids = [];
+  for (const d of days) { const id = 'time-' + db.uid(); ids.push(id); await db.put('settings', { id, kind: 'time', ev: 'entry', who, role: myRole || 'owner', cat, date: d, mins, note, at: `${d}T12:00:00.000Z`, addedBy: me }); }
+  let calMsg = '';
+  if (cal) {
+    const title = `${TS_CATS[cat]}${who && who !== (lists.inspector || '') && !/@/.test(who) ? ' – ' + who : ''}`;
+    const notes = `${days.length} day${days.length === 1 ? '' : 's'} of ${TS_CATS[cat].toLowerCase()} recorded on the FSCF Ireland Ltd timesheet${note ? '. ' + note : ''}.`;
+    try {
+      const route = await calRoute();
+      if (!route) calMsg = googleHere() ? ' Not in Google Calendar: sign in with Google first (Home › Google).' : ' Not in Google Calendar: it can\'t be reached from here.';
+      else {
+        let res;
+        if (route.via === 'google') res = await gCalInsert({ title, notes, allDay: true, date: days[0], endDate: isoAdd(days[days.length - 1], 1) });
+        else {
+          const rr = await route.mcp.callTool('Google Calendar', 'create_event', { summary: title, description: notes, startTime: `${days[0]}T00:00:00`, endTime: `${isoAdd(days[days.length - 1], 1)}T00:00:00`, allDay: true });
+          const p = rr?.payload ?? rr ?? {}; res = { id: p.id || p.eventId || p.event?.id || '' };
+        }
+        for (const id of ids) { const x = await db.get('settings', id); if (x) await db.put('settings', { ...x, calId: res.id || '' }); }
+        calMsg = ' Added to your Google Calendar.';
+      }
+    } catch (err) { calMsg = ' Not in Google Calendar: ' + calErr(err); }
+  }
+  toast(`${days.length} day${days.length === 1 ? '' : 's'} of ${TS_CATS[cat].toLowerCase()} added (${fmtDate(days[0])}${days.length > 1 ? ' – ' + fmtDate(days[days.length - 1]) : ''}).${calMsg}`);
+  renderTimesheet();
+}
 // Leave box on the Timesheet page (owner, 29 Dec 2026)
 function leaveBox(l, who, canSet) {
   const d = (x) => `${x} day${x === 1 ? '' : 's'}`;
@@ -7478,15 +7511,20 @@ async function renderTimesheet() {
       title: 'Add time or leave',
       body: `${people.length > 1 ? `<label class="field"><span>Person</span><select name="who">${people.map((p) => `<option ${p === who ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>` : ''}
         <label class="field"><span>What</span><select name="cat">${Object.entries(TS_CATS).filter(([k]) => k !== 'job').map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
-        <label class="field"><span>Date</span><input name="date" type="date" value="${esc(today())}" required></label>
-        <label class="field"><span>Hours</span><input name="hours" inputmode="decimal" value="8" required></label>
+        <label class="field"><span>Date (first day)</span><input name="date" type="date" value="${esc(today())}" required></label>
+        <label class="field ts-lv-only"><span>Last day (for leave over several days)</span><input name="to" type="date"></label>
+        <label class="field"><span>Hours (each day)</span><input name="hours" inputmode="decimal" value="8" required></label>
+        <label class="check ts-lv-only"><input type="checkbox" name="cal" checked> Put it in my Google Calendar</label>
         <label class="field"><span>Note</span><input name="note" autocomplete="off" placeholder="e.g. NCT, toolbox talk, client meeting"></label>
-        <p class="small muted">For time you weren't signed in for. Annual leave, sick leave and public holidays show as Leave, not work.</p>`,
+        <p class="small muted">For time you weren't signed in for. Annual leave, sick leave and public holidays show as Leave, not work. Leave over several days is put on each weekday, skipping weekends and public holidays.</p>`,
       buttons: [{ label: 'Cancel', value: false }, { label: 'Add', value: true, kind: 'primary' }],
+      onOpen: (f) => { const sel = f.querySelector('[name=cat]'); const upd = () => f.querySelectorAll('.ts-lv-only').forEach((x) => { x.hidden = !TS_LEAVE.includes(sel.value); }); sel.onchange = upd; upd(); },
     });
     if (r.value !== true) return;
     const mins = Math.round(Number(String(r.data.hours || '').replace(',', '.')) * 60);
     if (!(mins > 0) || !r.data.date) return toast('Type the date and the hours', 'error');
+    if (TS_LEAVE.includes(r.data.cat) && r.data.to && r.data.to !== r.data.date) return addLeaveRange({ who: r.data.who || who, cat: r.data.cat, from: r.data.date, to: r.data.to, mins, note: r.data.note || '', cal: !!r.data.cal, me });
+    if (TS_LEAVE.includes(r.data.cat) && r.data.cal) { await addLeaveRange({ who: r.data.who || who, cat: r.data.cat, from: r.data.date, to: r.data.date, mins, note: r.data.note || '', cal: true, me }); return; }
     await db.put('settings', { id: 'time-' + db.uid(), kind: 'time', ev: 'entry', who: r.data.who || who, role: myRole || 'owner', cat: r.data.cat, date: r.data.date, mins, note: r.data.note || '', at: `${r.data.date}T12:00:00.000Z`, addedBy: me });
     toast(`${TS_CATS[r.data.cat]} added`);
     renderTimesheet();
@@ -16844,9 +16882,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.153.0';
+const VERSION_TAG = 'app v0.153.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Timesheet: a leave box shows annual leave left, sick days and public holidays for the year; the 2027 bank holidays are now Public holidays, not annual leave.';
+const WHATS_NEW = 'Timesheet › Add time or leave: book leave over several days in one go (weekends and public holidays skipped) and put it in your Google Calendar.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

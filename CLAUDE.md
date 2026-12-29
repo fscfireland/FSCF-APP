@@ -2988,3 +2988,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   holidays moved from 'annual' to 'bank' (Public holiday, not counted against annual leave): seedBankHols now makes 'bank' entries
   and, every start, turns any time-bh-* 'annual' entry whose note starts "Public holiday: " into 'bank' with putRaw (updatedAt kept).
   FSCF-TS-01 REV 2. GUIDE_REV 171. Live version 1798529506-d114 (next base_version).
+- v0.153.1 (29 Dec 2026, owner: "book that week off [Mon 19 Jul 2027] … added to my Google Calendar and taken off my leave days"):
+  Timesheet › Add time or leave: for leave types (TS_LEAVE) a "Last day" box and a ticked "Put it in my Google Calendar" (shown only
+  for leave). `addLeaveRange` in main.js: one entry per weekday from..to (weekends and dates with a public holiday / same-type entry
+  skipped), then ONE all-day Google Calendar event across them ("Annual leave", calRoute: Google sign-in on the web address, connector
+  in the Claude app; never guests); entries keep calId. Deleting an entry does not remove the calendar event. GUIDE_REV 172.
+  __qa.leaveRange. Live version 1798529771-7eee (next base_version).
