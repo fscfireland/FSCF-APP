@@ -70,6 +70,7 @@ import {
 } from './collections.js';
 import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, fileToDrive, driveDownload, driveError, DRIVE_REASONS, driveStatus, checkBackup, latestDriveBackup } from './backup.js';
 import { VAT_DRIVE_2026 } from './vat-drive-2026.js';
+import { rosMatch, rosNotes, rosLate, rosPeriod, ROS_REF } from './ros.js';
 import { VAT_REF, RC_NOTE, SUB_RC_NOTE, SUB_RC_RATE, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, ACCT_RULES, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf, vatYearPdf, vatBankPdf, mergePdfs, NOCLAIM_REF } from './vat.js';
 import { COMPANY as CO_INFO } from './compdocs.js';
 import { readChecklistFile, guessDefect, downloadChecklist } from './checkimport.js';
@@ -159,7 +160,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { editComp: (p) => editComp(p), scStatus: (p) => scStatus(p, today()),  leaveRange: (o) => addLeaveRange(o),  bankHols: () => seedBankHols(),  vehCheck: (v) => vehicleCheck(v), wxNow: (a, b) => weatherNow(a, b), vehPdf: (v, c) => vehiclePdf(v, c),  planTap: (x, y, m) => { mode = m || 'add'; return onPlanTap(x, y); },  wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, passportRows: () => passportRows(), labels: async (items, o) => Array.from(new Uint8Array(await (await labelsPdf(items, { base: appWebAddress(), logo: (lists.logoRound || BRAND_ROUND)?.data, ...o })).arrayBuffer())), sendPassports: () => sendPassports(), claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), docket: async (info) => Array.from(new Uint8Array(await (await (await import('./docket.js')).docketPdf(await pdfLists(), info)).output('blob').arrayBuffer())), vids: (o) => videosToDrive(o), vidsWaiting: async () => (await videosWaiting()).length, pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { rosPdf: async (y) => { const rr = (await rosRecs()).find((r) => r.year === y); const mm = rosMatch(rosOf(rr), await rosBank(y)); return Array.from(new Uint8Array(await (await vatYearPdf({ year: y, periods: [], ros: { ...mm, notes: rosNotes(mm), asAt: rr.asAt, late: (p) => rosLate(mm, p) } })).arrayBuffer())); }, editComp: (p) => editComp(p), scStatus: (p) => scStatus(p, today()),  leaveRange: (o) => addLeaveRange(o),  bankHols: () => seedBankHols(),  vehCheck: (v) => vehicleCheck(v), wxNow: (a, b) => weatherNow(a, b), vehPdf: (v, c) => vehiclePdf(v, c),  planTap: (x, y, m) => { mode = m || 'add'; return onPlanTap(x, y); },  wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, passportRows: () => passportRows(), labels: async (items, o) => Array.from(new Uint8Array(await (await labelsPdf(items, { base: appWebAddress(), logo: (lists.logoRound || BRAND_ROUND)?.data, ...o })).arrayBuffer())), sendPassports: () => sendPassports(), claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), docket: async (info) => Array.from(new Uint8Array(await (await (await import('./docket.js')).docketPdf(await pdfLists(), info)).output('blob').arrayBuffer())), vids: (o) => videosToDrive(o), vidsWaiting: async () => (await videosWaiting()).length, pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -563,7 +564,7 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'subcomp', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr', 'vat', 'vatPeriod', 'drawings', 'ownpaid', 'fuel', 'badges'].includes(state.view)) {
+    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'subcomp', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr', 'vat', 'vatPeriod', 'drawings', 'ownpaid', 'ros', 'fuel', 'badges'].includes(state.view)) {
       // the business side is the owner's only (roadmap 3)
       app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
       $('#back').onclick = back;
@@ -603,6 +604,7 @@ async function render() {
     else if (state.view === 'vatPeriod') await renderVatPeriod();
     else if (state.view === 'drawings') await renderDrawings();
     else if (state.view === 'ownpaid') await renderOwnPaid();
+    else if (state.view === 'ros') await renderRos();
     else if (state.view === 'claims') await renderClaims();
     else if (state.view === 'qpolicy') await renderQPolicy();
     else if (state.view === 'qfeedback') await renderQFeedback();
@@ -9421,6 +9423,7 @@ async function renderVat() {
       ${vatWebNote(y)}
       <div class="row-btns"><button type="button" class="btn" id="vat-chkall">${icon('cloud')} Check all ${y} Drive folders</button><button type="button" class="btn" id="vat-year">${icon('file')} ${y} year report (PDF)</button></div>
       <div class="doc-list"><button type="button" class="doc-row" id="vat-draws"><span class="q-main"><b>Wages & drawings</b><small>${draws.filter((l) => l.date.startsWith(String(y))).length} payments in ${y}, kept out of the VAT returns</small></span><span class="q-amt"><b>${esc(euro(draws.filter((l) => l.date.startsWith(String(y))).reduce((t, l) => t + (l.out || 0), 0)))}</b></span></button>
+        <button type="button" class="doc-row" id="vat-ros"><span class="q-main"><b>Revenue (ROS) record</b><small>VAT and RCT returns, payments and refunds as shown on ROS, matched to your bank</small></span><span class="q-amt">›</span></button>
         ${own.length ? `<button type="button" class="doc-row" id="vat-own"><span class="q-main"><b>Paid from your own money</b><small>${own.filter((l) => l.date.startsWith(String(y))).length} business costs in ${y} (personal account, credit card, cash), kept to one side</small></span><span class="q-amt"><b>${esc(euro(own.filter((l) => l.date.startsWith(String(y))).reduce((t, l) => t + (l.out || 0), 0)))}</b></span></button>` : ''}
         ${vatCapIn.length ? `<button type="button" class="doc-row vat-cap" id="vat-cap"><span class="q-main"><b>Capital you put in</b><small>${vatCapIn.length} payments in ${y} (money put straight into the business)</small></span><span class="q-amt"><b>${esc(euro(vatCapIn.reduce((t, c) => t + c.amount, 0)))}</b></span></button>` : ''}
         ${vatCapIn.length || vatBack.length ? `<button type="button" class="doc-row vat-cap" id="vat-back"><span class="q-main"><b>Capital returned to you</b><small>${vatBack.length} payments in ${y} (MONIES RETURNED on the FSCF tab)</small></span><span class="q-amt"><b>${esc(euro(vatBack.reduce((t, c) => t + c.amount, 0)))}</b></span></button>` : ''}</div>
@@ -9436,6 +9439,7 @@ async function renderVat() {
   $('#vat-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; await fillReceipts(rs, { lines }); renderVat(); };
   $('#vat-draws').onclick = () => go({ view: 'drawings' });
   if ($('#vat-own')) $('#vat-own').onclick = () => go({ view: 'ownpaid' });
+  $('#vat-ros').onclick = () => { state.rosY = y; go({ view: 'ros' }); };
   $$('.vat-cap').forEach((b) => (b.onclick = () => { state.ownY = y; go({ view: 'ownpaid' }); }));
   const checkAll = async (quiet) => {
     const keys = [1, 2, 3, 4, 5, 6].map((p) => `${y}-${p}`).filter((k) => vatFolderId(k) && lines.some((l) => periodOf(l.date) === k));
@@ -9548,7 +9552,12 @@ async function renderVat() {
         const back = (bk?.ledgerRows || []).filter((r) => /MONIES RETURNED|RETURN(ED)? MONIE/i.test(r.desc || '') && r.paid).map((r) => ({ date: r.date, desc: r.desc, amount: r.paid }));
         money = { capital: bk?.capitalIn || [], back, own: ow.reduce((t, l) => t + (l.out || 0), 0), ownN: ow.length };
       } catch { /* no workbook */ }
-      const blob = await vatYearPdf({ year: y, periods, links, contents, yearFolder, notes: yNotes, drawsBy, money, draws: dr.reduce((t, l) => t + (l.out || 0), 0), drawN: dr.length, own: ow.reduce((t, l) => t + (l.out || 0), 0), ownN: ow.length,
+      let ros = null;
+      try {
+        const rr = (await rosRecs()).find((r) => r.year === y);
+        if (rr) { const mm = rosMatch(rosOf(rr), rowsB.map((r) => ({ id: r.src?.id || r.id || 'b' + r.no, date: r.date, desc: r.desc, out: r.out, in: r.in, no: r.no }))); ros = { ...mm, notes: rosNotes(mm), asAt: rr.asAt, late: (p) => rosLate(mm, p) }; }
+      } catch { /* no ROS record */ }
+      const blob = await vatYearPdf({ year: y, periods, links, contents, yearFolder, notes: yNotes, drawsBy, money, ros, draws: dr.reduce((t, l) => t + (l.out || 0), 0), drawN: dr.length, own: ow.reduce((t, l) => t + (l.out || 0), 0), ownN: ow.length,
         bank: y === 2026 ? 'AIB business statements 11/03–03/12/2026 checked line by line against the FSCF tab on 24/12/2026: every line is in' : null });
       const rec = await addBlob(LIB, blob, `VAT year report ${y} ${today()}.pdf`, VAT_FOLDER, { vatYear: y });
       made.unshift(rec);
@@ -9639,6 +9648,92 @@ async function renderDrawings() {
 // Business costs paid from the owner's own money (personal AIB account, Tesco credit card, cash): the owner-funded
 // table under his FSCF tab ledger. Kept out of the VAT periods for now (owner, 23 Dec 2026: "kept to one side"), but
 // matched to receipts the same way, so he can see which have a receipt in the Drive VAT folders.
+// Revenue (ROS) record (owner, 29 Dec 2026): one synced owner-only settings row per year (kind 'vatDrive', id vatdrv-ros-<year>);
+// the figures he sent from ROS are built in from private/ros-2026.json and copied in once (newer rev wins)
+async function rosRecs() {
+  if (typeof __ROS__ !== 'undefined' && __ROS__ && !isOperative()) {
+    const id = `vatdrv-ros-${__ROS__.year}`;
+    const have = await db.getRaw('settings', id);
+    if ((have?.rev || 0) < (__ROS__.rev || 1)) await db.put('settings', { ...(have && !have.deleted ? have : {}), id, kind: 'vatDrive', ros: true, ...__ROS__, own: have?.own || [] });
+  }
+  return (await db.all('settings')).filter((x) => x.kind === 'vatDrive' && x.ros && !x.deleted);
+}
+const rosOf = (rec) => ({ ...rec, liab: [...(rec.liab || []), ...(rec.own || []).filter((x) => x.k === 'liab')], pays: [...(rec.pays || []), ...(rec.own || []).filter((x) => x.k === 'pay')], reps: [...(rec.reps || []), ...(rec.own || []).filter((x) => x.k === 'rep')] });
+// every bank line of a year (VAT lines, wages & drawings, own money) for the match
+async function rosBank(y) {
+  const { lines, draws, own } = await vatData();
+  return [...lines, ...draws, ...own].filter((l) => (l.date || '').startsWith(String(y)) || (l.date || '').startsWith(String(y + 1)));
+}
+async function renderRos() {
+  if (!priced()) return vatLocked('Revenue (ROS) record', renderRos);
+  const recs = await rosRecs();
+  const ys = [...new Set([...recs.map((r) => r.year), new Date().getFullYear()])].sort();
+  const y = state.rosY || ys[ys.length - 1];
+  const rec = recs.find((r) => r.year === y) || { id: `vatdrv-ros-${y}`, kind: 'vatDrive', ros: true, year: y, liab: [], pays: [], reps: [], own: [] };
+  const m = rosMatch(rosOf(rec), await rosBank(y));
+  const notes = rosNotes(m);
+  const sum = (xs, f) => xs.reduce((t, x) => t + (Number(f(x)) || 0), 0);
+  const vatPaid = sum(m.pays.filter((p) => p.tax === 'VAT'), (p) => p.amount); const rctPaid = sum(m.pays.filter((p) => p.tax === 'RCT'), (p) => p.amount);
+  const once = (xs) => xs.filter((p, i) => p.bank || !xs.slice(0, i).some((q) => q.tax === p.tax && q.from === p.from && q.amount === p.amount)); // a repayment ROS lists twice counts once unless both reached the bank
+  const vatBack = sum(once(m.reps).filter((p) => p.tax === 'VAT'), (p) => p.amount); const rctBack = sum(m.reps.filter((p) => p.tax === 'RCT'), (p) => p.amount);
+  const found = [...m.pays, ...m.reps].filter((p) => p.bank).length; const all = m.pays.length + m.reps.length;
+  const d8 = (d) => (d ? fmtDate(d) : '');
+  const bankTxt = (b) => (b ? `<span class="vat-chip green">On the bank</span><small class="keep-case">${esc(d8(b.date))} · ${esc(cleanDesc(b.desc || ''))}</small>` : '<span class="vat-chip red">Not found on the bank</span>');
+  const mine = (x) => (rec.own || []).some((o) => o.id === x.id);
+  const lRow = (l) => `<div class="doc-row ros-row${mine(l) ? ' ros-own' : ''}" data-id="${esc(l.id || '')}"><span class="q-main"><b>${esc(l.tax)} · ${esc(l.type)}</b><small>Period ${esc(rosPeriod(l))} · due ${esc(d8(l.due))}${Number(l.bal) ? ` · <b>balance ${esc(euro(l.bal))}</b>` : ''}</small></span><span class="q-amt"><b>${esc(euro(l.liab))}</b><small>paid ${esc(euro(l.coll))}</small></span></div>`;
+  const pRow = (p) => { const late = rosLate(m, p); return `<div class="doc-row ros-row${mine(p) ? ' ros-own' : ''}" data-id="${esc(p.id || '')}"><span class="q-main"><b>${esc(p.tax)} · receipt ${esc(p.rcpt || '–')}</b><small>Period ${esc(rosPeriod(p))} · paid ${esc(d8(p.date))}${late ? ` · ${late} day${late === 1 ? '' : 's'} after the ROS due date` : ''}</small>${bankTxt(p.bank)}</span><span class="q-amt"><b>${esc(euro(p.amount))}</b></span></div>`; };
+  const rRow = (p) => `<div class="doc-row ros-row${mine(p) ? ' ros-own' : ''}" data-id="${esc(p.id || '')}"><span class="q-main"><b>${esc(p.tax)} · ${esc(p.type)}</b><small>Period ${esc(rosPeriod(p))}</small>${bankTxt(p.bank)}</span><span class="q-amt"><b>${esc(euro(p.amount))}</b></span></div>`;
+  const byP = (a, b) => (b.to || b.date || '').localeCompare(a.to || a.date || '');
+  app.innerHTML = `
+    <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Revenue (ROS) record</b><small>Returns, payments and refunds · matched to the bank</small></div></header>
+    <main class="page">
+      ${ys.length > 1 ? `<div class="seg vat-years">${ys.map((v) => `<button type="button" class="${v === y ? 'on' : ''}" data-y="${v}">${v}</button>`).join('')}</div>` : ''}
+      <section class="panel vat-sum"><div class="vat-tiles">
+        <div><small>VAT paid to Revenue</small><b>${esc(euro(vatPaid))}</b><small>${m.pays.filter((p) => p.tax === 'VAT').length} payments</small></div>
+        <div><small>VAT refunded to you</small><b>${esc(euro(vatBack))}</b><small>${once(m.reps).filter((p) => p.tax === 'VAT').length} repayments${once(m.reps).length < m.reps.length ? ' (a repeat on ROS counted once)' : ''}</small></div>
+        <div><small>RCT paid to Revenue</small><b>${esc(euro(rctPaid))}</b><small>${m.pays.filter((p) => p.tax === 'RCT').length} payments</small></div>
+        <div><small>RCT refunded</small><b>${esc(euro(rctBack))}</b><small>${m.reps.filter((p) => p.tax === 'RCT').length} refunds</small></div>
+        <div class="${found < all ? 'bad' : ''}"><small>Found on the bank</small><b>${found} of ${all}</b><small>payments + refunds</small></div>
+      </div>${rec.asAt ? `<p class="small muted">From ROS, information correct as at ${esc(d8(rec.asAt))}. Lines you add here are marked.</p>` : ''}</section>
+      ${notes.length ? `<section class="panel ros-notes"><h3 class="sec-h" style="margin-top:0">For the accountant (${notes.length})</h3><ul>${notes.map((n) => `<li class="keep-case">${esc(n)}</li>`).join('')}</ul></section>` : ''}
+      <div class="row-btns"><button type="button" class="btn" id="ros-add">${icon('plus')} Add a line from ROS</button></div>
+      <details class="fold" open><summary><b>Returns and what was due (${m.liab.length})</b></summary><div class="doc-list">${m.liab.slice().sort(byP).map(lRow).join('') || '<p class="small muted">None yet.</p>'}</div></details>
+      <details class="fold" open><summary><b>Payments to Revenue (${m.pays.length})</b></summary><div class="doc-list">${m.pays.slice().sort(byP).map(pRow).join('') || '<p class="small muted">None yet.</p>'}</div></details>
+      <details class="fold" open><summary><b>Refunds from Revenue (${m.reps.length})</b></summary><div class="doc-list">${m.reps.slice().sort(byP).map(rRow).join('') || '<p class="small muted">None yet.</p>'}</div></details>
+      <p class="small muted">How the bank match works: a payment is matched to a bank payment of the same amount within 7 days of the date ROS shows; a refund (ROS gives no date) to a bank credit of the same amount after the period ended. Each bank line is used once. The bank lines come from your workbook's FSCF tab and any AIB statements loaded. It is in the year report too (VAT returns › year report).</p>
+      <p class="small muted keep-case">${esc(ROS_REF)}</p>
+    </main>`;
+  $('#back').onclick = back;
+  $$('.vat-years button').forEach((b) => (b.onclick = () => { state.rosY = Number(b.dataset.y); renderRos(); }));
+  $('#ros-add').onclick = async () => { if (await rosAddLine(rec)) renderRos(); };
+  $$('.ros-own').forEach((r) => (r.onclick = async () => {
+    if (!(await confirmBox('Remove this line?', 'It is a line you added by hand.', 'Remove', true))) return;
+    await db.put('settings', { ...rec, own: (rec.own || []).filter((o) => o.id !== r.dataset.id) }); renderRos();
+  }));
+}
+async function rosAddLine(rec) {
+  const r = await dialog({
+    title: 'Add a line from ROS',
+    body: `<p class="small muted">Copy it from ROS › Revenue Record (statement, payments or repayments).</p>
+      <div class="field"><label>What it is</label><select name="k"><option value="pay">Payment to Revenue</option><option value="rep">Refund / repayment from Revenue</option><option value="liab">Return / what was due</option></select></div>
+      <div class="field"><label>Tax</label><select name="tax"><option>VAT</option><option>RCT</option><option>Income tax</option><option>Corporation tax</option><option>PAYE</option><option>Other</option></select></div>
+      <div class="field"><label>Type (as on ROS)</label><input name="type" placeholder="e.g. VAT3 Return, Return, Repayment"></div>
+      <div class="info-grid"><div class="field"><label>Period from</label><input type="date" name="from"></div><div class="field"><label>Period to</label><input type="date" name="to"></div></div>
+      <div class="info-grid"><div class="field"><label>Amount € (liability for a return)</label><input name="amount" inputmode="decimal"></div><div class="field"><label>Paid / collected €</label><input name="coll" inputmode="decimal" placeholder="returns only"></div></div>
+      <div class="info-grid"><div class="field"><label>Date lodged / due</label><input type="date" name="date"></div><div class="field"><label>Receipt no.</label><input name="rcpt"></div></div>`,
+    buttons: [{ label: 'Cancel', value: null }, { label: 'Add', value: 'ok', kind: 'primary' }],
+  });
+  if (r?.value !== 'ok') return false;
+  const f = r.data || {}; const n = (v) => Math.round((Number(String(v || '').replace(/[€,\s]/g, '')) || 0) * 100) / 100;
+  if (!n(f.amount) && f.k !== 'liab') { toast('Type the amount'); return false; }
+  const id = 'ros-' + db.uid();
+  const line = f.k === 'liab' ? { id, k: 'liab', tax: f.tax, type: f.type || 'Return', from: f.from, to: f.to, liab: n(f.amount), coll: n(f.coll), bal: Math.round((n(f.amount) - n(f.coll)) * 100) / 100, due: f.date }
+    : f.k === 'rep' ? { id, k: 'rep', tax: f.tax, type: f.type || 'Repayment', from: f.from, to: f.to, amount: n(f.amount) }
+      : { id, k: 'pay', tax: f.tax, rcpt: f.rcpt, from: f.from, to: f.to, amount: n(f.amount), date: f.date };
+  await db.put('settings', { ...rec, own: [...(rec.own || []), line] });
+  toast('Added'); return true;
+}
+
 async function renderOwnPaid() {
   if (!priced()) return vatLocked('Paid from your own money', renderOwnPaid);
   const { own, rcpts } = await vatData();
@@ -17021,9 +17116,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.154.1';
+const VERSION_TAG = 'app v0.155.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Every door has a Standard recommendations tick: hold open / free swing device tested manually, weekly fire alarm activation by the client.';
+const WHATS_NEW = 'VAT returns › Revenue (ROS) record: your VAT and RCT returns, payments and refunds from ROS, each matched to your bank, with points for the accountant (also in the year report).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

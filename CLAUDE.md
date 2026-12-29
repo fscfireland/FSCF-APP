@@ -3022,3 +3022,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   door checks (kit base fd, not call-out), unticked by default, door.stdRecs {key: bool}. More standard recommendations = add rows
   to STD_RECS. GUIDE_REV 174 (new entry Recommended actions).
   Live version 1798541875-8575 (next base_version).
+- v0.155.0 (29 Dec 2026, owner sent 3 ROS screenshots: "recorded for my end of year and cross reference with my bank accounts"):
+  REVENUE (ROS) RECORD. Figures (statement: returns / liabilities with due dates, payments lodged with receipt numbers,
+  repayments; information correct as at 24/12/2026) in private/ros-2026.json (gitignored; the tax reg no. is NOT kept), built
+  in as __ROS__ and copied once into a synced settings row id vatdrv-ros-<year>, kind 'vatDrive' + ros: true (already owner
+  only in sync.js and the database: no new SQL); a newer `rev` in the file re-copies it, keeping the owner's own lines (`own`).
+  `src/ros.js`: rosMatch (payment = bank debit same amount within 7 days of the date lodged; refund = bank credit same amount
+  after the period ended; each bank line once; Revenue-looking descriptions preferred), rosNotes (paid twice + its refund, a
+  repayment ROS lists twice, a credit balance left with Revenue, payments / refunds not found on the bank), rosLate (days after
+  the ROS due date). VAT page card #vat-ros → view 'ros' (renderRos: tiles VAT / RCT paid and refunded, found on the bank n of m,
+  For the accountant list, folds Returns / Payments / Refunds with bank match, "Add a line from ROS" for later periods, own
+  lines removable). Year report (vatYearPdf `ros`): Revenue tables + points, bank line numbers. 2026 points: RCT Aug €198 paid
+  twice (receipts 8595 / 8596, €198 refund on ROS); RCT Apr €2,150 collected against €0 (credit with Revenue); VAT Mar–Apr
+  €7,042 repayment listed twice on ROS (tile counts it once unless both reach the bank). Matching = FSCF practice, source to be
+  confirmed. GUIDE_REV 175. Live version 1798551427-990c (next base_version).

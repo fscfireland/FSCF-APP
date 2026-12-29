@@ -154,6 +154,7 @@ const SPEC = [
   ['Business tab › Fuel', { go: { view: 'bizhub' }, sel: '#bh-fuel' }],
   ['Business tab › VAT returns', { go: { view: 'bizhub' }, sel: '#bh-vat' }],
   ['Business tab › VAT returns › Period page', { go: { view: 'vat' }, sel: '#vat-photo' }],
+  ['Business tab › VAT returns › Revenue (ROS) record', { go: { view: 'vat' }, sel: '#vat-ros' }],
   ['Business tab › Purchase orders', { go: { view: 'bizhub' }, sel: '#bh-pos' }],
   ['Business tab › Purchase orders › Approve and number', { go: { view: 'po', poId: 'po-gs-d' }, sel: '#po-approve' }],
   ['Business tab › Purchase orders › Email to supplier', { go: { view: 'po', poId: 'po-gs-a' }, sel: '#po-mail' }],

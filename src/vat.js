@@ -384,7 +384,7 @@ export async function vatPackPdf({ key, ms, sales, sums, notes = '' }) {
 }
 // the whole year in one report: every period's figures side by side, totals, what is still missing, for the accountant
 // (owner, 24 Dec 2026: "can a report be generated from that VAT returns page")
-export async function vatYearPdf({ year, periods, links = {}, contents = [], yearFolder = '', drawsBy = {}, draws = 0, drawN = 0, own = 0, ownN = 0, bank = null, notes = '', money = null }) {
+export async function vatYearPdf({ year, periods, links = {}, contents = [], yearFolder = '', drawsBy = {}, draws = 0, drawN = 0, own = 0, ownN = 0, bank = null, notes = '', money = null, ros = null }) {
   const JsPDF = await loadJsPdf();
   const doc = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
   capsPdf(doc);
@@ -450,6 +450,20 @@ export async function vatYearPdf({ year, periods, links = {}, contents = [], yea
     y += 8;
   }
   const no = (x) => (x.lineNo ? String(x.lineNo) : '');
+  if (ros && (ros.liab.length || ros.pays.length || ros.reps.length)) {
+    // Revenue (ROS) record (owner, 29 Dec 2026): returns, payments and refunds as on ROS, each matched to a numbered bank line
+    const per = (x) => (x.from && x.to ? `${fmt(x.from)} – ${fmt(x.to)}` : '');
+    const bk = (b) => (b ? `Bank line ${b.no || ''} · ${fmt(b.date)}` : 'NOT FOUND ON THE BANK');
+    if (y > 150) { doc.addPage(); y = 30; }
+    tbl(doc, y, ['Revenue (ROS): return', 'Period', 'Due', 'Liability', 'Paid', 'Balance'], ros.liab.slice().sort((a, b) => (a.to || '').localeCompare(b.to || '')).map((l) => [`${l.tax} · ${l.type}`, per(l), fmt(l.due), euro(l.liab), euro(l.coll), euro(l.bal)]), { 3: num, 4: num, 5: num });
+    y = doc.lastAutoTable.finalY + 4;
+    tbl(doc, y, ['Payment to Revenue', 'Period', 'Paid on', '€', 'On the bank'], ros.pays.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map((p) => [`${p.tax} · receipt ${p.rcpt || '–'}${ros.late?.(p) ? ` (${ros.late(p)} days after due)` : ''}`, per(p), fmt(p.date), euro(p.amount), bk(p.bank)]), { 3: num });
+    y = doc.lastAutoTable.finalY + 4;
+    if (ros.reps.length) { tbl(doc, y, ['Refund from Revenue', 'Period', '€', 'On the bank'], ros.reps.map((p) => [`${p.tax} · ${p.type}`, per(p), euro(p.amount), bk(p.bank)]), { 2: num }); y = doc.lastAutoTable.finalY + 4; }
+    if (ros.notes?.length) { tbl(doc, y, ['Revenue: points for the accountant'], ros.notes.map((n) => [n]), {}); y = doc.lastAutoTable.finalY + 2; }
+    doc.setFontSize(7.5); doc.setTextColor(...GREY); doc.text(doc.splitTextToSize(`From ROS, Revenue Record${ros.asAt ? ', information correct as at ' + fmt(ros.asAt) : ''}. Bank match: same amount within 7 days of the date paid (refunds: a credit after the period ended); bank line numbers as in the bank lines report. Revenue and the accountant confirm the tax position.`, W - 24), 12, y + 2);
+    y += 10;
+  }
   const acc = periods.flatMap((p) => p.ms.filter((x) => x.acctNote).map((x) => [no(x), periodShort(p.key), `${x.payee || cleanDesc(x.desc)} – ${x.acctNote}`, fmt(x.date), euro(x.out)]));
   if (acc.length) { tbl(doc, y, ['Bank line', 'Period', 'For the accountant', 'Date', '€ paid'], acc, { 0: { cellWidth: 18, halign: 'right' }, 1: { cellWidth: 26 }, 3: { cellWidth: 24 }, 4: { halign: 'right', cellWidth: 26 } }); y = doc.lastAutoTable.finalY + 6; }
   const miss = periods.flatMap((p) => p.ms.filter((x) => x.st === 'missing').map((x) => [no(x), periodShort(p.key), `${x.payee || cleanDesc(x.desc)}${x.note ? ' – ' + x.note : ''}`, fmt(x.date), euro(x.out)]));
