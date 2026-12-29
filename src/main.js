@@ -40,7 +40,7 @@ Object.assign(QM_Q, DMP_Q, FAEM_Q, EXFS_Q); // damper check materials per questi
 import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SEED_STOCK4, STOCK4_SRC, SEED_STOCK5, STOCK5_SRC, SUP_DETAILS, RT_STOCK, RT_SUPPLIER, RT_ITEMS, RT_PRICES, RT_SRC, STOCK_CATS, guessStockCat, NAME_ORDER } from './stock-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
-import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
+import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, leaveYear, LEAVE_DEFAULT_DAYS, SICK_STAT_DAYS, LEAVE_REF, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
 import { ITEMS as VEH_ITEMS, FORM_REF as VEH_REF, DAILY_REF as VEH_DAILY, DEFECT_REF as VEH_DEFECT, STATUS_LABEL as VEH_STATUS, DATE_FIELDS as VEH_DATES, vehicleStatus, vehicleDates, vehicleKm, vehicleKmDue, SERVICE_KM_WARN, vehiclePdf, localDay } from './vehicles.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { stockPdf, toolsPdf, docRegisterPdf, materialsPdf, mfaRecoveryPdf } from './listpdf.js';
@@ -4064,6 +4064,9 @@ const BH_2027 = [['2027-01-01', "New Year's Day"], ['2027-02-01', "St Brigid's D
   ['2027-08-02', 'August bank holiday'], ['2027-10-25', 'October bank holiday'],
   ['2027-12-27', 'Christmas Day (Sat 25 Dec), day off in lieu'], ['2027-12-28', "St Stephen's Day (Sun 26 Dec), day off in lieu"]];
 async function seedBankHols() {
+  // owner, 29 Dec 2026: the 2027 bank holidays move from Annual leave to the Public holiday type (they are not taken from annual leave)
+  // (every start, keeping updatedAt, so a copy that arrives later from a device on the older version is changed too)
+  if (!isOperative()) for (const x of await db.all('settings')) if (x.id.startsWith('time-bh-') && x.cat === 'annual' && /^Public holiday: /.test(x.note || '')) await db.putRaw('settings', { ...x, cat: 'bank', note: x.note.replace(/^Public holiday: /, '') });
   if (lists.bankHol2027 || isOperative()) return;
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
@@ -4073,12 +4076,12 @@ async function seedBankHols() {
   let n = 0;
   for (const [date, name] of BH_2027) {
     const id = 'time-bh-' + date;
-    if (await db.get('settings', id) || have.has(date + '|' + who + '|annual')) continue;
-    await db.put('settings', { id, kind: 'time', ev: 'entry', who, role: myRole || 'owner', cat: 'annual', date, mins: 480, note: 'Public holiday: ' + name, at: `${date}T12:00:00.000Z`, addedBy: 'App (2027 public holidays)' });
+    if (await db.get('settings', id) || have.has(date + '|' + who + '|bank')) continue;
+    await db.put('settings', { id, kind: 'time', ev: 'entry', who, role: myRole || 'owner', cat: 'bank', date, mins: 480, note: name, at: `${date}T12:00:00.000Z`, addedBy: 'App (2027 public holidays)' });
     n++;
   }
   await saveLists({ bankHol2027: true });
-  if (n) toast(`${n} public holidays in 2027 put on your timesheet as annual leave`);
+  if (n) toast(`${n} public holidays in 2027 put on your timesheet`);
 }
 async function seedTools() {
   if (lists.toolSeed1 || isOperative()) return;
@@ -7412,7 +7415,21 @@ async function sheetFor(who, from) {
   const me = await whoAmINow();
   const ownerName = lists.inspector || 'Owner';
   const mine = (sv) => (sv.startedBy || '') === who || (!isOperative() && who === me && (!sv.startedBy || sv.startedBy === ownerName));
-  return weekSheet({ who, events: await timeRows(), projects: await db.all('projects'), plans: await db.all('plans'), from, mine });
+  const events = await timeRows();
+  const sh = weekSheet({ who, events, projects: await db.all('projects'), plans: await db.all('plans'), from, mine });
+  sh.leaveYear = leaveYear(events, who, new Date(from).getFullYear(), lists.leaveAllow?.[who]?.[new Date(from).getFullYear()], today());
+  return sh;
+}
+// Leave box on the Timesheet page (owner, 29 Dec 2026)
+function leaveBox(l, who, canSet) {
+  const d = (x) => `${x} day${x === 1 ? '' : 's'}`;
+  return `<div class="ts-leave doc-list">
+    <div class="doc-row"><span class="q-main"><b>Annual leave ${esc(l.year)}</b><small>${d(l.allow)} a year · taken ${d(l.annualTaken)} · booked ${d(l.annualBooked)}</small></span><span class="ts-lv-left ${l.left < 0 ? 'is-over' : ''}"><b>${l.left}</b><small>left</small></span>${canSet ? `<button type="button" class="btn sm ghost" id="ts-allow" data-who="${esc(who)}" data-y="${esc(l.year)}">Set</button>` : ''}</div>
+    ${l.left < 0 ? `<p class="small ts-lv-warn">Booked leave is ${d(-l.left)} over the allowance.</p>` : ''}
+    <div class="doc-row"><span class="q-main"><b>Sick days ${esc(l.year)}</b><small>Statutory sick pay: up to ${SICK_STAT_DAYS} days a year</small></span><span class="ts-lv-left"><b>${l.sickTaken}</b><small>taken</small></span></div>
+    <div class="doc-row"><span class="q-main"><b>Public holidays ${esc(l.year)}</b><small>${l.nextBank ? 'Next: ' + esc(fmtDate(l.nextBank)) : 'None left this year'} · not taken from annual leave</small></span><span class="ts-lv-left"><b>${l.bankTaken + l.bankBooked}</b><small>days</small></span></div>
+    <details class="ts-lv-ref"><summary class="small muted">Where these figures come from</summary><p class="small muted">${esc(LEAVE_REF)}</p></details>
+  </div>`;
 }
 async function renderTimesheet() {
   const me = await whoAmINow();
@@ -7432,6 +7449,7 @@ async function renderTimesheet() {
       <div class="row-btns"><button type="button" class="btn sm" id="ts-prev">${icon('back')} Week before</button><button type="button" class="btn sm" id="ts-next">Week after</button><button type="button" class="btn sm" id="ts-add">${icon('plus')} Add time or leave</button><button type="button" class="btn sm primary" id="ts-pdf">${icon('report')} PDF</button><button type="button" class="btn sm" id="ts-satrem">${icon('clock')} Saturday reminder</button>${isOperative() ? '' : `<button type="button" class="btn sm" id="ts-drive">${icon('cloud')} Save to Drive</button>`}</div>
       ${isOperative() ? '' : `<p class="small muted ts-driveline" id="ts-driveline">${await tsDriveLine()}</p>`}
       <div class="ts-tot"><span><b>${hm(sh.signed)}</b><small>Signed in</small></span><span><b>${hm(sh.brk)}</b><small>Breaks</small></span><span><b>${hm(sh.paid)}</b><small>Paid</small></span><span><b>${hm(sh.leave)}</b><small>Leave</small></span><span><b>${hm(sh.svc)}</b><small>On site work</small></span></div>
+      ${leaveBox(sh.leaveYear, who, !isOperative())}
       <div class="doc-list">${sh.days.map((d, di) => { const t = (x) => new Date(x).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }); const dur = (a, b) => hm(Math.max(0, Date.parse(b) - Date.parse(a))); return `<div class="doc-row ts-day"><span class="q-main"><b>${esc(d.date.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'short' }))}</b>
         ${[...d.spans.map((s, si) => [s.start, `<small class="ts-span">${t(s.start)}–${s.outEv || s.switched ? t(s.end) : 'not signed out'} · ${esc(catLabel(s.inEv))} · ${dur(s.start, s.end)}${canEdit ? ` <button type="button" class="link-btn ts-edit" data-d="${di}" data-s="${si}">Edit</button>` : ''}</small>${s.orig ? `<small class="ts-orig">${esc(origNote(s.orig))}</small>` : ''}`]), ...d.work.map((w) => [w.start, `<small>${t(w.start)}–${t(w.end)} · On site work: ${esc(w.site)}${w.drawing ? ' › ' + esc(w.drawing) : ''} · ${dur(w.start, w.end)}</small>`])].sort((a, b) => a[0].localeCompare(b[0])).map((r) => r[1]).join('') || (d.entries.length ? '' : '<small>Not signed in</small>')}
         ${d.entries.map((e) => `<small class="ts-entry">${esc(TS_CATS[e.cat] || 'Other')} · ${hm((Number(e.mins) || 0) * 60000)} (added)${e.note ? ' · ' + esc(e.note) : ''} <button type="button" class="link-btn ts-del" data-id="${esc(e.id)}">Remove</button></small>`).join('')}
@@ -7443,6 +7461,16 @@ async function renderTimesheet() {
     </main>`;
   $('#back').onclick = back;
   $('#ts-who')?.addEventListener('change', (e) => { state.tsWho = e.target.value; renderTimesheet(); });
+  $('#ts-allow')?.addEventListener('click', async (e) => {
+    const { who: w, y } = e.currentTarget.dataset;
+    const cur = lists.leaveAllow?.[w]?.[y];
+    const r = await dialog({ title: `Annual leave ${y}`, body: `<p class="small">${esc(w)}</p><label class="field"><span>Days a year</span><input name="d" inputmode="decimal" value="${esc(cur ?? LEAVE_DEFAULT_DAYS)}"></label><p class="small muted">The legal minimum for a full-time, 5-day week is 20 days (Organisation of Working Time Act 1997, s.19(1)(a)). Public holidays come on top.</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }] });
+    if (r.value !== true) return;
+    const n = Number(String(r.data.d || '').replace(',', '.'));
+    if (!(n >= 0)) return toast('Type the number of days', 'error');
+    const all = { ...(lists.leaveAllow || {}) }; all[w] = { ...(all[w] || {}), [y]: n };
+    await saveLists({ leaveAllow: all }); toast('Annual leave saved'); renderTimesheet();
+  });
   $('#ts-prev').onclick = () => { state.tsFrom = new Date(from.getTime() - 7 * 864e5).toISOString(); renderTimesheet(); };
   $('#ts-next').onclick = () => { state.tsFrom = new Date(from.getTime() + 7 * 864e5).toISOString(); renderTimesheet(); };
   $('#ts-add').onclick = async () => {
@@ -16816,9 +16844,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.152.1';
+const VERSION_TAG = 'app v0.153.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Every 2027 public holiday is now on your timesheet as annual leave (8 hours each).';
+const WHATS_NEW = 'Timesheet: a leave box shows annual leave left, sick days and public holidays for the year; the 2027 bank holidays are now Public holidays, not annual leave.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

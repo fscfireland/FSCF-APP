@@ -52,7 +52,7 @@ export const STATIC_DOCS = [
   { key: 'frm-ftpl-postinst', no: 'FSCF-FRM-02', group: 'frm', title: 'Form: post-installation checklist', revs: r0() },
   { key: 'frm-ftpl-handover', no: 'FSCF-FRM-03', group: 'frm', title: 'Form: installation handover', revs: r0() },
   // other documents
-  { key: 'oth-ts', no: 'FSCF-TS-01', group: 'oth', title: 'Weekly timesheet', revs: [...r0(), [1, '2026-12-12', 'Edited lines now say who changed them and when']] },
+  { key: 'oth-ts', no: 'FSCF-TS-01', group: 'oth', title: 'Weekly timesheet', revs: [...r0(), [1, '2026-12-12', 'Edited lines now say who changed them and when'], [2, '2026-12-29', 'Leave for the year (annual leave left, sick days, public holidays) added with references']] },
   { key: 'oth-stock', no: 'FSCF-LST-01', group: 'oth', title: 'Stock list', revs: r0() },
   { key: 'oth-tools', no: 'FSCF-LST-02', group: 'oth', title: 'Tools list', revs: r0() },
   { key: 'oth-note', no: 'FSCF-NOTE-01', group: 'oth', title: 'Voice note (tidied PDF)', revs: r0() },

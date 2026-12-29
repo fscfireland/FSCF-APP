@@ -3355,3 +3355,14 @@ details.rep-intro[open] > summary { margin-bottom: 12px; }
 .pp-contact { display: grid; gap: 8px; margin: 8px 0 12px; }
 .pp-contact .btn { justify-content: center; }
 .pp-contact a.btn { text-decoration: none; }
+/* v0.153.0 leave box on the Timesheet page */
+.ts-leave { margin: 12px 0 14px; }
+.ts-leave .doc-row { display: flex; align-items: center; gap: 10px; }
+.ts-leave .q-main { flex: 1; min-width: 0; }
+.ts-lv-left { display: flex; flex-direction: column; align-items: center; min-width: 48px; }
+.ts-lv-left b { font-size: 20px; line-height: 1.1; }
+.ts-lv-left small { font-size: 11px; color: var(--muted); }
+.ts-lv-left.is-over b { color: var(--st-fail, #c0392b); }
+.ts-lv-warn { color: var(--st-fail, #c0392b); margin: 4px 0; }
+.ts-leave > p.muted { font-size: 11px; margin: 6px 0 0; }
+.ts-lv-ref { margin-top: 6px; } .ts-lv-ref summary { cursor: pointer; padding: 6px 0; }

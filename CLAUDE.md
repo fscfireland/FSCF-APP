@@ -2978,3 +2978,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Monday in Feb unless 1 Feb is a Friday); Easter Monday 29/03/2027. Christmas / St Stephen's 2027 are Sat / Sun → leave on Mon 27 and
   Tue 28 Dec (FSCF practice, days off in lieu). 8 h = the Add time default. __qa.bankHols.
   Live version 1798528962-6c3f (next base_version).
+- v0.153.0 (29 Dec 2026, owner: "how many annual leave days and sick days I have … without bloating the home screen" + "check
+  the statutory sick leave, I think it could be 7"): LEAVE BOX on the Timesheet page only (Home unchanged). timesheet.js leaveYear
+  (per person + year from the week shown: allowance, annual taken (date ≤ today) / booked (future), left, sick days, public
+  holidays + next one; days = leave minutes ÷ 480), leaveLine (printed on the weekly timesheet PDF with LEAVE_REF),
+  LEAVE_DEFAULT_DAYS 20 (OWT Act 1997 s.19(1)(a), checked), SICK_STAT_DAYS 5 (Sick Leave Act 2022 s.5 + S.I. No. 10 of 2024,
+  checked on the Irish Statute Book: the Act's revised list to 14 Dec 2026 shows no later order; NOT 7 — the planned rise to 7 / 10
+  was paused). main.js leaveBox + #ts-allow "Set" (owner) → lists.leaveAllow[who][year]; sheetFor adds sh.leaveYear. The 2027 bank
+  holidays moved from 'annual' to 'bank' (Public holiday, not counted against annual leave): seedBankHols now makes 'bank' entries
+  and, every start, turns any time-bh-* 'annual' entry whose note starts "Public holiday: " into 'bank' with putRaw (updatedAt kept).
+  FSCF-TS-01 REV 2. GUIDE_REV 171. Live version 1798529506-d114 (next base_version).

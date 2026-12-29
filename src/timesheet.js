@@ -179,8 +179,40 @@ export async function timesheetPdf(sheet, { jsPDF, capsPdf }) {
     doc.autoTable({ startY: y, margin: { left: M, right: M }, theme: 'grid', tableWidth: 90, head: [['Time by activity (before breaks)', 'Hours']], body: catRows.concat([['Breaks deducted', hm(sheet.brk)]]), styles: { fontSize: 8, cellPadding: 1.4 }, headStyles: { fillColor: [35, 40, 45], textColor: 255 }, columnStyles: { 1: { cellWidth: 20, halign: 'right' } } });
     y = doc.lastAutoTable.finalY + 6;
   }
+  if (sheet.leaveYear) {
+    if (y > 260) { doc.addPage(); y = 18; }
+    doc.setFontSize(9); doc.setTextColor(30, 30, 30);
+    for (const ln of doc.splitTextToSize(leaveLine(sheet.leaveYear), 182)) { doc.text(ln, M, y); y += 4.2; }
+    doc.setFontSize(7); doc.setTextColor(90, 90, 90);
+    for (const ln of doc.splitTextToSize(LEAVE_REF, 182)) { doc.text(ln, M, y); y += 3.4; }
+    y += 3;
+  }
   doc.setFontSize(8); doc.setTextColor(90, 90, 90);
   for (const ln of doc.splitTextToSize(`Signed = signed in to signed out, plus time added by hand. Paid = signed minus breaks. Leave = annual leave, sick leave and public holidays added by hand. On site work = time on services started in the FSCF Ireland Ltd app (from each service's own work sessions). Lines marked Edited or Added by hand were changed by hand in the app; Edited shows what was recorded first. ${TS_NOTE}`, 182)) { doc.text(ln, M, y); y += 3.8; }
   stampDoc(doc, 'oth-ts');
   return doc.output('blob');
+}
+
+// Leave counter for one person and year (owner, 29 Dec 2026). A leave entry's hours ÷ 8 = days (8 h = the Add time default).
+// Annual leave minimum: Organisation of Working Time Act 1997, s.19(1)(a), 4 working weeks (20 days for a 5-day week) in a leave
+// year with at least 1,365 hours worked. Public holidays are a separate entitlement (s.21, Schedule 2). Statutory sick leave:
+// Sick Leave Act 2022, s.5 (after 13 weeks' service, medical certificate), 5 days from 1 Jan 2024 (S.I. No. 10 of 2024; no later
+// order on the Irish Statute Book, revised to 14 Dec 2026).
+export const LEAVE_DEFAULT_DAYS = 20;
+export const SICK_STAT_DAYS = 5;
+export const LEAVE_REF = 'Annual leave minimum: Organisation of Working Time Act 1997, s.19(1)(a) (4 working weeks). Public holidays are extra (s.21, Schedule 2). Statutory sick leave: Sick Leave Act 2022, s.5, 5 days a year from 1 Jan 2024 (S.I. No. 10 of 2024), after 13 weeks\u2019 service with a medical certificate. A day = 8 hours of leave (FSCF practice).';
+export function leaveYear(events, who, year, allow, todayIso) {
+  const y = String(year);
+  const rows = events.filter((e) => e.kind === 'time' && e.ev === 'entry' && !e.void && e.who === who && String(e.date || '').startsWith(y));
+  const days = (cat, past) => rows.filter((e) => e.cat === cat && (past ? e.date <= todayIso : e.date > todayIso)).reduce((a, e) => a + (Number(e.mins) || 0) / 480, 0);
+  const r = (x) => Math.round(x * 10) / 10;
+  const a = Number(allow) >= 0 && allow !== '' && allow != null ? Number(allow) : LEAVE_DEFAULT_DAYS;
+  const out = { year: y, allow: a, annualTaken: r(days('annual', true)), annualBooked: r(days('annual', false)), sickTaken: r(days('sick', true)) + r(days('sick', false)), bankTaken: r(days('bank', true)), bankBooked: r(days('bank', false)) };
+  out.left = r(a - out.annualTaken - out.annualBooked);
+  out.nextBank = rows.filter((e) => e.cat === 'bank' && e.date > todayIso).map((e) => e.date).sort()[0] || '';
+  return out;
+}
+export function leaveLine(l) {
+  const d = (x) => `${x} day${x === 1 ? '' : 's'}`;
+  return `Leave ${l.year}: annual leave ${d(l.allow)}, taken ${d(l.annualTaken)}, booked ${d(l.annualBooked)}, left ${d(l.left)}. Sick days ${d(l.sickTaken)} (statutory ${SICK_STAT_DAYS}). Public holidays ${d(l.bankTaken + l.bankBooked)}.`;
 }
