@@ -51,6 +51,7 @@ import { coForm, coWire, coLine } from './clearop.js';
 import { markupPhoto, plainThumb } from './photomark.js';
 import { SIGNS, STOP_WORDS, SIGN_FOLDER, SIGN_REF, WORKS as SIGN_WORKS, ARROWS as SIGN_ARROWS, signsPdf, signControl, signRev, signNo, setSignControl } from './signs.js';
 import { INC_FORMS, INC_FOLDER, REF as INC_REF, incidentPdf, incidentRegisterPdf, incAnswer } from './incidents.js';
+import { SC_DOCS, SC_NOTE, scItem, scStatus, scRegisterPdf, scCoverPdf } from './subcomp.js';
 import { PAYEE_SEED, PAYEE_SEED2, ROW_SEED2, PAYEE_SEED3, ROW_SEED3, ROW_SEED4, PAYEE_FIELDS, ROW_SEED, SEED_FILE, RCT_RATES, RCT_REF, rowKey, buildSpend, spendYears, byPayee, looksLikeRct20 } from './spend.js';
 import { PO_DRIVE_FOLDER, PO_DRIVE_NAME, PO_FOLDER, PO_STATUS, PO_TYPES, poRef, poNoOf, nextPoNo, lineTotal, itemsTotal, poTotal, invoicedTotal, poClashes, poWords, poPdf, poRegisterPdf } from './po.js';
 import { CDOC_SEED, CDOC_CATS, CDOC_FOLDER, PACK_FOLDER, CDOC_WARN_DAYS, cdocStatus, contractorPackPdf } from './compdocs.js';
@@ -158,7 +159,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { leaveRange: (o) => addLeaveRange(o),  bankHols: () => seedBankHols(),  vehCheck: (v) => vehicleCheck(v), wxNow: (a, b) => weatherNow(a, b), vehPdf: (v, c) => vehiclePdf(v, c),  planTap: (x, y, m) => { mode = m || 'add'; return onPlanTap(x, y); },  wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, passportRows: () => passportRows(), labels: async (items, o) => Array.from(new Uint8Array(await (await labelsPdf(items, { base: appWebAddress(), logo: (lists.logoRound || BRAND_ROUND)?.data, ...o })).arrayBuffer())), sendPassports: () => sendPassports(), claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), docket: async (info) => Array.from(new Uint8Array(await (await (await import('./docket.js')).docketPdf(await pdfLists(), info)).output('blob').arrayBuffer())), vids: (o) => videosToDrive(o), vidsWaiting: async () => (await videosWaiting()).length, pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { editComp: (p) => editComp(p), scStatus: (p) => scStatus(p, today()),  leaveRange: (o) => addLeaveRange(o),  bankHols: () => seedBankHols(),  vehCheck: (v) => vehicleCheck(v), wxNow: (a, b) => weatherNow(a, b), vehPdf: (v, c) => vehiclePdf(v, c),  planTap: (x, y, m) => { mode = m || 'add'; return onPlanTap(x, y); },  wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, passportRows: () => passportRows(), labels: async (items, o) => Array.from(new Uint8Array(await (await labelsPdf(items, { base: appWebAddress(), logo: (lists.logoRound || BRAND_ROUND)?.data, ...o })).arrayBuffer())), sendPassports: () => sendPassports(), claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), docket: async (info) => Array.from(new Uint8Array(await (await (await import('./docket.js')).docketPdf(await pdfLists(), info)).output('blob').arrayBuffer())), vids: (o) => videosToDrive(o), vidsWaiting: async () => (await videosWaiting()).length, pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -562,7 +563,7 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr', 'vat', 'vatPeriod', 'drawings', 'ownpaid', 'fuel', 'badges'].includes(state.view)) {
+    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'subcomp', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr', 'vat', 'vatPeriod', 'drawings', 'ownpaid', 'fuel', 'badges'].includes(state.view)) {
       // the business side is the owner's only (roadmap 3)
       app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
       $('#back').onclick = back;
@@ -589,6 +590,7 @@ async function render() {
     else if (state.view === 'formTpl') await renderFormTpl();
     else if (state.view === 'cdocs') await renderCompanyDocs();
     else if (state.view === 'spend') await renderSpend();
+    else if (state.view === 'subcomp') await renderSubcomp();
     else if (state.view === 'pos') await renderPos();
     else if (state.view === 'costing') await renderCosting();
     else if (state.view === 'po') await renderPo();
@@ -809,7 +811,7 @@ async function renderProjects() {
   drawTimeBar().catch(() => {});
   toolsTile().catch(() => {});
   hsTile().catch(() => {});
-  cdocNotice().catch(() => {});
+  cdocNotice().then(() => scNotice()).catch(() => {});
   setTimeout(() => restoreTestNotice().catch(() => {}), 11000);
   $('#ask-claude')?.addEventListener('click', () => go({ view: 'assistant' }));
   $('#my-pricing')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) go({ view: 'pricing' }); });
@@ -2676,6 +2678,7 @@ async function renderBizHub() {
         <button class="lib-card" id="bh-vat">${icon('camera')}<span><b>VAT returns</b><small>Two-month periods · receipt photos · bank lines matched · pack for the accountant</small></span>${icon('chev')}</button>
         <button class="lib-card" id="bh-fuel">${icon('wrench')}<span><b>Fuel</b><small>Fills from Radius / Circle K invoices and your Odometer Log · L/100 km · cost per km</small></span>${icon('chev')}</button>
         <button class="lib-card" id="bh-pos">${icon('file')}<span><b>Purchase orders</b><small>FSCF-PO numbers · supplier, job, site, quote, items · saved in Drive</small></span>${icon('chev')}</button>
+        <button class="lib-card" id="bh-subcomp">${icon('shield')}<span><b>Subcontractor compliance</b><small id="bh-subcomp-sub">Tax clearance, RCT, insurance, Safe Pass · expiry warnings</small></span>${icon('chev')}</button>
         <button class="lib-card" id="bh-spend">${icon('list')}<span><b>Suppliers &amp; subcontractors</b><small>What you spent with each this year · RCT</small></span>${icon('chev')}</button>
         <button class="lib-card" id="bh-quotes">${icon('report')}<span><b>Quotes &amp; invoices</b><small>Make, send, add to workbook</small></span>${icon('chev')}</button>
         <button class="lib-card" id="bh-onboard">${icon('list')}<span><b>Onboarding</b><small>New starters · Week 1 day by day to the 6-month review · induction, sign-offs</small></span>${icon('chev')}</button>
@@ -2695,6 +2698,8 @@ async function renderBizHub() {
   $('#bh-business')?.addEventListener('click', () => go({ view: 'business' }));
   $('#bh-quotes')?.addEventListener('click', () => go({ view: 'quotes' }));
   $('#bh-spend')?.addEventListener('click', () => go({ view: 'spend' }));
+  $('#bh-subcomp')?.addEventListener('click', () => go({ view: 'subcomp' }));
+  if ($('#bh-subcomp')) subconList().then((xs) => { const n = xs.filter((p) => scStatus(p, today()).tone !== 'green').length; const el = $('#bh-subcomp-sub'); if (el && n) { el.textContent = `${n} need${n === 1 ? 's' : ''} attention`; el.classList.add('cdoc-warn'); } });
   $('#bh-pos')?.addEventListener('click', () => go({ view: 'pos' }));
   $('#bh-vat')?.addEventListener('click', () => go({ view: 'vat' }));
   $('#bh-fuel')?.addEventListener('click', () => go({ view: 'fuel' }));
@@ -5095,6 +5100,115 @@ async function renderSpend() {
   wirePoMini(body);
   $('#sp-import').onchange = async (e) => { const f = e.target.files[0]; if (f) { await importQuoteBook(f); renderSpend(); } };
 }
+// ---------- Subcontractor compliance file (owner, 29 Dec 2026; subcomp.js) ----------
+async function subconList() { return (await db.all('settings')).filter((x) => x.kind === 'payee' && x.type === 'subcontractor' && !x.retired); }
+// the subcontractor a PO is for: its payee, or a subcontractor whose first name word matches the PO's supplier name
+async function subconFor(po) {
+  const xs = await subconList();
+  const byId = po.payeeId && xs.find((x) => x.id === po.payeeId);
+  if (byId) return byId;
+  if (po.type !== 'subcon') return null;
+  const key = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !['ltd', 'limited', 'the', 'and'].includes(w))[0] || '';
+  const k = key(po.supName);
+  return (k && xs.find((x) => key(x.name) === k)) || null;
+}
+async function scNotice() {
+  if (isOperative()) return;
+  const day = today();
+  if (lists.scNoticeDay === day) return;
+  const bad = (await subconList()).map((p) => ({ p, st: scStatus(p, day) })).filter(({ st }) => st.tone === 'red' && st.issues.some((i) => /expired/.test(i)) || st.tone === 'amber');
+  if (!bad.length) return;
+  await saveLists({ scNoticeDay: day });
+  toast(`Subcontractor compliance: ${bad[0].p.name} – ${bad[0].st.issues[0]}${bad.length > 1 ? ` (+${bad.length - 1} more)` : ''}. Business › Subcontractor compliance`, 'error');
+}
+const scTone = (t) => `<span class="cdoc-st cd-${t}">${t === 'red' ? 'Not compliant' : t === 'amber' ? 'Check soon' : t === 'green' ? 'Compliant' : ''}</span>`;
+async function renderSubcomp() {
+  app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Subcontractor compliance</b><small>Tax clearance · RCT · insurance · Safe Pass</small></div></header><main class="page" id="sc-body"></main>`;
+  $('#back').onclick = back;
+  const body = $('#sc-body');
+  if (!priced()) { body.innerHTML = `<p class="muted pad">Locked. Unlock with your owner PIN.</p><div class="row-btns"><button class="btn primary" id="sc-unlock">${icon('shield')} Unlock</button></div>`; $('#sc-unlock').onclick = () => unlockOwner().then(() => renderSubcomp()); return; }
+  const day = today();
+  const order = { red: 0, amber: 1, green: 2 };
+  const xs = (await subconList()).map((p) => ({ p, st: scStatus(p, day) })).sort((a, b) => order[a.st.tone] - order[b.st.tone] || String(a.p.name).localeCompare(b.p.name));
+  const n = (t) => xs.filter((x) => x.st.tone === t).length;
+  body.innerHTML = `
+    <div class="ts-tot"><span><b>${n('red')}</b><small>Not compliant</small></span><span><b>${n('amber')}</b><small>Check soon</small></span><span><b>${n('green')}</b><small>Compliant</small></span></div>
+    <div class="doc-list">${xs.map(({ p, st }) => `<button type="button" class="doc-row sc-row" data-id="${esc(p.id)}"><span class="q-main"><b>${esc(p.name)}</b><small>${st.issues.length ? esc(st.issues.slice(0, 2).join(' · ')) + (st.issues.length > 2 ? ` · +${st.issues.length - 2} more` : '') : 'Everything required is seen and in date'}${p.rct !== '' && p.rct != null ? ` · RCT ${esc(p.rct)} %` : ''}</small></span>${scTone(st.tone)}</button>`).join('') || '<p class="small muted">No subcontractors yet.</p>'}</div>
+    <div class="row-btns"><button type="button" class="btn" id="sc-add">${icon('plus')} Add subcontractor</button><button type="button" class="btn" id="sc-reg">${icon('file')} Register (PDF)</button></div>
+    <p class="small muted">Tap a subcontractor to record their tax clearance, RCT rate, insurance, Safe Pass and the rest, with a photo or PDF of each. You get a warning on Home 30 days before anything runs out, and before you approve a PO for a subcontractor who is not compliant. Subcontractors come from Suppliers &amp; subcontractors (type Subcontractor).</p>
+    <p class="small muted">${esc(SC_NOTE)}</p>`;
+  $$('.sc-row').forEach((b) => (b.onclick = async () => { const p = xs.find((x) => x.p.id === b.dataset.id)?.p; if (p && (await editComp(p))) renderSubcomp(); }));
+  $('#sc-add').onclick = async () => { const p = await editPayee({ type: 'subcontractor', words: [], rct: '' }); if (p && p.type === 'subcontractor') await editComp(p); renderSubcomp(); };
+  $('#sc-reg').onclick = async () => {
+    const bz = busy('Making the register…');
+    try { const blob = await scRegisterPdf(xs.map((x) => x.p), { jsPDF: await loadJsPdfLib(), capsPdf, today: day }); const f = await addBlob(LIB, blob, `Subcontractor compliance register ${day}.pdf`, 'Subcontractor compliance', {}); bz.done(); toastAction('Register saved in My files › Subcontractor compliance', 'Open', () => openFile(f)); }
+    catch (err) { bz.done(); toast('Could not make the register: ' + err.message, 'error'); }
+  };
+}
+async function editComp(p0) {
+  const p = { ...p0, comp: JSON.parse(JSON.stringify(p0.comp || {})) };
+  const added = [];
+  const names = {};
+  for (const d of SC_DOCS) for (const id of (p.comp[d[0]]?.fileIds || [])) { const f = await db.get('files', id); if (f) names[id] = f.name; }
+  const day = today();
+  const fileList = (k) => (p.comp[k]?.fileIds || []).filter((id) => names[id]).map((id) => `<span class="sc-file"><button type="button" class="link-btn sc-open" data-id="${esc(id)}">${icon('file')} ${esc(names[id])}</button> <button type="button" class="link-btn sc-rm" data-k="${k}" data-id="${esc(id)}" aria-label="Remove">✕</button></span>`).join('') || '<span class="muted">No copy yet</span>';
+  const block = (d) => { const c = p.comp[d[0]] || {}; const s = scItem(p, d, day);
+    return `<details class="sc-item" ${s.tone === 'red' || s.tone === 'amber' ? 'open' : ''}><summary><b>${esc(d[1])}</b> <span class="cdoc-st cd-${s.tone}">${esc(s.label)}</span></summary>
+      <p class="small muted">${esc(d[2])}</p>
+      <label class="check"><input type="checkbox" name="${d[0]}_seen" ${c.seen ? 'checked' : ''}> Seen / in place</label>
+      <label class="field"><span>Details (number, insurer, policy, cover…)</span><input name="${d[0]}_ref" value="${esc(c.ref || '')}" autocomplete="off"></label>
+      <div class="info-grid sp-grid">${d[5] ? `<label class="field"><span>Expires</span><input type="date" name="${d[0]}_expires" value="${esc(c.expires || '')}"></label>` : ''}<label class="field"><span>Checked on</span><input type="date" name="${d[0]}_checked" value="${esc(c.checked || '')}"></label></div>
+      <label class="field"><span>Note</span><input name="${d[0]}_note" value="${esc(c.note || '')}" autocomplete="off"></label>
+      <div class="small sc-files" data-k="${d[0]}">${fileList(d[0])}</div>
+      <div class="row-btns"><label class="btn sm">${icon('camera')} Photo<input type="file" accept="image/*" capture="environment" class="sc-add" data-k="${d[0]}" hidden></label><label class="btn sm">${icon('upload')} File / PDF<input type="file" accept="image/*,application/pdf" multiple class="sc-add" data-k="${d[0]}" hidden></label></div>
+      <p class="small muted keep-case">Ref: ${esc(d[3])}</p></details>`; };
+  const r = await dialog({
+    title: p.name,
+    body: `<p class="small">${scTone(scStatus(p, day).tone)} ${p.rct !== '' && p.rct != null ? 'RCT ' + esc(p.rct) + ' %' : 'RCT rate not set (Suppliers &amp; subcontractors)'}</p>
+      <label class="check"><input type="checkbox" name="employs" ${p.compEmploys ? 'checked' : ''}> They employ people (then employer's liability insurance and a safety statement are required)</label>
+      ${SC_DOCS.map(block).join('')}`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Compliance file (PDF)', value: 'pdf', kind: 'ghost' }, { label: 'Save', value: true, kind: 'primary' }],
+    onOpen: (f) => {
+      const wire = () => {
+        f.querySelectorAll('.sc-open').forEach((b) => (b.onclick = async () => { const x = await db.get('files', b.dataset.id); if (x) openFile(x); }));
+        f.querySelectorAll('.sc-rm').forEach((b) => (b.onclick = () => { const c = p.comp[b.dataset.k]; c.fileIds = (c.fileIds || []).filter((i) => i !== b.dataset.id); const box = f.querySelector(`.sc-files[data-k="${b.dataset.k}"]`); box.innerHTML = fileList(b.dataset.k); wire(); }));
+      };
+      wire();
+      f.querySelectorAll('.sc-add').forEach((inp) => (inp.onchange = async () => {
+        const k = inp.dataset.k; const d = SC_DOCS.find((x) => x[0] === k);
+        for (const file of inp.files) {
+          let blob = file;
+          if (file.type.startsWith('image/')) blob = (await compressImage(file, 1600, 0.82)).blob;
+          const rec = await addBlob(LIB, blob, `${p.name} - ${d[1]} ${day}${file.type.startsWith('image/') ? '.jpg' : /\.pdf$/i.test(file.name) ? '.pdf' : ''}`, 'Subcontractor compliance', { subcomp: p.id, compKey: k });
+          added.push(rec.id); names[rec.id] = rec.name;
+          p.comp[k] = { ...(p.comp[k] || {}), fileIds: [...(p.comp[k]?.fileIds || []), rec.id] };
+          const seen = f.querySelector(`[name="${k}_seen"]`); if (seen) seen.checked = true;
+        }
+        inp.value = '';
+        f.querySelector(`.sc-files[data-k="${k}"]`).innerHTML = fileList(k); wire();
+      }));
+    },
+  });
+  if (!r.value) { for (const id of added) await db.remove('files', id).catch(() => {}); return false; }
+  for (const d of SC_DOCS) {
+    const k = d[0]; const c = p.comp[k] || {};
+    p.comp[k] = { ...c, seen: !!r.data[k + '_seen'], ref: String(r.data[k + '_ref'] || '').trim(), expires: r.data[k + '_expires'] || '', checked: r.data[k + '_checked'] || (r.data[k + '_seen'] && !c.seen ? day : c.checked || ''), note: String(r.data[k + '_note'] || '').trim(), fileIds: c.fileIds || [] };
+  }
+  p.compEmploys = !!r.data.employs;
+  p.compAt = new Date().toISOString();
+  await db.put('settings', p);
+  if (r.value === 'pdf') {
+    const bz = busy('Making the compliance file…');
+    try {
+      const cover = await scCoverPdf(p, { jsPDF: await loadJsPdfLib(), capsPdf, today: day, fileNames: names });
+      const blobs = [cover];
+      for (const d of SC_DOCS) for (const id of p.comp[d[0]].fileIds || []) { const x = await db.get('files', id); if (x?.blob) blobs.push(x.blob); }
+      const f = await addBlob(LIB, blobs.length > 1 ? await mergePdfs(blobs) : cover, `Compliance file ${p.name} ${day}.pdf`, 'Subcontractor compliance', { subcomp: p.id });
+      bz.done(); toastAction('Compliance file saved in My files › Subcontractor compliance', 'Open', () => openFile(f));
+    } catch (err) { bz.done(); toast('Could not make the file: ' + err.message, 'error'); }
+  } else toast('Saved');
+  return true;
+}
 // ---------- Company documents + contractor pack (owner, 9 Dec 2026) ----------
 async function cdocList() {
   if (!lists.cdocSeed1) {
@@ -7100,6 +7214,8 @@ async function renderPo() {
       if (!p.supName) return toast('Name the supplier first', 'error');
       if (!p.items.some((l) => String(l.name || '').trim()) && !String(p.desc || '').trim()) return toast('Add an item line or a description', 'error');
       p.items = p.items.filter((l) => String(l.name || '').trim() || l.code);
+      const scp = await subconFor(p);
+      if (scp) { const st = scStatus(scp, today()); if (st.tone === 'red' && !(await confirmBox('Subcontractor not compliant', `<b>${esc(scp.name)}</b>: ${st.issues.map(esc).join('<br>')}<br><br>Approve the PO anyway? (Business › Subcontractor compliance to fix it.)`, 'Approve anyway', true))) return; }
       const no = nextPoNo(await poList(), lists.poStart);
       const ok = await confirmBox(`Approve as ${poRef(no)}?`, `${esc(p.supName)} · ${poTotal(p) ? euro(poTotal(p)) + ' ex VAT' : 'no value given'}${p.job ? ' · job ' + esc(p.job) : ''}. Once approved the PO can't be changed or deleted (cancel it instead), and it is saved in My files and Google Drive.`, 'Approve');
       if (!ok) return;
@@ -16905,9 +17021,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.153.2';
+const VERSION_TAG = 'app v0.154.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Your annual leave 19 – 23 July 2027 is on your timesheet (and already in your Google Calendar).';
+const WHATS_NEW = 'Business › Subcontractor compliance: tax clearance, RCT, insurance, Safe Pass and more per subcontractor, with copies, expiry warnings and a warning before a PO.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

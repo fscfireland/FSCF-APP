@@ -65,7 +65,12 @@ story.append(items([
  ('B4. Two-step sign-in for your account', 'A code from an authenticator app as well as the password, so nobody gets in with the password alone.'),
  ('B5. Emergency access', 'A printed recovery sheet and an optional second owner login for someone you trust, so the business is not locked out if your phone is lost.'),
  ('B6. Payroll export from timesheets', 'Hours per person per pay week as a file for your payroll software, once you employ someone.'),
- ('B7. Subcontractor compliance file', 'RCT details, tax clearance and insurance certificates with expiry dates; warning before they run out and before raising a PO.'),
+ ('B7. Subcontractor compliance file: DONE (v0.154.0)', 'Business tab › Subcontractor compliance: RCT, tax clearance, insurance, Safe Pass and more with copies and expiry dates; warnings on Home and before a PO.'),
+ ('B8. Leave requests and approval', 'An operative asks for days off, you approve or refuse on your phone; approved leave goes on their timesheet and your Google Calendar; sick days with a photo of the cert.'),
+ ('B9. Company deadlines calendar', 'CRO annual return, beneficial ownership register (RBO), corporation tax and preliminary tax, PAYE and RCT returns, insurance and tax clearance renewals, with reminders (dates to confirm with your accountant).'),
+ ('B10. Staff file per employee', 'Written terms of employment signed on the phone, Safe Pass / CSCS / manual handling expiry warnings, emergency contact, payroll details, disciplinary and grievance records.'),
+ ('B11. Director\'s loan statement', 'Paid from your own money and capital returned turned into a director\'s loan account statement for your accountant at year end.'),
+ ('B12. Before your first employee (not app work)', 'Employers\' liability insurance, register as an employer with Revenue, payroll software or accountant, pension auto-enrolment (My Future Fund): confirm with your accountant.'),
 ]))
 
 story.append(Paragraph('C. JOBS AND MONEY', H1))
@@ -199,7 +204,7 @@ def deco(c, d):
     c.setFillColor(CU); c.rect(0, h-23.2*mm, w, 1.2*mm, fill=1, stroke=0)
     c.setFillColor(colors.white); c.setFont('Helvetica-Bold', 15); c.drawString(15*mm, h-13*mm, 'FSCF IRELAND LTD')
     c.setFont('Helvetica-Bold', 11); c.drawRightString(w-15*mm, h-10.5*mm, 'APP FINISH-OUT ROADMAP'); c.setFont('Helvetica', 8.5)
-    c.drawRightString(w-15*mm, h-16.5*mm, 'App v0.151.1 · 29/12/2026')
+    c.drawRightString(w-15*mm, h-16.5*mm, 'App v0.154.0 · 29/12/2026')
     c.setFillColor(GR); c.setFont('Helvetica', 7.5); c.drawString(15*mm, 9*mm, 'Tick when done and write the date. Ask Claude for "the next roadmap item" to build sections B to G.')
     c.drawRightString(w-15*mm, 9*mm, f'Page {d.page}'); c.restoreState()
 

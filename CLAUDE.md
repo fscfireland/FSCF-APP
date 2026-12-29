@@ -3000,3 +3000,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   each, calId = the Google Calendar event made from the chat (kkhr30c4m8pf4t4ucs1j95foek, all-day 19–23 Jul 2027, his FSCF calendar).
   NEXT TIME: add new rows to OWNER_LEAVE and bump the flag (ownerLeave2) so devices that already ran it add the new ones.
   Live version 1798529976-eb38 (next base_version).
+- v0.154.0 (29 Dec 2026, owner: "subcontractor compliance file is the most important … everything else on the roadmap"):
+  SUBCONTRACTOR COMPLIANCE. `src/subcomp.js`: SC_DOCS [key, title, what, ref, required (true | 'employs' | false), expiry]:
+  rct (TCA 1997 Part 18 Ch 2, s.530 on, checked on the Statute Book; yearly re-check FSCF practice), tcc tax clearance, pl public
+  liability, el employer's liability (if employs), safe Safe Pass, ss safety statement (SHWW Act 2005 s.20, checked; if employs),
+  train, rams, agree (others FSCF practice / to be confirmed). Stored ON THE PAYEE RECORD (settings kind 'payee', owner-only kind,
+  so no new SQL): payee.comp[key] = {seen, ref, expires, checked, note, fileIds}, compEmploys, compAt. scItem / scStatus (red =
+  required missing or expired, amber = within SC_WARN_DAYS 30 or RCT checked > 365 days ago), scRegisterPdf / scCoverPdf
+  (FSCF-SC-01, doccontrol 'oth-subcomp'). main.js: view 'subcomp' (renderSubcomp, Business tab card #bh-subcomp in the priced block,
+  count of ones needing attention), editComp dialog (fold per item, Photo / File-PDF → My files › Subcontractor compliance with
+  subcomp + compKey, removed again on Cancel; "Compliance file (PDF)" = cover + every copy via vat.js mergePdfs), scNotice once a
+  day on Home (after cdocNotice), PO approve warns when the PO's subcontractor (payeeId or first name word, subconFor) is red.
+  GUIDE_REV 173 (OWNER_ONLY + guide-shots SPEC). Roadmap PDF: B7 done; B8 leave requests, B9 company deadlines calendar, B10 staff
+  file per employee, B11 director's loan statement, B12 before your first employee (not app work) added.
+  Live version 1798531063-d26b (next base_version).

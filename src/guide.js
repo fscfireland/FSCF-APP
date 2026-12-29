@@ -15,7 +15,7 @@ async function loadShots() {
 }
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '172';
+export const GUIDE_REV = '173';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -201,6 +201,7 @@ export const GUIDE = [
       ['Internal audit', 'Once a year go through 13 checks against the app\'s records (policy, objectives, risks, documents, training, equipment, suppliers, visits, repairs, materials, feedback, NCRs, management review). Minor or major findings can be raised as NCRs at once. Sign and PDF (FSCF-QMS-08).'],
       ['Management review', 'Once a year: the app gathers the figures (last review\'s actions, feedback and complaints, objectives, NCRs, last audit, suppliers, training, risks); you note what was decided, improvements, changes, resources and the actions with who and by when. Sign and PDF (FSCF-QMS-09).'],
     ]],
+    ['Subcontractor compliance', 'One line per subcontractor (type Subcontractor in Suppliers & subcontractors) coloured Not compliant / Check soon / Compliant. Tap one to record: RCT rate checked, tax clearance, public liability insurance, employer\'s liability insurance and safety statement (only if they employ people), Safe Pass, training, RAMS and the signed agreement, each with details, expiry date, date checked and a photo or PDF copy (My files › Subcontractor compliance). Red = a required item is missing or expired; amber = expires within 30 days. A note on Home once a day when something runs out, and a warning before you approve a PO for a subcontractor who is not compliant. Compliance file (PDF) = cover page plus every copy, ready to send to a main contractor; Register (PDF) = all subcontractors on one sheet (FSCF-SC-01). Owner only (PIN).'],
     ['Suppliers & subcontractors', 'What you spent with each supplier and subcontractor, by year, from the FSCF tab of your workbook (import the workbook to update it). Shows invoice value, paid from the bank and RCT kept back. Tap a name to see each payment; tap a payment to say who it was paid to, add the invoice number and invoice amount (before RCT) and tick Checked against the invoice. An opened name shows its main contact, phone, email, address and VAT number (tap a phone or email to call or write). Edit sets these, a subcontractor\'s RCT rate and the words in the FSCF tab that mean them. Payments nobody is known for are under Not known yet. An opened name also lists its purchase orders (that year), with the value ordered against what was invoiced on them; tap one to open it. Owner only (PIN).'],
     ['Company documents', 'Your insurance, tax clearance, Safe Pass, manual handling, FDIS diploma, CPD certificates, safety statement and flyer, each with its expiry date: green = in date, orange = expires within 30 days, red = expired. A notice shows on Home once a day while one needs attention. Get / Get all from Google Drive brings the files into the app (My files › Company documents). Tap a document to change its dates, attach a new copy when renewed (old details kept under Previous) or archive it. Add document for anything else (e.g. Q-Mark certificate).', [
       ['Contractor pack', 'One PDF for a main contractor or tender: cover page with your company details and a contents list (document, issued by, valid until), then a copy of each document ticked. Expired ones start unticked. Saved in My files › Contractor packs; Share or Save PDF.'],
@@ -239,6 +240,7 @@ const INK = [30, 30, 30]; const ORANGE = [194, 103, 44]; const GREY = [100, 100,
 // tree, so they change whenever GUIDE changes; saved in My files › App guides each time GUIDE_REV goes up.
 // Paths (and everything under them) an operative never sees (isOperative(): priced() false, owner-only views refused).
 export const OWNER_ONLY = [
+  'Business tab › Subcontractor compliance',
   'Business tab › ID badges',
   'Business tab › Fuel',
   'Settings › Google',

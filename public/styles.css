@@ -3366,3 +3366,9 @@ details.rep-intro[open] > summary { margin-bottom: 12px; }
 .ts-lv-warn { color: var(--st-fail, #c0392b); margin: 4px 0; }
 .ts-leave > p.muted { font-size: 11px; margin: 6px 0 0; }
 .ts-lv-ref { margin-top: 6px; } .ts-lv-ref summary { cursor: pointer; padding: 6px 0; }
+/* v0.154.0 subcontractor compliance */
+.sc-row .cdoc-st { flex: none; align-self: center; }
+.sc-item { border: 1px solid var(--line, #dde2e7); border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
+.sc-item summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sc-files { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.sc-file { display: flex; align-items: center; gap: 6px; }

@@ -147,6 +147,7 @@ const SPEC = [
   ['Business tab › Costing › Replacement doorsets', { go: { view: 'costing' }, sel: '.cst-dt' }],
   ['Business tab › Quotes & invoices', { go: { view: 'bizhub' }, sel: '#bh-quotes' }],
   ['Business tab › Customers', { go: { view: 'bizhub' }, sel: '#bh-customers' }],
+  ['Business tab › Subcontractor compliance', { go: { view: 'bizhub' }, sel: '#bh-subcomp' }],
   ['Business tab › Suppliers & subcontractors', { go: { view: 'bizhub' }, sel: '#bh-spend' }],
   ['Business tab › Team receipts', { go: { view: 'bizhub' }, sel: '#bh-claims' }],
   ['Business tab › Fuel', { go: { view: 'bizhub' }, sel: '#bh-fuel' }],
