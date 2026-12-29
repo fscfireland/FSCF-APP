@@ -3080,3 +3080,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   over REC CON rows 53 / 55 (fromSheet 'REC CON#53#2027' / '#55#2027'): Beaufort House €3,549.00 (B-016 GF 141 doors €1,480.50 +
   B-017 FF 28 doors €294.00 per visit × 2) and St Joseph Trim €4,347.00 (B-018, 207 doors, 2 × €2,173.50), all €10.50 per door,
   quotes dated 05/01/2027 in Pricing Hub 2027 REV 7. Agreed 2027 now €72,880.07, total €233,407.40. REC CON in the workbook not changed. Live version 1798571049-0d01 (next base_version).
+- 29 Dec 2026: Supabase email "Your org fscf-app exceeded its usage quota" (file storage 1.22 GB, free limit ~1.1 GB, grace until
+  29 Jan 2027). Owner: "it will keep growing, I'll pay" = upgrading to Supabase Pro (org fscf-app). Made INVOICES AND QUOTES REV 88
+  (REC CON rows 53–56 = new Beaufort / St Joseph 2027 values; private/, sent to the owner, 8.8 MB, he saves it to Drive).
+  TO DO once he confirms Pro: main.js ONLINE_LIMIT 1 GB → 100 GB (Settings › Online sync space bar).
