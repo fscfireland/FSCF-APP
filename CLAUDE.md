@@ -2970,3 +2970,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   rows "Location at the check" / "Weather at the check" + Met Éireann credit. Inside the Claude app the Met Éireann fetch may be
   blocked (same as the reports' weather). FSCF-HS-02 REV 1. __qa.vehCheck / wxNow / vehPdf. GUIDE_REV 170 (text only).
   Live version 1798528223-a844 (next base_version).
+- v0.152.1 (29 Dec 2026, owner: "mark all the Irish bank holidays in 2027 … as annual leave … automatically"): `seedBankHols` in
+  main.js (first in the start-up seed chain, flag bankHol2027, owner only, waits for a signed-in device's first sync): BH_2027 = 10
+  timesheet entries {kind 'time', ev 'entry', cat 'annual' (owner said annual leave, not the 'bank' type), mins 480, note "Public
+  holiday: <name>"}, fixed ids time-bh-<date> (devices never double), who = whoAmINow() (email on the web address, inspector name in
+  the Claude app). Dates checked on the Irish Statute Book: OWT Act 1997 Sched 2 para 1 + S.I. 50/2022 (St Brigid's Day, first
+  Monday in Feb unless 1 Feb is a Friday); Easter Monday 29/03/2027. Christmas / St Stephen's 2027 are Sat / Sun → leave on Mon 27 and
+  Tue 28 Dec (FSCF practice, days off in lieu). 8 h = the Add time default. __qa.bankHols.
+  Live version 1798528962-6c3f (next base_version).
