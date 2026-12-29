@@ -95,7 +95,7 @@ import { BRAND_BANNER, BRAND_ROUND, OLD_BANNER_TAIL, LTD_BANNER_TAIL } from './b
 import { badgeNo, badgeFrom, badgeState, BADGE_STATUS, BADGE_PRINTERS, badgePdf, badgePhoto } from './badges.js';
 import { LABEL_KINDS, labelsPdf, monoLogo, tagNo, tagLink, tagFrom, doorIdFrom, startCamera, decodePhoto, doorLink, qrSvg, nfcSupported, nfcWrite, nfcRead, NFC_HELP } from './labels.js';
 import { LIB, DEFAULT_LIB_FOLDERS, DEFAULT_FILE_FOLDERS, fileFolders, guessFolder, fileKind, KIND_LABEL, projectFiles, addFiles, addBlob, openFile, downloadFile } from './projectfiles.js';
-import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
+import { CLOSE_ANSWERS, passAnswer, failAnswer, closeQuestions, planKey, closeoutOf, serviceOf, isLive, liveKeys, startService, reopenService, sessionsOf, isRunning, elapsedMs, fmtDuration as fmtJobTime, pauseService, resumeService, saveSessions, recordWeather, weatherNow, weatherDays, weatherLine, todayDublin, WEATHER_SOURCE } from './closeout.js';
 import { fmtSize as fmtBytes } from './media.js';
 import { newSketch, renderSketch, openSketchEditor, roomsFromReader } from './sketch.js';
 import { GAP_FIELDS, GAP_NOTE, FORCE_FIELDS, FORCE_NOTE, gapCheck, isPair, isSmokeDoor, NA_REASONS } from './gaps.js';
@@ -158,7 +158,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { planTap: (x, y, m) => { mode = m || 'add'; return onPlanTap(x, y); },  wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, passportRows: () => passportRows(), labels: async (items, o) => Array.from(new Uint8Array(await (await labelsPdf(items, { base: appWebAddress(), logo: (lists.logoRound || BRAND_ROUND)?.data, ...o })).arrayBuffer())), sendPassports: () => sendPassports(), claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), docket: async (info) => Array.from(new Uint8Array(await (await (await import('./docket.js')).docketPdf(await pdfLists(), info)).output('blob').arrayBuffer())), vids: (o) => videosToDrive(o), vidsWaiting: async () => (await videosWaiting()).length, pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { vehCheck: (v) => vehicleCheck(v), wxNow: (a, b) => weatherNow(a, b), vehPdf: (v, c) => vehiclePdf(v, c),  planTap: (x, y, m) => { mode = m || 'add'; return onPlanTap(x, y); },  wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, passportRows: () => passportRows(), labels: async (items, o) => Array.from(new Uint8Array(await (await labelsPdf(items, { base: appWebAddress(), logo: (lists.logoRound || BRAND_ROUND)?.data, ...o })).arrayBuffer())), sendPassports: () => sendPassports(), claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), docket: async (info) => Array.from(new Uint8Array(await (await (await import('./docket.js')).docketPdf(await pdfLists(), info)).output('blob').arrayBuffer())), vids: (o) => videosToDrive(o), vidsWaiting: async () => (await videosWaiting()).length, pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -4696,12 +4696,18 @@ async function vehiclePanel(id) {
 }
 // A saved van check: open its PDF, or add / change the mileage afterwards (owner, 27 Dec 2026). The change is kept in
 // c.mileageEdits [{at, by, was}] and the PDF is made again (the older PDF is replaced in My files › Vehicle checks).
+// The nearest site (saved location) within 1 km of a position, for the van check line "Near <site>".
+async function nearestSite(g) {
+  const best = (await db.all('projects')).filter((p) => !p.deleted && (p.loc || p.siteGps)).map((p) => ({ p, d: distM(g, p.loc || p.siteGps) })).sort((a, b) => a.d - b.d)[0];
+  return best && best.d <= 1000 ? best.p.site || '' : '';
+}
 async function vehCheckOpen(v, cid, row) {
   let c = await db.get('settings', cid);
   if (!c) return;
   const r = await dialog({
     title: `Van check ${fmtDate(localDay(c.at))}`,
     body: `<p class="small">${esc(v.reg)} · ${esc(c.driver || '')}</p>
+      ${c.gps || c.weather ? `<p class="small vc-wx">${icon('pin')} ${c.near ? 'Near ' + esc(c.near) + ' · ' : ''}${c.gps ? `<a href="${esc(mapLink(c.gps))}" target="_blank" rel="noopener">${esc(gpsText(c.gps))}</a>` : ''}${c.weather ? `<br><b>${esc(c.weather.text)}</b> <span class="muted">(${esc(c.weather.src || 'Met Éireann')})</span>` : ''}</p>` : ''}
       <label class="field"><span>Mileage (km)</span><input name="mileage" type="number" inputmode="numeric" min="0" value="${esc(c.mileage || '')}"></label>
       ${(c.mileageEdits || []).length ? `<p class="small muted">${c.mileageEdits.map((x) => `Changed ${esc(fmtDate(localDay(x.at)))}${x.by ? ' by ' + esc(x.by) : ''} (was ${x.was ? esc(x.was) + ' km' : 'blank'})`).join('<br>')}</p>` : ''}`,
     buttons: [{ label: 'Close', value: false }, { label: 'Open PDF', value: 'pdf', kind: 'ghost' }, { label: 'Save mileage', value: 'save', kind: 'primary' }],
@@ -4735,6 +4741,14 @@ async function vehicleCheck(veh) {
   const prev = vehicleStatus(veh, checks).last;
   let v = { driver: (isOperative() ? await whoAmINow() : '') || veh.driver || lists.inspector || '', mileage: '', reportedTo: prev?.reportedTo || '' };
   const radio = (name, val, opts) => opts.map(([o, n]) => `<label class="lc-opt lc-${o}"><input type="radio" name="${name}" value="${esc(o)}" ${o === val ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('');
+  // owner, 29 Dec 2026: record where the van is and the weather there as the check starts (Met Éireann, like the reports)
+  const wxP = (async () => {
+    const g0 = await getPosition({ timeout: 10000, maxAge: 5 * 60e3 });
+    if (!g0) return { gps: null, err: geoError() || 'Location not available' };
+    const near = await nearestSite(g0);
+    try { return { gps: g0, near, wx: await weatherNow(g0.lat, g0.lng) }; } catch (err) { return { gps: g0, near, err: 'Weather not available (' + err.message + ')' }; }
+  })();
+  const wxLine = (x) => (x.gps ? `${x.near ? 'Near ' + x.near + ' · ' : ''}${gpsText(x.gps)}` : '') + (x.wx ? `<br><b>${esc(x.wx.text)}</b> <span class="muted">(${esc(x.wx.src)})</span>` : x.err ? `<br><span class="muted">${esc(x.err)}</span>` : '');
   for (;;) {
     let g = '';
     const r = await dialog({
@@ -4744,6 +4758,7 @@ async function vehicleCheck(veh) {
           <label class="field"><span>Driver</span><input name="driver" value="${esc(v.driver)}" required></label>
           <label class="field"><span>Mileage (km)</span><input name="mileage" type="number" inputmode="numeric" min="0" value="${esc(v.mileage)}" placeholder="${esc(prev?.mileage || '')}"></label>
         </div>
+        <p class="small vc-wx" id="vc-wx">${icon('pin')} Finding your location and the weather…</p>
         <h3 class="h3 lc-head">Walk-around check <button type="button" class="btn sm" id="vc-allpass">All OK</button></h3>
         ${VEH_ITEMS.map(([grp, t, src], i) => `${grp !== g ? `<p class="small"><b>${esc((g = grp).toUpperCase())}</b></p>` : ''}<div class="lc-item"><p><b>${i + 1}.</b> ${esc(t)}<small class="muted lc-ref keep-case">Ref: ${esc(src)}</small></p><div class="lc-opts">${radio('i' + i, v['i' + i], [['pass', 'OK'], ['fail', 'Defect'], ['na', 'N/A']])}</div><input name="n${i}" class="lc-note" value="${esc(v['n' + i] || '')}" placeholder="Defect details"></div>`).join('')}
         <h3 class="h3">If a defect was found</h3>
@@ -4752,7 +4767,7 @@ async function vehicleCheck(veh) {
         <label class="field"><span>Action taken / to be taken</span><input name="action" value="${esc(v.action || '')}" placeholder="e.g. booked into garage Friday"></label>
         <p class="small muted keep-case">${esc(VEH_DEFECT)}</p>`,
       buttons: [{ label: 'Cancel', value: false }, { label: 'Sign and save', value: true, kind: 'primary' }],
-      onOpen: (f) => { f.querySelector('#vc-allpass').onclick = (e) => { e.preventDefault(); VEH_ITEMS.forEach((_, i) => { const cur = f.querySelector(`input[name=i${i}]:checked`); if (cur?.value !== 'na') f.querySelector(`input[name=i${i}][value=pass]`).checked = true; }); }; },
+      onOpen: (f) => { wxP.then((x) => { const el = f.querySelector('#vc-wx'); if (el) el.innerHTML = `${icon('pin')} ${wxLine(x) || 'Location not recorded'}`; }); f.querySelector('#vc-allpass').onclick = (e) => { e.preventDefault(); VEH_ITEMS.forEach((_, i) => { const cur = f.querySelector(`input[name=i${i}]:checked`); if (cur?.value !== 'na') f.querySelector(`input[name=i${i}][value=pass]`).checked = true; }); }; },
     });
     if (r.value !== true) return null;
     v = { ...v, ...r.data };
@@ -4774,6 +4789,10 @@ async function vehicleCheck(veh) {
     result: !anyFail ? 'pass' : v.safe === 'no' ? 'fail' : 'defect', reportedTo: anyFail ? (v.reportedTo || '').trim() : '', action: anyFail ? (v.action || '').trim() : '',
     sig: { data: sig.data, w: sig.w, h: sig.h },
   };
+  const wx = await Promise.race([wxP, new Promise((res) => setTimeout(() => res({ err: 'Location / weather took too long' }), 8000))]);
+  if (wx.gps) c.gps = wx.gps;
+  if (wx.near) c.near = wx.near;
+  if (wx.wx) c.weather = wx.wx;
   await db.put('settings', c);
   try {
     const blob = await vehiclePdf(veh, c);
@@ -16772,9 +16791,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.151.1';
+const VERSION_TAG = 'app v0.152.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'A new pin now copies the door details of the last pin on that drawing (type, style, leaf, zone, category, access). Nothing from the inspection is copied.';
+const WHATS_NEW = 'Van checks now record where you are and the weather there (Met Éireann) as you start the check; both go on the check PDF.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

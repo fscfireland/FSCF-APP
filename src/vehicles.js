@@ -18,6 +18,7 @@
 import { loadJsPdf } from './report.js';
 import { capsPdf } from './caps.js';
 import { stampDoc } from './doccontrol.js';
+import { WEATHER_CREDIT } from './closeout.js';
 
 const SHEET = 'HSA / RSA / Garda Van / LGV Driver Walk-Around Check Sheet';
 const INFO = 'HSA / RSA / Garda Van Daily Vehicle Pre Checks Information Sheet (March 2012)';
@@ -143,7 +144,12 @@ export async function vehiclePdf(v, c) {
     ['Mileage (km)', c.mileage ? String(c.mileage) : ''],
     ['Date & time of check', fmt(c.at, true)],
     ['Driver', c.driver || ''],
+    ...(c.gps || c.weather ? [
+      ['Location at the check', c.gps ? `${c.near ? 'Near ' + c.near + ', ' : ''}${c.gps.lat.toFixed(5)}, ${c.gps.lng.toFixed(5)} (±${c.gps.acc} m)` : 'Not recorded'],
+      ['Weather at the check', c.weather?.text || 'Not recorded'],
+    ] : []),
   ], columnStyles: label });
+  if (c.weather) ref(WEATHER_CREDIT);
   head('2. Walk-around check'); ref("Each item's source is under it");
   let g = '';
   const body = [];

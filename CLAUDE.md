@@ -2962,3 +2962,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - 29 Dec 2026 ROADMAP H22 (owner: "a nice to have … just an idea"): ANDROID AUTO. Web apps can't appear there; only a Play Store app
   in a category Google allows (needs E2). Nearest fit: today's sites as a list of places with directions (check Google's car app
   rules first). Meanwhile: booked visits go to Google Calendar with the address, Directions opens Google Maps.
+- v0.152.0 (29 Dec 2026, owner: "record the weather at my location as I do my vehicle checks first thing in the morning"): van check
+  (vehicleCheck in main.js) starts a phone location fix as the dialog opens (getPosition) → nearestSite (saved site loc / siteGps
+  within 1 km, distM) → closeout.js weatherNow(lat, lng) = current hour of the Met Éireann forecast (same feed and WEATHER_CREDIT as the
+  end of service reports). Line #vc-wx in the dialog; saved on the check as c.gps {lat, lng, acc}, c.near, c.weather {t, wind, gust,
+  rain, sym, text, src, at} (waits up to 8 s after signing; saved without if none). Shown in vehCheckOpen and in the PDF section 1
+  rows "Location at the check" / "Weather at the check" + Met Éireann credit. Inside the Claude app the Met Éireann fetch may be
+  blocked (same as the reports' weather). FSCF-HS-02 REV 1. __qa.vehCheck / wxNow / vehPdf. GUIDE_REV 170 (text only).
+  Live version 1798528223-a844 (next base_version).

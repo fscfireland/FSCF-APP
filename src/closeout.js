@@ -218,3 +218,18 @@ export function inspectionDates(doors) {
   const ds = [...new Set(doors.map((d) => d.inspectedOn).filter(Boolean))].sort();
   return ds.length ? ds : [new Date().toISOString().slice(0, 10)];
 }
+
+// Weather right now at a place (owner, 29 Dec 2026: recorded on the morning van check). The current hour of the
+// Met Éireann forecast for that spot; null when offline or the service gives nothing.
+export async function weatherNow(lat, lng) {
+  const hours = await fetchMetEireann(lat, lng);
+  const now = dublin(new Date().toISOString());
+  const day = hours[now.date] || {};
+  const hrs = Object.keys(day).sort();
+  const h = hrs.filter((x) => x <= now.hour).pop() || hrs[0];
+  const v = h ? day[h] : null;
+  if (!v) return null;
+  const text = [v.sym ? symText(v.sym) : '', v.t != null ? `${Math.round(v.t)} °C` : '', v.rain != null ? `rain ${(+v.rain).toFixed(1)} mm/h` : '',
+    v.wind != null ? `wind ${v.wind} km/h${v.gust != null ? ` (gusts ${v.gust})` : ''}` : ''].filter(Boolean).join(' · ');
+  return { ...v, hour: h, text, src: WEATHER_SOURCE, at: new Date().toISOString() };
+}
