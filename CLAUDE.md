@@ -3094,3 +3094,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   "Check:" line (app version, figures built in yes / no, rows saved on the device with line counts, year shown) so the owner can
   read out what his device has. Web address has no built-in figures (private file): needs Claude-link backup → web restore.
   Live version 1798573779-7c20 (next base_version).
+- v0.156.5 (29 Dec 2026, owner's screenshot = web address: "figures built in: no, saved here: none"): the ROS figures file was
+  uploaded to his Drive › 04 FINANCE › 2026 ALL VAT RETURN FOLDERS as "FSCF ROS RECORD 2026 (FOR THE APP).json"
+  (15VRUqne5M0u79fteYIRFOdtrGlSVv04_, ROS_DRIVE in main.js). ROS page button #ros-load "Get ROS figures from Google Drive"
+  (rosLoad: From Google Drive = Google sign-in on the web address / connector in Claude; or From a file) → rosApply writes the
+  synced owner-only row vatdrv-ros-<year>, then syncs. Tested on a build without the private file. Live version 1798574935-af20 (next base_version).

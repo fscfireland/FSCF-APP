@@ -9847,9 +9847,9 @@ async function renderRos() {
         <div><small>RCT paid to Revenue</small><b>${esc(euro(rctPaid))}</b><small>${m.pays.filter((p) => p.tax === 'RCT').length} payments</small></div>
         <div><small>RCT refunded</small><b>${esc(euro(rctBack))}</b><small>${m.reps.filter((p) => p.tax === 'RCT').length} refunds</small></div>
         <div class="${found < all ? 'bad' : ''}"><small>Found on the bank</small><b>${found} of ${all}</b><small>payments + refunds</small></div>
-      </div>${rec.asAt ? `<p class="small muted">From ROS, information correct as at ${esc(d8(rec.asAt))}. Lines you add here are marked.</p>` : ''}<p class="small muted">Check: ${esc(VERSION_TAG)} · figures built in: ${typeof __ROS__ !== 'undefined' && __ROS__ ? 'yes (' + __ROS__.year + ')' : 'no (web address: restore a backup from the Claude link)'} · saved here: ${recs.map((r) => r.year + ' (' + ((r.pays || []).length + (r.reps || []).length) + ' lines)').join(', ') || 'none'} · showing ${y}</p></section>
+      </div>${rec.asAt ? `<p class="small muted">From ROS, information correct as at ${esc(d8(rec.asAt))}. Lines you add here are marked.</p>` : ''}<p class="small muted">Check: ${esc(VERSION_TAG)} · figures built in: ${typeof __ROS__ !== 'undefined' && __ROS__ ? 'yes (' + __ROS__.year + ')' : 'no (tap Get ROS figures from Google Drive)'} · saved here: ${recs.map((r) => r.year + ' (' + ((r.pays || []).length + (r.reps || []).length) + ' lines)').join(', ') || 'none'} · showing ${y}</p></section>
       ${notes.length ? `<section class="panel ros-notes"><h3 class="sec-h" style="margin-top:0">For the accountant (${notes.length})</h3><ul>${notes.map((n) => `<li class="keep-case">${esc(n)}</li>`).join('')}</ul></section>` : ''}
-      <div class="row-btns"><button type="button" class="btn" id="ros-add">${icon('plus')} Add a line from ROS</button></div>
+      <div class="row-btns"><button type="button" class="btn${recs.length ? '' : ' primary'}" id="ros-load">${icon('cloud')} Get ROS figures from Google Drive</button><button type="button" class="btn" id="ros-add">${icon('plus')} Add a line from ROS</button></div>
       <details class="fold" open><summary><b>Returns and what was due (${m.liab.length})</b></summary><div class="doc-list">${m.liab.slice().sort(byP).map(lRow).join('') || '<p class="small muted">None yet.</p>'}</div></details>
       <details class="fold" open><summary><b>Payments to Revenue (${m.pays.length})</b></summary><div class="doc-list">${m.pays.slice().sort(byP).map(pRow).join('') || '<p class="small muted">None yet.</p>'}</div></details>
       <details class="fold" open><summary><b>Refunds from Revenue (${m.reps.length})</b></summary><div class="doc-list">${m.reps.slice().sort(byP).map(rRow).join('') || '<p class="small muted">None yet.</p>'}</div></details>
@@ -9859,10 +9859,39 @@ async function renderRos() {
   $('#back').onclick = back;
   $$('.vat-years button').forEach((b) => (b.onclick = () => { state.rosY = Number(b.dataset.y); state.rosPicked = true; renderRos(); }));
   $('#ros-add').onclick = async () => { if (await rosAddLine(rec)) renderRos(); };
+  $('#ros-load').onclick = async () => { if (await rosLoad()) { state.rosPicked = false; renderRos(); } };
   $$('.ros-own').forEach((r) => (r.onclick = async () => {
     if (!(await confirmBox('Remove this line?', 'It is a line you added by hand.', 'Remove', true))) return;
     await db.put('settings', { ...rec, own: (rec.own || []).filter((o) => o.id !== r.dataset.id) }); renderRos();
   }));
+}
+// v0.156.5: the ROS figures are kept out of GitHub, so the web address build has none; they are a JSON file in the owner's Drive
+// (04 FINANCE › 2026 ALL VAT RETURN FOLDERS) and this button copies them into the synced owner-only row (then every device has them)
+const ROS_DRIVE = { 2026: '15VRUqne5M0u79fteYIRFOdtrGlSVv04_' };
+async function rosApply(d) {
+  if (!d || !Number(d.year) || !['liab', 'pays', 'reps'].some((k) => Array.isArray(d[k]))) throw new Error('That file is not an FSCF ROS record.');
+  const id = `vatdrv-ros-${d.year}`; const have = await db.getRaw('settings', id);
+  await db.put('settings', { ...(have && !have.deleted ? have : {}), id, kind: 'vatDrive', ros: true, ...d, deleted: false, own: (have && !have.deleted && have.own) || [] });
+  return (d.pays || []).length + (d.reps || []).length;
+}
+async function rosLoad() {
+  const r = await dialog({ title: 'Get ROS figures', body: '<p>Your Revenue (ROS) figures are saved in Google Drive › 04 FINANCE › 2026 ALL VAT RETURN FOLDERS as <b class="keep-case">FSCF ROS RECORD 2026 (FOR THE APP).json</b>. Once loaded they sync to your other devices (owner only).</p>', buttons: [{ label: 'Cancel', value: false }, { label: 'From a file', value: 'file' }, { label: 'From Google Drive', value: 'drive', kind: 'primary' }] });
+  const v = r?.value ?? r;
+  try {
+    let text = '';
+    if (v === 'drive') {
+      if (googleHere() && !googleState().signedIn) await googleSignIn();
+      const got = await driveDownload(ROS_DRIVE[2026]);
+      if (got?.unavailable) throw new Error('Google Drive is not reachable here. Sign in with Google (Home › Google), or use From a file.');
+      text = await got.blob.text();
+    } else if (v === 'file') {
+      const f = await new Promise((res) => { const i = document.createElement('input'); i.type = 'file'; i.onchange = () => res(i.files[0] || null); i.click(); });
+      if (!f) return false; text = await f.text();
+    } else return false;
+    const n = await rosApply(JSON.parse(text));
+    toast(`ROS figures loaded: ${n} payments and refunds`); runSync().catch(() => {});
+    return true;
+  } catch (e) { toast(e.message || String(e), 'error'); return false; }
 }
 async function rosAddLine(rec) {
   const r = await dialog({
@@ -17272,9 +17301,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.156.4';
+const VERSION_TAG = 'app v0.156.5';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns: the Revenue (ROS) card now shows your VAT and RCT paid and refunded, and opens on the year that has figures';
+const WHATS_NEW = 'Revenue (ROS) record: Get ROS figures from Google Drive button';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
