@@ -156,6 +156,7 @@ story.append(items([
  ('H19. Location suggestions', 'Typing a location suggests rooms already used on the site and the next room number.'),
  ('H20. Common fail items as chips', 'Your most used fail items for that check as one-tap chips at the top; each fails its question with its materials.'),
  ('H21. Start where you stopped', 'Opening a drawing during a live visit goes straight to the first pin not yet inspected.'),
+ ('H22. Android Auto (nice to have)', 'Only with the Play Store app (E2) and if Google allows it: today\'s sites as a list on the car screen, tap one for directions. Not needed, just an idea.'),
 ]))
 
 story.append(Paragraph('F. ON HOLD (WAITING FOR YOU)', H1))

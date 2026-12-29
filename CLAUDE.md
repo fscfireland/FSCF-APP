@@ -2959,3 +2959,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - 29 Dec 2026 ROADMAP (owner: "keep all for roadmap"): H16 pass a door from the drawing (hold pin › All pass), H17 Fail opens
   the camera (photo tagged to the question), H18 next pin when every question is answered, H19 location suggestions (site rooms
   + next number), H20 common fail items as one-tap chips, H21 a drawing opens on the first pin not yet inspected during a visit.
+- 29 Dec 2026 ROADMAP H22 (owner: "a nice to have … just an idea"): ANDROID AUTO. Web apps can't appear there; only a Play Store app
+  in a category Google allows (needs E2). Nearest fit: today's sites as a list of places with directions (check Google's car app
+  rules first). Meanwhile: booked visits go to Google Calendar with the address, Directions opens Google Maps.
