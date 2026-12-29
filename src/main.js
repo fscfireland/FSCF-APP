@@ -4063,10 +4063,33 @@ const BH_2027 = [['2027-01-01', "New Year's Day"], ['2027-02-01', "St Brigid's D
   ['2027-03-29', 'Easter Monday'], ['2027-05-03', 'May bank holiday'], ['2027-06-07', 'June bank holiday'],
   ['2027-08-02', 'August bank holiday'], ['2027-10-25', 'October bank holiday'],
   ['2027-12-27', 'Christmas Day (Sat 25 Dec), day off in lieu'], ['2027-12-28', "St Stephen's Day (Sun 26 Dec), day off in lieu"]];
+// Leave the owner asked for in chat, put on his timesheet once (fixed ids so devices never double). The Google Calendar
+// event was already made from the chat (id in calId), so nothing more is sent to Google.
+const OWNER_LEAVE = [ // owner, 29 Dec 2026: "book that week off" Mon 19 – Fri 23 July 2027
+  ...['2027-07-19', '2027-07-20', '2027-07-21', '2027-07-22', '2027-07-23'].map((date) => ({ date, cat: 'annual', mins: 480, calId: 'kkhr30c4m8pf4t4ucs1j95foek' })),
+];
+async function seedOwnerLeave() {
+  if (lists.ownerLeave1 || isOperative()) return;
+  const st = await sync.status().catch(() => ({}));
+  if (st.user && !st.lastSync) return;
+  const who = (await whoAmINow().catch(() => '')) || lists.inspector || '';
+  if (!who) return;
+  const have = new Set((await db.all('settings')).filter((x) => x.kind === 'time' && x.ev === 'entry' && !x.void && x.who === who && x.cat === 'annual').map((x) => x.date));
+  let n = 0;
+  for (const l of OWNER_LEAVE) {
+    const id = `time-lv-${l.date}`;
+    if (have.has(l.date) || await db.get('settings', id)) continue;
+    await db.put('settings', { id, kind: 'time', ev: 'entry', who, role: myRole || 'owner', cat: l.cat, date: l.date, mins: l.mins, note: '', at: `${l.date}T12:00:00.000Z`, addedBy: 'App (asked for in chat)', calId: l.calId });
+    n++;
+  }
+  await saveLists({ ownerLeave1: true });
+  if (n) toast(`Annual leave added to your timesheet: ${n} days, 19 – 23 July 2027`);
+}
 async function seedBankHols() {
   // owner, 29 Dec 2026: the 2027 bank holidays move from Annual leave to the Public holiday type (they are not taken from annual leave)
   // (every start, keeping updatedAt, so a copy that arrives later from a device on the older version is changed too)
   if (!isOperative()) for (const x of await db.all('settings')) if (x.id.startsWith('time-bh-') && x.cat === 'annual' && /^Public holiday: /.test(x.note || '')) await db.putRaw('settings', { ...x, cat: 'bank', note: x.note.replace(/^Public holiday: /, '') });
+  await seedOwnerLeave();
   if (lists.bankHol2027 || isOperative()) return;
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
@@ -16882,9 +16905,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.153.1';
+const VERSION_TAG = 'app v0.153.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Timesheet › Add time or leave: book leave over several days in one go (weekends and public holidays skipped) and put it in your Google Calendar.';
+const WHATS_NEW = 'Your annual leave 19 – 23 July 2027 is on your timesheet (and already in your Google Calendar).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

@@ -2994,3 +2994,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   skipped), then ONE all-day Google Calendar event across them ("Annual leave", calRoute: Google sign-in on the web address, connector
   in the Claude app; never guests); entries keep calId. Deleting an entry does not remove the calendar event. GUIDE_REV 172.
   __qa.leaveRange. Live version 1798529771-7eee (next base_version).
+- v0.153.2 (29 Dec 2026, owner: "if you can put the public holidays on my timesheet, why not my annual leave"): leave the owner asks for
+  in chat goes in OWNER_LEAVE (main.js) → seedOwnerLeave (called from seedBankHols at start, flag ownerLeave1, owner only, waits for
+  first sync, fixed ids time-lv-<date>, skips dates already holding annual leave). First: annual leave Mon 19 – Fri 23 Jul 2027, 8 h
+  each, calId = the Google Calendar event made from the chat (kkhr30c4m8pf4t4ucs1j95foek, all-day 19–23 Jul 2027, his FSCF calendar).
+  NEXT TIME: add new rows to OWNER_LEAVE and bump the flag (ownerLeave2) so devices that already ran it add the new ones.
+  Live version 1798529976-eb38 (next base_version).
