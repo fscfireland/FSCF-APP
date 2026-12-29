@@ -3048,3 +3048,22 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (April RCT credit, for the accountant). private/ros-2026.json rev 3: `stmt {date, note}` per line, `stmtNote` for the 30/12 one;
   ros.js rosMatch uses stmt (bank {stmt: true, desc 'AIB statement…'}) when no app bank line matches; vat.js year report shows it.
   Live version 1798553892-04a5 (next base_version).
+- v0.156.0 (29 Dec 2026, owner: "one workbook per year … the tab with the contracts value and what they are for 2027 … into business
+  … a way that I can add more contracts and their value"): A WORKBOOK PER YEAR. 2026 = settings 'quoteBook' (as before); other years
+  = 'quoteBook-<year>' kind 'yearBook'. Import asks which year (quotes.js bookYearOf: year in the file name, else the quote letter
+  most of its quotes carry; INVOICES AND QUOTES REV 87 → 2026 although it holds B-001…B-018) and replaces only that year's book
+  (archive as before, archiveOf keeps year). main.js yearBooks() / quoteBook(year) / quoteBook() = mergeBooks (quotes.js): register
+  deduped by kind|quote|inv|part, later year wins (keeps oldSheets so bizMarks on the old tab name still apply; business.js reads
+  them), ledgerRows deduped, customers / past lines joined, rates / terms / company from the latest year, seq.quotes per letter,
+  tabFrom = latest year's 1 Jan. parseTabName reads any letter (B-016), nextNumbers uses the highest letter in use (yearLetter) and
+  the latest year's tab numbers (2027 hub → tab 43, B-019, INV-124). Business › Workbook imports lists each year + "Import another
+  year's workbook". CONTRACTS: NO contracts tab was found in the owner's Drive workbooks (Pricing Hub 2027 REV 7, INVOICES AND QUOTES
+  REV 87, checked every tab and string 29 Dec 2026; owner says the tab starts with F, not found: ask him to upload the file that has
+  it). quotes.js CONTRACT_TAB (/CONTRACT|FRAMEWORK|FORECAST|PIPELINE/) + readContractTab read such a tab on import (header row with
+  a value column and a name column) → book.contracts. View 'contracts' (Business tab card #bh-contracts, Business jump chip
+  Contracts, owner only, PIN): year chips, tiles Agreed / Quoted, waiting / Invoiced so far (invoices with the contract's quote
+  number) / Still to invoice; Add a contract, From a <year> quote (that year's letter, workbook + app quotes), tap to edit / delete;
+  settings rows kind 'contract' {year, name, what, value ex VAT, status agreed / quoted / ended, start, end, quote, notes, fromSheet}.
+  supabase/contracts.sql (OWNER MUST RUN IT, after fuel.sql): yearBook, contract and badge kinds + ids 'quoteBook-%' owner only;
+  sync.js OWNER_KINDS + yearBook, contract. Tested with his real REV 87 + hub REV 7 ($S/yb/t.cjs). GUIDE_REV 176.
+  Live version 1798570171-633b (next base_version).

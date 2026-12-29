@@ -3372,3 +3372,6 @@ details.rep-intro[open] > summary { margin-bottom: 12px; }
 .sc-item summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .sc-files { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
 .sc-file { display: flex; align-items: center; gap: 6px; }
+/* v0.156.0 contracts */
+.lab-opt span small { display: block; color: var(--muted); }
+.con-row .q-amt small { display: block; font-size: 11px; color: var(--muted); }

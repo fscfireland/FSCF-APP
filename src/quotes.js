@@ -33,10 +33,11 @@ export function parseTabName(name) {
   const m = DOC_RE.exec(name || '');
   if (!m) return null;
   const rest = m[3];
-  const a = /\bA-0*(\d+)/i.exec(rest);
+  // quote numbers carry the year's letter: A- = 2026, B- = 2027 … (owner's numbering)
+  const a = /(?:^|\s)([A-Z])-0*(\d+)\b/i.exec(rest);
   const inv = /INV-0*(\d+)([A-Z]?)\b/i.exec(rest);
   return {
-    tab: +m[1], cust: m[2].toUpperCase(), quote: a ? 'A-' + pad3(+a[1]) : '', quoteNo: a ? +a[1] : 0,
+    tab: +m[1], cust: m[2].toUpperCase(), quote: a ? a[1].toUpperCase() + '-' + pad3(+a[2]) : '', quoteNo: a ? +a[2] : 0, qLetter: a ? a[1].toUpperCase() : '',
     inv: inv ? 'INV-' + pad3(+inv[1]) + (inv[2] || '').toUpperCase() : '', invNo: inv ? +inv[1] : 0, kind: inv ? 'INV' : 'Q',
     part: /\bDEP\b/i.test(rest) ? 'DEP' : /\bBAL\b/i.test(rest) ? 'BAL' : '',
   };
@@ -126,13 +127,15 @@ export async function readWorkbook(file, onProgress = () => {}) {
   const extra = ['SERV PD MASTER', 'SUMMARY', 'FD WORKS QUOTE SAMPLE', 'FD INSP QUOTE SAMPLE', 'INV EXAMPLE', 'FSCF'].filter((n) => names.includes(n));
   onProgress(`Reading ${docs.length} quotes and invoices…`);
   const pdTabs = names.filter((n) => !DOC_RE.test(n) && /SERV\s*PD[- ]?\d+/i.test(n));
-  const wb = XLSX.read(data, { type: 'array', sheets: [...docs.map((d) => d.name), ...extra, ...pdTabs], cellStyles: false, cellHTML: false });
+  const conTabs = names.filter((n) => !DOC_RE.test(n) && CONTRACT_TAB.test(n));
+  const wb = XLSX.read(data, { type: 'array', sheets: [...docs.map((d) => d.name), ...extra, ...pdTabs, ...conTabs], cellStyles: false, cellHTML: false });
 
   // sequence
   const pdNos = names.map((n) => /PD[- ]0*(\d+)/i.exec(n)).filter(Boolean).map((m) => +m[1]);
   const seq = {
     tab: Math.max(...docs.map((d) => d.tab)),
     quote: Math.max(0, ...docs.map((d) => d.quoteNo)),
+    quotes: docs.reduce((o, d) => { if (d.qLetter) o[d.qLetter] = Math.max(o[d.qLetter] || 0, d.quoteNo); return o; }, {}),
     inv: Math.max(0, ...docs.map((d) => d.invNo)),
     pd: Math.max(0, ...pdNos),
   };
@@ -194,6 +197,10 @@ export async function readWorkbook(file, onProgress = () => {}) {
     try { const c = readPdCosts(XLSX, wb.Sheets[n]); if (c) pds.push({ sheet: n, cust: (/^([A-Z0-9]+-\d{3})/i.exec(n)?.[1] || '').toUpperCase(), pd: 'PD-' + pad3(+/PD[- ]?0*(\d+)/i.exec(n)[1]), ...c }); } catch { /* unreadable tab */ }
   }
 
+  // a contracts tab ("FRAMEWORK CONTRACTS 2027"…): one row per contract with its value
+  const contracts = [];
+  for (const n of conTabs) { try { contracts.push(...readContractTab(XLSX, wb.Sheets[n], n)); } catch { /* unreadable tab */ } }
+
   // terms and company details from the samples
   const sample = (n) => (wb.Sheets[n] ? readDocSheet(XLSX, wb.Sheets[n]) : null);
   const works = sample('FD WORKS QUOTE SAMPLE');
@@ -248,8 +255,33 @@ export async function readWorkbook(file, onProgress = () => {}) {
     sourceName: file.name, importedAt: new Date().toISOString(), seq, ledgerRows, ownFunded, capitalIn,
     customers: Object.values(customers).sort((a, b) => a.id.localeCompare(b.id)),
     register, pastLines: [...pastLines.values()].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 4000),
-    rates, terms, company, pds,
+    rates, terms, company, pds, contracts,
   };
+}
+
+// Contracts tabs: names with CONTRACT / FRAMEWORK / FORECAST / PIPELINE. The header row is the first with a value column
+// (VALUE / AMOUNT / TOTAL / €) and a name column (CONTRACT / CLIENT / CUSTOMER / SITE / PROJECT / NAME).
+export const CONTRACT_TAB = /CONTRACT|FRAMEWORK|FORECAST|PIPELINE/i;
+export function readContractTab(XLSX, ws, sheet) {
+  if (!ws) return [];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
+  let h = null; const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const cells = (rows[i] || []).map((v) => str(v).toUpperCase());
+    if (!h) {
+      const v = cells.findIndex((c) => /VALUE|AMOUNT|TOTAL|€|EUR/.test(c));
+      const nm = cells.findIndex((c) => /CONTRACT|CLIENT|CUSTOMER|SITE|PROJECT|NAME/.test(c) && !/VALUE/.test(c));
+      if (v >= 0 && nm >= 0) h = { v, nm, what: cells.findIndex((c, j) => j !== nm && /DESCRIPTION|SCOPE|WORK|FOR\b|DETAIL|SERVICE|TYPE/.test(c)), start: cells.findIndex((c) => /START|FROM|DATE/.test(c)), end: cells.findIndex((c) => /END|TO\b|EXPIR/.test(c)), q: cells.findIndex((c) => /QUOTE|REF/.test(c)), st: cells.findIndex((c) => /STATUS/.test(c)) };
+      continue;
+    }
+    const r = rows[i] || [];
+    const name = str(r[h.nm]); const val = num(r[h.v]);
+    if (!name || /^TOTAL/i.test(name)) continue;
+    if (val == null) continue;
+    const d = (j) => (j >= 0 ? (typeof r[j] === 'number' ? excelDate(r[j]) : str(r[j])) : '');
+    out.push({ src: 'book', sheet, row: i + 1, name, what: h.what >= 0 ? str(r[h.what]) : '', value: val, start: d(h.start), end: d(h.end), quote: h.q >= 0 ? str(r[h.q]) : '', status: h.st >= 0 ? str(r[h.st]) : '' });
+  }
+  return out;
 }
 
 // A pricing document's totals: materials (PRICE), LABOUR, EX MARGIN and WITH
@@ -275,13 +307,69 @@ export function readPdCosts(XLSX, ws) {
 
 // ---------- Numbers and money ----------
 // Next numbers: whichever is higher, the workbook or documents made in the app
+// Quote letter = the year's letter (A- 2026, B- 2027 …), or a later letter already in use in the workbook / app
+// (the owner started B- in December 2026 for 2027 work). Tab numbers restart in each year's workbook.
+export const yearLetter = (y = new Date().getFullYear()) => String.fromCharCode(65 + Math.max(0, y - 2026));
 export function nextNumbers(book, appDocs) {
   const s = book?.seq || { tab: 0, quote: 0, inv: 0 };
-  const tab = Math.max(s.tab, ...appDocs.map((d) => d.tab || 0)) + 1;
-  const quote = Math.max(s.quote, ...appDocs.filter((d) => d.kind === 'Q').map((d) => +(/\d+/.exec(d.quote || '') || [0])[0])) + 1;
+  const qs = { ...(s.quotes || {}) };
+  if (!Object.keys(qs).length && s.quote) qs.A = s.quote;
+  for (const d of appDocs) {
+    const m = /^([A-Z])-0*(\d+)/.exec(d.quote || '');
+    if (m) qs[m[1]] = Math.max(qs[m[1]] || 0, +m[2]);
+  }
+  const L = [yearLetter(), ...Object.keys(qs)].sort().pop();
+  const appTabs = appDocs.filter((d) => !s.tabFrom || (d.createdAt || d.date || '') >= s.tabFrom).map((d) => d.tab || 0);
+  const tab = Math.max(s.tab, ...appTabs) + 1;
+  const quote = (qs[L] || 0) + 1;
   const inv = Math.max(s.inv, ...appDocs.filter((d) => d.kind === 'INV').map((d) => +(/\d+/.exec(d.inv || '') || [0])[0])) + 1;
-  return { tab, quote: 'A-' + pad3(quote), inv: 'INV-' + pad3(inv) };
+  return { tab, quote: L + '-' + pad3(quote), inv: 'INV-' + pad3(inv) };
 }
+
+// ---------- A workbook per year ----------
+// The year a workbook is for: a year in its file name ("FSCF PRICING HUB 2027 REV 7"), else the quote letter most of its quotes carry.
+export function bookYearOf(book, fileName = '') {
+  const m = /\b(20\d\d)\b/.exec(fileName || book?.sourceName || '');
+  if (m) return +m[1];
+  // the letter most of its quotes carry (a 2026 workbook can already hold a few B- quotes for 2027 work)
+  const n = {};
+  for (const r of book?.register || []) { const L = /^([A-Z])-/.exec(r.quote || '')?.[1]; if (L) n[L] = (n[L] || 0) + 1; }
+  const L = Object.keys(n).sort((a, b) => n[b] - n[a] || b.localeCompare(a))[0];
+  return L ? 2026 + L.charCodeAt(0) - 65 : 2026;
+}
+const docKey = (r) => [r.kind, r.quote, r.inv, r.part].join('|');
+const ledKey = (r) => [r.date, Math.round((r.paid || 0) * 100), Math.round((r.credit || 0) * 100), (r.desc || '').slice(0, 30)].join('|');
+// One book made from every year's book (oldest first, a later year's copy of the same document wins: the 2027 hub
+// carries open 2026 invoices). Numbering, prices, terms and the PD tabs come from the latest year's book.
+export function mergeBooks(books) {
+  const bs = books.filter(Boolean).sort((a, b) => (a.year || 0) - (b.year || 0) || (a.importedAt || '').localeCompare(b.importedAt || ''));
+  if (!bs.length) return null;
+  if (bs.length === 1) return { ...bs[0], books: [{ year: bs[0].year, id: bs[0].id, sourceName: bs[0].sourceName, importedAt: bs[0].importedAt }] };
+  const last = bs[bs.length - 1];
+  const reg = new Map(); const led = new Map(); const cust = new Map(); const lines = new Map();
+  const own = []; const cap = []; const contracts = [];
+  for (const b of bs) {
+    for (const r of b.register || []) { const k = docKey(r); const was = reg.get(k); reg.set(k, { ...r, bookYear: b.year, ...(was && was.sheet !== r.sheet ? { oldSheets: [...(was.oldSheets || []), was.sheet] } : {}) }); }
+    for (const r of b.ledgerRows || []) led.set(ledKey(r), r);
+    for (const c of b.customers || []) cust.set(c.id, { ...(cust.get(c.id) || {}), ...c });
+    for (const l of b.pastLines || []) lines.set((l.desc || '') + '|' + l.unit, l);
+    own.push(...(b.ownFunded || [])); cap.push(...(b.capitalIn || []));
+    contracts.push(...(b.contracts || []).map((c) => ({ ...c, bookYear: b.year })));
+  }
+  const quotes = {};
+  for (const b of bs) for (const [k, v] of Object.entries(b.seq?.quotes || {})) quotes[k] = Math.max(quotes[k] || 0, v);
+  return {
+    ...last,
+    seq: { ...(last.seq || {}), quotes, inv: Math.max(...bs.map((b) => b.seq?.inv || 0)), tabFrom: `${last.year}-01-01` },
+    register: [...reg.values()], ledgerRows: [...led.values()], ownFunded: own, capitalIn: cap, contracts,
+    customers: [...cust.values()].sort((a, b) => a.id.localeCompare(b.id)),
+    pastLines: [...lines.values()].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 4000),
+    rates: last.rates?.length ? last.rates : bs.map((b) => b.rates).filter((r) => r?.length).pop() || [],
+    pds: [...new Map(bs.flatMap((b) => b.pds || []).map((x) => [x.sheet, x])).values()],
+    books: bs.map((b) => ({ year: b.year, id: b.id, sourceName: b.sourceName, importedAt: b.importedAt })),
+  };
+}
+
 
 // Selling price from cost + labour. Mark's pricing docs use a ×1.4 multiplier
 // (40% markup); SERV PD MASTER shows a 40% margin (÷0.6). Set in Settings.

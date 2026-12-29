@@ -22,7 +22,7 @@ import { REPLACEMENTS, SUPPLY, FIELD_TYPES, DEFAULT_FIELD_SECTIONS, QMARK_SECTIO
 import { exportProjectPdf, exportRemedialPdf, loadJsPdf as loadJsPdfLib } from './report.js';
 import { PD_RATES, PD_RATES_SRC } from "./cost-seed.js";
 import { TERMS_SETS, termsKey, termsFor } from './terms.js';
-import { readWorkbook, nextNumbers, totals, tabName, quotePdf, quoteXlsx, sellPrice, money, priceDoors, multiplier, pdLink, pdTagKey, pdSheet, nextPd, pdName, pad3, WORK_TYPES, STATUSES as Q_STATUSES, VAT_RATES, isInspection, suggestCustomerId, readableTag } from './quotes.js';
+import { readWorkbook, bookYearOf, mergeBooks, nextNumbers, totals, tabName, quotePdf, quoteXlsx, sellPrice, money, priceDoors, multiplier, pdLink, pdTagKey, pdSheet, nextPd, pdName, pad3, WORK_TYPES, STATUSES as Q_STATUSES, VAT_RATES, isInspection, suggestCustomerId, readableTag } from './quotes.js';
 import { parseDoorFile, downloadTemplate, matchListValue } from './importer.js';
 import { doorMapURL } from './minimap.js';
 import { getPosition, geoError, gpsText, mapLink } from './geo.js';
@@ -564,7 +564,7 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'subcomp', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr', 'vat', 'vatPeriod', 'drawings', 'ownpaid', 'ros', 'fuel', 'badges'].includes(state.view)) {
+    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'subcomp', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr', 'vat', 'vatPeriod', 'drawings', 'ownpaid', 'ros', 'fuel', 'badges', 'contracts'].includes(state.view)) {
       // the business side is the owner's only (roadmap 3)
       app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
       $('#back').onclick = back;
@@ -601,6 +601,7 @@ async function render() {
     else if (state.view === 'quality') await renderQuality();
     else if (state.view === 'vat') await renderVat();
     else if (state.view === 'fuel') await renderFuel();
+    else if (state.view === 'contracts') await renderContracts();
     else if (state.view === 'vatPeriod') await renderVatPeriod();
     else if (state.view === 'drawings') await renderDrawings();
     else if (state.view === 'ownpaid') await renderOwnPaid();
@@ -1195,8 +1196,20 @@ async function importFromDrawing(file, { manual = false } = {}) {
 async function pdfLists(extra = {}) {
   return { ...lists, logoBanner: await roundLogo(lists.logoBanner), ...extra };
 }
-async function quoteBook() {
-  return (await db.get('settings', 'quoteBook')) || null;
+// ---------- A workbook per year (owner, 29 Dec 2026) ----------
+// 2026 = settings 'quoteBook' (as before); other years = 'quoteBook-<year>', kind 'yearBook' (owner only:
+// supabase/contracts.sql). quoteBook() gives every year's book joined (mergeBooks in quotes.js): a document in
+// two books counts once (the later year's copy), numbering comes from the latest year.
+const BOOK_BASE_YEAR = 2026;
+const bookId = (y) => (+y === BOOK_BASE_YEAR ? 'quoteBook' : 'quoteBook-' + y);
+async function yearBooks() {
+  const rows = (await db.all('settings')).filter((x) => x.id === 'quoteBook' || (x.kind === 'yearBook' && /^quoteBook-\d{4}$/.test(x.id)));
+  return rows.map((b) => ({ ...b, year: b.year || (b.id === 'quoteBook' ? BOOK_BASE_YEAR : +b.id.slice(10)) })).sort((a, b) => a.year - b.year);
+}
+async function quoteBook(year) {
+  const bs = await yearBooks();
+  if (year) return bs.find((b) => b.year === +year) || null;
+  return mergeBooks(bs);
 }
 const QTERMS = {
   quote: 'Please read the terms and conditions on page 2 carefully before accepting this quotation. Acceptance of this quote or issue of a purchase order confirms agreement to these terms.',
@@ -1209,18 +1222,34 @@ async function importQuoteBook(file) {
   const bz = busy('Reading your workbook…');
   try {
     const book = await readWorkbook(file, bz.update);
-    const old = await quoteBook();
-    const ch = old ? compareBooks(old, book) : null;
     bz.done();
+    // which year's workbook is this? (never overwrites another year's)
+    const guess = bookYearOf(book, file.name);
+    const have = await yearBooks();
+    const yrs = [...new Set([BOOK_BASE_YEAR, ...have.map((b) => b.year), guess, new Date().getFullYear(), new Date().getFullYear() + 1])].sort();
+    const pick = await dialog({
+      title: 'Which year is this workbook for?',
+      body: `<p class="small">${esc(file.name)}: ${book.register.length} quotes and invoices. Each year keeps its own workbook, so importing this one only replaces the ${guess} workbook, never another year's.</p>
+        <label class="field"><span>Year</span><select name="y">${yrs.map((y) => `<option value="${y}" ${y === guess ? 'selected' : ''}>${y}${have.some((b) => b.year === y) ? ` (replaces ${esc(have.find((b) => b.year === y).sourceName || 'the one in the app')})` : ' (new)'}</option>`).join('')}</select></label>
+        <p class="small muted">Worked out from ${/\b20\d\d\b/.test(file.name) ? 'the year in the file name' : 'the quote numbers in it (A- 2026, B- 2027)'}.</p>`,
+      buttons: [{ label: 'Cancel', value: null }, { label: 'Import', value: 'ok', kind: 'primary' }],
+    });
+    if (!pick?.value) return;
+    const year = +pick.data?.y || guess;
+    book.year = year;
+    const old = await quoteBook(year);
+    const ch = old ? compareBooks(old, book) : null;
     if (ch?.looksOlder && !(await confirmBox('This workbook looks older',
       `${file.name} has ${book.register.length} tabs up to tab ${book.seq?.tab || 0}. The one already in the app (${old.sourceName || ''}, imported ${fmtDate((old.importedAt || '').slice(0, 10))}) has ${old.register.length} tabs up to tab ${old.seq?.tab || 0}. Import it anyway? The current one is kept in the archive either way.`, 'Import anyway', false))) return;
     // keep the workbook being replaced in the archive (Business › Workbook imports)
     if (old?.register?.length) await db.put('settings', { id: 'bookArc-' + (old.importedAt || Date.now()), kind: 'bookArchive', ...archiveOf(old) });
-    await db.put('settings', { id: 'quoteBook', ...book });
-    const nx = nextNumbers(book, await db.all('quotes'));
+    await db.put('settings', { id: bookId(year), ...(year === BOOK_BASE_YEAR ? {} : { kind: 'yearBook' }), ...book });
+    const nx = nextNumbers(await quoteBook(), await db.all('quotes'));
     await dialog({
-      title: 'Workbook imported',
+      title: `${year} workbook imported`,
       body: `${ch ? changesHtml(ch, old) : ''}<ul class="sheet-list small">
+        <li>Kept as your <b>${year}</b> workbook${have.filter((b) => b.year !== year).length ? `; ${have.filter((b) => b.year !== year).map((b) => b.year).join(', ')} kept as ${have.filter((b) => b.year !== year).length > 1 ? 'they are' : 'it is'}` : ''}</li>
+        ${book.contracts?.length ? `<li><b>${book.contracts.length}</b> contracts read (Business › Contracts)</li>` : ''}
         <li><b>${book.register.length}</b> quotes and invoices read</li>
         <li><b>${book.customers.length}</b> customers with their addresses, sites, PO numbers and VAT</li>
         <li><b>${book.rates.length}</b> priced items from SERV PD MASTER</li>
@@ -2678,6 +2707,7 @@ async function renderBizHub() {
         <button class="lib-card" id="bh-business">${icon('sheet')}<span><b>Business</b><small>Invoices, customers, reminders</small></span>${icon('chev')}</button>
         <button class="lib-card" id="bh-claims">${icon('camera')}<span><b>Team receipts</b><small id="bh-claims-sub">Receipts your operatives paid for · check, approve, pay back</small></span>${icon('chev')}</button>
         <button class="lib-card" id="bh-vat">${icon('camera')}<span><b>VAT returns</b><small>Two-month periods · receipt photos · bank lines matched · pack for the accountant</small></span>${icon('chev')}</button>
+        <button class="lib-card" id="bh-contracts">${icon('list')}<span><b>Contracts</b><small>This year's contracts and their value · add your own · invoiced so far</small></span>${icon('chev')}</button>
         <button class="lib-card" id="bh-fuel">${icon('wrench')}<span><b>Fuel</b><small>Fills from Radius / Circle K invoices and your Odometer Log · L/100 km · cost per km</small></span>${icon('chev')}</button>
         <button class="lib-card" id="bh-pos">${icon('file')}<span><b>Purchase orders</b><small>FSCF-PO numbers · supplier, job, site, quote, items · saved in Drive</small></span>${icon('chev')}</button>
         <button class="lib-card" id="bh-subcomp">${icon('shield')}<span><b>Subcontractor compliance</b><small id="bh-subcomp-sub">Tax clearance, RCT, insurance, Safe Pass · expiry warnings</small></span>${icon('chev')}</button>
@@ -2705,6 +2735,7 @@ async function renderBizHub() {
   $('#bh-pos')?.addEventListener('click', () => go({ view: 'pos' }));
   $('#bh-vat')?.addEventListener('click', () => go({ view: 'vat' }));
   $('#bh-fuel')?.addEventListener('click', () => go({ view: 'fuel' }));
+  $('#bh-contracts')?.addEventListener('click', () => go({ view: 'contracts' }));
   $('#bh-claims')?.addEventListener('click', () => go({ view: 'claims' }));
   if ($('#bh-claims-sub')) claimsToReview().then((n) => { if (n && $('#bh-claims-sub')) $('#bh-claims-sub').textContent = `${n} to check · approve, send back, pay back`; });
   $('#bh-costing')?.addEventListener('click', () => go({ view: 'costing' }));
@@ -9219,6 +9250,93 @@ const fuelEuro = (x) => (x == null || !isFinite(x) ? '–' : '€' + Number(x).t
 const fuelNum = (x, d = 1) => (x == null || !isFinite(x) ? '–' : Number(x).toLocaleString('en-IE', { minimumFractionDigits: d, maximumFractionDigits: d }));
 const FUEL_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+// ---------- Contracts (owner, 29 Dec 2026): the year's contracts and their value. Read from a contracts tab of
+// that year's workbook (CONTRACT_TAB in quotes.js) and / or added here (settings rows kind 'contract', owner only).
+// Values are ex VAT. "Invoiced so far" = the year's invoices against the contract's quote number. ----------
+const CON_STATUS = { agreed: 'Agreed', quoted: 'Quoted, waiting', ended: 'Ended' };
+async function contractRows(year) {
+  const book = await quoteBook();
+  const own = (await db.all('settings')).filter((x) => x.kind === 'contract' && !x.deleted && +x.year === +year);
+  const fromBook = (book?.contracts || []).filter((c) => +c.bookYear === +year && !own.some((o) => o.fromSheet === `${c.sheet}#${c.row}`))
+    .map((c) => ({ ...c, id: `book-${c.sheet}-${c.row}`, book: true, status: /END|CLOS|COMPLETE/i.test(c.status) ? 'ended' : /QUOT|PEND|AWAIT/i.test(c.status) ? 'quoted' : 'agreed' }));
+  const inv = (book?.register || []).filter((r) => r.kind === 'INV');
+  const invoiced = (q) => (q ? inv.filter((r) => r.quote === q).reduce((a, r) => a + (Number(r.subtotal) || 0), 0) : 0);
+  return [...own, ...fromBook].map((c) => ({ ...c, invoiced: invoiced(String(c.quote || '').toUpperCase()) }))
+    .sort((a, b) => (a.status === 'ended') - (b.status === 'ended') || (Number(b.value) || 0) - (Number(a.value) || 0));
+}
+async function renderContracts() {
+  app.innerHTML = `<header class="bar themed"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
+    <div class="bar-title"><b>Contracts</b><small>Owner only · values ex VAT</small></div></header><main class="page" id="con-body"></main>`;
+  $('#back').onclick = back;
+  const body = $('#con-body');
+  if (!priced()) { body.innerHTML = `<p class="muted pad">Locked. Unlock with your owner PIN to see the contracts.</p><div class="row-btns"><button class="btn primary" id="con-unlock">${icon('shield')} Unlock</button></div>`; $('#con-unlock').onclick = () => unlockOwner(); return; }
+  const books = await yearBooks();
+  const thisY = new Date().getFullYear();
+  const years = [...new Set([...books.map((b) => b.year), thisY, thisY + 1, ...((await db.all('settings')).filter((x) => x.kind === 'contract').map((x) => +x.year))])].filter(Boolean).sort();
+  const y = state.conYear || (years.includes(BOOK_BASE_YEAR + 1) && thisY <= BOOK_BASE_YEAR + 1 ? BOOK_BASE_YEAR + 1 : thisY);
+  const rows = await contractRows(y);
+  if (!body.isConnected) return;
+  const sum = (k) => rows.filter((r) => r.status === k).reduce((a, r) => a + (Number(r.value) || 0), 0);
+  const inv = rows.filter((r) => r.status !== 'quoted').reduce((a, r) => a + r.invoiced, 0);
+  const agreed = sum('agreed') + sum('ended');
+  const row = (c) => `<button class="doc-row con-row" data-id="${esc(c.id)}"><span class="q-main"><b>${esc(c.name || 'Contract')}</b><small>${esc([c.what, c.quote, c.start || c.end ? `${c.start ? fmtDate(c.start) : ''}–${c.end ? fmtDate(c.end) : ''}` : '', c.book ? `from ${c.sheet}` : ''].filter(Boolean).join(' · '))}${c.invoiced ? ` · invoiced ${money(c.invoiced)}` : ''}</small></span>
+    <span class="q-amt"><b>${money(c.value)}</b><small>${esc(CON_STATUS[c.status] || c.status || '')}</small></span></button>`;
+  const grp = (k) => rows.filter((r) => r.status === k);
+  body.innerHTML = `
+    <nav class="chips">${years.map((x) => `<button class="chip ${x === y ? 'is-on' : ''} con-y" data-y="${x}">${x}</button>`).join('')}</nav>
+    <div class="vat-tiles">
+      <div class="vat-tile"><small>Agreed ${y}</small><b>${money(agreed)}</b><small>${grp('agreed').length + grp('ended').length} contract${grp('agreed').length + grp('ended').length === 1 ? '' : 's'}</small></div>
+      <div class="vat-tile"><small>Quoted, waiting</small><b>${money(sum('quoted'))}</b><small>${grp('quoted').length} contract${grp('quoted').length === 1 ? '' : 's'}</small></div>
+      <div class="vat-tile"><small>Invoiced so far</small><b>${money(inv)}</b><small>against agreed contracts</small></div>
+      <div class="vat-tile"><small>Still to invoice</small><b>${money(Math.max(0, agreed - inv))}</b><small>estimate</small></div>
+    </div>
+    <div class="row-btns"><button class="btn primary" id="con-add">${icon('plus')} Add a contract</button><button class="btn" id="con-fromq">${icon('list')} From a ${y} quote</button></div>
+    ${['agreed', 'quoted', 'ended'].map((k) => grp(k).length ? `<h3 class="sec-h">${CON_STATUS[k]} · ${money(sum(k))}</h3><div class="doc-list">${grp(k).map(row).join('')}</div>` : '').join('') || `<section class="panel"><p class="small muted">No contracts for ${y} yet. Add one, or pick one of your ${y} quotes. A tab in your ${y} workbook whose name has CONTRACT, FRAMEWORK, FORECAST or PIPELINE in it is read too when you import it (one row per contract with a value column).</p></section>`}
+    <p class="small muted">Values are ex VAT. "Invoiced so far" adds up the invoices in your workbooks with the contract's quote number.</p>`;
+  $$('.con-y').forEach((b) => (b.onclick = () => { state.conYear = +b.dataset.y; renderContracts(); }));
+  $('#con-add').onclick = async () => { if (await editContract(null, y)) renderContracts(); };
+  $('#con-fromq').onclick = async () => {
+    const book = await quoteBook();
+    const L = String.fromCharCode(65 + Math.max(0, y - 2026));
+    const qs = [...(book?.register || []).filter((r) => r.kind === 'Q' && r.quote?.startsWith(L + '-')), ...(await db.all('quotes')).filter((d) => d.kind === 'Q' && d.quote?.startsWith(L + '-')).map((d) => ({ quote: d.quote, cust: d.cust?.id || '', location: d.site?.lines?.[0] || d.title || '', workType: d.workType || '', subtotal: totals(d).subtotal }))]
+      .sort((a, b) => a.quote.localeCompare(b.quote));
+    if (!qs.length) return toast(`No ${L}- quotes found for ${y}. Import your ${y} workbook first.`, 'error');
+    const r = await dialog({ title: `Pick a ${y} quote`, pickOnTap: 'q', body: `<div>${qs.map((q, i) => `<label class="lab-opt"><input type="radio" name="q" value="${i}"><span><b>${esc(q.quote)} · ${esc(q.cust)}</b><small>${esc(q.location || '')} · ${esc(q.workType || '')} · ${money(q.subtotal)} ex VAT</small></span></label>`).join('')}</div>`, buttons: [{ label: 'Cancel', value: null }] });
+    const q = qs[+r?.data?.q];
+    if (!q) return;
+    if (await editContract({ name: [q.cust, q.location].filter(Boolean).join(' · '), cust: q.cust, what: WORK_TYPES[q.workType] || q.workType || '', value: q.subtotal ?? '', quote: q.quote, status: /^(P|UP|A)$/.test(q.status || '') ? 'agreed' : 'quoted' }, y)) renderContracts();
+  };
+  $$('.con-row').forEach((b) => (b.onclick = async () => { const c = rows.find((x) => x.id === b.dataset.id); if (c && (await editContract(c, y))) renderContracts(); }));
+}
+async function editContract(c, year) {
+  const x = c || {};
+  const custs = await customerList().catch(() => []);
+  const r = await dialog({
+    title: x.id && !x.book ? 'Contract' : 'Add a contract',
+    body: `${x.book ? `<p class="small muted">From the ${esc(x.sheet)} tab of your workbook (row ${x.row}). Saving keeps your changes in the app; the workbook is not changed.</p>` : ''}
+      <label class="field"><span>Customer / contract name</span><input name="name" required value="${esc(x.name || '')}" list="con-custs"><datalist id="con-custs">${custs.map((k) => `<option value="${esc(k.name || k.company || k.code)}">`).join('')}</datalist></label>
+      <label class="field"><span>What it is for</span><input name="what" value="${esc(x.what || '')}" placeholder="e.g. Yearly fire door inspections, 3 visits"></label>
+      <div class="grid2"><label class="field"><span>Value € ex VAT</span><input name="value" type="number" step="0.01" inputmode="decimal" value="${esc(x.value ?? '')}"></label>
+      <label class="field"><span>Status</span><select name="status">${Object.entries(CON_STATUS).map(([k, t]) => `<option value="${k}" ${(x.status || 'agreed') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <div class="grid2"><label class="field"><span>Starts</span><input name="start" type="date" value="${esc(/^\d{4}-/.test(x.start || '') ? x.start : '')}"></label>
+      <label class="field"><span>Ends</span><input name="end" type="date" value="${esc(/^\d{4}-/.test(x.end || '') ? x.end : '')}"></label></div>
+      <div class="grid2"><label class="field"><span>Quote no.</span><input name="quote" value="${esc(x.quote || '')}" placeholder="B-016"></label>
+      <label class="field"><span>Year</span><input name="year" type="number" value="${esc(x.year || year)}"></label></div>
+      <label class="field"><span>Notes</span><textarea name="notes" rows="2">${esc(x.notes || '')}</textarea></label>`,
+    buttons: [...(x.id && !x.book ? [{ label: 'Delete', value: 'del', kind: 'danger' }] : []), { label: 'Cancel', value: null }, { label: 'Save', value: 'save', kind: 'primary' }],
+  });
+  if (r?.value === 'del') { if (await confirmBox('Delete this contract?', x.name || '', 'Delete', true)) { await db.remove('settings', x.id); return true; } return false; }
+  if (r?.value !== 'save') return false;
+  const d = r.data;
+  const num = (v) => (v === '' || v == null ? null : Math.round(Number(v) * 100) / 100);
+  const rec = { ...(x.book ? {} : x), id: x.id && !x.book ? x.id : 'contract-' + db.uid(), kind: 'contract', year: +d.year || year, name: d.name.trim(), what: d.what.trim(), value: num(d.value), status: d.status, start: d.start, end: d.end, quote: d.quote.trim().toUpperCase(), notes: d.notes.trim(), ...(x.book ? { fromSheet: `${x.sheet}#${x.row}` } : {}) };
+  delete rec.invoiced; delete rec.book;
+  if (!rec.name) return false;
+  await db.put('settings', rec);
+  toast('Contract saved');
+  return true;
+}
+
 async function renderFuel() {
   if (!priced()) return vatLocked('Fuel', renderFuel);
   const d = await fuelData(state.fuelV);
@@ -10255,7 +10373,7 @@ async function renderBusiness() {
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
       <div class="bar-title"><b>Business</b><small>Owner only · never shown to the customer</small></div>
     </header>
-    <nav class="biz-jump" id="biz-jump" aria-label="Jump to" hidden>${[['biz-body', 'Money'], ['bj-overdue', 'Overdue'], ['bj-cust', 'Customers'], ['bj-sites', 'Sites'], ['bj-work', 'Work'], ['bj-costs', 'Costs'], ['__spend', 'Spend'], ['bj-quotes', 'Quotes'], ['biz-rem-h', 'Reminders'], ['bj-imports', 'Imports']].map(([id, t]) => `<button type="button" class="chip" data-to="${id}">${t}</button>`).join('')}</nav>
+    <nav class="biz-jump" id="biz-jump" aria-label="Jump to" hidden>${[['biz-body', 'Money'], ['bj-overdue', 'Overdue'], ['bj-cust', 'Customers'], ['bj-sites', 'Sites'], ['bj-work', 'Work'], ['bj-costs', 'Costs'], ['__spend', 'Spend'], ['__con', 'Contracts'], ['bj-quotes', 'Quotes'], ['biz-rem-h', 'Reminders'], ['bj-imports', 'Imports']].map(([id, t]) => `<button type="button" class="chip" data-to="${id}">${t}</button>`).join('')}</nav>
     <main class="page" id="biz-body"></main>`;
   $('#back').onclick = back;
   const body = $('#biz-body');
@@ -10266,6 +10384,7 @@ async function renderBusiness() {
     return;
   }
   const arcs = await bookArchives();
+  const yBooks = await yearBooks();
   const arc = state.bizArchive ? arcs.find((a) => a.id === state.bizArchive) : null;
   if (state.bizArchive && !arc) state.bizArchive = null;
   // an archived import is shown on its own: the workbook as it stood, read-only
@@ -10391,14 +10510,15 @@ async function renderBusiness() {
       </div>
       <p class="small muted">The calendar file opens in your Samsung or Google Calendar and adds the ticked items as all-day reminders at 9am. Gmail drafts wait in your Drafts folder: nothing is sent until you send it.</p>
     </section>`}
-    <h2 class="h2" id="bj-imports">Workbook imports <span class="muted">${arcs.length + (arc ? 0 : book ? 1 : 0)}</span></h2>
+    <h2 class="h2" id="bj-imports">Workbook imports <span class="muted">${arcs.length + (arc ? 0 : yBooks.length)}</span></h2>
     <div class="doc-list">
-      ${!arc && book ? `<div class="doc-row biz-imp"><span class="q-main"><b>${esc(book.sourceName || 'Workbook')}</b><small>Current · imported ${fmtDate((book.importedAt || '').slice(0, 10))} · ${book.register.length} tabs up to tab ${book.seq?.tab || 0}</small></span>
-        <label class="btn sm">${icon('upload')} Import newer<input type="file" class="biz-import2" accept=".xlsx,.xlsm" hidden></label></div>` : ''}
+      ${!arc ? yBooks.map((b) => `<div class="doc-row biz-imp"><span class="q-main"><b>${b.year} · ${esc(b.sourceName || 'Workbook')}</b><small>Current ${b.year} workbook · imported ${fmtDate((b.importedAt || '').slice(0, 10))} · ${(b.register || []).length} tabs up to tab ${b.seq?.tab || 0}</small></span>
+        <label class="btn sm">${icon('upload')} Import newer<input type="file" class="biz-import2" accept=".xlsx,.xlsm" hidden></label></div>`).join('') : ''}
       ${arcs.map((a) => `<div class="doc-row biz-imp ${arc?.id === a.id ? 'is-on' : ''}"><span class="q-main"><b>${esc(a.sourceName || 'Workbook')}</b><small>Archived · imported ${fmtDate((a.importedAt || '').slice(0, 10))} · ${a.register.length} tabs up to tab ${a.seq?.tab || 0}</small></span>
         <span class="biz-imp-btns"><button class="btn sm biz-arc-view" data-id="${esc(a.id)}">${arc?.id === a.id ? 'Viewing' : 'View'}</button><button class="btn sm biz-arc-diff" data-id="${esc(a.id)}">Changes since</button><button class="icon-btn sm biz-arc-del" data-id="${esc(a.id)}" aria-label="Delete this archive">${icon('trash')}</button></span></div>`).join('')}
     </div>
-    <p class="small muted">Each new import keeps the one it replaces here, so you can look back at any month and see what changed.</p>
+    <p class="small muted">Each year has its own workbook (you are asked which year when you import). A new import replaces only that year's and keeps the one it replaces here, so you can look back at any month and see what changed.</p>
+    ${arc ? '' : `<label class="btn">${icon('upload')} Import another year's workbook<input type="file" class="biz-import2" accept=".xlsx,.xlsm" hidden></label>`}
     ${arc ? '' : `<div class="row-btns"><button class="btn" id="biz-towb">${icon('sheet')} Add app quotes &amp; invoices to the workbook</button></div>`}
     <div class="row-btns"><button class="btn primary" id="biz-xlsx">${icon('sheet')} Excel summary (${esc(label)})</button></div>
     <section class="panel biz-src"><p class="small"><b>Where these figures come from</b></p><ul class="small muted">
@@ -10466,10 +10586,11 @@ async function renderBusiness() {
   const jump = $('#biz-jump');
   if (jump) {
     jump.hidden = false;
-    $$('.chip', jump).forEach((c) => { c.hidden = c.dataset.to !== 'biz-body' && c.dataset.to !== '__spend' && !$('#' + c.dataset.to); });
+    $$('.chip', jump).forEach((c) => { c.hidden = c.dataset.to !== 'biz-body' && !c.dataset.to.startsWith('__') && !$('#' + c.dataset.to); });
     $$('.chip', jump).forEach((c) => (c.onclick = () => {
       if (c.dataset.to === 'biz-body') return window.scrollTo({ top: 0, behavior: 'smooth' });
       if (c.dataset.to === '__spend') return go({ view: 'spend' });
+      if (c.dataset.to === '__con') return go({ view: 'contracts' });
       const t = $('#' + c.dataset.to);
       if (!t) return;
       const y = t.getBoundingClientRect().top + window.scrollY - (jump.getBoundingClientRect().bottom + 8);
@@ -17116,9 +17237,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.155.2';
+const VERSION_TAG = 'app v0.156.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Revenue (ROS) record: checked against your AIB business statements. Every payment and refund is on them, except the 30/12 payment, which is after the last statement.';
+const WHATS_NEW = 'Each year keeps its own workbook (you are asked which year when importing), and Business › Contracts shows the year\'s contracts and their value';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

@@ -15,7 +15,7 @@ async function loadShots() {
 }
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '175';
+export const GUIDE_REV = '176';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -163,6 +163,8 @@ export const GUIDE = [
   ['Business tab', 'Owner PIN. The business side.', [
     ['Business page', 'Invoices overdue / unpaid / paid, totals by month, customers, sites, work types, costs, quote win rate, reminders. Not sent yet (WIP): Mark sent on an invoice once you have sent it; it then counts as invoiced and owed (Not sent undoes it). Your Excel file is not changed.'],
     ['Pricing Hub', 'Your workbook and price lists; Fail item costs.'],
+    ['Workbook per year', 'Each year keeps its own workbook (e.g. INVOICES AND QUOTES for 2026, FSCF PRICING HUB 2027 for 2027). When you import one the app asks which year it is for (worked out from the year in the file name, else the quote letters: A- 2026, B- 2027) and replaces only that year\'s. Business, VAT and quotes use all the years together; a document in two workbooks counts once. Business › Workbook imports lists each year\'s workbook with Import newer, and Import another year\'s workbook.'],
+    ['Contracts', 'Behind your PIN. A year\'s contracts and their value ex VAT, with a year picker. Tiles: Agreed, Quoted waiting, Invoiced so far (invoices with the contract\'s quote number), Still to invoice. Add a contract (name, what it is for, value, status Agreed / Quoted, waiting / Ended, start and end dates, quote no., notes) or From a quote (pick one of that year\'s quotes and it fills in). A tab in the year\'s workbook whose name has CONTRACT, FRAMEWORK, FORECAST or PIPELINE is read too. Tap a contract to change or delete it.'],
     ['Costing', 'Material and labour (ex VAT, per unit) for every FSCF code, once: To cost / All, search, folds by category; each code shows where its price comes from now and the customer price with your margin. Labour items: Routing and Ironmongery maintenance. Fill blank labour from PD master copies your SERV PD MASTER rates as a start. Costing sheet (Excel) to fill on the laptop, then Load filled sheet. Fail items (optional): a price for a fail item you always charge for. Pricing docs and quotes from reports use these first, marked Confirmed. Also in the Pricing Hub.'],
     ['Costing › Replacement doorsets', 'Material and labour (ex VAT) for every door style (FSCF-DT-01 types 1–28) at 30 and 60 minutes, from your FSCF APP PRICING workbook (side / over panels and floor springs included). Customer price = × 1.3, × 1.2 acute and × 1.15 non-acute residential. Type over a grey figure to change one.'],
     ['Quotes & invoices', 'Make quotes and invoices; add them to your workbook (FSCF PRICING HUB 2027 or INVOICES AND QUOTES). A quote made from a report also brings its pricing doc: a SERV PD tab in your PD layout, placed after your last PD, and the quote\'s door lines read their prices from it. The new revision is saved on this device and, if ticked, in Google Drive. Page 2 of every quote and invoice prints your terms and conditions: works, inspection or fire risk assessment (picked by type of work, or choose one on the quote, or No terms page), each with a late payment clause, then the customer acceptance box. Read the terms shows them on screen.'],
@@ -245,6 +247,7 @@ export const OWNER_ONLY = [
   'Business tab › Subcontractor compliance',
   'Business tab › ID badges',
   'Business tab › Fuel',
+  'Business tab › Contracts',
   'Settings › Google',
   'Home › Tiles: Ask Claude, Health & safety, Tools, My files › Health & safety › Document control › Issue a new revision',
   'Home › Locked / Unlocked button (top row)',

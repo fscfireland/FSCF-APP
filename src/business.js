@@ -54,7 +54,7 @@ export function buildLedger(book, appDocs, marks = {}, extra = {}, ownNames = {}
   }
   const out = new Map();
   for (const r of book?.register || []) {
-    const m = marks[r.sheet] || {};
+    const m = marks[r.sheet] || (r.oldSheets || []).map((x) => marks[x]).find(Boolean) || {};
     const sub = r.subtotal ?? (r.total != null && r.vatRate != null ? r.total / (1 + r.vatRate) : r.total);
     // an invoice tab with no value that was never sent (WIP / PROC / no status) is left out everywhere (owner, 24 Dec 2026:
     // the zero Sunbeam invoices INV-096, 099–104 were never sent)
@@ -235,7 +235,7 @@ export async function businessXlsx(s, label) {
 // to see what changed; the full workbook itself stays in Excel / Drive.
 export function archiveOf(book) {
   return {
-    sourceName: book.sourceName || '', importedAt: book.importedAt || '', seq: book.seq || {},
+    sourceName: book.sourceName || '', importedAt: book.importedAt || '', seq: book.seq || {}, year: book.year || null,
     customers: (book.customers || []).map((c) => ({ id: c.id, lines: c.lines })),
     register: (book.register || []).map(({ items, notes, ...r }) => r),
     pds: book.pds || [],
