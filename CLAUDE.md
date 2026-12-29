@@ -3041,3 +3041,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (listed twice on ROS, received once: not matched, not counted, grey chip, "(not counted)" in the year report); RCT Apr €2,150
   credit `ownerNote` (owner not sure: shown on the line and in the accountant's points). ros.js / renderRos / vatYearPdf handle
   got / dup / ownerNote. Live version 1798552636-d94a (next base_version).
+- v0.155.2 (29 Dec 2026, owner: "have you reviewed my bank statements to cross reference"): every ROS payment / refund checked
+  against the AIB business statement lines (private/card-paid-2026.json bizLines, 11/03–03/12/2026; in that list a debit is
+  positive). All found: RCT €198 ×2 + VAT €1,006 were ONE €1,402 debit on 25/09/2026; refunds €7,042 08/06, €198 30/09, €1,361
+  27/11 (the €7,042 only once). RCT €3,212.40 dated 30/12/2026 is after the last statement. No €2,150 payment on the statements
+  (April RCT credit, for the accountant). private/ros-2026.json rev 3: `stmt {date, note}` per line, `stmtNote` for the 30/12 one;
+  ros.js rosMatch uses stmt (bank {stmt: true, desc 'AIB statement…'}) when no app bank line matches; vat.js year report shows it.
+  Live version 1798553892-04a5 (next base_version).

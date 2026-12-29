@@ -29,14 +29,16 @@ export function rosMatch(rec, lines, near = 7) {
     if (best) used.add(best.l.id);
     return best?.l || null;
   };
-  const pays = (rec.pays || []).map((p) => ({ ...p, bank: pick(p.amount, 'out', p.date, near) }));
+  // checked by hand against the AIB business statements (29 Dec 2026): used when no bank line of the app matches
+  const st = (p) => (p.stmt ? { id: 'stmt', date: p.stmt.date, desc: 'AIB statement' + (p.stmt.note ? ': ' + p.stmt.note : ''), stmt: true } : null);
+  const pays = (rec.pays || []).map((p) => ({ ...p, bank: pick(p.amount, 'out', p.date, near) || st(p) }));
   // repayments have no date on ROS: a bank credit of the same amount after the period ended
   const reps = (rec.reps || []).map((p) => {
     if (p.dup) return { ...p, bank: null }; // a line ROS shows twice that was only paid once (owner)
     const cand = lines.filter((l) => !used.has(l.id) && !(p.to && l.date < p.to) && Math.abs(r2(l.in) - r2(p.amount)) <= 0.01);
     const l = cand.sort((a, b) => (/REVENUE|ROS|COLLECTOR|TAX/i.test(b.desc || '') - /REVENUE|ROS|COLLECTOR|TAX/i.test(a.desc || '')) || a.date.localeCompare(b.date))[0] || null;
     if (l) used.add(l.id);
-    return { ...p, bank: l };
+    return { ...p, bank: l || st(p) };
   });
   return { liab: rec.liab || [], pays, reps };
 }
@@ -58,7 +60,7 @@ export function rosNotes(m) {
   }
   for (const l of m.liab) if (r2(l.bal) < 0) out.push(`${l.tax} ${rosPeriod(l)} (${l.type}): ${eu(l.coll)} collected against a liability of ${eu(l.liab)}, leaving a credit of ${eu(l.bal)} with Revenue.${l.ownerNote ? ' Owner is not sure what this is.' : ''} Ask the accountant whether it is offset or refunded.`);
   else if (Math.abs(r2(l.liab) - r2(l.coll)) > 0.01) out.push(`${l.tax} ${rosPeriod(l)}: balance of ${eu(l.bal)} still showing on ROS.`);
-  for (const p of m.pays) if (!p.bank) out.push(`${p.tax} ${rosPeriod(p)}: payment ${eu(p.amount)} (receipt ${p.rcpt}, ${p.date.split('-').reverse().join('/')}) not found on the bank lines.`);
+  for (const p of m.pays) if (!p.bank) out.push(`${p.tax} ${rosPeriod(p)}: payment ${eu(p.amount)} (receipt ${p.rcpt}, ${p.date.split('-').reverse().join('/')}) not found on the bank lines${p.stmtNote ? '. ' + p.stmtNote : ''}.`);
   const told = (r) => Object.values(seenP).some((ps) => ps.length > 1 && ps[0].tax === r.tax && ps[0].from === r.from);
   for (const r of m.reps) if (!r.bank && !r.got && !r.dup && seenR[key(r)].length === 1 && !told(r)) out.push(`${r.tax} ${rosPeriod(r)}: ${r.type.toLowerCase()} ${eu(r.amount)} not found as a credit on the bank lines.`);
   return [...new Set(out)];

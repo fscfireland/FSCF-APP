@@ -453,7 +453,7 @@ export async function vatYearPdf({ year, periods, links = {}, contents = [], yea
   if (ros && (ros.liab.length || ros.pays.length || ros.reps.length)) {
     // Revenue (ROS) record (owner, 29 Dec 2026): returns, payments and refunds as on ROS, each matched to a numbered bank line
     const per = (x) => (x.from && x.to ? `${fmt(x.from)} – ${fmt(x.to)}` : '');
-    const bk = (b) => (b ? `Bank line ${b.no || ''} · ${fmt(b.date)}` : 'NOT FOUND ON THE BANK');
+    const bk = (b) => (b ? (b.stmt ? `${b.desc} · ${fmt(b.date)}` : `Bank line ${b.no || ''} · ${fmt(b.date)}`) : 'NOT FOUND ON THE BANK');
     if (y > 150) { doc.addPage(); y = 30; }
     tbl(doc, y, ['Revenue (ROS): return', 'Period', 'Due', 'Liability', 'Paid', 'Balance'], ros.liab.slice().sort((a, b) => (a.to || '').localeCompare(b.to || '')).map((l) => [`${l.tax} · ${l.type}`, per(l), fmt(l.due), euro(l.liab), euro(l.coll), euro(l.bal)]), { 3: num, 4: num, 5: num });
     y = doc.lastAutoTable.finalY + 4;
