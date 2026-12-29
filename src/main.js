@@ -9794,7 +9794,8 @@ async function rosRecs() {
   if (typeof __ROS__ !== 'undefined' && __ROS__ && !isOperative()) {
     const id = `vatdrv-ros-${__ROS__.year}`;
     const have = await db.getRaw('settings', id);
-    if ((have?.rev || 0) < (__ROS__.rev || 1)) await db.put('settings', { ...(have && !have.deleted ? have : {}), id, kind: 'vatDrive', ros: true, ...__ROS__, own: have?.own || [] });
+    const empty = !have || have.deleted || !((have.pays || []).length || (have.reps || []).length || (have.liab || []).length);
+    if (empty || (have?.rev || 0) < (__ROS__.rev || 1)) await db.put('settings', { ...(have && !have.deleted ? have : {}), id, kind: 'vatDrive', ros: true, ...__ROS__, deleted: false, own: (have && !have.deleted && have.own) || [] }); // a deleted or empty saved copy never hides the built-in figures
   }
   return (await db.all('settings')).filter((x) => x.kind === 'vatDrive' && x.ros && !x.deleted);
 }
@@ -9846,7 +9847,7 @@ async function renderRos() {
         <div><small>RCT paid to Revenue</small><b>${esc(euro(rctPaid))}</b><small>${m.pays.filter((p) => p.tax === 'RCT').length} payments</small></div>
         <div><small>RCT refunded</small><b>${esc(euro(rctBack))}</b><small>${m.reps.filter((p) => p.tax === 'RCT').length} refunds</small></div>
         <div class="${found < all ? 'bad' : ''}"><small>Found on the bank</small><b>${found} of ${all}</b><small>payments + refunds</small></div>
-      </div>${rec.asAt ? `<p class="small muted">From ROS, information correct as at ${esc(d8(rec.asAt))}. Lines you add here are marked.</p>` : ''}</section>
+      </div>${rec.asAt ? `<p class="small muted">From ROS, information correct as at ${esc(d8(rec.asAt))}. Lines you add here are marked.</p>` : ''}<p class="small muted">Check: ${esc(VERSION_TAG)} · figures built in: ${typeof __ROS__ !== 'undefined' && __ROS__ ? 'yes (' + __ROS__.year + ')' : 'no (web address: restore a backup from the Claude link)'} · saved here: ${recs.map((r) => r.year + ' (' + ((r.pays || []).length + (r.reps || []).length) + ' lines)').join(', ') || 'none'} · showing ${y}</p></section>
       ${notes.length ? `<section class="panel ros-notes"><h3 class="sec-h" style="margin-top:0">For the accountant (${notes.length})</h3><ul>${notes.map((n) => `<li class="keep-case">${esc(n)}</li>`).join('')}</ul></section>` : ''}
       <div class="row-btns"><button type="button" class="btn" id="ros-add">${icon('plus')} Add a line from ROS</button></div>
       <details class="fold" open><summary><b>Returns and what was due (${m.liab.length})</b></summary><div class="doc-list">${m.liab.slice().sort(byP).map(lRow).join('') || '<p class="small muted">None yet.</p>'}</div></details>
@@ -17271,7 +17272,7 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.156.3';
+const VERSION_TAG = 'app v0.156.4';
 // one line for the "Updated" notice; change it with every release
 const WHATS_NEW = 'VAT returns: the Revenue (ROS) card now shows your VAT and RCT paid and refunded, and opens on the year that has figures';
 // the browser's harmless "ResizeObserver loop" notice is not an app error

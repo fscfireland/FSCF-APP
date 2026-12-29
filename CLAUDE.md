@@ -3089,3 +3089,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   the VAT page's year (2027 = empty). Now `rosSummary(y)` puts the totals on the card (that year, else the latest year with ROS
   figures, "no ROS figures for 2027 yet") and renderRos opens on the latest year with figures unless a year chip was tapped
   (state.rosPicked). Live version 1798573453-3e75 (next base_version).
+- v0.156.4 (29 Dec 2026, owner: ROS still zero in the Claude app and the web address): rosRecs rewrites the built-in figures
+  when the saved row is deleted or has no lines (a tombstoned row with rev 3 used to hide them for good); ROS page has a
+  "Check:" line (app version, figures built in yes / no, rows saved on the device with line counts, year shown) so the owner can
+  read out what his device has. Web address has no built-in figures (private file): needs Claude-link backup → web restore.
+  Live version 1798573779-7c20 (next base_version).
