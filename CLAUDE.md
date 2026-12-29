@@ -2956,3 +2956,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - 29 Dec 2026 ROADMAP (owner: "all others for the roadmap"): docs/FSCF-APP-FINISH-ROADMAP.pdf H7 read a delivery docket, H8 finish
   the visit in one tap, H9 Monday list, H10 ready-made client emails, plus the 27 Dec ideas H11 same as last time, H12 swipe to
   answer, H13 best walking route, H14 photo spots the faults, H15 inspection to invoice. Not started.
+- 29 Dec 2026 ROADMAP (owner: "keep all for roadmap"): H16 pass a door from the drawing (hold pin › All pass), H17 Fail opens
+  the camera (photo tagged to the question), H18 next pin when every question is answered, H19 location suggestions (site rooms
+  + next number), H20 common fail items as one-tap chips, H21 a drawing opens on the first pin not yet inspected during a visit.

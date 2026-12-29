@@ -150,6 +150,12 @@ story.append(items([
  ('H13. Best walking route', 'Next goes to the nearest pin not yet inspected, so you walk the floor in order.'),
  ('H14. Photo spots the faults', 'Photo of a door: Claude marks likely faults (gaps, seals, closer, wedges, signs) and ticks those questions Fail with their materials for you to confirm.'),
  ('H15. Inspection to invoice', 'Quote accepted on the portal then POs, a booked repair visit and the invoice when the repairs are ticked.'),
+ ('H16. Pass a door from the drawing', 'Press and hold a pin and choose All pass, without opening it, for a door with nothing wrong.'),
+ ('H17. Fail opens the camera', 'Tapping Fail on a question opens the camera straight away; the photo is tagged to that question.'),
+ ('H18. Next pin when the door is finished', 'Once every question is answered the app moves to the next pin (or shows a big Next button).'),
+ ('H19. Location suggestions', 'Typing a location suggests rooms already used on the site and the next room number.'),
+ ('H20. Common fail items as chips', 'Your most used fail items for that check as one-tap chips at the top; each fails its question with its materials.'),
+ ('H21. Start where you stopped', 'Opening a drawing during a live visit goes straight to the first pin not yet inspected.'),
 ]))
 
 story.append(Paragraph('F. ON HOLD (WAITING FOR YOU)', H1))
