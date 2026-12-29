@@ -459,7 +459,7 @@ export async function vatYearPdf({ year, periods, links = {}, contents = [], yea
     y = doc.lastAutoTable.finalY + 4;
     tbl(doc, y, ['Payment to Revenue', 'Period', 'Paid on', '€', 'On the bank'], ros.pays.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map((p) => [`${p.tax} · receipt ${p.rcpt || '–'}${ros.late?.(p) ? ` (${ros.late(p)} days after due)` : ''}`, per(p), fmt(p.date), euro(p.amount), bk(p.bank)]), { 3: num });
     y = doc.lastAutoTable.finalY + 4;
-    if (ros.reps.length) { tbl(doc, y, ['Refund from Revenue', 'Period', '€', 'On the bank'], ros.reps.map((p) => [`${p.tax} · ${p.type}`, per(p), euro(p.amount), bk(p.bank)]), { 2: num }); y = doc.lastAutoTable.finalY + 4; }
+    if (ros.reps.length) { tbl(doc, y, ['Refund from Revenue', 'Period', '€', 'On the bank'], ros.reps.map((p) => [`${p.tax} · ${p.type}`, per(p), p.dup ? '(not counted)' : euro(p.amount), p.dup ? 'LISTED TWICE ON ROS, RECEIVED ONCE' : !p.bank && p.got ? 'RECEIVED (OWNER CONFIRMED)' : bk(p.bank)]), { 2: num }); y = doc.lastAutoTable.finalY + 4; }
     if (ros.notes?.length) { tbl(doc, y, ['Revenue: points for the accountant'], ros.notes.map((n) => [n]), {}); y = doc.lastAutoTable.finalY + 2; }
     doc.setFontSize(7.5); doc.setTextColor(...GREY); doc.text(doc.splitTextToSize(`From ROS, Revenue Record${ros.asAt ? ', information correct as at ' + fmt(ros.asAt) : ''}. Bank match: same amount within 7 days of the date paid (refunds: a credit after the period ended); bank line numbers as in the bank lines report. Revenue and the accountant confirm the tax position.`, W - 24), 12, y + 2);
     y += 10;

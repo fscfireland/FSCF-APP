@@ -32,6 +32,7 @@ export function rosMatch(rec, lines, near = 7) {
   const pays = (rec.pays || []).map((p) => ({ ...p, bank: pick(p.amount, 'out', p.date, near) }));
   // repayments have no date on ROS: a bank credit of the same amount after the period ended
   const reps = (rec.reps || []).map((p) => {
+    if (p.dup) return { ...p, bank: null }; // a line ROS shows twice that was only paid once (owner)
     const cand = lines.filter((l) => !used.has(l.id) && !(p.to && l.date < p.to) && Math.abs(r2(l.in) - r2(p.amount)) <= 0.01);
     const l = cand.sort((a, b) => (/REVENUE|ROS|COLLECTOR|TAX/i.test(b.desc || '') - /REVENUE|ROS|COLLECTOR|TAX/i.test(a.desc || '')) || a.date.localeCompare(b.date))[0] || null;
     if (l) used.add(l.id);
@@ -47,18 +48,19 @@ export function rosNotes(m) {
   const seenP = {}; for (const p of m.pays) (seenP[key(p)] = seenP[key(p)] || []).push(p);
   for (const ps of Object.values(seenP)) if (ps.length > 1) {
     const back = m.reps.find((r) => r.tax === ps[0].tax && r.from === ps[0].from && Math.abs(r2(r.amount) - r2(ps[0].amount)) <= 0.01);
-    out.push(`${ps[0].tax} ${rosPeriod(ps[0])}: paid ${times(ps.length)} (${ps.map((p) => 'receipt ' + p.rcpt).join(', ')}, ${eu(ps[0].amount)} each)${back ? `; Revenue shows a ${back.type.toLowerCase()} of ${eu(back.amount)}${back.bank ? ', found on the bank' : ', not found on the bank yet'}` : ''}.`);
+    out.push(`${ps[0].tax} ${rosPeriod(ps[0])}: paid ${times(ps.length)} (${ps.map((p) => 'receipt ' + p.rcpt).join(', ')}, ${eu(ps[0].amount)} each)${back ? `; Revenue shows a ${back.type.toLowerCase()} of ${eu(back.amount)}${back.bank ? ', found on the bank' : back.got ? ', received (owner confirmed)' : ', not found on the bank yet'}` : ''}.`);
   }
   const seenR = {}; for (const r of m.reps) (seenR[key(r)] = seenR[key(r)] || []).push(r);
   for (const rs of Object.values(seenR)) if (rs.length > 1) {
     const inBank = rs.filter((r) => r.bank).length;
+    if (rs.some((r) => r.dup)) { out.push(`${rs[0].tax} ${rosPeriod(rs[0])}: ROS lists the ${eu(rs[0].amount)} ${rs[0].type.toLowerCase()} ${times(rs.length)}, but it was received once (owner confirmed${inBank ? '; found on the bank' : ''}). Counted once here; the accountant may want to check the ROS record.`); continue; }
     out.push(`${rs[0].tax} ${rosPeriod(rs[0])}: ROS lists the ${eu(rs[0].amount)} ${rs[0].type.toLowerCase()} ${times(rs.length)}; ${inBank} of them found on the bank. Ask the accountant whether Revenue paid it ${times(rs.length)} or it is only listed ${times(rs.length)}.`);
   }
-  for (const l of m.liab) if (r2(l.bal) < 0) out.push(`${l.tax} ${rosPeriod(l)} (${l.type}): ${eu(l.coll)} collected against a liability of ${eu(l.liab)}, leaving a credit of ${eu(l.bal)} with Revenue. Ask the accountant whether it is offset or refunded.`);
+  for (const l of m.liab) if (r2(l.bal) < 0) out.push(`${l.tax} ${rosPeriod(l)} (${l.type}): ${eu(l.coll)} collected against a liability of ${eu(l.liab)}, leaving a credit of ${eu(l.bal)} with Revenue.${l.ownerNote ? ' Owner is not sure what this is.' : ''} Ask the accountant whether it is offset or refunded.`);
   else if (Math.abs(r2(l.liab) - r2(l.coll)) > 0.01) out.push(`${l.tax} ${rosPeriod(l)}: balance of ${eu(l.bal)} still showing on ROS.`);
   for (const p of m.pays) if (!p.bank) out.push(`${p.tax} ${rosPeriod(p)}: payment ${eu(p.amount)} (receipt ${p.rcpt}, ${p.date.split('-').reverse().join('/')}) not found on the bank lines.`);
   const told = (r) => Object.values(seenP).some((ps) => ps.length > 1 && ps[0].tax === r.tax && ps[0].from === r.from);
-  for (const r of m.reps) if (!r.bank && seenR[key(r)].length === 1 && !told(r)) out.push(`${r.tax} ${rosPeriod(r)}: ${r.type.toLowerCase()} ${eu(r.amount)} not found as a credit on the bank lines.`);
+  for (const r of m.reps) if (!r.bank && !r.got && !r.dup && seenR[key(r)].length === 1 && !told(r)) out.push(`${r.tax} ${rosPeriod(r)}: ${r.type.toLowerCase()} ${eu(r.amount)} not found as a credit on the bank lines.`);
   return [...new Set(out)];
 }
 

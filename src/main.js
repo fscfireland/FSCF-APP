@@ -9674,15 +9674,15 @@ async function renderRos() {
   const notes = rosNotes(m);
   const sum = (xs, f) => xs.reduce((t, x) => t + (Number(f(x)) || 0), 0);
   const vatPaid = sum(m.pays.filter((p) => p.tax === 'VAT'), (p) => p.amount); const rctPaid = sum(m.pays.filter((p) => p.tax === 'RCT'), (p) => p.amount);
-  const once = (xs) => xs.filter((p, i) => p.bank || !xs.slice(0, i).some((q) => q.tax === p.tax && q.from === p.from && q.amount === p.amount)); // a repayment ROS lists twice counts once unless both reached the bank
+  const once = (xs) => xs.filter((p, i) => !p.dup && (p.bank || !xs.slice(0, i).some((q) => q.tax === p.tax && q.from === p.from && q.amount === p.amount))); // a repayment ROS lists twice counts once unless both reached the bank
   const vatBack = sum(once(m.reps).filter((p) => p.tax === 'VAT'), (p) => p.amount); const rctBack = sum(m.reps.filter((p) => p.tax === 'RCT'), (p) => p.amount);
   const found = [...m.pays, ...m.reps].filter((p) => p.bank).length; const all = m.pays.length + m.reps.length;
   const d8 = (d) => (d ? fmtDate(d) : '');
   const bankTxt = (b) => (b ? `<span class="vat-chip green">On the bank</span><small class="keep-case">${esc(d8(b.date))} · ${esc(cleanDesc(b.desc || ''))}</small>` : '<span class="vat-chip red">Not found on the bank</span>');
   const mine = (x) => (rec.own || []).some((o) => o.id === x.id);
-  const lRow = (l) => `<div class="doc-row ros-row${mine(l) ? ' ros-own' : ''}" data-id="${esc(l.id || '')}"><span class="q-main"><b>${esc(l.tax)} · ${esc(l.type)}</b><small>Period ${esc(rosPeriod(l))} · due ${esc(d8(l.due))}${Number(l.bal) ? ` · <b>balance ${esc(euro(l.bal))}</b>` : ''}</small></span><span class="q-amt"><b>${esc(euro(l.liab))}</b><small>paid ${esc(euro(l.coll))}</small></span></div>`;
+  const lRow = (l) => `<div class="doc-row ros-row${mine(l) ? ' ros-own' : ''}" data-id="${esc(l.id || '')}"><span class="q-main"><b>${esc(l.tax)} · ${esc(l.type)}</b><small>Period ${esc(rosPeriod(l))} · due ${esc(d8(l.due))}${Number(l.bal) ? ` · <b>balance ${esc(euro(l.bal))}</b>` : ''}${l.ownerNote ? ` · <span class="keep-case">${esc(l.ownerNote)}</span> · for the accountant` : ''}</small></span><span class="q-amt"><b>${esc(euro(l.liab))}</b><small>paid ${esc(euro(l.coll))}</small></span></div>`;
   const pRow = (p) => { const late = rosLate(m, p); return `<div class="doc-row ros-row${mine(p) ? ' ros-own' : ''}" data-id="${esc(p.id || '')}"><span class="q-main"><b>${esc(p.tax)} · receipt ${esc(p.rcpt || '–')}</b><small>Period ${esc(rosPeriod(p))} · paid ${esc(d8(p.date))}${late ? ` · ${late} day${late === 1 ? '' : 's'} after the ROS due date` : ''}</small>${bankTxt(p.bank)}</span><span class="q-amt"><b>${esc(euro(p.amount))}</b></span></div>`; };
-  const rRow = (p) => `<div class="doc-row ros-row${mine(p) ? ' ros-own' : ''}" data-id="${esc(p.id || '')}"><span class="q-main"><b>${esc(p.tax)} · ${esc(p.type)}</b><small>Period ${esc(rosPeriod(p))}</small>${bankTxt(p.bank)}</span><span class="q-amt"><b>${esc(euro(p.amount))}</b></span></div>`;
+  const rRow = (p) => `<div class="doc-row ros-row${mine(p) ? ' ros-own' : ''}" data-id="${esc(p.id || '')}"><span class="q-main"><b>${esc(p.tax)} · ${esc(p.type)}</b><small>Period ${esc(rosPeriod(p))}${p.note ? ' · ' + esc(p.note) : ''}</small>${p.dup ? '<span class="vat-chip grey">Listed twice on ROS · not counted</span>' : !p.bank && p.got ? '<span class="vat-chip green">Received (you confirmed)</span>' : bankTxt(p.bank)}</span><span class="q-amt"><b>${esc(euro(p.amount))}</b></span></div>`;
   const byP = (a, b) => (b.to || b.date || '').localeCompare(a.to || a.date || '');
   app.innerHTML = `
     <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Revenue (ROS) record</b><small>Returns, payments and refunds · matched to the bank</small></div></header>
@@ -17116,9 +17116,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.155.0';
+const VERSION_TAG = 'app v0.155.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns › Revenue (ROS) record: your VAT and RCT returns, payments and refunds from ROS, each matched to your bank, with points for the accountant (also in the year report).';
+const WHATS_NEW = 'Revenue (ROS) record: your answers added (RCT refund received, VAT repayment counted once, April RCT credit noted for the accountant).';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

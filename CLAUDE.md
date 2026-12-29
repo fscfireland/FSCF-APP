@@ -3036,3 +3036,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   twice (receipts 8595 / 8596, €198 refund on ROS); RCT Apr €2,150 collected against €0 (credit with Revenue); VAT Mar–Apr
   €7,042 repayment listed twice on ROS (tile counts it once unless both reach the bank). Matching = FSCF practice, source to be
   confirmed. GUIDE_REV 175. Live version 1798551427-990c (next base_version).
+- v0.155.1 (29 Dec 2026, owner answered the ROS points: "3 came once, 1 I got paid back, 2 I'm not sure, note for accountant"):
+  private/ros-2026.json rev 2: RCT Aug €198 refund `got` (received, owner confirmed); second VAT Mar–Apr €7,042 repayment `dup`
+  (listed twice on ROS, received once: not matched, not counted, grey chip, "(not counted)" in the year report); RCT Apr €2,150
+  credit `ownerNote` (owner not sure: shown on the line and in the accountant's points). ros.js / renderRos / vatYearPdf handle
+  got / dup / ownerNote. Live version 1798552636-d94a (next base_version).
