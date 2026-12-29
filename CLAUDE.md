@@ -2947,3 +2947,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   use) › one folder per site (lists.videoDrive {root, sites}); photo gets driveId / driveAt (synced); too-big refusals get
   driveErr and wait 7 days; stops at the first other failure. backup.js driveMakeFolder. Drive upload not testable here
   (no Google). __qa.docket / vids / vidsWaiting. GUIDE_REV 168. Live version 1798494807-0068 (next base_version).
+- v0.151.1 (29 Dec 2026, owner: "carry over all door info not inspection info"): a new pin added on a drawing copies the door
+  details of the last pin made on that drawing with the same check (PIN_CARRY in main.js: doorType, dtype, panelsSolid, leaf,
+  zoneNo, zoneName, category, access, accessCode); never location, ref, inspection, answers, defects, notes, photos, label /
+  tag / NFC, replacement. Toast "Door details copied from pin nnn". The Info boxes open on a new pin until a location is typed.
+  Several pins at once was already there (drawing › Select › Edit). __qa.planTap for tests. GUIDE_REV 169 (text only).
+  Live version 1798526924-df20 (next base_version).
