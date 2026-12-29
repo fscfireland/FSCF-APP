@@ -141,6 +141,15 @@ story.append(items([
  ('H4. Read the door certificate label', 'Photo of the label on the door edge: Claude reads the certificate number and maker (uses your Claude plan inside the Claude app).'),
  ('H5. Customer signs on the day', 'DONE 28/12/2026 as the service docket: your Ferdia Print docket book in the app, signed on the phone at End service, on the report.'),
  ('H6. Videos kept safe', 'DONE 28/12/2026: every video copied once to Google Drive › 17 FSCF IRELAND SITE VIDEOS, a folder per site.'),
+ ('H7. Read a delivery docket', 'Photo of a supplier docket: Claude reads the lines, matches them to your stock codes and books the delivery in for you to check.'),
+ ('H8. Finish the visit in one tap', 'At End service one button makes the report, the signed docket, the draft quote and a Gmail draft to the client with them attached (never sends).'),
+ ('H9. Monday list', 'One page on Monday: invoices to chase, quotes waiting, documents due to expire, van and ladder checks, low stock, inspections due this month; each line opens it.'),
+ ('H10. Ready-made client emails', 'Report attached, quote attached, payment reminder, inspection due, visit booked: name, site and file filled in, opened as a Gmail draft.'),
+ ('H11. Same as last time', 'On a repeat service, one tap copies the last inspection of a door as a starting point to check, not a result.'),
+ ('H12. Swipe to answer', 'Swipe a question right for Pass, left for Fail.'),
+ ('H13. Best walking route', 'Next goes to the nearest pin not yet inspected, so you walk the floor in order.'),
+ ('H14. Photo spots the faults', 'Photo of a door: Claude marks likely faults (gaps, seals, closer, wedges, signs) and ticks those questions Fail with their materials for you to confirm.'),
+ ('H15. Inspection to invoice', 'Quote accepted on the portal then POs, a booked repair visit and the invoice when the repairs are ticked.'),
 ]))
 
 story.append(Paragraph('F. ON HOLD (WAITING FOR YOU)', H1))
@@ -183,7 +192,7 @@ def deco(c, d):
     c.setFillColor(CU); c.rect(0, h-23.2*mm, w, 1.2*mm, fill=1, stroke=0)
     c.setFillColor(colors.white); c.setFont('Helvetica-Bold', 15); c.drawString(15*mm, h-13*mm, 'FSCF IRELAND LTD')
     c.setFont('Helvetica-Bold', 11); c.drawRightString(w-15*mm, h-10.5*mm, 'APP FINISH-OUT ROADMAP'); c.setFont('Helvetica', 8.5)
-    c.drawRightString(w-15*mm, h-16.5*mm, 'App v0.151.0 · 28/12/2026')
+    c.drawRightString(w-15*mm, h-16.5*mm, 'App v0.151.1 · 29/12/2026')
     c.setFillColor(GR); c.setFont('Helvetica', 7.5); c.drawString(15*mm, 9*mm, 'Tick when done and write the date. Ask Claude for "the next roadmap item" to build sections B to G.')
     c.drawRightString(w-15*mm, 9*mm, f'Page {d.page}'); c.restoreState()
 

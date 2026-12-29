@@ -2953,3 +2953,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   tag / NFC, replacement. Toast "Door details copied from pin nnn". The Info boxes open on a new pin until a location is typed.
   Several pins at once was already there (drawing › Select › Edit). __qa.planTap for tests. GUIDE_REV 169 (text only).
   Live version 1798526924-df20 (next base_version).
+- 29 Dec 2026 ROADMAP (owner: "all others for the roadmap"): docs/FSCF-APP-FINISH-ROADMAP.pdf H7 read a delivery docket, H8 finish
+  the visit in one tap, H9 Monday list, H10 ready-made client emails, plus the 27 Dec ideas H11 same as last time, H12 swipe to
+  answer, H13 best walking route, H14 photo spots the faults, H15 inspection to invoice. Not started.
