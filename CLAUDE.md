@@ -3278,4 +3278,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   paid from the business account by mistake; Chadwicks €904.65 (29/10) = Proline paid twice. Google Play rule no longer takes the
   Parrot embroidery file. Result on 2026 data: 457 → 424 "have"; 26 payments now honestly missing (list given to the owner), more food
   ones "for the accountant (paper receipt)". INVOICES AND QUOTES REV 91 / 92 column K ✓ YES is wrong for those: rebuild as REV 93 if
-  the owner wants. Live version 1798664689-2429 (next base_version).
+  the owner wants. Live version 1798664689-2429.
+- v0.159.3 (30 Dec 2026, owner: "look for missing receipts"): read the unnamed scans in the 2026 Drive VAT folders and searched
+  Gmail; 12 receipts found, filed as named PDF copies in the period folders (details in private/vat-drive-2026.json).
+  vat.js PAY_FILES [bank words, amount, Drive file id, how] = payments checked by hand against a file whose name can't show
+  it (owner's own uploads can't be renamed): matched before the other rules. 26 → 14 missing. Still missing need the owner:
+  Radius fuel card monthly invoices (download from Radius Velocity: the "DCI Collection" emails carry no invoice), Vodafone
+  direct-debit bills (My Vodafone), Google €10 (03/12), diesel €59.70 (01/05), Castle car park €16 (23/07).
+  Live version 1798665302-b384 (next base_version).

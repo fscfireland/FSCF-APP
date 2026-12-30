@@ -263,6 +263,13 @@ export function fileFitsLine(l, title, how) {
   return !n.date || BUNDLE.test(title) || days(n.date, l.date) <= 10;
 }
 const storedOk = (l) => !l.driveFile || !(l.byFolder || l.byCount) || fileFitsLine(l, l.driveFile.title || '', l.byCount ? 'count' : 'folder');
+// payments checked by hand against a file that covers them but whose name can't show it (owner's own upload, can't be renamed)
+// [bank words, amount, Drive file id, how]
+export const PAY_FILES = [
+  [/FRAZER/i, 732.96, '1OtGPspT6wBmCI2_4Gswwmi4rqPDg3TFs', 'Frazers: the 6 invoices of 14–30 Oct 2026 add up to 732.96'],
+  [/WURTH|WÜRTH/i, 334.26, '1eONpulpq8sCbNOL0lKjpnFQOf4WvEEha', 'Würth invoice 4140635539 (02/07/2026) €360.09 less credit note 5139059350 €25.83'],
+  [/AON11242/i, 2500, '1XPVSIyzKYF0zbnM0G-wD-wsQDF-IyEsY', 'AON invoice AON11242: balance of €2,950'],
+];
 export function matchLines(lines, rcpts, driveFiles = [], own = []) {
   driveFiles = driveFiles.filter((f) => !SPLIT_FILES.has(f.id));
   lines = lines.map((l) => (storedOk(l) ? l : { ...l, driveFile: null, byFolder: '', byCount: '', wasFile: l.driveFile?.title || '' }));
@@ -290,6 +297,9 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     }
     if (x.rcpts.length) { x.st = x.rcpts.some((r) => r.rtype === 'payment') && !x.rcpts.some((r) => r.rtype !== 'payment') ? 'rcpt' : 'have'; return x; }
     if (l.driveFile) { x.st = 'have'; return x; }
+    const pf = PAY_FILES.find(([re, v]) => re.test(`${l.desc} ${l.tab || ''}`) && Math.abs(v - l.out) < 0.005);
+    const pff = pf && driveFiles.find((f) => f.id === pf[2]);
+    if (pff) { usedF.add(pff.id); x.driveFile = { id: pff.id, title: pff.title, url: pff.url }; x.driveNew = true; x.byFolder = pf[3]; x.st = 'have'; return x; }
     // a file naming several amounts (one order paid in parts, e.g. "168.45 PAID 83.45 AND 85.00") covers one payment per amount
     // the same amount named twice (deposit and balance of one invoice, e.g. "PAID 1000.00 ON 24-11 + BALANCE 1000.00 ON 16-12") covers two payments
     const amtKey = (f) => { if (f.amts.length < 2) return f.id; const n = f.amts.filter((a) => Math.abs(a - l.out) < 0.005).length; for (let i = 0; i < n; i++) { const k = `${f.id}:${l.out.toFixed(2)}${i ? '#' + i : ''}`; if (!usedF.has(k)) return k; } return `${f.id}:${l.out.toFixed(2)}`; };
