@@ -43,7 +43,7 @@ import * as sync from './sync.js';
 import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, leaveYear, LEAVE_DEFAULT_DAYS, SICK_STAT_DAYS, LEAVE_REF, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
 import { ITEMS as VEH_ITEMS, FORM_REF as VEH_REF, DAILY_REF as VEH_DAILY, DEFECT_REF as VEH_DEFECT, STATUS_LABEL as VEH_STATUS, DATE_FIELDS as VEH_DATES, vehicleStatus, vehicleDates, vehicleKm, vehicleKmDue, SERVICE_KM_WARN, vehiclePdf, localDay } from './vehicles.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
-import { stockPdf, toolsPdf, docRegisterPdf, materialsPdf, mfaRecoveryPdf } from './listpdf.js';
+import { stockPdf, toolsPdf, docRegisterPdf, materialsPdf, mfaRecoveryPdf, kmLogPdf } from './listpdf.js';
 import { totp } from './totp.js';
 import { scoreCard, fireDoorScore } from './score.js';
 import { stampDoc, DC_FIRST, DC_REF, DC_PRACTICE, DC_GROUPS, CHK_NOS, fnv, dcDate, setDocRows, setDocExtra, docEntries, docEntry, docHistory, docCurrent, docSnap, stampText, sweepRows, changeLines, ramsKey } from './doccontrol.js';
@@ -2144,7 +2144,7 @@ function taskRowHtml(t, siteName = {}) {
   const bits = [t.due ? (over ? `<span class="danger-text">${fmtDate(t.due)}</span>` : fmtDate(t.due)) : '', t.projectId && siteName[t.projectId] ? esc(siteName[t.projectId]) : esc(t.site || ''), t.glistName ? esc(t.glistName) : '', t.gid ? '' : (googleHere() ? '' : '')].filter(Boolean);
   return `<div class="tk-row ${t.done ? 'is-done' : ''}" data-tk="${esc(t.id)}">
     <label class="tk-tick" aria-label="${t.done ? 'Done: tap to undo' : 'Tick when done'}"><input type="checkbox" ${t.done ? 'checked' : ''}><span></span></label>
-    <button type="button" class="tk-main"><b class="keep-case">${esc(t.title || '(no title)')}</b>${bits.length || t.notes ? `<small>${bits.join(' · ')}${t.notes ? `${bits.length ? ' · ' : ''}<span class="keep-case">${esc(t.notes.split('\n')[0].slice(0, 80))}</span>` : ''}</small>` : ''}</button>
+    <button type="button" class="tk-main"><b>${esc(t.title || '(no title)')}</b>${bits.length || t.notes ? `<small>${bits.join(' · ')}${t.notes ? `${bits.length ? ' · ' : ''}<span class="keep-case">${esc(t.notes.split('\n')[0].slice(0, 80))}</span>` : ''}</small>` : ''}</button>
   </div>`;
 }
 function wireTaskRows(tasks, redraw) {
@@ -2181,7 +2181,7 @@ async function editTask(t0, { due = '' } = {}) {
     return true;
   }
   if (r.value !== true) return false;
-  const title = String(r.data.title || '').trim();
+  const title = String(r.data.title || '').trim().toUpperCase();
   if (!title) { toast('Type the task', 'error'); return false; }
   const p = projects.find((x) => x.id === r.data.projectId);
   await saveTask({ ...t, title, due: r.data.due || '', notes: String(r.data.notes || '').trim(), projectId: p?.id || '', site: p?.site || '' });
@@ -2218,7 +2218,7 @@ async function renderTasks() {
   wireTaskRows(tasks, redraw);
   $('#tk-add').onsubmit = async (e) => {
     e.preventDefault();
-    const title = $('#tk-new').value.trim();
+    const title = $('#tk-new').value.trim().toUpperCase();
     if (!title) return $('#tk-new').focus();
     await saveTask({ title, due: $('#tk-due').value || '', notes: '' });
     await taskChanged(redraw);
@@ -4713,7 +4713,8 @@ async function ladderCheck(l) {
 async function vehicleData(withRetired = false) {
   const all = await db.all('settings');
   const vehicles = all.filter((x) => x.kind === 'vehicle' && (withRetired || !x.retired)).sort((a, b) => !!a.retired - !!b.retired || String(a.reg).localeCompare(String(b.reg)));
-  return { vehicles, checks: all.filter((x) => x.kind === 'vehicleCheck'), odos: all.filter((x) => x.kind === 'odo') };
+  const kmRows = all.filter((x) => x.kind === 'kmLog' && Number(x.km) > 0);
+  return { vehicles, checks: all.filter((x) => x.kind === 'vehicleCheck'), odos: [...all.filter((x) => x.kind === 'odo'), ...kmRows.map((k) => ({ vehicleId: k.vehicleId, readings: [[k.at, Number(k.km)]] }))], kms: kmRows };
 }
 // every warning for a van: its dates (CVRT, tax, insurance, service date) and the service by kilometres
 const vanWarns = (v, checks, odos) => { const w = vehicleDates(v); const k = vehicleKmDue(v, vehicleKm(v, checks, odos)); if (k) w.push(k); return w; };
@@ -4805,10 +4806,11 @@ async function vehiclePanel(id) {
         ${dts.length ? `<p class="small warn-text">${dts.map((d) => d.text ? esc(d.text) : `${esc(d.label)} ${d.st === 'overdue' ? 'is overdue' : `in ${d.days} day${d.days === 1 ? '' : 's'}`}`).join(' · ')}</p>` : ''}
         <h3 class="h3">Checks <span class="muted">${st.checks.length}</span></h3>
         <div class="doc-list">${st.checks.slice(0, 60).map((c) => `<button type="button" class="doc-row vc-row" data-c="${esc(c.id)}"><span class="q-main"><b>${esc(fmtDate(localDay(c.at)))} · ${c.result === 'fail' ? 'DO NOT DRIVE' : c.result === 'defect' ? 'Defect reported' : 'Passed'}</b><small>${esc(c.driver || '')}${c.mileage ? ` · ${esc(c.mileage)} km` : ''}${c.defects ? ' · ' + esc(c.defects) : ''}</small></span>${icon('report')}</button>`).join('') || '<p class="muted small">No checks yet.</p>'}</div>`,
-      buttons: [{ label: 'Close', value: false }, { label: 'Edit', value: 'edit', kind: 'ghost' }, ...(v.retired ? [] : [{ label: 'Check now', value: 'check', kind: 'primary' }])],
+      buttons: [{ label: 'Close', value: false }, { label: 'Km report', value: 'km', kind: 'ghost' }, { label: 'Edit', value: 'edit', kind: 'ghost' }, ...(v.retired ? [] : [{ label: 'Check now', value: 'check', kind: 'primary' }])],
       onOpen: (f) => f.querySelectorAll('.vc-row').forEach((b) => (b.onclick = (e) => { e.preventDefault(); vehCheckOpen(v, b.dataset.c, b).catch((err) => toast(err.message, 'error')); })),
     });
     if (r.value === 'edit') await editVehicle(v);
+    else if (r.value === 'km') await kmReport(v.id);
     else if (r.value === 'check') await vehicleCheck(v);
     else return;
   }
@@ -7543,10 +7545,102 @@ async function drawTimeBar() {
   const inNow = last?.ev === 'in' && new Date(last.at).toDateString() === new Date().toDateString();
   el.classList.toggle('tb-out', !inNow);
   el.innerHTML = `${inNow ? `<span class="tb-state is-in">${icon('clock')}<span>Since ${esc(new Date(last.at).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }))} · ${esc(catLabel(last))}</span></span>` : ''}
-    <span class="tb-btns">${inNow ? '<button type="button" class="btn sm" id="tb-switch">Switch</button>' : ''}<button type="button" class="btn sm ${inNow ? '' : 'primary'}" id="tb-sign">${inNow ? 'Sign out' : 'Sign in'}</button><button type="button" class="btn sm ${inNow ? 'tb-wide' : ''}" id="tb-sheet">Timesheet</button></span>`;
+    <span class="tb-btns">${inNow ? '<button type="button" class="btn sm" id="tb-switch">Switch</button>' : ''}<button type="button" class="btn sm ${inNow ? '' : 'primary'}" id="tb-sign">${inNow ? 'Sign out' : 'Sign in'}</button><button type="button" class="btn sm" id="tb-sheet">Timesheet</button><button type="button" class="btn sm" id="tb-km" title="Kilometres log: odometer reading with your location">Km log</button></span>`;
   $('#tb-sign', el).onclick = () => signInOut(inNow ? 'out' : 'in');
   $('#tb-switch', el)?.addEventListener('click', () => signInOut('in', { switching: true }));
   $('#tb-sheet', el).onclick = () => go({ view: 'time' });
+  $('#tb-km', el).onclick = () => kmLog().catch((e) => toast(e.message, 'error'));
+}
+// ---------- Kilometres log (owner, 30 Dec 2026): separate from the daily van check. Each tap records the odometer reading
+// (typed: the phone can't read the van) with the time, the phone's location and the nearest site within 1 km. Settings rows
+// kind 'kmLog' {vehicleId, reg, at, km, why, note, gps, near, by}, synced per record. Readings count towards the van's
+// latest mileage (service by km). The report puts these together with the mileage on the daily van checks (and, if
+// ticked, the Odometer Log sheet readings) for any dates. Reasons list = FSCF practice.
+const KM_WHY = ['Start of day', 'Arrived on site', 'Leaving site', 'End of day', 'Fuel fill', 'Personal trip', 'Other'];
+async function kmLog() {
+  const { vehicles, checks, odos, kms } = await vehicleData();
+  if (!vehicles.length) { toast('Add your van first: Health & safety › Vehicle checks › Add vehicle', 'error'); return; }
+  let vid = vehicles.some((v) => v.id === lists.kmVeh) ? lists.kmVeh : vehicles[0].id;
+  const posP = (async () => {
+    const g = await getPosition({ timeout: 12000, maxAge: 60e3 });
+    if (!g) return { err: geoError() || 'Location not available' };
+    return { gps: g, near: await nearestSite(g).catch(() => '') };
+  })();
+  const posLine = (x) => (x.gps ? `${icon('pin')} ${x.near ? 'Near ' + esc(x.near) + ' · ' : ''}${esc(gpsText(x.gps))}` : `${icon('pin')} <span class="muted">${esc(x.err || 'Location not recorded')}</span>`);
+  const recent = (id) => kms.filter((k) => k.vehicleId === id).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
+  const latest = (id) => vehicleKm(vehicles.find((v) => v.id === id), checks, odos);
+  for (;;) {
+    const lt = latest(vid);
+    const r = await dialog({
+      title: 'Kilometres log',
+      body: `${vehicles.length > 1 ? `<label class="field"><span>Vehicle</span><select name="vid">${vehicles.map((v) => `<option value="${esc(v.id)}" ${v.id === vid ? 'selected' : ''}>${esc(v.reg)}${v.make ? ' · ' + esc(v.make) : ''}</option>`).join('')}</select></label>` : `<p class="small"><b>${esc(vehicles[0].reg)}</b>${vehicles[0].make ? ' · ' + esc(vehicles[0].make) : ''}</p>`}
+        <label class="field"><span>Odometer reading (km)</span><input name="km" type="number" inputmode="numeric" min="0" required placeholder="${lt ? esc(String(lt.km)) : ''}"></label>
+        ${lt ? `<p class="small muted">Last reading ${esc(lt.km.toLocaleString('en-IE'))} km on ${esc(fmtDate(localDay(lt.at)))}</p>` : ''}
+        <label class="field"><span>What for</span><select name="why">${KM_WHY.map((w) => `<option ${w === (lists.kmWhy || '') ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select></label>
+        <label class="field"><span>Note (optional)</span><input name="note" placeholder="e.g. to Beaufort House, Navan"></label>
+        <p class="small vc-wx" id="km-pos">${icon('pin')} Finding your location…</p>
+        ${recent(vid).length ? `<h3 class="h3">Last readings</h3><p class="small">${recent(vid).map((k) => `${esc(fmtDate(localDay(k.at)))} ${esc(new Date(k.at).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }))} · <b>${esc(Number(k.km).toLocaleString('en-IE'))} km</b> · ${esc(k.why || '')}${k.near ? ' · near ' + esc(k.near) : ''}`).join('<br>')}</p>` : ''}`,
+      buttons: [{ label: 'Report (PDF)', value: 'rep', kind: 'ghost' }, { label: 'Cancel', value: false }, { label: 'Save reading', value: true, kind: 'primary' }],
+      onOpen: (f) => { posP.then((x) => { const el = f.querySelector('#km-pos'); if (el) el.innerHTML = posLine(x); }); },
+    });
+    if (r.data?.vid) vid = r.data.vid;
+    if (r.value === 'rep') { await kmReport(vid); return; }
+    if (r.value !== true) return;
+    const km = Number(r.data.km);
+    if (!km || km < 0) { toast('Type the odometer reading', 'error'); continue; }
+    const lt2 = latest(vid);
+    if (lt2 && km < lt2.km && !(await confirmBox('Lower than the last reading?', `${km.toLocaleString('en-IE')} km is less than the last reading (${lt2.km.toLocaleString('en-IE')} km on ${esc(fmtDate(localDay(lt2.at)))}). Save it anyway?`, 'Save'))) continue;
+    if (lt2 && km - lt2.km > 2500 && !(await confirmBox('Check the reading', `That is ${(km - lt2.km).toLocaleString('en-IE')} km more than the last reading (${lt2.km.toLocaleString('en-IE')} km). Save it anyway?`, 'Save'))) continue;
+    const pos = await Promise.race([posP, new Promise((res) => setTimeout(() => res({ err: 'Location took too long' }), 6000))]);
+    const v = vehicles.find((x) => x.id === vid);
+    const row = { id: 'kmlog-' + db.uid(), kind: 'kmLog', vehicleId: vid, reg: v.reg, at: new Date().toISOString(), km, why: r.data.why || '', note: String(r.data.note || '').trim(), by: (await whoAmINow().catch(() => '')) || lists.inspector || '' };
+    if (pos.gps) row.gps = pos.gps;
+    if (pos.near) row.near = pos.near;
+    await db.put('settings', row);
+    await saveLists({ kmVeh: vid, kmWhy: row.why });
+    toast(`${km.toLocaleString('en-IE')} km saved${pos.near ? ' · near ' + pos.near : pos.gps ? ' · location recorded' : ' · no location'}`);
+    hsTile().catch(() => {});
+    return row;
+  }
+}
+// every reading for a van between two days: daily van checks (mileage), km log, and the Odometer Log sheet if wanted
+async function kmReadings(vid, from, to, { odo = true } = {}) {
+  const all = await db.all('settings');
+  const inR = (at) => { const d = localDay(at); return d >= from && d <= to; };
+  const out = [];
+  for (const c of all) {
+    if (c.kind === 'vehicleCheck' && c.vehicleId === vid && Number(c.mileage) > 0 && inR(c.at)) out.push({ at: c.at, km: Number(c.mileage), src: 'Daily van check', loc: [c.near && 'Near ' + c.near, c.gps && gpsText(c.gps)].filter(Boolean).join(' · '), note: [c.driver, c.result === 'fail' ? 'do not drive' : c.result === 'defect' ? 'defect reported' : ''].filter(Boolean).join(' · ') });
+    if (c.kind === 'kmLog' && c.vehicleId === vid && Number(c.km) > 0 && inR(c.at)) out.push({ at: c.at, km: Number(c.km), src: 'Km log', loc: [c.near && 'Near ' + c.near, c.gps && gpsText(c.gps)].filter(Boolean).join(' · '), note: [c.why, c.note, c.by].filter(Boolean).join(' · ') });
+    if (odo && c.kind === 'odo' && c.vehicleId === vid) for (const [t, k] of c.readings || []) if (Number(k) > 0 && inR(t)) out.push({ at: t, km: Number(k), src: 'Odometer Log sheet', loc: '', note: '' });
+  }
+  out.sort((a, b) => String(a.at).localeCompare(String(b.at)) || a.km - b.km);
+  // the same reading from the sheet and the app on the same day is shown once (the app's, which has the location)
+  return out.filter((x, i) => !(x.src === 'Odometer Log sheet' && out.some((y, j) => j !== i && y.src !== x.src && y.km === x.km && localDay(y.at) === localDay(x.at))));
+}
+async function kmReport(vid0) {
+  const { vehicles } = await vehicleData(true);
+  if (!vehicles.length) return toast('No vehicles yet', 'error');
+  const t = today();
+  const r = await dialog({
+    title: 'Kilometres log report',
+    body: `${vehicles.length > 1 ? `<label class="field"><span>Vehicle</span><select name="vid">${vehicles.map((v) => `<option value="${esc(v.id)}" ${v.id === vid0 ? 'selected' : ''}>${esc(v.reg)}</option>`).join('')}</select></label>` : ''}
+      <div class="grid2"><label class="field"><span>From</span><input name="from" type="date" value="${esc(t.slice(0, 8) + '01')}" required></label><label class="field"><span>To</span><input name="to" type="date" value="${esc(t)}" required></label></div>
+      <label class="check"><input type="checkbox" name="odo" checked> Include readings from the Odometer Log sheet (no location)</label>
+      <p class="small muted">Puts together the km log readings and the mileage on the daily van checks, with where each was taken.</p>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Make the PDF', value: true, kind: 'primary' }],
+  });
+  if (r.value !== true) return;
+  const v = vehicles.find((x) => x.id === (r.data.vid || vid0)) || vehicles[0];
+  const from = r.data.from <= r.data.to ? r.data.from : r.data.to, to = r.data.from <= r.data.to ? r.data.to : r.data.from;
+  const rows = await kmReadings(v.id, from, to, { odo: !!r.data.odo });
+  if (!rows.length) return toast(`No readings for ${v.reg} between ${fmtDate(from)} and ${fmtDate(to)}`, 'error');
+  const bz = busy('Making the kilometres log…');
+  try {
+    const blob = await kmLogPdf(rows.map((x) => ({ ...x, date: fmtDate(localDay(x.at)), time: String(x.at).length > 10 ? new Date(x.at).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }) : '' })), { reg: v.reg, make: v.make || '', from: fmtDate(from), to: fmtDate(to) });
+    const f = await addBlob(LIB, blob, `Kilometres log ${String(v.reg).replace(/[\\/:*?"<>|]/g, '-')} ${from} to ${to}.pdf`, 'Kilometres log', { kmLog: true });
+    bz.done();
+    toastAction(`Kilometres log saved in My files › Kilometres log (${rows.length} readings)`, 'Open', () => openFile(f));
+  } catch (e) { bz.done(); throw e; }
 }
 async function signInOut(ev, { switching = false } = {}) {
   const who = await whoAmINow();
@@ -17574,9 +17668,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.158.9';
+const VERSION_TAG = 'app v0.159.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT: Wesco, Bellew and Microsoft Excel receipts found and filed; Thomas Reilly 314 payment (€469.60, 30/12) added';
+const WHATS_NEW = 'Km log button beside Timesheet: odometer reading with your location; report with the van check mileage. Tasks saved in capitals';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

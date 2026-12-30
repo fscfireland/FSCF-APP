@@ -172,3 +172,21 @@ export async function mfaRecoveryPdf(o) {
   stampDoc(doc, 'hs-mfarec');
   return doc.output('blob');
 }
+
+// Kilometres log (owner, 30 Dec 2026): km log readings + daily van check mileage (+ Odometer Log sheet), with location.
+// rows: [{ date, time, km, src, loc, note }] in time order
+export async function kmLogPdf(rows, { reg = '', make = '', from = '', to = '' } = {}) {
+  const first = rows[0].km, last = rows[rows.length - 1].km;
+  const n = (x) => Number(x).toLocaleString('en-IE');
+  const doc = await start('KILOMETRES LOG', `${reg}${make ? ' · ' + make : ''} · ${from} to ${to} · ${rows.length} reading${rows.length === 1 ? '' : 's'} · ${n(first)} km to ${n(last)} km = ${n(Math.max(0, last - first))} km · printed ${fmt(new Date())}`);
+  let prev = null;
+  const body = rows.map((r) => { const d = prev == null ? '' : n(r.km - prev); prev = r.km; return [r.date, r.time || '', n(r.km), d, r.src, r.loc || '', r.note || '']; });
+  body.push(['Total', '', '', n(Math.max(0, last - first)), '', '', '']);
+  table(doc, ['Date', 'Time', 'Odometer (km)', 'Km since last', 'Source', 'Location', 'What for / notes'], body, 32, {
+    columnStyles: { 0: { cellWidth: 22 }, 1: { cellWidth: 14 }, 2: { cellWidth: 24, halign: 'right' }, 3: { cellWidth: 22, halign: 'right' }, 4: { cellWidth: 32 }, 5: { cellWidth: 72 } },
+    didParseCell: (d) => { if (d.section === 'body' && d.row.index === body.length - 1) d.cell.styles.fontStyle = 'bold'; if (d.section === 'body' && d.column.index === 3 && String(d.cell.raw).startsWith('-')) d.cell.styles.textColor = [190, 30, 30]; },
+  });
+  foot(doc, 'Odometer readings typed by the driver: on the daily van check (FSCF-HS-02) and in the kilometres log. Location = the phone\'s position when the reading was saved; "Near" = a saved site within 1 km. Odometer Log sheet readings have no location. Kept as the van\'s mileage record (FSCF practice, source to be confirmed).');
+  stampDoc(doc, 'hs-kmlog');
+  return doc.output('blob');
+}

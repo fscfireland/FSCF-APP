@@ -91,6 +91,7 @@ STATIC_DOCS.push({ key: 'oth-icert', no: 'FSCF-IC-01', group: 'oth', title: 'Fir
 STATIC_DOCS.push({ key: 'oth-subcomp', no: 'FSCF-SC-01', group: 'oth', title: 'Subcontractor compliance file and register', revs: [[0, '2026-12-29', 'First controlled issue']] });
 STATIC_DOCS.push({ key: 'oth-docket', no: 'FSCF-SD-01', group: 'oth', title: 'Service docket (fire door inspection service certificate)', revs: [[0, '2026-12-28', 'First controlled issue: the owner\'s Ferdia Print docket book (July 2026) made in the app; company name FSCF Ireland Ltd']] });
 STATIC_DOCS.push({ key: 'tn-01', no: 'FSCF-TN-01', group: 'oth', title: 'Technical note: Exitex products, certification and use limits', revs: [[0, '2026-12-21', 'First issue (Kiwa PAR/24778/01, Certifire CF 5785 / CF5607, CFR1707121)']] });
+STATIC_DOCS.push({ key: 'hs-kmlog', no: 'FSCF-HS-03', group: 'hs', title: 'Kilometres log', revs: [[0, '2026-12-30', 'First controlled issue']] });
 STATIC_DOCS.push({ key: 'hs-vehicle', no: 'FSCF-HS-02', group: 'hs', title: 'Van daily walk-around check', revs: [[0, '2026-12-22', 'First controlled issue (HSA / RSA / Garda Van / LGV Driver Walk-Around Check Sheet)'], [1, '2026-12-29', 'Location and weather at the check added (Met Éireann)']] });
 STATIC_DOCS.push({ key: 'oth-po', no: 'FSCF-PUR-01', group: 'oth', title: 'Purchase order', revs: [[0, '2026-12-18', 'First controlled issue']] });
 STATIC_DOCS.push({ key: 'oth-poreg', no: 'FSCF-PUR-02', group: 'oth', title: 'Purchase order register', revs: [[0, '2026-12-18', 'First controlled issue']] });
