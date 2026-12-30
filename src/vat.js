@@ -56,6 +56,7 @@ export const ACCT_RULES = [
   [/\bKSA\b/i, 'Accountant\'s fees (KSA): no receipt or invoice received – for the accountant'],
   [/(^|[^A-Z])SHED\b/i, 'Shed: should not have been paid from this account – for the accountant'],
   [/PHOTO ?ME/i, 'Photo-Me booth: ID badge photo for work, no receipt from the machine (owner, 24/12/2026)'],
+  [/SUMUP \*?SMART/i, 'SumUp *Smart €18.00 (31/08/2026): food from a shop in Rathdrum, no receipt kept (owner, 30/12/2026); VAT on food is not normally claimed', (l) => Math.abs((l.out || 0) - 18) < 0.011],
   [/CENTZ/i, 'Centz Stores €4.99 (23/03/2026): receipt lost, no copy (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 4.99) < 0.011],
   [/PHONE CREDIT/i, 'Phone credit €20.00 (14/06/2026), paid from your own money: no receipt (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 20) < 0.011],
   [/GAFFEY MOTOR/i, 'Gaffey Motor Factors €5.00: bulb for the van, no receipt kept (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 5) < 0.011],
