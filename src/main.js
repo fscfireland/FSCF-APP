@@ -5074,6 +5074,19 @@ async function payeeList() {
     if (pc && !pc.deleted && (pc.rct === '' || pc.rct == null)) await db.put('settings', { ...pc, rct: 20 });
     await saveLists({ spendSeed5: true });
   }
+  if (!lists.spendSeed7) {
+    // owner, 30 Dec 2026: Thomas Reilly invoice 312 (27/11/2026, Breffni, €300) less a €50 discount = €250; paid €200 on 14/12
+    // (20 % RCT on €250 = €50)
+    const key = rowKey({ date: '2026-12-14', paid: 200, desc: 'A-213 BCH INV 312' });
+    const id = 'spendrow-' + key;
+    const old = (await db.getRaw('settings', id)) || { id, kind: 'spendRow', key, payeeId: 'payee-seed-trc' };
+    if (!old.deleted && !Number(old.gross)) await db.put('settings', { ...old, payeeId: old.payeeId || 'payee-seed-trc', inv: '312', gross: 250, checked: true, note: 'Thomas Reilly (TR Carpentry) invoice 312 (27/11/2026), €300 less a €50 discount he gave = €250; paid €200 on 14/12/2026 = 80 % (20 % RCT €50). Owner, 30/12/2026.', src: 'Owner, 30/12/2026' });
+    const cur = { ...(lists.vatNotes || {}) };
+    const add = '- Thomas Reilly (TR Carpentry) invoice 312 (27/11/2026, €300): he gave a €50 discount, so €250; paid €200 on 14/12/2026 (bank "A-213 BCH INV 312"), 20 % RCT €50 on the €250.';
+    cur['2026-6'] = String(cur['2026-6'] || '').replace('Amazon €521.61 was still pending on 30/12 (not yet on the statement).', 'Amazon €521.61 was still pending on 30/12 (not yet on the statement): it is one payment for two Amazon invoices, DE6007YU2LVGTU €496.49 (Samsung Tab Active5 tablet, 29/12) + IE6K94HQAEUD €25.12 (rugged case, 28/12), both in the Nov–Dec Drive folder.');
+    if (!/invoice 312/.test(String(cur['2026-6'] || ''))) cur['2026-6'] = (String(cur['2026-6'] || '').trim() ? cur['2026-6'].trim() + '\n' : '') + add;
+    await saveLists({ spendSeed7: true, vatNotes: cur });
+  }
   if (!lists.creName1) {
     // owner, 24 Dec 2026: CRE is Christy Reilly Electrics (not Roan Byrne)
     const p = await db.getRaw('settings', 'payee-seed-cre');
@@ -17491,9 +17504,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.157.6';
+const VERSION_TAG = 'app v0.157.7';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT: bank lines to 30/12/2026 added and checked';
+const WHATS_NEW = 'Thomas Reilly invoice 312: €50 discount and RCT noted';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

@@ -3159,4 +3159,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   isDrawing / capital returned regexes accept the bank's "MONIES RETUR". ownMiss1 stores the Wesco / Bellew lines as missing (hand) so
   they are not matched to other Wesco / €30 files. vatNotesSeed3 updates the Nov–Dec notes. Still missing: SP Strahan €51.67 (15/12),
   Gaffey Motor Factors €5.00 (21/12), A-213 BCH INV 312 €200 (14/12, which invoice?), Wesco / Bellew receipts.
-  Live version 1798621473-4519 (next base_version).
+  Live version 1798621473-4519.
+- v0.157.7 (30 Dec 2026, owner): Thomas Reilly invoice 312 (€300) had a €50 discount: €250, paid €200 on 14/12 (20 % RCT €50)
+  (spendSeed7: spend row gross 250 + Nov–Dec note; Drive file renamed). INVOICES AND QUOTES REV 90 = REV 89 with that note on the
+  A-213 row (rebuild: scratchpad fscf89.py → fscf89b.py → fscf89c.py from REV 88). Filed in Nov–Dec Drive: Strahan Timber order 11417
+  €51.67 (2 sapele dowels, = SP STRAHAN 15/12), Amazon DE6007YU2LVGTU €496.49 (Samsung Tab Active5) + IE6K94HQAEUD €25.12 (case)
+  = the €521.61 Amazon payment pending on 30/12 (one payment reference). Still missing: Gaffey €5 (21/12), Wesco €898.26 / Bellew €30.
+  Live version 1798621880-bfa0 (next base_version).
