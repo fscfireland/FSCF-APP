@@ -4818,9 +4818,31 @@ async function vehiclePanel(id) {
 // A saved van check: open its PDF, or add / change the mileage afterwards (owner, 27 Dec 2026). The change is kept in
 // c.mileageEdits [{at, by, was}] and the PDF is made again (the older PDF is replaced in My files › Vehicle checks).
 // The nearest site (saved location) within 1 km of a position, for the van check line "Near <site>".
-async function nearestSite(g) {
-  const best = (await db.all('projects')).filter((p) => !p.deleted && (p.loc || p.siteGps)).map((p) => ({ p, d: distM(g, p.loc || p.siteGps) })).sort((a, b) => a.d - b.d)[0];
-  return best && best.d <= 1000 ? best.p.site || '' : '';
+// owner, 30 Dec 2026: "near" only from a site's saved location (Map of sites / sign-in tick), never the end-of-service
+// weather position (siteGps, the phone wherever the report was made), and not when the phone's fix is rough
+async function nearestSiteFull(g) {
+  if (!g || (Number(g.acc) || 0) > 1000) return null;
+  const best = (await db.all('projects')).filter((p) => !p.deleted && p.loc && isFinite(p.loc.lat) && (Number(p.loc.acc) || 0) <= 1000).map((p) => ({ p, d: distM(g, p.loc) })).sort((a, b) => a.d - b.d)[0];
+  return best && best.d <= 1000 ? best : null;
+}
+async function nearestSite(g) { const b = await nearestSiteFull(g); return b ? b.p.site || '' : ''; }
+// "Not right?" beside a Near line: clear that site's saved location (and the near on readings it gave)
+async function wrongSiteLoc(name) {
+  const p = (await db.all('projects')).find((x) => !x.deleted && x.loc && (x.site || '') === name);
+  if (!p) return false;
+  const how = p.loc.how === 'map' ? 'placed on the map' : p.loc.how === 'gps' ? 'saved from the phone on the map page' : 'saved from the phone when signing in to the timesheet';
+  if (!(await confirmBox('Wrong site?', `The app thinks you are near <b>${esc(name)}</b> because that site's location was ${how}${p.loc.at ? ' on ' + esc(fmtDate(localDay(p.loc.at))) : ''}. If you are not there, that saved location is wrong.<br><br>Clear it? You can set it again on Home › Map of sites (Move pin) when you are on the site.`, 'Clear it'))) return false;
+  const old = p.loc;
+  await db.put('projects', { ...p, loc: null, siteGps: null });
+  for (const c of await db.all('settings')) {
+    if ((c.kind === 'kmLog' || c.kind === 'vehicleCheck') && c.near === name && c.gps && distM(c.gps, old) <= 1000) { const n = { ...c }; delete n.near; await db.put('settings', n); }
+  }
+  toast(`Location cleared for ${name}`);
+  return true;
+}
+function wireNearFix(el, x, redraw) {
+  const b = el?.querySelector('.near-fix');
+  if (b) b.onclick = async (e) => { e.preventDefault(); if (await wrongSiteLoc(x.near)) { x.near = ''; redraw(); } };
 }
 async function vehCheckOpen(v, cid, row) {
   let c = await db.get('settings', cid);
@@ -4869,7 +4891,7 @@ async function vehicleCheck(veh) {
     const near = await nearestSite(g0);
     try { return { gps: g0, near, wx: await weatherNow(g0.lat, g0.lng) }; } catch (err) { return { gps: g0, near, err: 'Weather not available (' + err.message + ')' }; }
   })();
-  const wxLine = (x) => (x.gps ? `${x.near ? 'Near ' + x.near + ' · ' : ''}${gpsText(x.gps)}` : '') + (x.wx ? `<br><b>${esc(x.wx.text)}</b> <span class="muted">(${esc(x.wx.src)})</span>` : x.err ? `<br><span class="muted">${esc(x.err)}</span>` : '');
+  const wxLine = (x) => (x.gps ? `${x.near ? 'Near ' + esc(x.near) + ' <a href="#" class="near-fix">Not right?</a> · ' : ''}${gpsText(x.gps)}` : '') + (x.wx ? `<br><b>${esc(x.wx.text)}</b> <span class="muted">(${esc(x.wx.src)})</span>` : x.err ? `<br><span class="muted">${esc(x.err)}</span>` : '');
   for (;;) {
     let g = '';
     const r = await dialog({
@@ -4888,7 +4910,7 @@ async function vehicleCheck(veh) {
         <label class="field"><span>Action taken / to be taken</span><input name="action" value="${esc(v.action || '')}" placeholder="e.g. booked into garage Friday"></label>
         <p class="small muted keep-case">${esc(VEH_DEFECT)}</p>`,
       buttons: [{ label: 'Cancel', value: false }, { label: 'Sign and save', value: true, kind: 'primary' }],
-      onOpen: (f) => { wxP.then((x) => { const el = f.querySelector('#vc-wx'); if (el) el.innerHTML = `${icon('pin')} ${wxLine(x) || 'Location not recorded'}`; }); f.querySelector('#vc-allpass').onclick = (e) => { e.preventDefault(); VEH_ITEMS.forEach((_, i) => { const cur = f.querySelector(`input[name=i${i}]:checked`); if (cur?.value !== 'na') f.querySelector(`input[name=i${i}][value=pass]`).checked = true; }); }; },
+      onOpen: (f) => { wxP.then((x) => { const el = f.querySelector('#vc-wx'); const draw = () => { if (el) { el.innerHTML = `${icon('pin')} ${wxLine(x) || 'Location not recorded'}`; wireNearFix(el, x, draw); } }; draw(); }); f.querySelector('#vc-allpass').onclick = (e) => { e.preventDefault(); VEH_ITEMS.forEach((_, i) => { const cur = f.querySelector(`input[name=i${i}]:checked`); if (cur?.value !== 'na') f.querySelector(`input[name=i${i}][value=pass]`).checked = true; }); }; },
     });
     if (r.value !== true) return null;
     v = { ...v, ...r.data };
@@ -7566,7 +7588,7 @@ async function kmLog() {
     if (!g) return { err: geoError() || 'Location not available' };
     return { gps: g, near: await nearestSite(g).catch(() => '') };
   })();
-  const posLine = (x) => (x.gps ? `${icon('pin')} ${x.near ? 'Near ' + esc(x.near) + ' · ' : ''}${esc(gpsText(x.gps))}` : `${icon('pin')} <span class="muted">${esc(x.err || 'Location not recorded')}</span>`);
+  const posLine = (x) => (x.gps ? `${icon('pin')} ${x.near ? 'Near ' + esc(x.near) + ' <a href="#" class="near-fix">Not right?</a> · ' : ''}${esc(gpsText(x.gps))}` : `${icon('pin')} <span class="muted">${esc(x.err || 'Location not recorded')}</span>`);
   const recent = (id) => kms.filter((k) => k.vehicleId === id).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
   const latest = (id) => vehicleKm(vehicles.find((v) => v.id === id), checks, odos);
   for (;;) {
@@ -7581,7 +7603,7 @@ async function kmLog() {
         <p class="small vc-wx" id="km-pos">${icon('pin')} Finding your location…</p>
         ${recent(vid).length ? `<h3 class="h3">Last readings</h3><p class="small">${recent(vid).map((k) => `${esc(fmtDate(localDay(k.at)))} ${esc(new Date(k.at).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }))} · <b>${esc(Number(k.km).toLocaleString('en-IE'))} km</b> · ${esc(k.why || '')}${k.near ? ' · near ' + esc(k.near) : ''}`).join('<br>')}</p>` : ''}`,
       buttons: [{ label: 'Report (PDF)', value: 'rep', kind: 'ghost' }, { label: 'Cancel', value: false }, { label: 'Save reading', value: true, kind: 'primary' }],
-      onOpen: (f) => { posP.then((x) => { const el = f.querySelector('#km-pos'); if (el) el.innerHTML = posLine(x); }); },
+      onOpen: (f) => { posP.then((x) => { const el = f.querySelector('#km-pos'); const draw = () => { if (el) { el.innerHTML = posLine(x); wireNearFix(el, x, draw); } }; draw(); }); },
     });
     if (r.data?.vid) vid = r.data.vid;
     if (r.value === 'rep') { await kmReport(vid); return; }
@@ -7680,7 +7702,8 @@ async function signInOut(ev, { switching = false } = {}) {
     const what = r.data.what || '';
     var cat = what.startsWith('cat:') ? what.slice(4) : what ? 'job' : '';
     site = what && !what.startsWith('cat:') ? await db.get('projects', what) : null;
-    if (site && fix && (r.data.setloc || !site.loc)) await db.put('projects', { ...site, loc: { lat: fix.lat, lng: fix.lng, acc: fix.acc, at: fix.at, by: who } });
+    // owner, 30 Dec 2026: only when ticked (signing in to a job from home used to save home as the site's location)
+    if (site && fix && r.data.setloc) await db.put('projects', { ...site, loc: { lat: fix.lat, lng: fix.lng, acc: fix.acc, at: fix.at, by: who } });
   }
   const catNow = ev === 'out' ? '' : (typeof cat !== 'undefined' && cat) || (site ? 'job' : 'admin');
   await db.put('settings', { id: 'time-' + db.uid(), kind: 'time', who, role: myRole || 'owner', ev, at: new Date().toISOString(), gps: fix || null, projectId: site?.id || '', site: site?.site || '', cat: catNow, dist: site?.loc && fix ? Math.round(distM(fix, site.loc)) : null });
@@ -17668,9 +17691,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.159.0';
+const VERSION_TAG = 'app v0.159.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Km log button beside Timesheet: odometer reading with your location; report with the van check mileage. Tasks saved in capitals';
+const WHATS_NEW = 'Km log and van check: "near" a site only from its saved map location; Not right? clears a wrong one';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

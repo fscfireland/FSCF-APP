@@ -3258,4 +3258,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   the app are saved in CAPITALS (the box showed capitals by CSS but saved what the keyboard typed, so tasks appeared in lower case);
   task titles no longer keep-case on screen. Receipts filed (Nov–Dec Drive VAT folder, private/vat-drive-2026.json): Wilton Hotel
   Bray food 03/11/2026 €18.00 (till 160149; the €18 bank line had been matched to the room receipt) and Subway Applegreen Cavan
-  12/11/2026 cash €10.85. GUIDE_REV 180. Live version 1798655847-fdc4 (next base_version).
+  12/11/2026 cash €10.85. GUIDE_REV 180. Live version 1798655847-fdc4.
+- v0.159.1 (30 Dec 2026, owner: Km log said "near HSE Kells" while he was at home): CAUSE = owner signing in to a job (site) on
+  the timesheet silently saved where he was as that site's location when it had none (signInOut `|| !site.loc`); also nearestSite
+  used siteGps (the phone's position whenever an end-of-service report was made, for its weather). Now: owner sign-in saves the
+  site location only when "Save where I am now" is ticked; nearestSite / nearestSiteFull use only project.loc, skip fixes or saved
+  locations rougher than 1 km; Km log and van check "Near X" have "Not right?" (wrongSiteLoc: says how the location was saved,
+  clears project.loc + siteGps, and drops `near` from km log / van check rows within 1 km of the wrong spot). Set it again on Home ›
+  Map of sites › Move pin on site. Tested $S/near.cjs. Live version 1798662377-f4a4 (next base_version).
