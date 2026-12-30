@@ -3130,3 +3130,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   not read there. Owner now sends receipt photos in chat: they are turned upright, made PDFs named SUPPLIER - INV - DD-MM-YYYY - TOTAL,
   filed in the period's Drive VAT folder and added to private/vat-drive-2026.json (then rebuild + update). Frazers invoice numbers
   start "I0" (I01603954). Credit notes are named "… - CREDIT 80,40" (comma, so the app never matches the credit to a payment of that amount). Live version 1798617990-e1c8 (next base_version).
+- 30 Dec 2026: vat.js ACCT_RULES take an optional 3rd item, a test on the line (date / amount); first use = the Kingscourt Fil €15.99
+  line of 27–31/10/2026 is AdBlue (Daybreak receipt, owner), found after the Sept–Oct return: note for the accountant. Entry parking
+  tickets with no amount are named "(ENTRY TICKET, NO AMOUNT)"; cash food receipts "(CASH)".

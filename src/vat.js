@@ -57,8 +57,10 @@ export const ACCT_RULES = [
   [/(^|[^A-Z])SHED\b/i, 'Shed: should not have been paid from this account – for the accountant'],
   [/PHOTO ?ME/i, 'Photo-Me booth: ID badge photo for work, no receipt from the machine (owner, 24/12/2026)'],
   [/VAN PLY LIN/i, 'Van ply lining: paid from your own money; you are chasing the invoice (owner, 24/12/2026)'],
+  // [pattern, note, optional test on the line (date / amount)]
+  [/KINGSCOURT FIL/i, 'AdBlue 5 L for the van (Daybreak Kingscourt receipt 101003175664, 27/10/2026, €15.99 incl. €2.99 VAT), not diesel: receipt found after the Sept–Oct return was sent, so the VAT can go in the next return (owner, 30/12/2026)', (l) => Math.abs((Number(l.out) || 0) - 15.99) < 0.005 && /^2026-10-2[6-9]|^2026-10-3/.test(l.date || '')],
 ];
-export const acctNote = (l) => (l.acct ? (l.acctNote || 'Flagged for the accountant') : (ACCT_RULES.find(([re]) => re.test(`${l.desc} ${l.tab || ''}`)) || [])[1] || '');
+export const acctNote = (l) => (l.acct ? (l.acctNote || 'Flagged for the accountant') : (ACCT_RULES.find(([re, , ok]) => re.test(`${l.desc} ${l.tab || ''}`) && (!ok || ok(l))) || [])[1] || '');
 
 // Bank names that are not the supplier's name (found 23 Dec 2026), and payments with no VAT to claim.
 // [pattern, name shown, status (optional), note]
