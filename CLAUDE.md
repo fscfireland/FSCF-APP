@@ -3105,3 +3105,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   payment to Revenue (ROS pays, else FSCF tab RCT remittances the next month); chip Matches / differs. Real 2026 data: May, June, July
   match; Aug ROS €198 more, Sept €220 more, Nov €1,776 more (payments missing / rates not set in the app). GUIDE_REV 177.
   Live version 1798575664-ce70 (next base_version).
+- 30 Dec 2026: owner ran supabase/contracts.sql and supabase/timesheets.sql ("both done"): yearly workbooks, contracts and ID badges
+  are owner only online; operatives can change only their own timesheet times. Every SQL file in supabase/ has now been run.
