@@ -3121,3 +3121,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   boxes are filled; then each is shown in editReceipt to check; stops on "not allowed" / busy. With no reader (web address, no key):
   a note says where it reads by itself, Later / One by one as before. Tested with a stand-in Claude + Drive ($S/vt/g4.cjs).
   Live version 1798616754-1cf1 (next base_version).
+- v0.157.4 (30 Dec 2026, owner: receipts still not read after the update): receiptReader no longer keeps a "no" for the session
+  (claudeRdr cached only when 'plan'), waits up to 8 s for claude.use('sample'), keeps the reason in readerWhy (web address / sample
+  not given to the page / pictures not allowed / not_granted). fillReceipts toasts the reason when it can't read; editReceipt shows
+  "Claude can't read it here: <reason>" + Try Claude again (#rc-retry); photos with no file type are read too (anything not PDF).
+  Cause on the owner's phone still unknown: asked him for the message. Live version 1798617034-6575 (next base_version).

@@ -8867,7 +8867,7 @@ async function editReceipt(rc, { lines = [] } = {}) {
   const r = await dialog({
     title: rc.supplier ? `Receipt · ${rc.supplier}` : 'Receipt',
     body: `<div class="vat-pics">${urls.map((u, i) => `<img src="${u}" alt="Receipt page ${i + 1}" data-i="${i}">`).join('')}${files.filter((f) => !/^image\//.test(f.type || '')).map((f) => `<button type="button" class="btn sm vat-openf" data-id="${esc(f.id)}">${icon('file')} ${esc(f.name)}</button>`).join('')}</div>
-      ${how ? `<button type="button" class="btn sm" id="rc-read">${icon('spark')} Read it with Claude</button>${readerNote(how)}` : '<p class="small muted">Type the details in. Inside the Claude app, Claude can read receipts for you with your Claude plan (no API key needed).</p>'}
+      ${how ? `<button type="button" class="btn sm" id="rc-read">${icon('spark')} Read it with Claude</button>${readerNote(how)}` : `<p class="small muted">Type the details in. Claude can't read it here: ${esc(readerWhy || 'not available on this page')}.</p><button type="button" class="btn sm" id="rc-retry">${icon('spark')} Try Claude again</button>`}
       <label class="field"><span>Supplier / shop</span><input name="supplier" class="keep-case" value="${esc(rc.supplier || '')}" autocomplete="off"></label>
       <div class="two"><label class="field"><span>Date</span><input type="date" name="date" value="${esc(rc.date || '')}"></label>
       <label class="field"><span>Invoice / receipt no.</span><input name="invNo" class="keep-case" value="${esc(rc.invNo || '')}" autocomplete="off"></label></div>
@@ -8880,9 +8880,9 @@ async function editReceipt(rc, { lines = [] } = {}) {
     onOpen: (f) => {
       $$('.vat-pics img', f).forEach((im) => (im.onclick = () => openFile(files.filter((x) => /^image\//.test(x.type || x.blob?.type || ''))[+im.dataset.i])));
       $$('.vat-openf', f).forEach((b) => (b.onclick = () => openFile(files.find((x) => x.id === b.dataset.id))));
-      const rd = $('#rc-read', f);
+      const rd = $('#rc-read', f) || $('#rc-retry', f);
       if (rd) rd.onclick = async () => {
-        const img = files.find((x) => /^image\//.test(x.type || x.blob?.type || ''));
+        const img = files.find((x) => x.blob && !/pdf/.test(x.type || x.blob?.type || ''));
         if (!img) { toast('Claude reads photos only', 'error'); return; }
         rd.disabled = true; rd.textContent = 'Reading…';
         try {
@@ -8918,22 +8918,25 @@ async function fillReceipts(rs, opts = {}) {
   // (Claude plan inside the Claude app, or your API key), every new receipt is read straight away, then shown to check
   const how = await receiptReader();
   if (how) {
-    const bz = busy(rs.length === 1 ? 'Claude is reading the receipt…' : `Reading receipt 1 of ${rs.length}…`); let ok = 0; let usd = 0; let stop = '';
+    const bz = busy(rs.length === 1 ? 'Claude is reading the receipt…' : `Reading receipt 1 of ${rs.length}…`); let ok = 0; let usd = 0; let stop = ''; let lastErr = '';
     try {
       for (let i = 0; i < rs.length && !stop; i++) {
         bz.update?.(rs.length === 1 ? 'Claude is reading the receipt…' : `Reading receipt ${i + 1} of ${rs.length}…`);
         const f = await db.get('files', (rs[i].fileIds || [])[0]);
-        if (!f?.blob || !/^image\//.test(f.blob.type || f.type || '')) continue;
+        if (!f?.blob || /pdf/.test(f.blob.type || f.type || '')) { lastErr = 'not a photo'; continue; }
         try {
           const x = await readReceiptAny(f.blob); usd += x.costUsd || 0;
           const cur = await db.get('settings', rs[i].id) || rs[i];
           rs[i] = { ...cur, supplier: cur.supplier || x.supplier || '', date: cur.date || (/^\d{4}-\d{2}-\d{2}$/.test(x.date || '') ? x.date : ''), invNo: cur.invNo || x.invNo || '', total: cur.total || x.total || '', vat: cur.vat || x.vat || '', rtype: cur.rtype || x.kind || cur.rtype, readBy: how };
           await db.put('settings', rs[i]); ok++;
-        } catch (e) { const m = e?.message || ''; if (/not allowed|busy|limit/i.test(m)) stop = /not allowed/i.test(m) ? 'not_granted' : 'busy'; }
+        } catch (e) { const m = e?.message || ''; lastErr = m; if (/not allowed|busy|limit/i.test(m)) stop = /not allowed/i.test(m) ? 'not_granted' : 'busy'; }
       }
     } finally { bz.done(); }
-    toast(ok ? `${ok === rs.length ? (rs.length === 1 ? 'Receipt read' : `All ${ok} receipts read`) : `${ok} of ${rs.length} receipts read`}: check the figures${priced() && usd ? ` (about $${usd.toFixed(2)})` : ''}` : (stop === 'not_granted' ? 'Claude was not allowed to read it: type the details in' : 'Claude could not read it: type the details in'), ok ? 'ok' : undefined);
-  } else if (rs.length > 1) {
+    toast(ok ? `${ok === rs.length ? (rs.length === 1 ? 'Receipt read' : `All ${ok} receipts read`) : `${ok} of ${rs.length} receipts read`}: check the figures${priced() && usd ? ` (about $${usd.toFixed(2)})` : ''}` : (stop === 'not_granted' ? 'Claude was not allowed to read it: type the details in' : 'Claude could not read it' + (lastErr ? ' (' + lastErr + ')' : '') + ': type the details in'), ok ? 'ok' : 'error');
+  } else {
+    toast('Claude could not read it: ' + (readerWhy || 'not available here'), 'error');
+  }
+  if (!how && rs.length > 1) {
     const r = await dialog({
       title: `${rs.length} receipts added`,
       body: `<p>They are saved in My files › Receipts. Fill in the shop, date, total and VAT now, or later from the list.</p><p class="small muted">Claude reads receipts by itself inside the Claude app (your Claude plan), or here with your API key (Settings › Drawing reader).</p>`,
@@ -9061,15 +9064,18 @@ async function receiptsToDrive() {
   return n;
 }
 // ---------- Reading receipts with Claude: own API key, or (inside the Claude app) the owner's Claude plan, no key ----------
-let claudeRdr = null;
+let claudeRdr = null; let readerWhy = '';
+// v0.157.4: a "no" is never kept for the rest of the session (the Claude app can answer late), and the reason is kept to show
 async function receiptReader() {
   if (lists.aiKey) return 'key';
-  if (claudeRdr !== null) return claudeRdr;
-  claudeRdr = '';
-  if (!window.claude?.use) return claudeRdr;
-  const s = await window.claude.use('sample').catch(() => null);
-  const lim = s ? await s.limits().catch(() => null) : null;
-  claudeRdr = lim?.images ? 'plan' : '';
+  if (claudeRdr) return claudeRdr;
+  if (!window.claude?.use) { readerWhy = googleHere() ? 'this is the web address: Claude reads receipts only inside the Claude app (or with an API key in Settings › Drawing reader)' : 'Claude is not available on this page'; return ''; }
+  const s = await Promise.race([window.claude.use('sample').catch(() => null), new Promise((r) => setTimeout(() => r(undefined), 8000))]);
+  if (s === undefined) { readerWhy = 'the Claude app did not answer in time: try again'; return ''; }
+  if (!s) { readerWhy = 'the Claude app did not give this page Claude (it may be switched off for this artifact, or not offered on this device)'; return ''; }
+  const lim = await s.limits?.().catch(() => null);
+  if (lim && lim.images === false) { readerWhy = 'the Claude app says pictures cannot be sent to Claude here'; return ''; }
+  readerWhy = ''; claudeRdr = 'plan';
   return claudeRdr;
 }
 const readerNote = (how) => (how === 'key'
@@ -9087,7 +9093,7 @@ async function readReceiptAny(blob) {
   if (!s) throw new Error('Claude is not available here');
   let x;
   try { x = await s.json(RECEIPT_PROMPT, { images: [blob], cache: false }); } catch (e) {
-    if (e?.code === 'not_granted' || e?.code === 'sampling_disabled' || e?.code === 'images_unavailable') claudeRdr = '';
+    if (e?.code === 'not_granted' || e?.code === 'sampling_disabled' || e?.code === 'images_unavailable') { claudeRdr = null; readerWhy = 'Claude said: ' + (e.code === 'not_granted' ? 'not allowed (tap Allow when it asks, or turn it on in the artifact\'s Permissions)' : e.code.replace(/_/g, ' ')); }
     throw new Error(e?.code === 'not_granted' ? 'Claude was not allowed for this app' : e?.code === 'rate_limited' ? 'Claude is busy or your plan limit is reached: try later' : (e?.message || 'Claude could not read it'));
   }
   const num = (v) => { const n = Number(String(v ?? '').replace(/[€,\s]/g, '')); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0; };
@@ -17395,9 +17401,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.157.3';
+const VERSION_TAG = 'app v0.157.4';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Receipts: Claude reads each photo by itself and fills in the details for you to check; filed in Drive as a PDF';
+const WHATS_NEW = 'Receipts: if Claude cannot read one, the app now says why';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
