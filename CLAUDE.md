@@ -3112,3 +3112,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   photo, a payment's own photo / gallery): each dated receipt goes at once into its VAT period's Drive folder named
   SUPPLIER - INV NO - DD-MM-YYYY - TOTAL (before: only after the next Drive backup). Tested with a stand-in Drive ($S/vt/g.cjs).
   Live version 1798616147-e8cb (next base_version).
+- v0.157.2 (30 Dec 2026, owner: "can it PDF them when I take a pic"): receiptToDrive sends a receipt's photos to Drive as ONE A4 PDF
+  (photosToPdf in main.js: jsPDF, a page per photo, upright / sideways page to match the photo, 10 mm margins, JPEG ≤ 2000 px);
+  receipts that are already PDFs go as they are; the copy in My files › Receipts stays as the photo (Claude reads it). Drive name
+  ends .pdf (no P1 / P2 for pages of one receipt). __qa.photosPdf. Live version 1798616420-e635 (next base_version).

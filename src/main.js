@@ -160,7 +160,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { rosPdf: async (y) => { const rr = (await rosRecs()).find((r) => r.year === y); const mm = rosMatch(rosOf(rr), await rosBank(y)); return Array.from(new Uint8Array(await (await vatYearPdf({ year: y, periods: [], ros: { ...mm, notes: rosNotes(mm), asAt: rr.asAt, late: (p) => rosLate(mm, p) } })).arrayBuffer())); }, editComp: (p) => editComp(p), scStatus: (p) => scStatus(p, today()),  leaveRange: (o) => addLeaveRange(o),  bankHols: () => seedBankHols(),  vehCheck: (v) => vehicleCheck(v), wxNow: (a, b) => weatherNow(a, b), vehPdf: (v, c) => vehiclePdf(v, c),  planTap: (x, y, m) => { mode = m || 'add'; return onPlanTap(x, y); },  wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, passportRows: () => passportRows(), labels: async (items, o) => Array.from(new Uint8Array(await (await labelsPdf(items, { base: appWebAddress(), logo: (lists.logoRound || BRAND_ROUND)?.data, ...o })).arrayBuffer())), sendPassports: () => sendPassports(), claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), docket: async (info) => Array.from(new Uint8Array(await (await (await import('./docket.js')).docketPdf(await pdfLists(), info)).output('blob').arrayBuffer())), vids: (o) => videosToDrive(o), vidsWaiting: async () => (await videosWaiting()).length, pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { rosPdf: async (y) => { const rr = (await rosRecs()).find((r) => r.year === y); const mm = rosMatch(rosOf(rr), await rosBank(y)); return Array.from(new Uint8Array(await (await vatYearPdf({ year: y, periods: [], ros: { ...mm, notes: rosNotes(mm), asAt: rr.asAt, late: (p) => rosLate(mm, p) } })).arrayBuffer())); }, editComp: (p) => editComp(p), scStatus: (p) => scStatus(p, today()),  leaveRange: (o) => addLeaveRange(o),  bankHols: () => seedBankHols(),  vehCheck: (v) => vehicleCheck(v), wxNow: (a, b) => weatherNow(a, b), vehPdf: (v, c) => vehiclePdf(v, c),  planTap: (x, y, m) => { mode = m || 'add'; return onPlanTap(x, y); },  wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), photosPdf: async (bs) => Array.from(new Uint8Array(await (await photosToPdf(bs)).arrayBuffer())), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, passportRows: () => passportRows(), labels: async (items, o) => Array.from(new Uint8Array(await (await labelsPdf(items, { base: appWebAddress(), logo: (lists.logoRound || BRAND_ROUND)?.data, ...o })).arrayBuffer())), sendPassports: () => sendPassports(), claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), docket: async (info) => Array.from(new Uint8Array(await (await (await import('./docket.js')).docketPdf(await pdfLists(), info)).output('blob').arrayBuffer())), vids: (o) => videosToDrive(o), vidsWaiting: async () => (await videosWaiting()).length, pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -8970,6 +8970,27 @@ function receiptDriveName(rc, page, pages, ext) {
   const bits = [String(rc.supplier || 'RECEIPT').trim().toUpperCase(), rc.invNo ? 'INV ' + String(rc.invNo).trim().toUpperCase() : '', d ? `${d[3]}-${d[2]}-${d[1]}` : '', rc.total !== '' && rc.total != null ? Number(rc.total).toFixed(2) : ''].filter(Boolean);
   return bits.join(' - ').replace(/[\\/:*?"<>|]+/g, ' ') + (pages > 1 ? ` (P${page})` : '') + ext;
 }
+// photos → one A4 PDF, a page per photo, each fitted inside 10 mm margins (JPEG, longest side up to 2000 px)
+async function photosToPdf(blobs) {
+  const JsPDF = await loadJsPdfLib();
+  const doc = new JsPDF({ unit: 'mm', format: 'a4', compress: true });
+  let first = true;
+  for (const b of blobs) {
+    const bm = await createImageBitmap(b);
+    const k = Math.min(1, 2000 / Math.max(bm.width, bm.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bm, 0, 0, c.width, c.height); bm.close?.();
+    const land = c.width > c.height;
+    if (!first) doc.addPage('a4', land ? 'l' : 'p'); else if (land) { doc.deletePage(1); doc.addPage('a4', 'l'); }
+    first = false;
+    const W = doc.internal.pageSize.getWidth(); const H = doc.internal.pageSize.getHeight();
+    const s = Math.min((W - 20) / c.width, (H - 20) / c.height);
+    const w = c.width * s; const h = c.height * s;
+    doc.addImage(c.toDataURL('image/jpeg', 0.85), 'JPEG', (W - w) / 2, (H - h) / 2, w, h);
+    c.width = c.height = 0;
+  }
+  return doc.output('blob');
+}
 // file a receipt's photos into its VAT period's Google Drive folder (once; ids kept on the receipt)
 async function receiptToDrive(rc) {
   if (!rc?.date || rc.driveIds?.length) return 'skip';
@@ -8978,9 +8999,18 @@ async function receiptToDrive(rc) {
   if (!folder) return 'nodrive';
   const ids = [];
   const fs = []; for (const id of rc.fileIds || []) { const f = await db.get('files', id); if (f?.blob) fs.push(f); }
-  for (let i = 0; i < fs.length; i++) {
-    const t = fs[i].blob.type || fs[i].type || 'image/jpeg';
-    const r = await fileToDrive(fs[i].blob, receiptDriveName(rc, i + 1, fs.length, /pdf/.test(t) ? '.pdf' : '.jpg'), folder, t);
+  const typeOf = (f) => f.blob.type || f.type || 'image/jpeg';
+  // v0.157.2 (owner: "can it PDF them when I take a pic"): the photos of a receipt go to Drive as ONE PDF (a page per photo);
+  // a receipt that is already a PDF goes as it is
+  const pics = fs.filter((f) => !/pdf/.test(typeOf(f)));
+  const up = fs.filter((f) => /pdf/.test(typeOf(f))).map((f) => ({ blob: f.blob, type: 'application/pdf' }));
+  if (pics.length) {
+    const pdf = await photosToPdf(pics.map((f) => f.blob)).catch(() => null);
+    if (pdf) up.unshift({ blob: pdf, type: 'application/pdf' });
+    else pics.forEach((f) => up.push({ blob: f.blob, type: typeOf(f) }));
+  }
+  for (let i = 0; i < up.length; i++) {
+    const r = await fileToDrive(up[i].blob, receiptDriveName(rc, i + 1, up.length, /pdf/.test(up[i].type) ? '.pdf' : '.jpg'), folder, up[i].type);
     if (r?.unavailable || !r?.id) return 'nodrive';
     ids.push(r.id);
   }
@@ -17364,9 +17394,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.157.1';
+const VERSION_TAG = 'app v0.157.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Receipts added on the VAT page (photo or gallery) now go straight into the right Google Drive VAT folder';
+const WHATS_NEW = 'Receipt photos now go into Google Drive as one PDF per receipt (a page per photo)';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
