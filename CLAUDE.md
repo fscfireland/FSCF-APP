@@ -3142,4 +3142,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   accountant" (#vp-notes, saved as typed to lists.vatNotes[period], the same notes the Send to the accountant pack prints and
   emails). vatNotesSeed1 (in payeeList) fills 2026-5 and 2026-6 notes from this chat where blank (CRE invoice 7, Würth credit,
   Hoeys two payments, Navan parking 21.5 %, personal Mastercard €0.80, Applegreen card 2855 to confirm, statements end 03/12;
-  Sept–Oct: Thomas Reilly 0 % RCT, AdBlue). GUIDE_REV 178 (text only). Live version 1798619215-0ba6 (next base_version).
+  Sept–Oct: Thomas Reilly 0 % RCT, AdBlue). GUIDE_REV 178 (text only). Live version 1798619509-a82d (next base_version).
