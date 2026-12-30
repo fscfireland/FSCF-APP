@@ -5018,6 +5018,17 @@ async function payeeList() {
     }
     await saveLists({ spendSeed4: true });
   }
+  if (!lists.spendSeed5) {
+    // owner, 30 Dec 2026: photo of CR Electrical (Christopher Reilly) invoice 7, 06/11/2026, Nobber, Co Meath: rewire, sockets,
+    // lights, fuseboard, car charger, 8 days, €4,000, "VAT to be accounted by principal contractor"; paid €3,200 = 80 % (20 % RCT).
+    const key = rowKey({ date: '2026-11-16', paid: 3200, desc: 'CRE INV007 BYR-001' });
+    const id = 'spendrow-' + key;
+    const old = (await db.getRaw('settings', id)) || { id, kind: 'spendRow', key, payeeId: 'payee-seed-cre' };
+    if (!old.deleted && !Number(old.gross)) await db.put('settings', { ...old, inv: '007', gross: 4000, checked: true, note: 'CR Electrical (Christopher Reilly) invoice 7 (06/11/2026), Nobber, Co Meath: rewire, sockets, lights, fuseboard, car charger, 8 days, €4,000, VAT to be accounted for by the principal contractor; paid €3,200 = 80 % (20 % RCT). Photo from the owner, 30/12/2026.', src: 'Owner, 30/12/2026' });
+    const pc = await db.getRaw('settings', 'payee-seed-cre');
+    if (pc && !pc.deleted && (pc.rct === '' || pc.rct == null)) await db.put('settings', { ...pc, rct: 20 });
+    await saveLists({ spendSeed5: true });
+  }
   if (!lists.creName1) {
     // owner, 24 Dec 2026: CRE is Christy Reilly Electrics (not Roan Byrne)
     const p = await db.getRaw('settings', 'payee-seed-cre');

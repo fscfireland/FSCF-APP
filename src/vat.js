@@ -69,7 +69,7 @@ export const VAT_ALIASES = [
   [/CHADWICKS/i, 'Proline (Chadwicks Group)', '', 'Chadwicks owns Proline'],
   [/KINGSCOURT FIL/i, 'Diesel (Kingscourt filling station)', '', ''],
   [/PAYZONE/i, 'Payzone parking', '', ''],
-  [/^CRE\b|\bCRE INV/i, 'Christy Reilly Electrics (CRE)', '', 'Subcontractor (owner, 24/12/2026): invoice to go in with the Nov–Dec return'],
+  [/^CRE\b|\bCRE INV/i, 'Christy Reilly Electrics (CRE)', '', 'Subcontractor (CR Electrical, Christopher Reilly): invoice 7, 06/11/2026, €4,000, reverse charge; paid €3,200 (20 % RCT). Invoice photo from the owner, 30/12/2026'],
   [/D\/D FUEL CARD|RADIUS/i, 'Radius fuel card', '', 'One Radius invoice per month'],
   [/INSUR(ANCE|NACE)|\bAXA\b|HISCOX|PREMIUM CREDIT|GOUDSE|QUOTE ?DEVIL|JV HUTTON/i, 'Insurance', 'novat', 'Insurance has no VAT: give the accountant the policy schedule'],
   [/MOTOR ?T(AX)?\b|ONLINE MOTOR/i, 'Motor tax', 'novat', 'Motor tax has no VAT'],

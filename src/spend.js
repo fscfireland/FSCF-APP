@@ -150,7 +150,7 @@ export const PAYEE_FIELDS = [['contact', 'Main contact'], ['phone', 'Phone'], ['
 // Owner's answers 23 Dec 2026 ("1 is Roan Byrne I think, 2 is Flamewise, 3 is Thomas Reilly, 6 is the diesel fills") and
 // Thomas Reilly's invoices 396–399 (Drive, his email "Copy of invoices up to date" 15/07/2026): each paid at 80 % (20 % RCT).
 export const PAYEE_SEED3 = [
-  ['cre', 'Christy Reilly Electrics (CRE)', 'subcontractor', ['CRE'], '', 'CRE = Christy Reilly Electrics (owner, 24/12/2026). Owner has the invoice; it goes in with the Nov–Dec 2026 return.'],
+  ['cre', 'Christy Reilly Electrics (CRE)', 'subcontractor', ['CRE'], 20, 'CRE = Christy Reilly Electrics (owner, 24/12/2026). Owner has the invoice; it goes in with the Nov–Dec 2026 return.'],
 ];
 // [date, paid, description, payee key or 'none', invoice no., invoice €, note]
 export const ROW_SEED3 = [
