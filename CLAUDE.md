@@ -3178,4 +3178,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   photo filed in the Jul–Aug Drive VAT folder (ledger date) and added to private/vat-drive-2026.json. Live version 1798623187-dde5.
 - v0.158.1 (30 Dec 2026, owner: "yes add the trolley to my tools"): toolPrices adds tool-seed-trolley-jeft03 "Mobile tool trolley with
   drawers" (HT-JEFTTROL03, Clarkes of Cavan inv 201585, bought 30/06/2026, new €178.46 ex VAT = price paid, second-hand €54 = 30 % rule),
-  flag toolTrolley1, owner only. Live version 1798623258-d728 (next base_version).
+  flag toolTrolley1, owner only. Live version 1798623258-d728.
+- 30 Dec 2026: DT One Menswear Cavan €469.82 workwear (20/05/2026, own money, bank 21/05) photo filed in the May–Jun Drive VAT folder
+  and added to private/vat-drive-2026.json. Live version 1798623383-9420 (next base_version).
