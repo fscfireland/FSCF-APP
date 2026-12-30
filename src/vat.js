@@ -176,6 +176,8 @@ export const FOLDER_RULES = [
   [/\bKCC\b/i, /\bKCC\b/i, 'KCC invoice'],
   [/IISL|IRISH INTUMESCENT/i, /IISL|ISS SEALS/i, 'IISL Celtic invoice'],
   [/SAFETYSIGNS/i, /SAFETYSIGNS|SS20-/i, 'SafetySigns invoices'],
+  // Circle K fuel card direct debits: their invoices are in the Circle K invoice download (may be filed in the next period's folder)
+  [/^FUEL CIRCLE K|FUEL CARD CIRCLE K|CIRCLE K FUEL CARD/i, /INVOICES_50173001|CIRCLE K.*INVOICE/i, 'Circle K fuel card invoices', true],
   [/RADIUS|FUEL CARD|CERTAS/i, /RADIUS|FUEL CARD|FCDS|INVOICE_1\d{8}|DCI\b/i, 'Fuel card invoices'],
   [/FIELDWIRE/i, /FIELDWIRE/i, 'Fieldwire invoices'],
   [/MICROSOFT/i, /MICROSOFT|9527670231962129/i, 'Microsoft invoices'],
@@ -229,9 +231,17 @@ const COUNT_RULES = [
 const NOCLAIM = /FOOD|SUBSISTENCE|ACCOMMODATION|HOTEL|LUNCH|SUBWAY|MCDONALDS|SUPERMACS|KFC|PIZZA|COSTA|COFFEE/i;
 export const NOCLAIM_REF = 'VAT on food, drink and hotels for yourself or staff cannot be claimed (VAT Consolidation Act 2010, s.60(2)(a)(i), to be confirmed with your accountant). Keep the receipts for income tax.';
 const fileText = (f) => `${f.title || ''} ${f.path || ''}`;
+// an amount written with a comma ("CASH 5,20", "CREDIT 80,40") is a receipt that is not a bank payment: never matched
+const commaAmt = (f) => /\d,\d{2}\b/.test(f.title || '');
 // work out each line's status. Hand-set statuses (line.hand) are kept.
+// combined scans whose every receipt has been filed again as its own named PDF (30/12/2026): left out of the matching,
+// so their single copies match by amount and the scans are not counted against payments that have no receipt
+export const SPLIT_FILES = new Set(['1UlOGoqBnfHopDg7HmEJZlmv4ZQzvy1dp', '1GpbrcBo2xfCI2ICEFuEyapgEiDb7mjAh', '1SHmiMGl0nC8-JhsBLvdOtfoNK9VyYKyI', '1dAbv8flfWyROWMwCc23GEg5n-KW_NDNl', '1Me9lzBerd4WD4oNi6k1S6C9XB5UJCDIe', '1-uwfDF93KddjgxWN-o491sLn0paFmq9B', '1-He7E8WTidwYmiBJnQi7SMnjDV9Q_1Tg', '1jrH_fV3HCMGRto-VBATOE9MJlUx5eQ_p', '1hCA6e4-bNX_ID_eKS-Fy_MgmDyrWcRRf', '1ZGidSHDjylB0FI8qWDHrN0-Vo9_t7-AZ', '1u7Lccpt3-6xK-3JpDaox-WI1Ih0iwE8o',
+  // a fuel card pump slip (paid on the fuel card, so on its invoice, not a bank payment)
+  '1uWF-bNpWCtROkplLXD6m-fp2AtOFPaG2']);
 export function matchLines(lines, rcpts, driveFiles = [], own = []) {
-  const usedR = new Set(); const usedF = new Set();
+  driveFiles = driveFiles.filter((f) => !SPLIT_FILES.has(f.id));
+  const usedR = new Set(); const usedF = new Set(); const doneL = new Set();
   const byLine = {};
   for (const r of rcpts) if (r.lineId && !r.deleted) { (byLine[r.lineId] ||= []).push(r); usedR.add(r.id); }
   // a saved match uses up the whole file, unless the file names several amounts (one order paid in parts):
@@ -258,19 +268,27 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     // a file naming several amounts (one order paid in parts, e.g. "168.45 PAID 83.45 AND 85.00") covers one payment per amount
     // the same amount named twice (deposit and balance of one invoice, e.g. "PAID 1000.00 ON 24-11 + BALANCE 1000.00 ON 16-12") covers two payments
     const amtKey = (f) => { if (f.amts.length < 2) return f.id; const n = f.amts.filter((a) => Math.abs(a - l.out) < 0.005).length; for (let i = 0; i < n; i++) { const k = `${f.id}:${l.out.toFixed(2)}${i ? '#' + i : ''}`; if (!usedF.has(k)) return k; } return `${f.id}:${l.out.toFixed(2)}`; };
-    const f = driveFiles.find((f) => !usedF.has(f.id) && !usedF.has(amtKey(f)) && f.amts.some((a) => Math.abs(a - l.out) < 0.005) && (!f.date || days(f.date, l.date) <= 45));
-    if (f) { usedF.add(amtKey(f)); x.driveFile = { id: f.id, title: f.title, url: f.url }; x.driveNew = true; x.st = 'have'; return x; }
+    // the file dated nearest the payment; one that another payment of the same amount is clearly nearer to is left for it
+    // a file naming the shop on the bank line comes first
+    const w1 = cleanDesc(l.desc).toUpperCase().split(/[^A-Z]+/).filter((w) => w.length >= 4);
+    const near = (f) => (w1.some((w) => String(f.title).toUpperCase().includes(w)) ? 0 : 1000) + (f.date ? days(f.date, l.date) : 99);
+    const f = driveFiles.filter((f) => !usedF.has(f.id) && !usedF.has(amtKey(f)) && f.amts.some((a) => Math.abs(a - l.out) < 0.005) && (!f.date || days(f.date, l.date) <= 45))
+      .sort((a, b) => near(a) - near(b))
+      .find((f) => !f.date || !lines.some((o) => o !== l && !o.driveFile && !doneL.has(o) && Math.abs((o.out || 0) - l.out) < 0.005 && days(o.date, f.date) + 1 < days(l.date, f.date)));
+    if (f) { doneL.add(l); usedF.add(amtKey(f)); x.driveFile = { id: f.id, title: f.title, url: f.url }; x.driveNew = true; x.st = 'have'; return x; }
     const words = `${l.desc} ${l.tab || ''}`;
     // a receipt / order number on the FSCF tab line that is in a file name (e.g. #1027-TF205640, 794050)
     const refs = [...new Set((String(l.tab || '').match(/\d{5,}/g) || []).filter((r) => r.length <= 12))];
     const flat = (f) => String(f.title).toUpperCase().replace(/[\s_-]+/g, '');
     // or every word of the bank line is in a file name ("AMAZON HEAD TORCH" → INVOICE AMAZON HEAD TORCH.PDF)
     const ws = cleanDesc(l.desc).toUpperCase().split(/[^A-Z]+/).filter((w) => w.length >= 4);
-    const byRef = (refs.length && driveFiles.find((f) => refs.some((r) => flat(f).includes(r)))) || (ws.length >= 2 && driveFiles.find((f) => ws.every((w) => String(f.title).toUpperCase().includes(w))));
-    if (byRef) { x.driveFile = { id: byRef.id, title: byRef.title, url: byRef.url }; x.driveNew = true; x.byFolder = 'same number'; x.st = 'have'; return x; }
+    // never a file already used, or one whose name gives a different amount
+    const fits = (f) => !usedF.has(f.id) && !commaAmt(f) && (!f.date || days(f.date, l.date) <= 45) && (!f.amts.length || f.amts.some((a) => Math.abs(a - l.out) < 0.005));
+    const byRef = (refs.length && driveFiles.find((f) => fits(f) && refs.some((r) => flat(f).includes(r)))) || (ws.length >= 2 && driveFiles.find((f) => fits(f) && ws.every((w) => String(f.title).toUpperCase().includes(w))));
+    if (byRef) { usedF.add(byRef.id); x.driveFile = { id: byRef.id, title: byRef.title, url: byRef.url }; x.driveNew = true; x.byFolder = 'same number'; x.st = 'have'; return x; }
     const rule = al?.status ? null : FOLDER_RULES.find(([re]) => re.test(words));
     if (rule) {
-      const g = driveFiles.find((f) => !f.away && rule[1].test(fileText(f)));
+      const g = driveFiles.find((f) => (!f.away || rule[3]) && rule[1].test(fileText(f)));
       if (g) { x.driveFile = { id: g.id, title: g.title, url: g.url }; x.driveNew = true; x.byFolder = rule[2]; x.st = 'have'; return x; }
     }
     x.st = al?.status || 'missing';
@@ -278,7 +296,7 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
   });
   // receipts filed by type (FUEL, PARKING…): one unused file with no amount in its name per payment
   for (const [re, fre, k] of COUNT_RULES) {
-    const pool = pools[k] ||= driveFiles.filter((f) => !f.away && !usedF.has(f.id) && !f.amts.length && fre.test(fileText(f)));
+    const pool = pools[k] ||= driveFiles.filter((f) => !f.away && !usedF.has(f.id) && !f.amts.length && !commaAmt(f) && fre.test(fileText(f)));
     for (const x of out) {
       if (x.st !== 'missing' || !re.test(`${x.desc} ${x.tab || ''}`)) continue;
       const g = pool.shift(); if (!g) break;

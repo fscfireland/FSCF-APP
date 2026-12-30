@@ -3220,4 +3220,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   that morning, so it was left out of BANK_DEC_2026. Flag bankAmz1 stores it as a statement line (30/12/2026, VDP-AMAZON (TABLET
   + CASE), €521.61), matched to the Amazon invoice file that names 521.61; Nov–Dec accountant note updated. Double-check of every
   receipt naming several payments (GoCar, Woodies, Skechers, Hoeys, Inniskeen PVC 166 / 168) with saved Drive matches as on the
-  web address (__qa.vatStoreMatches): nothing turns missing. Live version 1798626103-e6cf (next base_version).
+  web address (__qa.vatStoreMatches): nothing turns missing. Live version 1798626103-e6cf.
+- v0.158.7 (30 Dec 2026, owner: "so many small payments missing … multiple receipts on one PDF"): the 8 Jul–Aug scanned food
+  sheets (26 receipts) and the May–Jun combined food scans (6 + Scotch Hall 6.40 / 21.10) were cut into one named PDF per
+  receipt and filed in the period Drive folders (private/vat-drive-2026.json). vat.js: SPLIT_FILES = scans whose receipts now
+  have their own files (+ the Circle K fuel-card pump slip), left out of matching; amount match picks the file naming the shop,
+  then the nearest date, and leaves a file to a clearly nearer payment of the same amount (doneL); number / word matches never
+  take a used file, a file naming another amount, or one dated over 45 days away; an amount written with a comma ("CASH 5,20")
+  is never matched; Circle K fuel card debits → Circle K invoice download (FOLDER_RULES 4th item = may use the next period's
+  folder). Result: wrong matches removed, now really missing: Wesco 950.94 (19/10) and 868.05 (29/10), Microsoft Excel €10 on
+  05/05 and 03/06, plus Wesco 898.26 / Bellew 30. Live version 1798626969-b789 (next base_version).
