@@ -3126,3 +3126,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   not given to the page / pictures not allowed / not_granted). fillReceipts toasts the reason when it can't read; editReceipt shows
   "Claude can't read it here: <reason>" + Try Claude again (#rc-retry); photos with no file type are read too (anything not PDF).
   Cause on the owner's phone still unknown: asked him for the message. Live version 1798617034-6575 (next base_version).
+- 30 Dec 2026: the Claude phone app does not give artifacts Claude (claude.use('sample') = null, no Permissions menu), so receipts are
+  not read there. Owner now sends receipt photos in chat: they are turned upright, made PDFs named SUPPLIER - INV - DD-MM-YYYY - TOTAL,
+  filed in the period's Drive VAT folder and added to private/vat-drive-2026.json (then rebuild + update). Frazers invoice numbers
+  start "I0" (I01603954). Live version 1798617679-2bcf (next base_version).
