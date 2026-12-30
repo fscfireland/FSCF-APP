@@ -3171,4 +3171,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   with notes; tap = editVatLine. Gaffey Motor Factors €5.00 21/12 = van bulb, no receipt (vat.js ACCT_RULES, for the accountant).
   Bellew €30 = busbar for an MCB, receipt lost (ownMiss2 note). vat.js matchLines amtKey: an amount named twice in one file name
   (deposit + balance of the same amount) now covers two payments (Inniskeen PVC 168 €1,000 + €1,000). GUIDE_REV 179.
-  Live version 1798622270-528f (next base_version).
+  Live version 1798622270-528f.
+- 30 Dec 2026: Parrot Embroidery €24.60 (04/03/2026) = balance on invoice 241323 (embroidery upgrade); the invoice email was made a PDF
+  and filed in the Mar–Apr Drive VAT folder, added to private/vat-drive-2026.json. Live version 1798622913-d69e (next base_version).
