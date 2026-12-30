@@ -8845,6 +8845,16 @@ async function vatData() {
     }
     await saveLists({ bankDec2026: true });
   }
+  if (!isOperative() && !lists.bankAmz1) {
+    // owner, 30 Dec 2026: the Amazon €521.61 (tablet + case, one payment) is on his AIB business account (it showed as
+    // pending on the statement he sent on 30/12/2026, so it was left out of BANK_DEC_2026)
+    for (const l of keyLines([{ date: '2026-12-30', desc: 'VDP-AMAZON (TABLET + CASE)', out: 521.61, in: 0 }])) {
+      if (!(await db.getRaw('settings', l.id))) await db.put('settings', { id: l.id, kind: 'vatLine', date: l.date, desc: l.desc, out: l.out, in: l.in, src: 'csv', file: 'AIB business account, card payment 30/12/2026 (owner, 30/12/2026)', period: periodOf(l.date) });
+    }
+    const cur = { ...(lists.vatNotes || {}) };
+    cur['2026-6'] = String(cur['2026-6'] || '').replace('Amazon €521.61 was still pending on 30/12 (not yet on the statement)', 'Amazon €521.61 was pending on the statement of 30/12 and is now on the AIB business account (owner, 30/12/2026)');
+    await saveLists({ bankAmz1: true, vatNotes: cur });
+  }
   if (!isOperative() && !lists.ownMiss1) {
     // owner, 30 Dec 2026: paid on his personal credit card (FSCF tab REV 89, November); the receipts are still to get, so
     // they must not be ticked off against another file that happens to share a word or the amount
@@ -17538,9 +17548,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.158.5';
+const VERSION_TAG = 'app v0.158.6';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT: a receipt for an order paid in parts (e.g. Skechers) now ticks off every part payment';
+const WHATS_NEW = 'VAT: Amazon tablet + case €521.61 added from your AIB account and matched to its two invoices';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

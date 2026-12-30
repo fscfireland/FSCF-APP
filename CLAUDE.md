@@ -3215,4 +3215,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.158.5 (30 Dec 2026, owner: Skechers still missing on the web address after checking Drive): vat.js matchLines treated a
   saved match (line.driveFile, stored by Check the Drive folder on the web address) as using up the WHOLE file, so a file naming
   several amounts (one order paid in parts: SKECHERS … 168.45 PAID 83.45 AND 85.00) could cover only one part payment. Now a saved
-  match on a multi-amount file uses up only its own amount (same key as amtKey). Live version 1798625867-212f (next base_version).
+  match on a multi-amount file uses up only its own amount (same key as amtKey). Live version 1798625867-212f.
+- v0.158.6 (30 Dec 2026, owner: "the Amazon tablet is on my AIB bank account"): it showed as pending on the statement he sent
+  that morning, so it was left out of BANK_DEC_2026. Flag bankAmz1 stores it as a statement line (30/12/2026, VDP-AMAZON (TABLET
+  + CASE), €521.61), matched to the Amazon invoice file that names 521.61; Nov–Dec accountant note updated. Double-check of every
+  receipt naming several payments (GoCar, Woodies, Skechers, Hoeys, Inniskeen PVC 166 / 168) with saved Drive matches as on the
+  web address (__qa.vatStoreMatches): nothing turns missing. Live version 1798626103-e6cf (next base_version).
