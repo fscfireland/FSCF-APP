@@ -3116,3 +3116,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (photosToPdf in main.js: jsPDF, a page per photo, upright / sideways page to match the photo, 10 mm margins, JPEG ≤ 2000 px);
   receipts that are already PDFs go as they are; the copy in My files › Receipts stays as the photo (Claude reads it). Drive name
   ends .pdf (no P1 / P2 for pages of one receipt). __qa.photosPdf. Live version 1798616420-e635 (next base_version).
+- v0.157.3 (30 Dec 2026, owner: "it didn't auto read the info and fill in the details itself"): fillReceipts reads EVERY new receipt
+  straight away when receiptReader() is available (Claude plan inside the Claude app, or lists.aiKey), no question asked; only blank
+  boxes are filled; then each is shown in editReceipt to check; stops on "not allowed" / busy. With no reader (web address, no key):
+  a note says where it reads by itself, Later / One by one as before. Tested with a stand-in Claude + Drive ($S/vt/g4.cjs).
+  Live version 1798616754-1cf1 (next base_version).

@@ -8914,35 +8914,36 @@ async function editReceipt(rc, { lines = [] } = {}) {
 // after adding receipts: one = open it; several = read them all with Claude (if a key is set) and / or go through them one by one
 async function fillReceipts(rs, opts = {}) {
   if (!rs?.length) return;
-  if (rs.length === 1) { await editReceipt(rs[0], opts); return; }
+  // v0.157.3 (owner: "it didn't auto read the info and fill in the details itself"): when Claude can read receipts here
+  // (Claude plan inside the Claude app, or your API key), every new receipt is read straight away, then shown to check
   const how = await receiptReader();
-  const r = await dialog({
-    title: `${rs.length} receipts added`,
-    body: `<p>They are saved in My files › Receipts. Fill in the shop, date, total and VAT now, or later from the list.</p>${how ? readerNote(how) : ''}`,
-    buttons: [{ label: 'Later', value: false }, { label: 'One by one', value: 'step' }, ...(how ? [{ label: 'Read all with Claude', value: 'read', kind: 'primary' }] : [])],
-  });
-  if (!r.value) return;
-  if (r.value === 'read') {
-    const bz = busy(`Reading receipt 1 of ${rs.length}…`); let ok = 0; let usd = 0;
+  if (how) {
+    const bz = busy(rs.length === 1 ? 'Claude is reading the receipt…' : `Reading receipt 1 of ${rs.length}…`); let ok = 0; let usd = 0; let stop = '';
     try {
-      for (let i = 0; i < rs.length; i++) {
-        bz.update?.(`Reading receipt ${i + 1} of ${rs.length}…`);
+      for (let i = 0; i < rs.length && !stop; i++) {
+        bz.update?.(rs.length === 1 ? 'Claude is reading the receipt…' : `Reading receipt ${i + 1} of ${rs.length}…`);
         const f = await db.get('files', (rs[i].fileIds || [])[0]);
         if (!f?.blob || !/^image\//.test(f.blob.type || f.type || '')) continue;
         try {
           const x = await readReceiptAny(f.blob); usd += x.costUsd || 0;
           const cur = await db.get('settings', rs[i].id) || rs[i];
-          rs[i] = { ...cur, supplier: x.supplier || cur.supplier, date: /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') ? x.date : cur.date, invNo: x.invNo || cur.invNo, total: x.total || cur.total, vat: x.vat || cur.vat, rtype: x.kind || cur.rtype, note: cur.note || (x.items || '').slice(0, 120), readBy: 'Claude' };
+          rs[i] = { ...cur, supplier: cur.supplier || x.supplier || '', date: cur.date || (/^\d{4}-\d{2}-\d{2}$/.test(x.date || '') ? x.date : ''), invNo: cur.invNo || x.invNo || '', total: cur.total || x.total || '', vat: cur.vat || x.vat || '', rtype: cur.rtype || x.kind || cur.rtype, readBy: how };
           await db.put('settings', rs[i]); ok++;
-        } catch { /* left for typing in */ }
+        } catch (e) { const m = e?.message || ''; if (/not allowed|busy|limit/i.test(m)) stop = /not allowed/i.test(m) ? 'not_granted' : 'busy'; }
       }
     } finally { bz.done(); }
-    toast(`${ok} of ${rs.length} receipts read${priced() && usd ? ` (about $${usd.toFixed(2)})` : ''}. Check the figures.`, 'ok');
-    if (!(await confirmBox('Check them now?', 'Go through each receipt to check what Claude read.', 'Check now', false))) return;
+    toast(ok ? `${ok === rs.length ? (rs.length === 1 ? 'Receipt read' : `All ${ok} receipts read`) : `${ok} of ${rs.length} receipts read`}: check the figures${priced() && usd ? ` (about $${usd.toFixed(2)})` : ''}` : (stop === 'not_granted' ? 'Claude was not allowed to read it: type the details in' : 'Claude could not read it: type the details in'), ok ? 'ok' : undefined);
+  } else if (rs.length > 1) {
+    const r = await dialog({
+      title: `${rs.length} receipts added`,
+      body: `<p>They are saved in My files › Receipts. Fill in the shop, date, total and VAT now, or later from the list.</p><p class="small muted">Claude reads receipts by itself inside the Claude app (your Claude plan), or here with your API key (Settings › Drawing reader).</p>`,
+      buttons: [{ label: 'Later', value: false }, { label: 'One by one', value: 'step', kind: 'primary' }],
+    });
+    if (!r.value) return;
   }
   for (let i = 0; i < rs.length; i++) {
     const cur = await db.get('settings', rs[i].id); if (!cur) continue;
-    toast(`Receipt ${i + 1} of ${rs.length}`);
+    if (rs.length > 1) toast(`Receipt ${i + 1} of ${rs.length}`);
     await editReceipt(cur, opts);
   }
 }
@@ -17394,9 +17395,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.157.2';
+const VERSION_TAG = 'app v0.157.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Receipt photos now go into Google Drive as one PDF per receipt (a page per photo)';
+const WHATS_NEW = 'Receipts: Claude reads each photo by itself and fills in the details for you to check; filed in Drive as a PDF';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
