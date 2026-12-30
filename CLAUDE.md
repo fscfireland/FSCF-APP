@@ -3188,4 +3188,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Tesco credit card 05/03 (vat.js ACCT_RULES note rewritten, no longer "chasing the invoice"); vatNotesSeed4 adds it to the Mar–Apr
   accountant notes. Live version 1798623876-b547.
 - v0.158.3 (30 Dec 2026, owner: "missing receipt for Centz and phone credit"): vat.js ACCT_RULES flag Centz Stores €4.99 (23/03) and
-  phone credit €20.00 (14/06, own money) as no receipt, for the accountant. Live version 1798623935-bfb1 (next base_version).
+  phone credit €20.00 (14/06, own money) as no receipt, for the accountant. Live version 1798623935-bfb1.
+- 30 Dec 2026: Eurostar Discount Store Castleblayney €21.50 (22/08/2026, bank 24/08: lock + 6 LED bulbs) photo filed in the Jul–Aug
+  Drive VAT folder, added to private/vat-drive-2026.json. Live version 1798624088-d265 (next base_version).
