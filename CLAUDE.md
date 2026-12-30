@@ -3133,8 +3133,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - 30 Dec 2026: vat.js ACCT_RULES take an optional 3rd item, a test on the line (date / amount); first use = the Kingscourt Fil €15.99
   line of 27–31/10/2026 is AdBlue (Daybreak receipt, owner), found after the Sept–Oct return: note for the accountant. Entry parking
   tickets with no amount are named "(ENTRY TICKET, NO AMOUNT)"; cash food receipts "(CASH)".
-  Live version 1798618978-f568 (next base_version). Thomas Reilly was at 0 % RCT for invoices 301–303 (Sept–Oct 2026, paid in full), 20 % from 306 on (owner, 30/12/2026; spendSeed6 notes the rows). 30 Dec 2026: CR Electrical (Christopher Reilly = CRE) invoice 7, 06/11/2026, €4,000 RCT 20 % (spendSeed5 sets the spend row gross + payee rct where blank).
+  Live version 1798618978-f568. Thomas Reilly was at 0 % RCT for invoices 301–303 (Sept–Oct 2026, paid in full), 20 % from 306 on (owner, 30/12/2026; spendSeed6 notes the rows). 30 Dec 2026: CR Electrical (Christopher Reilly = CRE) invoice 7, 06/11/2026, €4,000 RCT 20 % (spendSeed5 sets the spend row gross + payee rct where blank).
 - 30 Dec 2026: the owner's MASTERCARD is his PERSONAL card (business card receipts so far are Visa). Anything paid on it = his own
   money; he will send the Mastercard statements (like the Tesco credit card ones) to cross-reference: add the business lines to
   private/card-paid-2026.json (or a second card source) and file business-lines-only extracts per period, as done for Tesco.
   First item: €0.80 card slip 22/12/2026 (Drive file renamed "… PAID FROM OWN MONEY (PERSONAL MASTERCARD)").
+- v0.157.5 (30 Dec 2026, owner: "do you have a notes section in Nov Dec VAT returns"): VAT period page has a fold "Notes for the
+  accountant" (#vp-notes, saved as typed to lists.vatNotes[period], the same notes the Send to the accountant pack prints and
+  emails). vatNotesSeed1 (in payeeList) fills 2026-5 and 2026-6 notes from this chat where blank (CRE invoice 7, Würth credit,
+  Hoeys two payments, Navan parking 21.5 %, personal Mastercard €0.80, Applegreen card 2855 to confirm, statements end 03/12;
+  Sept–Oct: Thomas Reilly 0 % RCT, AdBlue). GUIDE_REV 178 (text only). Live version 1798619215-0ba6 (next base_version).

@@ -5018,6 +5018,23 @@ async function payeeList() {
     }
     await saveLists({ spendSeed4: true });
   }
+  if (!lists.vatNotesSeed1) {
+    // Notes gathered in chat with the owner, 30 Dec 2026 (filled in only where the period has no notes yet)
+    const N = {
+      '2026-5': ['Thomas Reilly invoices 301, 302, 303 (Sept–Oct) paid in full: he was registered at 0 % RCT on ROS at the time; 20 % RCT from invoice 306 on.',
+        'Daybreak Kingscourt AdBlue €15.99 (27/10/2026, incl. €2.99 VAT) found after the Sept–Oct return was sent.'],
+      '2026-6': ['CR Electrical (Christopher Reilly) invoice 7, 06/11/2026, €4,000, reverse charge (VAT accounted for by FSCF as principal contractor); paid €3,200 on 16/11 (20 % RCT kept back).',
+        'Würth invoice 4140635539 (02/07/2026, €360.09) less credit note 5139059350 (04/11/2026, €25.83: frame screws sent in error and returned) = €334.26 paid 06/11/2026. Interest Würth added was removed (their mistake).',
+        'Hoeys DIY invoice 550803 (10/11/2026, €730.65) was paid in two parts: €565.71 (bank 02/11) and €164.94 (bank 10/11).',
+        "Our Lady's Hospital Navan parking 24/11/2026, €4.00: the receipt prints VAT at 21.5 % (€0.71).",
+        '€0.80 card slip 22/12/2026 was paid on the owner\'s personal Mastercard (own money).',
+        'Applegreen Cavan diesel €30.00 on 10/11/2026 was paid on a card ending 2855 and is not on the business statement (to confirm which card).',
+        'The bank statements in the app end on 03/12/2026: December payments are matched when the statements come in.'],
+    };
+    const cur = { ...(lists.vatNotes || {}) };
+    for (const [k, v] of Object.entries(N)) if (!String(cur[k] || '').trim()) cur[k] = v.map((t) => '- ' + t).join('\n');
+    await saveLists({ vatNotes: cur, vatNotesSeed1: true });
+  }
   if (!lists.spendSeed6) {
     // owner, 30 Dec 2026: Thomas Reilly was registered at 0 % RCT for invoices 301–303 (paid in full); 20 % from 306 on.
     for (const [date, paid, desc] of ROW_SEED.slice(0, 3)) {
@@ -10156,6 +10173,8 @@ async function renderVatPeriod() {
       <div class="row-btns"><button type="button" class="btn" id="vp-drive">${icon('cloud')} ${live ? `Drive folder checked (${drv.filter((f) => !f.away).length} files)` : 'Check the Drive folder again'}</button>
         <button type="button" class="btn" id="vp-miss">${icon('file')} Missing list PDF</button>
         <button type="button" class="btn" id="vp-pack">${icon('mail')} Send to the accountant</button></div>
+      <details class="vat-notes"${((lists.vatNotes || {})[key] || '') ? ' open' : ''}><summary>${icon('pencil')} Notes for the accountant${((lists.vatNotes || {})[key] || '') ? ' (' + ((lists.vatNotes || {})[key].split('\n').filter((t) => t.trim()).length) + ')' : ''}</summary>
+        <label class="field"><span class="small muted">Saved as you type. They print on the accountant's pack and go in the email.</span><textarea id="vp-notes" rows="8">${esc((lists.vatNotes || {})[key] || '')}</textarea></label></details>
       ${ls.length ? `<div class="seg vat-seg">${segs.filter(([k, , n]) => n || k === 'all' || k === f).map(([k, t, n]) => `<button type="button" class="${k === f ? 'on' : ''}" data-f="${k}">${t} ${n}</button>`).join('')}</div>
         ${shown.length ? [a.slice(0, 7), b.slice(0, 7)].map((mm) => { const xs = shown.filter((x) => x.date.startsWith(mm)); return `<h3 class="sec-h vat-mh">${esc(new Date(mm + '-15T12:00:00').toLocaleDateString('en-IE', { month: 'long', year: 'numeric' }))} <small>${xs.length}</small></h3><div class="doc-list">${xs.map(row).join('') || '<p class="small muted">Nothing here for this month.</p>'}</div>`; }).join('') : '<p class="small muted">Nothing here.</p>'}` : `<section class="panel"><p><b>No bank lines for ${esc(periodLabel(key))} yet.</b></p><p class="small muted">In AIB online banking open the account, pick the dates ${esc(fmtDate(a))} to ${esc(fmtDate(b))} and export the transactions as CSV, then tap Bank statement (CSV) here. Or keep your FSCF tab up to date in the invoices and quotes workbook and import it (Quotes & invoices › Import the workbook): its lines show here by themselves.</p></section>`}
       ${pRcpts.length ? `<h3 class="sec-h">Receipts dated in this period with no payment (${pRcpts.length})</h3><div class="doc-list">${pRcpts.map((r) => `<button type="button" class="doc-row vat-rrow" data-id="${esc(r.id)}"><span class="q-main"><b class="keep-case">${esc(r.supplier || 'Receipt')}</b><small>${esc([fmtDate(r.date), r.invNo, r.vat ? 'VAT ' + euro(r.vat) : ''].filter(Boolean).join(' · '))}</small></span><span class="q-amt"><b>${r.total ? esc(euro(r.total)) : ''}</b></span></button>`).join('')}</div><p class="small muted">Paid by cash or another card, or the amount differs from the bank line: open it and pick the payment.</p>` : ''}
@@ -10196,6 +10215,7 @@ async function renderVatPeriod() {
     toastAction('Missing list made (My files › Receipts)', 'Open', () => openFile(rec));
   };
   $('#vp-pack').onclick = () => sendVatPack(key, ms, sales, s);
+  { const ta = $('#vp-notes'); let tm = 0; if (ta) ta.oninput = () => { clearTimeout(tm); tm = setTimeout(() => saveLists({ vatNotes: { ...(lists.vatNotes || {}), [key]: ta.value } }), 600); }; }
   $$('.vat-srow').forEach((b) => (b.onclick = async () => { if (await salesRowDialog(sales[+b.dataset.i])) renderVatPeriod(); }));
   const sp = $('#vp-spdf');
   if (sp) sp.onclick = async () => {
@@ -17421,9 +17441,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.157.4';
+const VERSION_TAG = 'app v0.157.5';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Receipts: if Claude cannot read one, the app now says why';
+const WHATS_NEW = 'VAT periods: Notes for the accountant box on each period page';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
