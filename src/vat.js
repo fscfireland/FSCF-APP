@@ -234,7 +234,15 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
   const usedR = new Set(); const usedF = new Set();
   const byLine = {};
   for (const r of rcpts) if (r.lineId && !r.deleted) { (byLine[r.lineId] ||= []).push(r); usedR.add(r.id); }
-  for (const l of lines) if (l.driveFile?.id) usedF.add(l.driveFile.id);
+  // a saved match uses up the whole file, unless the file names several amounts (one order paid in parts):
+  // then it uses up only the amount it was matched on, so the other part payments can still match it
+  const seenK = {};
+  for (const l of lines) if (l.driveFile?.id) {
+    const n = nameFacts(l.driveFile.title || '').amts || [];
+    if (n.length < 2) { usedF.add(l.driveFile.id); continue; }
+    const base = `${l.driveFile.id}:${Number(l.out || 0).toFixed(2)}`; const i = seenK[base] = (seenK[base] ?? -1) + 1;
+    usedF.add(i ? `${base}#${i}` : base);
+  }
   const pools = {};
   const out = lines.map((l) => {
     const al = aliasOf(l.desc, own);

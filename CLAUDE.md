@@ -3204,7 +3204,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   proper names in the same folders (TR 301/302/306/307, Inniskeen 9726/9766/9767/9768/9808/9809/9810/9853/9858/9918, Inniskeen PVC
   0166/0168, Woodies + N2 Hardware scan, McMullen kerosene 27/04 €510 office heating); private/vat-drive-2026.json points to the PDFs
   (9768 total corrected to 196.80, 0166 date to 16-11). Originals left for the owner to delete (connector can't bin them); ISS SEALS.jpg
-  and Inniskeen 9684 JPG already had PDFs. Skechers order SKEC-IE110190916 €168.45 was already filed. Live version 1798624852-0eab (next base_version)
+  and Inniskeen 9684 JPG already had PDFs. Skechers order SKEC-IE110190916 €168.45 was already filed. Live version 1798624852-0eab
 - 30 Dec 2026 (owner: "REV 91 with the notes and tick box for receipt / no receipt"; "Pricing Hub REV 8 with notes for 2027"; handover
   note to move the VAT work to another chat): INVOICES AND QUOTES REV 91 (private/, 8.8 MB, sent in chat) = REV 90 with FSCF tab column K
   "RECEIPT ✓ / ✗" filled on all 634 2026 lines from the app's matching (✓ YES / ✗ NO / N/A; drop-down now an inline list, the old
@@ -3212,3 +3212,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   r91.py, inputs from __qa.vatRows(2026)). FSCF PRICING HUB 2027 REV 8 = REV 7 + tab "2027 NOTES" after WORKBOOK RULES (company Ltd,
   quote / invoice numbers, contracts, service rates, doorset prices, RCT rates, VAT on construction, POs); Drive Pricing Hub
   1NKyyhH1FIFzvnbfAhWYbPd7eEJqU59SB. Handover note: private/FSCF VAT AND BUSINESS HANDOVER 30-12-2026.md (gitignored).
+- v0.158.5 (30 Dec 2026, owner: Skechers still missing on the web address after checking Drive): vat.js matchLines treated a
+  saved match (line.driveFile, stored by Check the Drive folder on the web address) as using up the WHOLE file, so a file naming
+  several amounts (one order paid in parts: SKECHERS … 168.45 PAID 83.45 AND 85.00) could cover only one part payment. Now a saved
+  match on a multi-amount file uses up only its own amount (same key as amtKey). Live version 1798625867-212f (next base_version).
