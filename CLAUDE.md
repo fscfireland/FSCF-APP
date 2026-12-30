@@ -3199,4 +3199,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Flamewise 3046). About 20 older photos the owner uploaded himself (Sept–Nov, IMG_7099/7100, FSCF 98xx/99xx, TR 301/302/306/307
   jpeg, Woodies PNG, home heating oil) the connector may not bin: left as images (owner to convert / delete or a script). Zips, xlsx,
   xml, txt links left. Bellew €30 (03/11) is NOT on the AIB business statement: it is on the Avant Money card statement 25/11/2026;
-  the only AIB Bellew line is €33.99 on 30/10 (inv BCS-SI00035230, filed). Live version 1798624451-6a28 (next base_version).
+  the only AIB Bellew line is €33.99 on 30/10 (inv BCS-SI00035230, filed). Live version 1798624451-6a28.
+- 30 Dec 2026 (owner: "make PDF copies of the photos"): 18 owner-uploaded receipt photos in the 2026 VAT folders copied as PDFs with
+  proper names in the same folders (TR 301/302/306/307, Inniskeen 9726/9766/9767/9768/9808/9809/9810/9853/9858/9918, Inniskeen PVC
+  0166/0168, Woodies + N2 Hardware scan, McMullen kerosene 27/04 €510 office heating); private/vat-drive-2026.json points to the PDFs
+  (9768 total corrected to 196.80, 0166 date to 16-11). Originals left for the owner to delete (connector can't bin them); ISS SEALS.jpg
+  and Inniskeen 9684 JPG already had PDFs. Skechers order SKEC-IE110190916 €168.45 was already filed. Live version 1798624852-0eab (next base_version)
