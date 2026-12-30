@@ -3265,4 +3265,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   site location only when "Save where I am now" is ticked; nearestSite / nearestSiteFull use only project.loc, skip fixes or saved
   locations rougher than 1 km; Km log and van check "Near X" have "Not right?" (wrongSiteLoc: says how the location was saved,
   clears project.loc + siteGps, and drops `near` from km log / van check rows within 1 km of the wrong spot). Set it again on Home ›
-  Map of sites › Move pin on site. Tested $S/near.cjs. Live version 1798662377-f4a4 (next base_version).
+  Map of sites › Move pin on site. Tested $S/near.cjs. Live version 1798662377-f4a4.
+- v0.159.2 (30 Dec 2026, owner: Amazon €227.20 on 23/11 "shouldn't have come out of my business account … what other mistakes have
+  you made?"): VAT MATCHING WAS TOO LOOSE. The supplier-folder rule (FOLDER_RULES) gave a payment the FIRST file of that supplier
+  whatever its amount (Amazon €227.20 got the €134.76 receipt; 4 Radius direct debits one €69.31 invoice; Vodafone bills, Frazers,
+  Würth credit note, AON got a Flamewise file…), and counted receipts (COUNT_RULES food / fuel / parking) were handed out with no
+  date or shop check. vat.js fileFitsLine(l, title, how): an amount in the name (x.xx or whole €n) must be the payment or the invoice
+  less RCT (× 0.8 / 0.65); credit notes never fit; a file with no amount but a date must be within 10 days (a bundle: STATEMENT /
+  INVOICES / zip / DATA_ may cover several payments); a counted receipt needs its date within 3 days or a shop word from the bank line.
+  Stored matches (line.byFolder / byCount from Check the Drive folder) are re-checked (storedOk; dropped ones show "was matched to …,
+  which does not fit"); x.checkFile "… in Drive, but none for this amount / date". ACCT_RULES: Amazon €227.20 (23/11) personal,
+  paid from the business account by mistake; Chadwicks €904.65 (29/10) = Proline paid twice. Google Play rule no longer takes the
+  Parrot embroidery file. Result on 2026 data: 457 → 424 "have"; 26 payments now honestly missing (list given to the owner), more food
+  ones "for the accountant (paper receipt)". INVOICES AND QUOTES REV 91 / 92 column K ✓ YES is wrong for those: rebuild as REV 93 if
+  the owner wants. Live version 1798664689-2429 (next base_version).

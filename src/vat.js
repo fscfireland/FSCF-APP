@@ -56,6 +56,8 @@ export const ACCT_RULES = [
   [/WESCO/i, 'Wesco Navan: you have this receipt (paper copy, not yet in Drive). Add a photo of it when you can', (l) => Math.abs((l.out || 0) - 950.94) < 0.005],
   [/\bKSA\b/i, 'Accountant\'s fees (KSA): no receipt or invoice received – for the accountant'],
   [/(^|[^A-Z])SHED\b/i, 'Shed: should not have been paid from this account – for the accountant'],
+  [/CHADWICKS/i, 'Proline paid twice: €904.65 was also paid on 02/10/2026 for the same September account; the second payment (29/10/2026) is a credit with Proline (owner, 23/12/2026) – for the accountant', (l) => Math.abs((l.out || 0) - 904.65) < 0.005],
+  [/AMAZON/i, 'Amazon €227.20 (23/11/2026): a personal purchase that should not have been paid from the business account (owner, 30/12/2026) – for the accountant', (l) => Math.abs((l.out || 0) - 227.2) < 0.005 && /^2026-11-2[0-6]/.test(l.date || '')],
   [/PHOTO ?ME/i, 'Photo-Me booth: ID badge photo for work, no receipt from the machine (owner, 24/12/2026)'],
   [/SUMUP \*?SMART/i, 'SumUp *Smart €18.00 (31/08/2026): food from a shop in Rathdrum, no receipt kept (owner, 30/12/2026); VAT on food is not normally claimed', (l) => Math.abs((l.out || 0) - 18) < 0.011],
   [/CENTZ/i, 'Centz Stores €4.99 (23/03/2026): receipt lost, no copy (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 4.99) < 0.011],
@@ -182,7 +184,7 @@ export const FOLDER_RULES = [
   [/RADIUS|FUEL CARD|CERTAS/i, /RADIUS|FUEL CARD|FCDS|INVOICE_1\d{8}|DCI\b/i, 'Fuel card invoices'],
   [/FIELDWIRE/i, /FIELDWIRE/i, 'Fieldwire invoices'],
   [/MICROSOFT/i, /MICROSOFT|9527670231962129/i, 'Microsoft invoices'],
-  [/GOOGLE/i, /GOOGLE PLAY/i, 'Google Play receipts'],
+  [/GOOGLE/i, /GOOGLE PLAY(?!.*PARROT)/i, 'Google Play receipts'],
   [/GLASS ?C|GLASS SUN/i, /GLASS CENTRE/i, 'Glass Centre invoice'],
   [/FIRE GLASS DIRECT|FIRST GLASS/i, /FIRST GLASS DIRECT/i, 'First Glass Direct invoice'],
   [/HOMESCAPE/i, /HOMESCAPE/i, 'Homescape invoice'],
@@ -241,8 +243,29 @@ const commaAmt = (f) => /\d,\d{2}\b/.test(f.title || '');
 export const SPLIT_FILES = new Set(['1UlOGoqBnfHopDg7HmEJZlmv4ZQzvy1dp', '1GpbrcBo2xfCI2ICEFuEyapgEiDb7mjAh', '1SHmiMGl0nC8-JhsBLvdOtfoNK9VyYKyI', '1dAbv8flfWyROWMwCc23GEg5n-KW_NDNl', '1Me9lzBerd4WD4oNi6k1S6C9XB5UJCDIe', '1-uwfDF93KddjgxWN-o491sLn0paFmq9B', '1-He7E8WTidwYmiBJnQi7SMnjDV9Q_1Tg', '1jrH_fV3HCMGRto-VBATOE9MJlUx5eQ_p', '1hCA6e4-bNX_ID_eKS-Fy_MgmDyrWcRRf', '1ZGidSHDjylB0FI8qWDHrN0-Vo9_t7-AZ', '1u7Lccpt3-6xK-3JpDaox-WI1Ih0iwE8o',
   // a fuel card pump slip (paid on the fuel card, so on its invoice, not a bank payment)
   '1uWF-bNpWCtROkplLXD6m-fp2AtOFPaG2']);
+// (owner, 30 Dec 2026: an Amazon €227.20 payment was ticked off against the €134.76 Amazon receipt) a supplier-folder,
+// same-number or counted match must also fit the payment: an amount in the file name is the payment, or the invoice less
+// RCT (20 % / 35 %); a file with no amount and a date is within 10 days; only a bundle (statement, several invoices, zip)
+// covers more than one payment
+const amtFits = (amts, v) => amts.some((a) => [1, 0.8, 0.65].some((k) => Math.abs(a * k - v) < 0.011));
+const BUNDLE = /STATEMENT|INVOICES|\(\d+ INVOICES\)|\.ZIP$|ARCHIVE|DOCUMENTS|DATA_\d|COMBINED/i;
+const GENERIC = new Set(['FOOD', 'LUNCH', 'DINNER', 'BREAKFAST', 'PARKING', 'TOLL', 'TOLLS', 'FUEL', 'DIESEL', 'PAYMENT', 'CARD', 'IRELAND', 'SUBSISTENCE', 'INSPECTION', 'COFFEE', 'SHOP', 'STORE', 'STORES', 'ROAD', 'AUTO']);
+export function fileFitsLine(l, title, how) {
+  const n = nameFacts(title); const v = Number(l.out || 0);
+  // whole-euro amounts too ("€720"), and a credit note never covers a payment
+  if (/CREDIT NOTE/i.test(title)) return false;
+  const eu = [...String(title).matchAll(/€\s?(\d{1,3}(?:,\d{3})+|\d+)(?![\d.,]\d)/g)].map((m) => Number(m[1].replace(/,/g, '')));
+  if (n.amts.length || eu.length) return amtFits([...n.amts, ...eu], v);
+  if (how === 'count') {
+    const ws = cleanDesc(l.desc).toUpperCase().split(/[^A-Z]+/).filter((w) => w.length >= 4 && !GENERIC.has(w));
+    return (n.date && days(n.date, l.date) <= 3) || ws.some((w) => String(title).toUpperCase().includes(w));
+  }
+  return !n.date || BUNDLE.test(title) || days(n.date, l.date) <= 10;
+}
+const storedOk = (l) => !l.driveFile || !(l.byFolder || l.byCount) || fileFitsLine(l, l.driveFile.title || '', l.byCount ? 'count' : 'folder');
 export function matchLines(lines, rcpts, driveFiles = [], own = []) {
   driveFiles = driveFiles.filter((f) => !SPLIT_FILES.has(f.id));
+  lines = lines.map((l) => (storedOk(l) ? l : { ...l, driveFile: null, byFolder: '', byCount: '', wasFile: l.driveFile?.title || '' }));
   const usedR = new Set(); const usedF = new Set(); const doneL = new Set();
   const byLine = {};
   for (const r of rcpts) if (r.lineId && !r.deleted) { (byLine[r.lineId] ||= []).push(r); usedR.add(r.id); }
@@ -295,8 +318,12 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     if (byRef) { usedF.add(byRef.id); x.driveFile = { id: byRef.id, title: byRef.title, url: byRef.url }; x.driveNew = true; x.byFolder = 'same number'; x.st = 'have'; return x; }
     const rule = al?.status ? null : FOLDER_RULES.find(([re]) => re.test(words));
     if (rule) {
-      const g = driveFiles.find((f) => (!f.away || rule[3]) && rule[1].test(fileText(f)));
-      if (g) { x.driveFile = { id: g.id, title: g.title, url: g.url }; x.driveNew = true; x.byFolder = rule[2]; x.st = 'have'; return x; }
+      const cand = driveFiles.filter((f) => (!f.away || rule[3]) && rule[1].test(fileText(f)) && !commaAmt(f));
+      const fkey = (f) => (f.amts.length >= 2 ? amtKey(f) : f.id);
+      const g = cand.filter((f) => fileFitsLine(l, f.title, 'folder') && (BUNDLE.test(f.title) || (!usedF.has(f.id) && !usedF.has(fkey(f)))) && (!f.date || days(f.date, l.date) <= 45))
+        .sort((a, b) => (a.date ? days(a.date, l.date) : 99) - (b.date ? days(b.date, l.date) : 99))[0];
+      if (g) { if (!BUNDLE.test(g.title)) usedF.add(fkey(g)); x.driveFile = { id: g.id, title: g.title, url: g.url }; x.driveNew = true; x.byFolder = rule[2]; x.st = 'have'; return x; }
+      if (cand.length) x.checkFile = `${rule[2]} in Drive, but none for this amount / date`;
     }
     x.st = al?.status || 'missing';
     return x;
@@ -306,7 +333,8 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     const pool = pools[k] ||= driveFiles.filter((f) => !f.away && !usedF.has(f.id) && !f.amts.length && !commaAmt(f) && fre.test(fileText(f)));
     for (const x of out) {
       if (x.st !== 'missing' || !re.test(`${x.desc} ${x.tab || ''}`)) continue;
-      const g = pool.shift(); if (!g) break;
+      const i = pool.findIndex((f) => fileFitsLine(x, f.title, 'count')); if (i < 0) continue;
+      const g = pool.splice(i, 1)[0];
       usedF.add(g.id); x.driveFile = { id: g.id, title: g.title, url: g.url }; x.driveNew = true; x.byCount = k; x.st = 'have';
     }
   }

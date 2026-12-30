@@ -10395,7 +10395,7 @@ async function renderVatPeriod() {
   const shown = ms.filter(inF);
   const pRcpts = rcpts.filter((r) => !r.lineId && r.date && r.date >= a && r.date <= b && !ms.some((x) => x.rcpts.includes(r)));
   const chip = (x) => { const [t, c] = VAT_STATUS[x.st] || [x.st, 'grey']; return `<span class="vat-chip ${c}">${esc(t)}</span>`; };
-  const row = (x) => `<button type="button" class="doc-row vat-lrow${x.acctNote ? ' vat-acct' : ''}" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.payee || cleanDesc(x.desc))}</b>${x.acctNote ? `<em class="vat-acct-n">${icon('flag')} ${esc(x.acctNote)}</em>` : ''}<small><span class="keep-case">${esc(fmtDate(x.date))} · ${esc(x.desc)}</span>${x.rcpts.length ? ` · ${x.rcpts.length} receipt${x.rcpts.length === 1 ? '' : 's'}${x.auto ? ' (matched by amount)' : ''}` : ''}${x.driveFile ? ` · in Drive${x.byFolder ? ` (${esc(x.byFolder)})` : x.byCount ? ` (${esc(x.byCount)} receipts in the folder, counted)` : ''}: <span class="keep-case">${esc(x.driveFile.title)}</span>` : ''}${x.st === 'noclaim' ? ' · no VAT to claim on food / hotels' : ''}${x.note ? ` · ${esc(x.note)}` : ''}${x.tab ? ` · FSCF tab: <span class="keep-case">${esc(x.tab)}</span>` : x.src === 'wb' ? ' · from your FSCF tab' : ''}</small></span><span class="q-amt"><b>${esc(euro(x.out || x.in))}</b>${chip(x)}</span></button>`;
+  const row = (x) => `<button type="button" class="doc-row vat-lrow${x.acctNote ? ' vat-acct' : ''}" data-id="${esc(x.id)}"><span class="q-main"><b>${esc(x.payee || cleanDesc(x.desc))}</b>${x.acctNote ? `<em class="vat-acct-n">${icon('flag')} ${esc(x.acctNote)}</em>` : ''}<small><span class="keep-case">${esc(fmtDate(x.date))} · ${esc(x.desc)}</span>${x.rcpts.length ? ` · ${x.rcpts.length} receipt${x.rcpts.length === 1 ? '' : 's'}${x.auto ? ' (matched by amount)' : ''}` : ''}${x.driveFile ? ` · in Drive${x.byFolder ? ` (${esc(x.byFolder)})` : x.byCount ? ` (${esc(x.byCount)} receipts in the folder, counted)` : ''}: <span class="keep-case">${esc(x.driveFile.title)}</span>` : ''}${x.checkFile ? ` · ${esc(x.checkFile)}` : ''}${x.wasFile ? ` · was matched to <span class="keep-case">${esc(x.wasFile)}</span>, which does not fit this payment` : ''}${x.st === 'noclaim' ? ' · no VAT to claim on food / hotels' : ''}${x.note ? ` · ${esc(x.note)}` : ''}${x.tab ? ` · FSCF tab: <span class="keep-case">${esc(x.tab)}</span>` : x.src === 'wb' ? ' · from your FSCF tab' : ''}</small></span><span class="q-amt"><b>${esc(euro(x.out || x.in))}</b>${chip(x)}</span></button>`;
   const segs = [['acct', 'For the accountant', s.acct], ['missing', 'Missing', s.missing], ['rcpt', 'Receipt only', s.rcpt], ['have', 'Matched', s.have], ['novat', 'No receipt', s.novat + s.personal], ['in', 'Money in', ms.filter((x) => x.st === 'in').length], ['all', 'All', ms.length]];
   app.innerHTML = `
     <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>VAT ${esc(periodLabel(key))}</b><small>Return due ${esc(fmtDate(periodDue(key)))} (check the date with your accountant)</small></div></header>
@@ -17691,9 +17691,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.159.1';
+const VERSION_TAG = 'app v0.159.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Km log and van check: "near" a site only from its saved map location; Not right? clears a wrong one';
+const WHATS_NEW = 'VAT: a receipt now only counts for a payment it fits (amount, date); wrong matches show as missing again';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
