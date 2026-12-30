@@ -3186,4 +3186,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.158.2 (30 Dec 2026, owner: van deposit "was 7000 and the van lining was 600"): Cabra Cars invoice 1352 deposit €7,600 = €7,000
   (FSCF tab: owner's savings as capital, paid 11/03 from the business account) + €600 VAN PLY LINE paid to Gilmores Kingscourt on his
   Tesco credit card 05/03 (vat.js ACCT_RULES note rewritten, no longer "chasing the invoice"); vatNotesSeed4 adds it to the Mar–Apr
-  accountant notes. Live version 1798623876-b547 (next base_version).
+  accountant notes. Live version 1798623876-b547.
+- v0.158.3 (30 Dec 2026, owner: "missing receipt for Centz and phone credit"): vat.js ACCT_RULES flag Centz Stores €4.99 (23/03) and
+  phone credit €20.00 (14/06, own money) as no receipt, for the accountant. Live version 1798623935-bfb1 (next base_version).

@@ -17538,9 +17538,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.158.2';
+const VERSION_TAG = 'app v0.158.3';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Van deposit noted: €7,000 own money + €600 van lining on your credit card';
+const WHATS_NEW = 'Centz and phone credit noted for the accountant: no receipts';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
