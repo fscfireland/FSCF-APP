@@ -57,7 +57,7 @@ export const ACCT_RULES = [
   [/(^|[^A-Z])SHED\b/i, 'Shed: should not have been paid from this account – for the accountant'],
   [/PHOTO ?ME/i, 'Photo-Me booth: ID badge photo for work, no receipt from the machine (owner, 24/12/2026)'],
   [/GAFFEY MOTOR/i, 'Gaffey Motor Factors €5.00: bulb for the van, no receipt kept (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 5) < 0.011],
-  [/VAN PLY LIN/i, 'Van ply lining: paid from your own money; you are chasing the invoice (owner, 24/12/2026)'],
+  [/VAN PLY LIN/i, 'Van ply lining €600 paid to Gilmores Kingscourt (Cabra Cars) on the owner\'s Tesco credit card 05/03/2026: it is part of the €7,600 deposit on van invoice 1352 (12/03/2026) = €7,000 paid 11/03 from the business account (owner\'s savings put in as capital) + this €600 (owner, 30/12/2026)'],
   // [pattern, note, optional test on the line (date / amount)]
   [/KINGSCOURT FIL/i, 'AdBlue 5 L for the van (Daybreak Kingscourt receipt 101003175664, 27/10/2026, €15.99 incl. €2.99 VAT), not diesel: receipt found after the Sept–Oct return was sent, so the VAT can go in the next return (owner, 30/12/2026)', (l) => Math.abs((Number(l.out) || 0) - 15.99) < 0.005 && /^2026-10-2[6-9]|^2026-10-3/.test(l.date || '')],
 ];

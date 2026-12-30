@@ -5065,6 +5065,13 @@ async function payeeList() {
     cur['2026-6'] = t;
     await saveLists({ vatNotes: cur, vatNotesSeed3: true });
   }
+  if (!lists.vatNotesSeed4) {
+    // owner, 30 Dec 2026: the €7,600 deposit on the van invoice = €7,000 own money + €600 van lining on his credit card
+    const cur = { ...(lists.vatNotes || {}) };
+    const add = "- Van (Nissan Primastar 261-CN-877), Cabra Cars invoice 1352, 12/03/2026: €29,349.59 + VAT €6,750.41 + VRT €200 = €36,300; deposit €7,600 = €7,000 (owner's savings put in as capital, paid from the business account 11/03) + €600 van ply lining paid to Gilmores Kingscourt on the owner's Tesco credit card 05/03 (owed back to him); balance €28,700 on First Citizen finance, €590.90 a month x 60.";
+    if (!String(cur['2026-2'] || '').includes('invoice 1352')) cur['2026-2'] = (String(cur['2026-2'] || '').trim() ? cur['2026-2'].trim() + '\n' : '') + add;
+    await saveLists({ vatNotes: cur, vatNotesSeed4: true });
+  }
   if (!lists.spendSeed6) {
     // owner, 30 Dec 2026: Thomas Reilly was registered at 0 % RCT for invoices 301–303 (paid in full); 20 % from 306 on.
     for (const [date, paid, desc] of ROW_SEED.slice(0, 3)) {
@@ -17531,9 +17538,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.158.1';
+const VERSION_TAG = 'app v0.158.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Mobile tool trolley added to your tools';
+const WHATS_NEW = 'Van deposit noted: €7,000 own money + €600 van lining on your credit card';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

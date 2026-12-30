@@ -3182,4 +3182,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - 30 Dec 2026: DT One Menswear Cavan €469.82 workwear (20/05/2026, own money, bank 21/05) photo filed in the May–Jun Drive VAT folder
   and added to private/vat-drive-2026.json. Live version 1798623383-9420.
 - 30 Dec 2026: Fruugo €27.44 (30/03/2026, own money) = sticky floor protection mat, invoice from the owner's upload filed in the Mar–Apr
-  Drive VAT folder and added to private/vat-drive-2026.json. Live version 1798623623-2ae9 (next base_version).
+  Drive VAT folder and added to private/vat-drive-2026.json. Live version 1798623623-2ae9.
+- v0.158.2 (30 Dec 2026, owner: van deposit "was 7000 and the van lining was 600"): Cabra Cars invoice 1352 deposit €7,600 = €7,000
+  (FSCF tab: owner's savings as capital, paid 11/03 from the business account) + €600 VAN PLY LINE paid to Gilmores Kingscourt on his
+  Tesco credit card 05/03 (vat.js ACCT_RULES note rewritten, no longer "chasing the invoice"); vatNotesSeed4 adds it to the Mar–Apr
+  accountant notes. Live version 1798623876-b547 (next base_version).
