@@ -3175,4 +3175,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - 30 Dec 2026: Parrot Embroidery €24.60 (04/03/2026) = balance on invoice 241323 (embroidery upgrade); the invoice email was made a PDF
   and filed in the Mar–Apr Drive VAT folder, added to private/vat-drive-2026.json. Live version 1798622913-d69e.
 - 30 Dec 2026: Clarkes of Cavan €245.00 (bank 01/07/2026) = invoice 201585 dated 30/06/2026 (mobile tool trolley + hex keys); owner's
-  photo filed in the Jul–Aug Drive VAT folder (ledger date) and added to private/vat-drive-2026.json. Live version 1798623187-dde5 (next base_version).
+  photo filed in the Jul–Aug Drive VAT folder (ledger date) and added to private/vat-drive-2026.json. Live version 1798623187-dde5.
+- v0.158.1 (30 Dec 2026, owner: "yes add the trolley to my tools"): toolPrices adds tool-seed-trolley-jeft03 "Mobile tool trolley with
+  drawers" (HT-JEFTTROL03, Clarkes of Cavan inv 201585, bought 30/06/2026, new €178.46 ex VAT = price paid, second-hand €54 = 30 % rule),
+  flag toolTrolley1, owner only. Live version 1798623258-d728 (next base_version).

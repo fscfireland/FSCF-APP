@@ -4195,7 +4195,7 @@ async function seedTools() {
 async function toolPrices() {
   if (isOperative()) return;
   const todo = [['toolPrice1', TOOL_PRICES], ['toolPrice2', TOOL_PRICES2], ['toolPrice3', TOOL_PRICES3], ['toolPrice4', TOOL_PRICES4]].filter(([f]) => !lists[f]);
-  if (!todo.length && lists.toolAdd1) return;
+  if (!todo.length && lists.toolAdd1 && lists.toolTrolley1) return;
   const st = await sync.status().catch(() => ({}));
   if (st.user && !st.lastSync) return;
   let n = 0;
@@ -4208,6 +4208,17 @@ async function toolPrices() {
       n++;
     }
     await saveLists({ toolAdd1: true });
+  }
+  if (!lists.toolTrolley1) {
+    // owner, 30 Dec 2026: "yes add the trolley to my tools" (Clarkes of Cavan invoice 201585, 30/06/2026)
+    const id = 'tool-seed-trolley-jeft03';
+    if (!(await db.getRaw('settings', id))) {
+      await db.put('settings', { id, kind: 'tool', name: 'Mobile tool trolley with drawers', ident: 'HT-JEFTTROL03', make: '', cat: 'Other', kept: '', check: 'None', every: '', lastCheck: '', bought: '2026-06-30',
+        notes: 'Bought at Clarkes of Cavan, invoice 201585, 30/06/2026: €219.51 inc VAT (€178.46 ex VAT). Replacement cost (new) = price paid ex VAT. Second-hand value = 30 % rule of thumb (no age / condition recorded).',
+        retired: false, photos: [], newValue: 178.46, usedValue: 54, valuesAt: today() });
+      n++;
+    }
+    await saveLists({ toolTrolley1: true });
   }
   for (const [id, val, how] of todo.flatMap(([, l]) => l)) {
     const t = await db.get('settings', id);
@@ -17520,9 +17531,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.158.0';
+const VERSION_TAG = 'app v0.158.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns: Still missing list for the whole year (tap one to sort it)';
+const WHATS_NEW = 'Mobile tool trolley added to your tools';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
