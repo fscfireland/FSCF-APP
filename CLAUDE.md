@@ -3205,3 +3205,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   0166/0168, Woodies + N2 Hardware scan, McMullen kerosene 27/04 €510 office heating); private/vat-drive-2026.json points to the PDFs
   (9768 total corrected to 196.80, 0166 date to 16-11). Originals left for the owner to delete (connector can't bin them); ISS SEALS.jpg
   and Inniskeen 9684 JPG already had PDFs. Skechers order SKEC-IE110190916 €168.45 was already filed. Live version 1798624852-0eab (next base_version)
+- 30 Dec 2026 (owner: "REV 91 with the notes and tick box for receipt / no receipt"; "Pricing Hub REV 8 with notes for 2027"; handover
+  note to move the VAT work to another chat): INVOICES AND QUOTES REV 91 (private/, 8.8 MB, sent in chat) = REV 90 with FSCF tab column K
+  "RECEIPT ✓ / ✗" filled on all 634 2026 lines from the app's matching (✓ YES / ✗ NO / N/A; drop-down now an inline list, the old
+  FSCF_ReceiptOptions pointed at another workbook; green / red / grey colours) and 16 notes added to NOTES FOR ACCOUNTANT (scratchpad
+  r91.py, inputs from __qa.vatRows(2026)). FSCF PRICING HUB 2027 REV 8 = REV 7 + tab "2027 NOTES" after WORKBOOK RULES (company Ltd,
+  quote / invoice numbers, contracts, service rates, doorset prices, RCT rates, VAT on construction, POs); Drive Pricing Hub
+  1NKyyhH1FIFzvnbfAhWYbPd7eEJqU59SB. Handover note: private/FSCF VAT AND BUSINESS HANDOVER 30-12-2026.md (gitignored).
