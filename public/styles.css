@@ -3375,3 +3375,10 @@ details.rep-intro[open] > summary { margin-bottom: 12px; }
 /* v0.156.0 contracts */
 .lab-opt span small { display: block; color: var(--muted); }
 .con-row .q-amt small { display: block; font-size: 11px; color: var(--muted); }
+
+/* v0.158.0 VAT page: still missing list for the year */
+.vat-missall { margin: 14px 0; border: 1px solid var(--line, #ddd); border-left: 4px solid #c0392b; border-radius: 12px; padding: 10px 12px; background: var(--card, #fff); }
+.vat-missall > summary { cursor: pointer; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.vat-missall > summary small { color: var(--muted, #666); font-size: 12px; }
+.vat-missall .doc-list { margin-top: 10px; }
+.vat-allok { margin: 12px 0; color: #2e7d32; }

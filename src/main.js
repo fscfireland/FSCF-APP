@@ -8836,6 +8836,13 @@ async function vatData() {
     }
     await saveLists({ ownMiss1: true });
   }
+  if (!isOperative() && !lists.ownMiss2) {
+    // owner, 30 Dec 2026: the Bellew €30 was a busbar for an MCB; receipt lost, he is asking Bellew for a copy
+    const id = lineId({ date: '2026-11-03', desc: 'BELLEW ELECTRICAL WHOL DUNDALK', out: 30, in: 0 }).replace(/^vatln-/, 'vatwb-');
+    const r = await db.getRaw('settings', id);
+    if (r && !r.deleted) await db.put('settings', { ...r, note: 'Busbar for an MCB; receipt lost, asking Bellew Electrical Dundalk for a copy (paid on the personal credit card 03/11/2026)' });
+    await saveLists({ ownMiss2: true });
+  }
   const all = await db.all('settings');
   const stored = all.filter((x) => x.kind === 'vatLine' && !x.deleted);
   // Drive folder lists read on any device (kind 'vatDrive', synced): the web address has no built-in list, so it uses these
@@ -9683,10 +9690,12 @@ async function renderVat() {
   const vatBack = (vbk?.ledgerRows || []).filter((r) => /MONIES RETUR|RETURN(ED)? MONIE/i.test(r.desc || '') && r.paid && vIn(r)).map((r) => ({ amount: r.paid }));
   const nowKey = periodOf(today());
   const free = rcpts.filter((r) => !r.lineId);
+  const missAll = [];
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const row = (p) => {
     const key = `${y}-${p}`; const ls = lines.filter((l) => periodOf(l.date) === key);
     const ms = matchLines(ls, rcpts, periodDrive(key), lists.vatAliases); const s = periodSums(ms, []);
+    missAll.push(...ms.filter((x) => x.out && x.st === 'missing').map((x) => ({ ...x, pk: key })));
     const chip = !ls.length ? (key > nowKey ? '<span class="vat-chip grey">Not started</span>' : '<span class="vat-chip grey">No bank lines yet</span>') : s.missing ? `<span class="vat-chip bad">${s.missing} missing</span>` : s.rcpt ? `<span class="vat-chip warn">${s.rcpt} receipt only</span>` : '<span class="vat-chip ok">All matched</span>';
     const month = (m) => {
       const mm = `${y}-${String(m).padStart(2, '0')}`; const xs = ms.filter((x) => x.date.startsWith(mm) && x.out);
@@ -9695,6 +9704,10 @@ async function renderVat() {
     };
     return `<button type="button" class="doc-row vat-prow${key === nowKey ? ' vat-now' : ''}" data-k="${key}"><span class="q-main"><b>${esc(periodLabel(key))}${key === nowKey ? ' · now' : ''}</b>${month(p * 2 - 1)}${month(p * 2)}<small>Return due ${esc(fmtDate(periodDue(key)))}</small></span>${chip}</button>`;
   };
+  const rowsHtml = [1, 2, 3, 4, 5, 6].map(row).join('');
+  { const ol = own.filter((l) => l.date.startsWith(String(y))); for (const k of [...new Set(ol.map((l) => periodOf(l.date)))]) missAll.push(...matchLines(ol.filter((l) => periodOf(l.date) === k), rcpts, periodDrive(k), lists.vatAliases).filter((x) => x.out && x.st === 'missing').map((x) => ({ ...x, pk: k, ownM: true }))); }
+  missAll.sort((a, b) => a.date.localeCompare(b.date));
+  const missHtml = missAll.length ? `<details class="vat-missall" ${state.vatMissOpen ? 'open' : ''}><summary><b>Still missing in ${y}: ${missAll.length} receipt${missAll.length === 1 ? '' : 's'} · ${esc(euro(missAll.reduce((t, x) => t + x.out, 0)))}</b><small>Every payment with no receipt yet, all periods${missAll.some((x) => x.ownM) ? ' and your own money' : ''}. Tap one to add a photo, find it in email or add a note.</small></summary><div class="doc-list">${missAll.map((x) => `<button type="button" class="doc-row vat-mrow" data-id="${esc(x.id)}"><span class="q-main"><b class="keep-case">${esc(cleanDesc(x.desc))}</b><small><span class="keep-case">${esc(fmtDate(x.date))}</span> · ${esc(periodLabel(x.pk))}${x.ownM ? ' · paid from your own money' : ''}${x.note ? ` · ${esc(x.note)}` : ''}</small></span><span class="q-amt"><b>${esc(euro(x.out))}</b><span class="vat-chip bad">Missing</span></span></button>`).join('')}</div></details>` : `<p class="small vat-allok">${icon('check')} No receipts missing in ${y}.</p>`;
   app.innerHTML = `
     <header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>VAT returns</b><small>Two-month periods · receipts · bank lines</small></div></header>
     <main class="page">
@@ -9702,7 +9715,8 @@ async function renderVat() {
         <label class="btn">${icon('image')} Gallery (pick several)<input type="file" id="vat-gal" accept="image/*,application/pdf" multiple hidden></label>
         <label class="btn">${icon('upload')} Bank statement (CSV)<input type="file" id="vat-csv" accept=".csv,text/csv" hidden></label></div>
       <div class="seg vat-years">${ys.map((v) => `<button type="button" class="${v === y ? 'on' : ''}" data-y="${v}">${v}</button>`).join('')}</div>
-      <div class="doc-list">${[1, 2, 3, 4, 5, 6].map(row).join('')}</div>
+      <div class="doc-list">${rowsHtml}</div>
+      ${missHtml}
       ${vatWebNote(y)}
       <div class="row-btns"><button type="button" class="btn" id="vat-chkall">${icon('cloud')} Check all ${y} Drive folders</button><button type="button" class="btn" id="vat-year">${icon('file')} ${y} year report (PDF)</button></div>
       <div class="doc-list"><button type="button" class="doc-row" id="vat-draws"><span class="q-main"><b>Wages & drawings</b><small>${draws.filter((l) => l.date.startsWith(String(y))).length} payments in ${y}, kept out of the VAT returns</small></span><span class="q-amt"><b>${esc(euro(draws.filter((l) => l.date.startsWith(String(y))).reduce((t, l) => t + (l.out || 0), 0)))}</b></span></button>
@@ -9718,6 +9732,8 @@ async function renderVat() {
   $('#back').onclick = back;
   $$('.vat-years button').forEach((b) => (b.onclick = () => { state.vatY = Number(b.dataset.y); renderVat(); }));
   $$('.vat-prow').forEach((b) => (b.onclick = () => go({ view: 'vatPeriod', vatP: b.dataset.k })));
+  if ($('.vat-missall')) $('.vat-missall').ontoggle = (e) => { state.vatMissOpen = e.target.open; };
+  $$('.vat-mrow').forEach((b) => (b.onclick = async () => { const x = missAll.find((m) => m.id === b.dataset.id); if (await editVatLine(x, x.ownM ? own : lines)) renderVat(); }));
   $$('.vat-rrow').forEach((b) => (b.onclick = async () => { if (await editReceipt(rcpts.find((r) => r.id === b.dataset.id), { lines })) renderVat(); }));
   $('#vat-photo').onclick = () => pickReceiptPhotos(renderVat, { lines });
   $('#vat-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; await fillReceipts(rs, { lines }); await fileReceiptsNow(rs); renderVat(); };
@@ -17504,9 +17520,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.157.7';
+const VERSION_TAG = 'app v0.158.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Thomas Reilly invoice 312: €50 discount and RCT noted';
+const WHATS_NEW = 'VAT returns: Still missing list for the whole year (tap one to sort it)';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

@@ -56,6 +56,7 @@ export const ACCT_RULES = [
   [/\bKSA\b/i, 'Accountant\'s fees (KSA): no receipt or invoice received – for the accountant'],
   [/(^|[^A-Z])SHED\b/i, 'Shed: should not have been paid from this account – for the accountant'],
   [/PHOTO ?ME/i, 'Photo-Me booth: ID badge photo for work, no receipt from the machine (owner, 24/12/2026)'],
+  [/GAFFEY MOTOR/i, 'Gaffey Motor Factors €5.00: bulb for the van, no receipt kept (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 5) < 0.011],
   [/VAN PLY LIN/i, 'Van ply lining: paid from your own money; you are chasing the invoice (owner, 24/12/2026)'],
   // [pattern, note, optional test on the line (date / amount)]
   [/KINGSCOURT FIL/i, 'AdBlue 5 L for the van (Daybreak Kingscourt receipt 101003175664, 27/10/2026, €15.99 incl. €2.99 VAT), not diesel: receipt found after the Sept–Oct return was sent, so the VAT can go in the next return (owner, 30/12/2026)', (l) => Math.abs((Number(l.out) || 0) - 15.99) < 0.005 && /^2026-10-2[6-9]|^2026-10-3/.test(l.date || '')],
@@ -244,7 +245,8 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     if (x.rcpts.length) { x.st = x.rcpts.some((r) => r.rtype === 'payment') && !x.rcpts.some((r) => r.rtype !== 'payment') ? 'rcpt' : 'have'; return x; }
     if (l.driveFile) { x.st = 'have'; return x; }
     // a file naming several amounts (one order paid in parts, e.g. "168.45 PAID 83.45 AND 85.00") covers one payment per amount
-    const amtKey = (f) => f.amts.length > 1 ? f.id + ':' + l.out.toFixed(2) : f.id;
+    // the same amount named twice (deposit and balance of one invoice, e.g. "PAID 1000.00 ON 24-11 + BALANCE 1000.00 ON 16-12") covers two payments
+    const amtKey = (f) => { if (f.amts.length < 2) return f.id; const n = f.amts.filter((a) => Math.abs(a - l.out) < 0.005).length; for (let i = 0; i < n; i++) { const k = `${f.id}:${l.out.toFixed(2)}${i ? '#' + i : ''}`; if (!usedF.has(k)) return k; } return `${f.id}:${l.out.toFixed(2)}`; };
     const f = driveFiles.find((f) => !usedF.has(f.id) && !usedF.has(amtKey(f)) && f.amts.some((a) => Math.abs(a - l.out) < 0.005) && (!f.date || days(f.date, l.date) <= 45));
     if (f) { usedF.add(amtKey(f)); x.driveFile = { id: f.id, title: f.title, url: f.url }; x.driveNew = true; x.st = 'have'; return x; }
     const words = `${l.desc} ${l.tab || ''}`;

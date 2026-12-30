@@ -3165,4 +3165,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   A-213 row (rebuild: scratchpad fscf89.py → fscf89b.py → fscf89c.py from REV 88). Filed in Nov–Dec Drive: Strahan Timber order 11417
   €51.67 (2 sapele dowels, = SP STRAHAN 15/12), Amazon DE6007YU2LVGTU €496.49 (Samsung Tab Active5) + IE6K94HQAEUD €25.12 (case)
   = the €521.61 Amazon payment pending on 30/12 (one payment reference). Still missing: Gaffey €5 (21/12), Wesco €898.26 / Bellew €30.
-  Live version 1798621880-bfa0 (next base_version).
+  Live version 1798621880-bfa0.
+- v0.158.0 (30 Dec 2026, owner: "update the app to show what's missing and I'll try and get them sorted"): VAT page has a red fold
+  "Still missing in <year>" (.vat-missall, renderVat missAll): every payment with no receipt in all six periods plus own-money lines,
+  with notes; tap = editVatLine. Gaffey Motor Factors €5.00 21/12 = van bulb, no receipt (vat.js ACCT_RULES, for the accountant).
+  Bellew €30 = busbar for an MCB, receipt lost (ownMiss2 note). vat.js matchLines amtKey: an amount named twice in one file name
+  (deposit + balance of the same amount) now covers two payments (Inniskeen PVC 168 €1,000 + €1,000). GUIDE_REV 179.
+  Live version 1798622270-528f (next base_version).
