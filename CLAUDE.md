@@ -3192,4 +3192,11 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - 30 Dec 2026: Eurostar Discount Store Castleblayney €21.50 (22/08/2026, bank 24/08: lock + 6 LED bulbs) photo filed in the Jul–Aug
   Drive VAT folder, added to private/vat-drive-2026.json. Live version 1798624088-d265.
 - v0.158.4 (30 Dec 2026, owner): SumUp *Smart €18.00 (31/08/2026) = food from a shop in Rathdrum, no receipt (vat.js ACCT_RULES, for the
-  accountant). 2026 missing list now only Wesco €898.26 + Bellew €30 (personal card). Live version 1798624258-f0bd (next base_version).
+  accountant). 2026 missing list now only Wesco €898.26 + Bellew €30 (personal card). Live version 1798624258-f0bd.
+- 30 Dec 2026 (owner: "make sure everything is filed correctly in PDF in Drive"): 11 receipts in the 2026 VAT folders that were
+  photos / emails / Word (made by the connector, so it could bin them) turned into PDFs with proper names in the same folders, originals
+  binned, private/vat-drive-2026.json updated (TR 312, 314; Inniskeen 9840, 9882, 9883, 9919, 9922, 9974; Hoeys 30/10, 09/11;
+  Flamewise 3046). About 20 older photos the owner uploaded himself (Sept–Nov, IMG_7099/7100, FSCF 98xx/99xx, TR 301/302/306/307
+  jpeg, Woodies PNG, home heating oil) the connector may not bin: left as images (owner to convert / delete or a script). Zips, xlsx,
+  xml, txt links left. Bellew €30 (03/11) is NOT on the AIB business statement: it is on the Avant Money card statement 25/11/2026;
+  the only AIB Bellew line is €33.99 on 30/10 (inv BCS-SI00035230, filed). Live version 1798624451-6a28 (next base_version).
