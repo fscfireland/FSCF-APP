@@ -3229,4 +3229,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   take a used file, a file naming another amount, or one dated over 45 days away; an amount written with a comma ("CASH 5,20")
   is never matched; Circle K fuel card debits → Circle K invoice download (FOLDER_RULES 4th item = may use the next period's
   folder). Result: wrong matches removed, now really missing: Wesco 950.94 (19/10) and 868.05 (29/10), Microsoft Excel €10 on
-  05/05 and 03/06, plus Wesco 898.26 / Bellew 30. Live version 1798626969-b789 (next base_version).
+  05/05 and 03/06, plus Wesco 898.26 / Bellew 30. Live version 1798626969-b789.
+- v0.158.8 (30 Dec 2026, owner: "I still want them recorded as that I have them and the accountant should decide … I definitely have
+  those top 2 Wesco receipts"): food / subsistence payments with no receipt file are no longer "no VAT to claim": vat.js matchLines
+  marks them x.food → status 'acct' with FOOD_NOTE (you have the receipt, paper copy; accountant decides if the VAT can be claimed,
+  e.g. away from home / hotel). NOCLAIM_REF reworded (accountant decides). ACCT_RULES: Wesco €950.94 (19/10) and €868.05 (29/10) =
+  owner holds the receipts (paper), photo to add. Neither Wesco invoice is in Drive or Gmail (the Nov receipts zip is over the 10 MB
+  connector limit, not checked). Missing now: Microsoft Excel €10 ×2, Wesco €898.26, Bellew €30. Live version 1798627679-ac43 (next base_version).

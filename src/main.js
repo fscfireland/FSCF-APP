@@ -10270,7 +10270,7 @@ async function renderVatPeriod() {
         </div>
         ${ls.length ? `<p class="small muted">Bank lines: ${ls.filter((x) => x.src === 'wb').length} from your FSCF tab, ${ls.filter((x) => x.src !== 'wb').length} from bank statements (CSV). A statement line and the same payment in the FSCF tab are shown once. Re-import the workbook and this page updates.</p>` : ''}
         <p class="small muted">${s.lines} payments out (${esc(euro(s.paidOut))}): ${s.have} matched · ${s.rcpt} payment receipt only · ${s.missing} missing · ${s.novat} no VAT charged or no VAT to claim${s.personal ? ` · ${s.personal} personal` : ''}.</p>
-        ${ms.some((x) => x.st === 'noclaim') ? `<p class="small muted">${esc(NOCLAIM_REF)}</p>` : ''}
+        ${ms.some((x) => x.st === 'noclaim' || x.food) ? `<p class="small muted">${esc(NOCLAIM_REF)}</p>` : ''}
         ${s.subCount ? `<details class="small"><summary>Subcontractors (reverse charge): ${s.subCount}</summary>${subs.map((x) => `<p class="small">${esc(fmtDate(x.date))} · ${esc(x.name)} · ${esc(euro(x.net))} · VAT ${esc(euro(x.vat))}</p>`).join('')}<p class="small muted">${esc(SUB_RC_NOTE)}</p></details>` : ''}
         ${s.missing && !drv.length ? '<p class="small"><b>Most receipts are filed in the Drive folder by supplier or by type (FUEL, FOOD, PARKING…) with no amount in the file name: tap Check the Drive folder to match them.</b></p>' : ''}
       </section>
@@ -17548,9 +17548,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.158.7';
+const VERSION_TAG = 'app v0.158.8';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT: food receipts on your scanned sheets now each have their own file and match their payments; wrong matches removed';
+const WHATS_NEW = 'VAT: food payments and the two Wesco payments (19/10, 29/10) recorded as receipts you hold, flagged for the accountant to decide';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

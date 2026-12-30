@@ -53,6 +53,7 @@ export const VAT_STATUS = {
 // payments flagged for the accountant to deal with (owner, 23 Dec 2026): [bank words, note]. The owner can flag any
 // other payment in its dialog (line.acct).
 export const ACCT_RULES = [
+  [/WESCO/i, 'Wesco Navan: you have this receipt (paper copy, not yet in Drive). Add a photo of it when you can', (l) => [950.94, 868.05].some((a) => Math.abs((l.out || 0) - a) < 0.005)],
   [/\bKSA\b/i, 'Accountant\'s fees (KSA): no receipt or invoice received – for the accountant'],
   [/(^|[^A-Z])SHED\b/i, 'Shed: should not have been paid from this account – for the accountant'],
   [/PHOTO ?ME/i, 'Photo-Me booth: ID badge photo for work, no receipt from the machine (owner, 24/12/2026)'],
@@ -229,7 +230,8 @@ const COUNT_RULES = [
 // VAT on food, drink and hotels for the owner and staff can't be claimed (VAT Consolidation Act 2010,
 // s.60(2)(a)(i)): such a payment with no receipt is not "missing" for VAT (keep receipts for income tax).
 const NOCLAIM = /FOOD|SUBSISTENCE|ACCOMMODATION|HOTEL|LUNCH|SUBWAY|MCDONALDS|SUPERMACS|KFC|PIZZA|COSTA|COFFEE/i;
-export const NOCLAIM_REF = 'VAT on food, drink and hotels for yourself or staff cannot be claimed (VAT Consolidation Act 2010, s.60(2)(a)(i), to be confirmed with your accountant). Keep the receipts for income tax.';
+export const NOCLAIM_REF = 'Food, drink and hotel receipts: your accountant decides whether the VAT can be claimed (for example when working away from home), VAT Consolidation Act 2010, s.60(2)(a)(i), to be confirmed with your accountant. Keep every receipt.';
+export const FOOD_NOTE = 'Food / subsistence: you have the receipt (paper copy, not yet in Drive). Accountant to decide if the VAT can be claimed (e.g. working away from home or in a hotel)';
 const fileText = (f) => `${f.title || ''} ${f.path || ''}`;
 // an amount written with a comma ("CASH 5,20", "CREDIT 80,40") is a receipt that is not a bank payment: never matched
 const commaAmt = (f) => /\d,\d{2}\b/.test(f.title || '');
@@ -303,9 +305,10 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
       usedF.add(g.id); x.driveFile = { id: g.id, title: g.title, url: g.url }; x.driveNew = true; x.byCount = k; x.st = 'have';
     }
   }
-  for (const x of out) if (x.st === 'missing' && NOCLAIM.test(`${x.desc} ${x.tab || ''}`)) x.st = 'noclaim';
+  // food / subsistence with no receipt file: the owner has the receipts (paper); the accountant decides whether VAT can be claimed
+  for (const x of out) if (x.st === 'missing' && NOCLAIM.test(`${x.desc} ${x.tab || ''}`)) x.food = true;
   // flagged for the accountant: highlighted whatever its receipt state; a missing one is not counted as missing
-  for (const x of out) { if (!x.out) continue; x.acctNote = acctNote(x); if (x.acctNote && (x.st === 'missing' || x.st === 'rcpt')) x.st = 'acct'; }
+  for (const x of out) { if (!x.out) continue; x.acctNote = acctNote(x) || (x.food ? FOOD_NOTE : ''); if (x.acctNote && (x.st === 'missing' || x.st === 'rcpt')) x.st = 'acct'; }
   return out;
 }
 
