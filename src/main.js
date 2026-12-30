@@ -71,7 +71,7 @@ import {
 import { backupProjects, backupFile, canShareFile, restoreBackup, backupToDrive, fileToDrive, driveDownload, driveError, DRIVE_REASONS, driveStatus, checkBackup, latestDriveBackup } from './backup.js';
 import { VAT_DRIVE_2026 } from './vat-drive-2026.js';
 import { rosMatch, rosNotes, rosLate, rosPeriod, ROS_REF } from './ros.js';
-import { VAT_REF, RC_NOTE, SUB_RC_NOTE, SUB_RC_RATE, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, ACCT_RULES, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf, vatYearPdf, vatBankPdf, mergePdfs, NOCLAIM_REF } from './vat.js';
+import { VAT_REF, RC_NOTE, SUB_RC_NOTE, SUB_RC_RATE, VAT_FOLDER, FINANCE_FOLDER, VAT_FOLDERS_2026, VAT_STATUS, ACCT_RULES, periodOf, periodLabel, periodShort, periodRange, periodDue, prevPeriod, nextPeriod, cleanDesc, bankLinesFromCsv, keyLines, lineId, nameFacts, matchLines, salesIn, periodSums, vatPackPdf, vatMissingPdf, vatYearPdf, vatBankPdf, mergePdfs, NOCLAIM_REF } from './vat.js';
 import { COMPANY as CO_INFO } from './compdocs.js';
 import { readChecklistFile, guessDefect, downloadChecklist } from './checkimport.js';
 import { readFieldwire, ratingToType } from './fieldwire.js';
@@ -5042,6 +5042,18 @@ async function payeeList() {
     if (!String(cur['2026-6'] || '').includes('McMullen')) cur['2026-6'] = (String(cur['2026-6'] || '').trim() ? cur['2026-6'].trim() + '\n' : '') + add;
     await saveLists({ vatNotes: cur, vatNotesSeed2: true });
   }
+  if (!lists.vatNotesSeed3) {
+    // owner sent the AIB business statement 02/11–30/12/2026 (30 Dec 2026): checked line by line, closing balance agrees
+    const cur = { ...(lists.vatNotes || {}) };
+    let t = String(cur['2026-6'] || '');
+    t = t.replace(/^- The bank statements in the app end on 03\/12\/2026.*$/m, '- AIB business statement 02/11–30/12/2026 checked line by line on 30/12/2026 (closing balance €100,584.46 agrees). Amazon €521.61 was still pending on 30/12 (not yet on the statement).');
+    if (!/02\/11–30\/12\/2026 checked/.test(t)) t = (t.trim() ? t.trim() + '\n' : '') + '- AIB business statement 02/11–30/12/2026 checked line by line on 30/12/2026 (closing balance €100,584.46 agrees). Amazon €521.61 was still pending on 30/12 (not yet on the statement).';
+    if (!/Callaghans/.test(t)) t += '\n- Callaghans Ardee lunch €14.00 (12/11/2026) is not on the business statement: paid from the owner\'s own money.';
+    t += "\n- Paid on the owner's personal credit card (Avant Money, statement 25/11/2026), owed back to him: Wesco Navan €898.26 (03/11), Bellew Electrical Dundalk €30.00 (03/11), Currys HP laptop + charger €519.98 (19/11, receipt 668493, €97.23 VAT). Wesco and Bellew receipts still to get. The other Currys card lines (€715.99, €175.99) are personal.";
+    t += '\n- Inniskeen PVC invoices 166 (€2,900) and 168 (€2,000): deposits €2,000 + €1,000 paid 24/11, balances €900 + €1,000 paid 16/12 (VAT by the principal contractor).';
+    cur['2026-6'] = t;
+    await saveLists({ vatNotes: cur, vatNotesSeed3: true });
+  }
   if (!lists.spendSeed6) {
     // owner, 30 Dec 2026: Thomas Reilly was registered at 0 % RCT for invoices 301–303 (paid in full); 20 % from 306 on.
     for (const [date, paid, desc] of ROW_SEED.slice(0, 3)) {
@@ -8772,6 +8784,18 @@ async function renderCustomers() {
   $$('.cu-row').forEach((b) => (b.onclick = async () => { if (await editCustomer(shown[+b.dataset.i])) refresh(); }));
 }
 
+const BANK_DEC_2026 = [
+  ['2026-12-14', 'VDP-BAMBI BINS', 410, 0], ['2026-12-14', 'A-213 BCH INV 312', 200, 0], ['2026-12-14', 'D/D FIRST CITIZEN', 593.99, 0],
+  ['2026-12-14', 'D/D Vodafone Irela', 40, 0], ['2026-12-15', 'VDP-SP STRAHAN DIS', 51.67, 0], ['2026-12-16', 'VDP-MICROSOFT PAYM', 22, 0],
+  ['2026-12-16', 'INV 166 INUPVC BAL', 900, 0], ['2026-12-16', 'INV 168 INUPVC BAL', 1000, 0], ['2026-12-16', 'INV 85193 ISS', 267.83, 0],
+  ['2026-12-16', 'MCD INV 306 A-116', 1508, 0], ['2026-12-16', 'D/D PREMIUM CREDIT', 54.42, 0], ['2026-12-18', '01-101020013445312', 0, 6195.32],
+  ['2026-12-18', 'VDP-Google Play Ap', 22, 0], ['2026-12-18', 'INV 6111 KSA ACC', 615, 0], ['2026-12-18', 'WAGES/DRAWINGS', 500, 0],
+  ['2026-12-18', 'VDC-LONDIS CASTLEB', 4, 0], ['2026-12-18', 'VDC-RAYMOND WATTER', 18.7, 0], ['2026-12-21', 'D/D FUEL CARD SERV', 34.32, 0],
+  ['2026-12-21', 'D/D Radius Busines', 59.39, 0], ['2026-12-21', 'VDC-GAFFEY MOTOR F', 5, 0], ['2026-12-22', 'VDP-WWW.FIELDWIRE.', 2.84, 0],
+  ['2026-12-23', 'VDC-APCOA MEATHC', 1.3, 0], ['2026-12-23', 'VDC-LOVE FRESH SHO', 9.4, 0], ['2026-12-24', '01-101020013559792', 0, 5733.57],
+  ['2026-12-24', '*INET MONIES RETUR', 6809.4, 0], ['2026-12-30', 'WAGES/DRAWINGS', 500, 0], ['2026-12-30', 'D/D Radius Busines', 89.07, 0],
+  ['2026-12-30', 'D/D Revenue Commis', 3212.4, 0],
+];
 // ---------- VAT returns (owner, 23 Dec 2026) ----------
 // Two-month periods: bank lines (AIB CSV) matched to receipt photos, files in the period's Drive folder, or no receipt
 // needed. Rules and sources in vat.js. Owner only (priced()).
@@ -8779,6 +8803,25 @@ async function vatData() {
   // the private built-in card list goes into a synced owner-only row once, so the web address gets it too
   if (typeof __CARD_PAID__ !== 'undefined' && __CARD_PAID__ && !isOperative() && ((await db.getRaw('settings', 'vatdrv-card'))?.rev || 0) < (__CARD_PAID__.rev || 1)) {
     await db.put('settings', { id: 'vatdrv-card', kind: 'vatDrive', ...__CARD_PAID__ });
+  }
+  if (!isOperative() && !lists.bankDec2026) {
+    // owner, 30 Dec 2026: AIB business statement lines 14–30/12/2026 (pasted in chat; the FSCF tab of INVOICES AND QUOTES
+    // REV 88 stops at 13/12). Stored as statement lines (ids from their content, so never doubled); a later workbook with
+    // the same lines is shown once (same amount ± 3 days).
+    for (const l of keyLines(BANK_DEC_2026.map(([date, desc, o, n]) => ({ date, desc, out: o, in: n })))) {
+      if (await db.getRaw('settings', l.id)) continue;
+      await db.put('settings', { id: l.id, kind: 'vatLine', date: l.date, desc: l.desc, out: l.out, in: l.in, src: 'csv', file: 'AIB statement 14–30/12/2026 (from the owner, 30/12/2026)', period: periodOf(l.date) });
+    }
+    await saveLists({ bankDec2026: true });
+  }
+  if (!isOperative() && !lists.ownMiss1) {
+    // owner, 30 Dec 2026: paid on his personal credit card (FSCF tab REV 89, November); the receipts are still to get, so
+    // they must not be ticked off against another file that happens to share a word or the amount
+    for (const [desc, out, note] of [['NAVAN WESCO ELECTRIC NAVAN', 898.26, 'Receipt to get from Wesco Navan (paid on the personal credit card 03/11/2026)'], ['BELLEW ELECTRICAL WHOL DUNDALK', 30, 'Receipt to get from Bellew Electrical Dundalk (paid on the personal credit card 03/11/2026)']]) {
+      const id = lineId({ date: '2026-11-03', desc, out, in: 0 }).replace(/^vatln-/, 'vatwb-');
+      if (!(await db.getRaw('settings', id))) await db.put('settings', { id, kind: 'vatLine', date: '2026-11-03', desc, out, in: 0, src: 'wb', period: '2026-6', hand: true, status: 'missing', note });
+    }
+    await saveLists({ ownMiss1: true });
   }
   const all = await db.all('settings');
   const stored = all.filter((x) => x.kind === 'vatLine' && !x.deleted);
@@ -8852,7 +8895,7 @@ async function vatData() {
   return { lines: every.filter((l) => !isDrawing(l) && !isOwn(l)), draws, own: every.filter(isOwn), rcpts: all.filter((x) => x.kind === 'vatRcpt' && !x.deleted), wbCount: wb.length };
 }
 // a bank line that is wages / drawings / capital (FSCF tab category EQUITY, or the words on the bank line)
-const isDrawing = (l) => !l.vatKeep && (/^EQUITY/i.test(l.cat || '') || /CAPITAL\/DRAWINGS|CAPITAL INVESTMENT/i.test(l.tab || '') || /\bWAGES?\b|DRAWINGS|MONIES (RETURNED|INVESTED)|CAPITAL (MOVEMENT|INVESTMENT)/i.test(l.desc || ''));
+const isDrawing = (l) => !l.vatKeep && (/^EQUITY/i.test(l.cat || '') || /CAPITAL\/DRAWINGS|CAPITAL INVESTMENT/i.test(l.tab || '') || /\bWAGES?\b|DRAWINGS|MONIES (RETUR|INVEST)|CAPITAL (MOVEMENT|INVESTMENT)/i.test(l.desc || ''));
 const vatDrive = () => lists.vatDrive || {};
 const vatFolderId = (key) => vatDrive()[key] || VAT_FOLDERS_2026[key] || '';
 const vatLocked = (title, again) => {
@@ -9624,7 +9667,7 @@ async function renderVat() {
   const vbk = await quoteBook().catch(() => null);
   const vIn = (c) => !c.date || c.date.startsWith(String(y));
   const vatCapIn = (vbk?.capitalIn || []).filter((c) => c.amount && vIn(c));
-  const vatBack = (vbk?.ledgerRows || []).filter((r) => /MONIES RETURNED|RETURN(ED)? MONIE/i.test(r.desc || '') && r.paid && vIn(r)).map((r) => ({ amount: r.paid }));
+  const vatBack = (vbk?.ledgerRows || []).filter((r) => /MONIES RETUR|RETURN(ED)? MONIE/i.test(r.desc || '') && r.paid && vIn(r)).map((r) => ({ amount: r.paid }));
   const nowKey = periodOf(today());
   const free = rcpts.filter((r) => !r.lineId);
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -9778,7 +9821,7 @@ async function renderVat() {
       let money = null;
       try {
         const bk = await quoteBook();
-        const back = (bk?.ledgerRows || []).filter((r) => /MONIES RETURNED|RETURN(ED)? MONIE/i.test(r.desc || '') && r.paid).map((r) => ({ date: r.date, desc: r.desc, amount: r.paid }));
+        const back = (bk?.ledgerRows || []).filter((r) => /MONIES RETUR|RETURN(ED)? MONIE/i.test(r.desc || '') && r.paid).map((r) => ({ date: r.date, desc: r.desc, amount: r.paid }));
         money = { capital: bk?.capitalIn || [], back, own: ow.reduce((t, l) => t + (l.out || 0), 0), ownN: ow.length };
       } catch { /* no workbook */ }
       let ros = null;
@@ -10066,7 +10109,7 @@ async function renderOwnPaid() {
   // capital put straight in and money paid back to him (FSCF tab), beside the costs he paid (owner, 24 Dec 2026)
   const bk = await quoteBook().catch(() => null);
   const capAll = (bk?.capitalIn || []).filter((c) => c.amount);
-  const backAll = (bk?.ledgerRows || []).filter((r) => /MONIES RETURNED|RETURN(ED)? MONIE/i.test(r.desc || '') && r.paid).map((r) => ({ date: r.date || '', desc: r.desc, amount: r.paid }));
+  const backAll = (bk?.ledgerRows || []).filter((r) => /MONIES RETUR|RETURN(ED)? MONIE/i.test(r.desc || '') && r.paid).map((r) => ({ date: r.date || '', desc: r.desc, amount: r.paid }));
   const ys = [...new Set([...own, ...capAll, ...backAll].map((l) => Number((l.date || '').slice(0, 4))).filter(Boolean))].sort();
   const y = state.ownY || ys[ys.length - 1] || new Date().getFullYear();
   const ls = own.filter((l) => l.date.startsWith(String(y))).sort((a, b) => a.date.localeCompare(b.date));
@@ -17448,9 +17491,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.157.5';
+const VERSION_TAG = 'app v0.157.6';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT periods: Notes for the accountant box on each period page';
+const WHATS_NEW = 'VAT: bank lines to 30/12/2026 added and checked';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

@@ -3142,4 +3142,21 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   accountant" (#vp-notes, saved as typed to lists.vatNotes[period], the same notes the Send to the accountant pack prints and
   emails). vatNotesSeed1 (in payeeList) fills 2026-5 and 2026-6 notes from this chat where blank (CRE invoice 7, Würth credit,
   Hoeys two payments, Navan parking 21.5 %, personal Mastercard €0.80, Applegreen card 2855 to confirm, statements end 03/12;
-  Sept–Oct: Thomas Reilly 0 % RCT, AdBlue). GUIDE_REV 178 (text only). Live version 1798620117-c594 (next base_version). McMullen kerosene €540 (05/11) = personal card, heats the office (vatNotesSeed2 adds it to Nov–Dec notes).
+  Sept–Oct: Thomas Reilly 0 % RCT, AdBlue). GUIDE_REV 178 (text only). Live version 1798620117-c594. McMullen kerosene €540 (05/11) = personal card, heats the office (vatNotesSeed2 adds it to Nov–Dec notes).
+- v0.157.6 (30 Dec 2026, owner sent the AIB business statement 02/11–30/12/2026 as text: "cross reference all" + "update the FSCF tab
+  also following its previous rules"): every line checked (closing balance €100,584.46 agrees); private/card-paid-2026.json bizLines
+  now to 2026-12-30 (rev 4). The FSCF tab of REV 88 stopped at 13/12, so main.js BANK_DEC_2026 = the 14–30/12 lines, stored once as
+  statement (csv) vatLines (flag bankDec2026). INVOICES AND QUOTES REV 89 (private/, made by package edit, scratchpad fscf89.py /
+  fscf89b.py / fscf89c.py; LibreOffice recalc checked): 28 December rows added before DECEMBER SUBTOTAL in the tab's own layout
+  (category / sub-category as earlier rows, notes "Added from AIB business statement 02/11/2026-30/12/2026"; 24/12 €6,809.40 written
+  as MONIES RETURNED TO MARK CROSBY FROM MONIES INVESTED like the earlier ones); every ref below shifted (tables FSCFLedger,
+  FSCFOwnerFunded, FSCFDirectCapital, CF, print area, SUMIFS ranges). Owner's personal credit card (Avant Money, statements 25/11 and
+  25/12/2026): business lines = Wesco Navan €898.26 + Bellew Dundalk €30.00 (03/11) + Currys HP laptop €519.98 (19/11, receipt 668493);
+  other Currys lines (€715.99, €175.99) personal. Added as November ledger rows 592–594 + Owner-Funded table rows (funding source Avant
+  Money credit card). The tab's summary cut-off DATE(2026,11,6) moved to 31/12/2026 (owner: "already paid myself most of that 6k back"):
+  put in €19,657.64, returned €18,209.40, still owed €1,448.24 (= the three card items). Statement extract (business lines only) in
+  Drive Nov–Dec folder (18kawxwlDNOQl2Qyubqec_1PMCDJnwb2I). Inniskeen PVC 166 / 168 Drive files renamed with the 16/12 balances.
+  isDrawing / capital returned regexes accept the bank's "MONIES RETUR". ownMiss1 stores the Wesco / Bellew lines as missing (hand) so
+  they are not matched to other Wesco / €30 files. vatNotesSeed3 updates the Nov–Dec notes. Still missing: SP Strahan €51.67 (15/12),
+  Gaffey Motor Factors €5.00 (21/12), A-213 BCH INV 312 €200 (14/12, which invoice?), Wesco / Bellew receipts.
+  Live version 1798621473-4519 (next base_version).
