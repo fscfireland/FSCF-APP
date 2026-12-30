@@ -52,7 +52,7 @@ import { markupPhoto, plainThumb } from './photomark.js';
 import { SIGNS, STOP_WORDS, SIGN_FOLDER, SIGN_REF, WORKS as SIGN_WORKS, ARROWS as SIGN_ARROWS, signsPdf, signControl, signRev, signNo, setSignControl } from './signs.js';
 import { INC_FORMS, INC_FOLDER, REF as INC_REF, incidentPdf, incidentRegisterPdf, incAnswer } from './incidents.js';
 import { SC_DOCS, SC_NOTE, scItem, scStatus, scRegisterPdf, scCoverPdf } from './subcomp.js';
-import { PAYEE_SEED, PAYEE_SEED2, ROW_SEED2, PAYEE_SEED3, ROW_SEED3, ROW_SEED4, PAYEE_FIELDS, ROW_SEED, SEED_FILE, RCT_RATES, RCT_REF, rowKey, buildSpend, spendYears, byPayee, looksLikeRct20 } from './spend.js';
+import { PAYEE_SEED, PAYEE_SEED2, ROW_SEED2, PAYEE_SEED3, ROW_SEED3, ROW_SEED4, PAYEE_FIELDS, ROW_SEED, TR_ZERO_NOTE, SEED_FILE, RCT_RATES, RCT_REF, rowKey, buildSpend, spendYears, byPayee, looksLikeRct20 } from './spend.js';
 import { PO_DRIVE_FOLDER, PO_DRIVE_NAME, PO_FOLDER, PO_STATUS, PO_TYPES, poRef, poNoOf, nextPoNo, lineTotal, itemsTotal, poTotal, invoicedTotal, poClashes, poWords, poPdf, poRegisterPdf } from './po.js';
 import { CDOC_SEED, CDOC_CATS, CDOC_FOLDER, PACK_FOLDER, CDOC_WARN_DAYS, cdocStatus, contractorPackPdf } from './compdocs.js';
 import { MODULES, TRAINING_REV, TRAINING_DRIVE_FOLDER, moduleTitle, fileUrl, fileDownload } from './training.js';
@@ -5017,6 +5017,15 @@ async function payeeList() {
       if (!(await db.getRaw('settings', id))) await db.put('settings', { id, kind: 'spendRow', key, payeeId: 'payee-seed-' + pk, inv, gross, checked: true, note, src: 'Owner, 24/12/2026' });
     }
     await saveLists({ spendSeed4: true });
+  }
+  if (!lists.spendSeed6) {
+    // owner, 30 Dec 2026: Thomas Reilly was registered at 0 % RCT for invoices 301–303 (paid in full); 20 % from 306 on.
+    for (const [date, paid, desc] of ROW_SEED.slice(0, 3)) {
+      const id = 'spendrow-' + rowKey({ date, paid, desc });
+      const r = await db.getRaw('settings', id);
+      if (r && !r.deleted && !String(r.note || '').includes('0 % RCT')) await db.put('settings', { ...r, note: (r.note ? r.note.replace(/\.?$/, '. ') : '') + TR_ZERO_NOTE });
+    }
+    await saveLists({ spendSeed6: true });
   }
   if (!lists.spendSeed5) {
     // owner, 30 Dec 2026: photo of CR Electrical (Christopher Reilly) invoice 7, 06/11/2026, Nobber, Co Meath: rewire, sockets,

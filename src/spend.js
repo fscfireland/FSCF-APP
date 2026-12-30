@@ -37,12 +37,13 @@ export const PAYEE_SEED = [
 
 // Payments checked against the invoices in Drive (10 Dec 2026): [date, paid, description start, invoice no., invoice €]
 export const ROW_SEED = [
-  ['2026-09-10', 300, 'HSEDS-001 A108 TRC', '301', 300, 'Thomas Reilly invoice 301, €300, paid in full'],
-  ['2026-09-29', 345, 'TRC INV 402 A-081', '302', 345, 'Thomas Reilly invoice 302 (Breffni care home, A-081), €345, paid in full (the FSCF tab says INV 402)'],
-  ['2026-10-14', 370, 'THOMAS REILLY T/A TR CARPENTRY', '303', 370, "Thomas Reilly invoice 303 (St Mary's Castleblayney), €370, paid in full"],
+  ['2026-09-10', 300, 'HSEDS-001 A108 TRC', '301', 300, 'Thomas Reilly invoice 301, €300, paid in full. Thomas Reilly was registered at 0 % RCT on ROS for this payment (owner, 30/12/2026); his rate changed to 20 % after it (invoices 306 on).'],
+  ['2026-09-29', 345, 'TRC INV 402 A-081', '302', 345, 'Thomas Reilly invoice 302 (Breffni care home, A-081), €345, paid in full (the FSCF tab says INV 402). Thomas Reilly was registered at 0 % RCT on ROS for this payment (owner, 30/12/2026); his rate changed to 20 % after it (invoices 306 on).'],
+  ['2026-10-14', 370, 'THOMAS REILLY T/A TR CARPENTRY', '303', 370, "Thomas Reilly invoice 303 (St Mary's Castleblayney), €370, paid in full. Thomas Reilly was registered at 0 % RCT on ROS for this payment (owner, 30/12/2026); his rate changed to 20 % after it (invoices 306 on)."],
   ['2026-11-01', 380, 'THOMAS REILLY T/A TR CARPENTRY', '306', 475, 'Thomas Reilly invoice 306, €475, paid €380 (20 % RCT)'],
   ['2026-11-01', 480, 'THOMAS REILLY T/A TR CARPENTRY', '307', 600, 'Thomas Reilly invoice 307, €600, paid €480 (20 % RCT)'],
 ];
+export const TR_ZERO_NOTE = 'Thomas Reilly was registered at 0 % RCT on ROS for this payment (owner, 30/12/2026); his rate changed to 20 % after it (invoices 306 on).';
 export const SEED_FILE = 'Drive: THOMAS REILLY CARPENTRY - INV 301-303-306-307 (SEPT-OCT).pdf';
 
 export const rowKey = (r) => `${r.date}|${Math.round((Number(r.paid) || 0) * 100)}|${String(r.desc || '').toUpperCase().replace(/\s+/g, ' ').trim().slice(0, 30)}`;
