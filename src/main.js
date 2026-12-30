@@ -5035,6 +5035,13 @@ async function payeeList() {
     for (const [k, v] of Object.entries(N)) if (!String(cur[k] || '').trim()) cur[k] = v.map((t) => '- ' + t).join('\n');
     await saveLists({ vatNotes: cur, vatNotesSeed1: true });
   }
+  if (!lists.vatNotesSeed2) {
+    // owner, 30 Dec 2026: the McMullen kerosene was paid on his personal card, to heat his office
+    const cur = { ...(lists.vatNotes || {}) };
+    const add = "- McMullen Oil ticket TO-696352, 05/11/2026, 300 L kerosene €540.00 (€64.23 VAT at 13.5 %): paid on the owner's personal card (own money, not on the business statement), to heat the office at Copponagh.";
+    if (!String(cur['2026-6'] || '').includes('McMullen')) cur['2026-6'] = (String(cur['2026-6'] || '').trim() ? cur['2026-6'].trim() + '\n' : '') + add;
+    await saveLists({ vatNotes: cur, vatNotesSeed2: true });
+  }
   if (!lists.spendSeed6) {
     // owner, 30 Dec 2026: Thomas Reilly was registered at 0 % RCT for invoices 301–303 (paid in full); 20 % from 306 on.
     for (const [date, paid, desc] of ROW_SEED.slice(0, 3)) {
