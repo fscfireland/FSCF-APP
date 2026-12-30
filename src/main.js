@@ -8989,6 +8989,25 @@ async function receiptToDrive(rc) {
 }
 // Home › Receipt (owner, 24 Dec 2026): photo → details (or Read with Claude) → saved in My files › Receipts and filed in the
 // VAT period's Google Drive folder, named in capitals. Matched to its bank payment on the VAT page like any receipt.
+// v0.157.1: file new receipts in their VAT period's Google Drive folder straight away (Home Receipt, VAT page photo / gallery)
+async function fileReceiptsNow(rs) {
+  if (!rs?.length || isOperative()) return;
+  let ok = 0; let no = 0; let undated = 0;
+  const bz = busy('Filing in Google Drive…');
+  try {
+    for (const r0 of rs) {
+      const rc = await db.get('settings', r0.id); if (!rc) continue;
+      if (!rc.date) { undated++; continue; }
+      const st = await receiptToDrive(rc).catch(() => 'nodrive');
+      if (st === 'ok') ok++; else if (st === 'nodrive') no++;
+    }
+  } finally { bz.done(); }
+  const msg = [`${rs.length === 1 ? 'Receipt' : rs.length + ' receipts'} saved in My files › Receipts`,
+    ok ? `${ok} filed in the Google Drive VAT folder` : '',
+    no ? (googleHere() && !googleState().signedIn ? 'not in Drive yet: tap Google on Home and it goes next time' : 'not in Drive yet (Drive could not be reached): it goes with Send to the accountant') : '',
+    undated ? 'add the date to file it in Drive' : ''].filter(Boolean).join(' · ');
+  toast(msg, ok && !no ? 'ok' : undefined);
+}
 async function snapReceipt() {
   if (isOperative()) return;
   if (!priced() && !(await unlockOwner({ redraw: false }))) return;
@@ -8998,21 +9017,7 @@ async function snapReceipt() {
     if (!rs.length) return;
     const { lines } = await vatData().catch(() => ({ lines: [] }));
     await fillReceipts(rs, { lines });
-    let ok = 0; let no = 0; let undated = 0;
-    const bz = busy('Filing in Google Drive…');
-    try {
-      for (const r0 of rs) {
-        const rc = await db.get('settings', r0.id); if (!rc) continue;
-        if (!rc.date) { undated++; continue; }
-        const st = await receiptToDrive(rc).catch(() => 'nodrive');
-        if (st === 'ok') ok++; else if (st === 'nodrive') no++;
-      }
-    } finally { bz.done(); }
-    const msg = [`${rs.length === 1 ? 'Receipt' : rs.length + ' receipts'} saved in My files › Receipts`,
-      ok ? `${ok} filed in the Google Drive VAT folder` : '',
-      no ? (googleHere() && !googleState().signedIn ? 'not in Drive yet: tap Google on Home and it goes next time' : 'not in Drive yet (Drive could not be reached): it goes with Send to the accountant') : '',
-      undated ? 'add the date to file it in Drive' : ''].filter(Boolean).join(' · ');
-    toast(msg, ok && !no ? 'ok' : undefined);
+    await fileReceiptsNow(rs);
   }, { title: 'Receipt' });
   if (inp._live) inp._live(); else inp.click(); // web address: the app's own camera (Chrome stays in front, uses less memory)
 }
@@ -9245,7 +9250,7 @@ async function renderClaims() {
 async function claimsToReview() { if (isOperative()) return 0; return (await db.all('settings')).filter((x) => x.kind === 'expense' && !x.deleted && x.status === 'sent').length; }
 async function pickReceiptPhotos(after, opts = {}) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
-  wireCamera(inp, async (fs) => { const rs = await addReceipts(fs, opts); await fillReceipts(rs, opts); after(); }, { title: 'Receipt' });
+  wireCamera(inp, async (fs) => { const rs = await addReceipts(fs, opts); await fillReceipts(rs, opts); await fileReceiptsNow(rs); after(); }, { title: 'Receipt' });
   if (inp._live) inp._live(); else inp.click();
 }
 // a year whose Drive folder lists are neither built in nor saved within the last 12 hours
@@ -9578,7 +9583,7 @@ async function renderVat() {
   $$('.vat-prow').forEach((b) => (b.onclick = () => go({ view: 'vatPeriod', vatP: b.dataset.k })));
   $$('.vat-rrow').forEach((b) => (b.onclick = async () => { if (await editReceipt(rcpts.find((r) => r.id === b.dataset.id), { lines })) renderVat(); }));
   $('#vat-photo').onclick = () => pickReceiptPhotos(renderVat, { lines });
-  $('#vat-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; await fillReceipts(rs, { lines }); renderVat(); };
+  $('#vat-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; await fillReceipts(rs, { lines }); await fileReceiptsNow(rs); renderVat(); };
   $('#vat-draws').onclick = () => go({ view: 'drawings' });
   if ($('#vat-own')) $('#vat-own').onclick = () => go({ view: 'ownpaid' });
   $('#vat-rct').onclick = () => { state.rctY = y; go({ view: 'rct' }); };
@@ -10108,7 +10113,7 @@ async function renderVatPeriod() {
   $$('.vat-lrow').forEach((x) => (x.onclick = async () => { if (await editVatLine(ms.find((m) => m.id === x.dataset.id), allLines)) renderVatPeriod(); }));
   $$('.vat-rrow').forEach((x) => (x.onclick = async () => { if (await editReceipt(rcpts.find((r) => r.id === x.dataset.id), { lines: ls })) renderVatPeriod(); }));
   $('#vp-photo').onclick = () => pickReceiptPhotos(renderVatPeriod, { lines: ls });
-  $('#vp-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; await fillReceipts(rs, { lines: ls }); renderVatPeriod(); };
+  $('#vp-gal').onchange = async (e) => { const rs = await addReceipts([...e.target.files]); e.target.value = ''; await fillReceipts(rs, { lines: ls }); await fileReceiptsNow(rs); renderVatPeriod(); };
   $('#vp-csv').onchange = async (e) => { const fl = e.target.files[0]; e.target.value = ''; if (fl && (await loadBankCsv(fl))) renderVatPeriod(); };
   $('#vp-drive').onclick = async () => {
     if (!vatFolderId(key)) {
@@ -10229,7 +10234,7 @@ async function editVatLine(x, allLines) {
       const close = () => f.closest('.modal-wrap')?.remove();
       $$('.vl-rc', f).forEach((b) => (b.onclick = async () => { close(); await editReceipt(x.rcpts.find((r) => r.id === b.dataset.id), { lines: allLines.filter((l) => periodOf(l.date) === periodOf(x.date)) }); renderVatPeriod(); }));
       $('#vl-photo', f).onclick = () => { close(); pickReceiptPhotos(renderVatPeriod, { lineId: x.id, date: x.date }); };
-      $('#vl-gal', f).onchange = async (e) => { const fs = [...e.target.files]; close(); const rs = await addReceipts(fs, { lineId: x.id, date: x.date }); await fillReceipts(rs, {}); renderVatPeriod(); };
+      $('#vl-gal', f).onchange = async (e) => { const fs = [...e.target.files]; close(); const rs = await addReceipts(fs, { lineId: x.id, date: x.date }); await fillReceipts(rs, {}); await fileReceiptsNow(rs); renderVatPeriod(); };
       $('#vl-mail', f).onclick = () => openMailbox({ title: 'Find the invoice', query: q });
     },
   });
@@ -17359,9 +17364,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.157.0';
+const VERSION_TAG = 'app v0.157.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT returns › RCT payments made: subcontractor payments with RCT, month by month, against your ROS returns';
+const WHATS_NEW = 'Receipts added on the VAT page (photo or gallery) now go straight into the right Google Drive VAT folder';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

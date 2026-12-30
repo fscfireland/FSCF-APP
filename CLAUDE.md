@@ -3107,3 +3107,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Live version 1798575664-ce70 (next base_version).
 - 30 Dec 2026: owner ran supabase/contracts.sql and supabase/timesheets.sql ("both done"): yearly workbooks, contracts and ID badges
   are owner only online; operatives can change only their own timesheet times. Every SQL file in supabase/ has now been run.
+- v0.157.1 (30 Dec 2026, owner: upload Nov–Dec receipts "to the correct folder in Drive … per supplier"): fileReceiptsNow(rs) in main.js
+  (the Home Receipt filing loop, now shared) runs after fillReceipts on every VAT page route too (VAT page / period Gallery, Receipt
+  photo, a payment's own photo / gallery): each dated receipt goes at once into its VAT period's Drive folder named
+  SUPPLIER - INV NO - DD-MM-YYYY - TOTAL (before: only after the next Drive backup). Tested with a stand-in Drive ($S/vt/g.cjs).
+  Live version 1798616147-e8cb (next base_version).
