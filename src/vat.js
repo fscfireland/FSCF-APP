@@ -53,7 +53,7 @@ export const VAT_STATUS = {
 // payments flagged for the accountant to deal with (owner, 23 Dec 2026): [bank words, note]. The owner can flag any
 // other payment in its dialog (line.acct).
 export const ACCT_RULES = [
-  [/WESCO/i, 'Wesco Navan: you have this receipt (paper copy, not yet in Drive). Add a photo of it when you can', (l) => [950.94, 868.05].some((a) => Math.abs((l.out || 0) - a) < 0.005)],
+  [/WESCO/i, 'Wesco Navan: you have this receipt (paper copy, not yet in Drive). Add a photo of it when you can', (l) => Math.abs((l.out || 0) - 950.94) < 0.005],
   [/\bKSA\b/i, 'Accountant\'s fees (KSA): no receipt or invoice received – for the accountant'],
   [/(^|[^A-Z])SHED\b/i, 'Shed: should not have been paid from this account – for the accountant'],
   [/PHOTO ?ME/i, 'Photo-Me booth: ID badge photo for work, no receipt from the machine (owner, 24/12/2026)'],
@@ -273,10 +273,15 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     // the file dated nearest the payment; one that another payment of the same amount is clearly nearer to is left for it
     // a file naming the shop on the bank line comes first
     const w1 = cleanDesc(l.desc).toUpperCase().split(/[^A-Z]+/).filter((w) => w.length >= 4);
+    const wm = (d, f) => cleanDesc(d).toUpperCase().split(/[^A-Z]+/).filter((w) => w.length >= 4).some((w) => String(f.title).toUpperCase().includes(w));
     const near = (f) => (w1.some((w) => String(f.title).toUpperCase().includes(w)) ? 0 : 1000) + (f.date ? days(f.date, l.date) : 99);
-    const f = driveFiles.filter((f) => !usedF.has(f.id) && !usedF.has(amtKey(f)) && f.amts.some((a) => Math.abs(a - l.out) < 0.005) && (!f.date || days(f.date, l.date) <= 45))
+    // a payment with its own folder rule (Payzone, Circle K…) only takes a file of that rule by amount
+    const fr = FOLDER_RULES.find((r) => r[0].test(l.desc));
+    const f = driveFiles.filter((f) => (!fr || fr[1].test(f.title) || wm(l.desc, f)) && !usedF.has(f.id) && !usedF.has(amtKey(f)) && f.amts.some((a) => Math.abs(a - l.out) < 0.005) && (!f.date || days(f.date, l.date) <= 45))
       .sort((a, b) => near(a) - near(b))
-      .find((f) => !f.date || !lines.some((o) => o !== l && !o.driveFile && !doneL.has(o) && Math.abs((o.out || 0) - l.out) < 0.005 && days(o.date, f.date) + 1 < days(l.date, f.date)));
+      .find((f) => !lines.some((o) => o !== l && !o.driveFile && !doneL.has(o) && Math.abs((o.out || 0) - l.out) < 0.005 && ((f.date && days(o.date, f.date) + 1 < days(l.date, f.date))
+        // or one whose bank line names the shop in the file name when this one does not (a €10 phone top-up never takes the €10 Microsoft invoice)
+        || (!wm(l.desc, f) && wm(o.desc, f) && (!f.date || days(o.date, f.date) <= 45)))));
     if (f) { doneL.add(l); usedF.add(amtKey(f)); x.driveFile = { id: f.id, title: f.title, url: f.url }; x.driveNew = true; x.st = 'have'; return x; }
     const words = `${l.desc} ${l.tab || ''}`;
     // a receipt / order number on the FSCF tab line that is in a file name (e.g. #1027-TF205640, 794050)
@@ -285,7 +290,7 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     // or every word of the bank line is in a file name ("AMAZON HEAD TORCH" → INVOICE AMAZON HEAD TORCH.PDF)
     const ws = cleanDesc(l.desc).toUpperCase().split(/[^A-Z]+/).filter((w) => w.length >= 4);
     // never a file already used, or one whose name gives a different amount
-    const fits = (f) => !usedF.has(f.id) && !commaAmt(f) && (!f.date || days(f.date, l.date) <= 45) && (!f.amts.length || f.amts.some((a) => Math.abs(a - l.out) < 0.005));
+    const fits = (f) => !usedF.has(f.id) && !commaAmt(f) && (!f.date || days(f.date, l.date) <= (f.away ? 10 : 45)) && (!f.amts.length || f.amts.some((a) => Math.abs(a - l.out) < 0.005));
     const byRef = (refs.length && driveFiles.find((f) => fits(f) && refs.some((r) => flat(f).includes(r)))) || (ws.length >= 2 && driveFiles.find((f) => fits(f) && ws.every((w) => String(f.title).toUpperCase().includes(w))));
     if (byRef) { usedF.add(byRef.id); x.driveFile = { id: byRef.id, title: byRef.title, url: byRef.url }; x.driveNew = true; x.byFolder = 'same number'; x.st = 'have'; return x; }
     const rule = al?.status ? null : FOLDER_RULES.find(([re]) => re.test(words));

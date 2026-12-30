@@ -8871,6 +8871,32 @@ async function vatData() {
     if (r && !r.deleted) await db.put('settings', { ...r, note: 'Busbar for an MCB; receipt lost, asking Bellew Electrical Dundalk for a copy (paid on the personal credit card 03/11/2026)' });
     await saveLists({ ownMiss2: true });
   }
+  if (!isOperative() && !lists.ownFound1) {
+    // owner, 30 Dec 2026: the Wesco €898.26 and Bellew €30 receipts (personal credit card, 03/11/2026) were found and filed in
+    // the Nov–Dec Drive folder, so they are no longer held as missing by hand (the file names carry the amounts)
+    for (const [desc, out, note] of [['NAVAN WESCO ELECTRIC NAVAN', 898.26, 'Wesco Navan invoice WNV-SI00054489 (03/11/2026, €898.26) found and filed in the Nov–Dec Drive folder (paid on the personal credit card)'], ['BELLEW ELECTRICAL WHOL DUNDALK', 30, 'Bellew invoice BDLK-SI00040510 (03/11/2026, €30.01; card statement €30.00), busbar for an MCB, found and filed in the Nov–Dec Drive folder (paid on the personal credit card)']]) {
+      const id = lineId({ date: '2026-11-03', desc, out, in: 0 }).replace(/^vatln-/, 'vatwb-');
+      const r = await db.getRaw('settings', id);
+      if (r && !r.deleted && r.hand) await db.put('settings', { ...r, hand: false, status: '', note });
+    }
+    // Thomas Reilly invoice 314 (19/12/2026, €587, St Marys A-224): paid €469.60 on 30/12/2026 = 80 % (20 % RCT €117.40)
+    for (const l of keyLines([{ date: '2026-12-30', desc: 'A-224 TRC INV 314', out: 469.6, in: 0 }])) {
+      if (!(await db.getRaw('settings', l.id))) await db.put('settings', { id: l.id, kind: 'vatLine', date: l.date, desc: l.desc, out: l.out, in: l.in, src: 'csv', file: 'AIB business account, payment 30/12/2026 (owner, 30/12/2026)', period: periodOf(l.date) });
+    }
+    const cur = { ...(lists.vatNotes || {}) };
+    let n6 = String(cur['2026-6'] || '');
+    n6 = n6.split('\n').filter((x) => !/Wesco|Bellew/i.test(x) || !/receipt|lost|asking/i.test(x)).join('\n').trim();
+    n6 += (n6 ? '\n' : '') + '- Wesco Navan WNV-SI00054489 (€898.26) and Bellew Dundalk BDLK-SI00040510 (€30.01, card statement €30.00), both 03/11/2026 on the personal credit card: receipts found and filed.\n- Thomas Reilly (TR Carpentry) invoice 314 (19/12/2026, €587, St Marys A-224): paid €469.60 on 30/12/2026 = 80 %, 20 % RCT €117.40.';
+    cur['2026-6'] = n6;
+    let n5 = String(cur['2026-5'] || '');
+    n5 += (n5.trim() ? '\n' : '') + '- Wesco Navan WNV-SI00053878 (28/10/2026, €868.05): receipt found and filed. Wesco €950.94 (19/10/2026): paper receipt held, photo to add.';
+    cur['2026-5'] = n5.trim();
+    const key = rowKey({ date: '2026-12-30', paid: 469.6, desc: 'A-224 TRC INV 314' });
+    const id = 'spendrow-' + key;
+    const old = (await db.getRaw('settings', id)) || { id, kind: 'spendRow', key, payeeId: 'payee-seed-trc' };
+    if (!old.deleted && !Number(old.gross)) await db.put('settings', { ...old, payeeId: old.payeeId || 'payee-seed-trc', inv: '314', gross: 587, checked: true, note: 'Thomas Reilly (TR Carpentry) invoice 314 (19/12/2026, St Marys A-224) €587; paid €469.60 on 30/12/2026 = 80 % (20 % RCT €117.40). Owner, 30/12/2026.', src: 'Owner, 30/12/2026' });
+    await saveLists({ ownFound1: true, vatNotes: cur });
+  }
   const all = await db.all('settings');
   const stored = all.filter((x) => x.kind === 'vatLine' && !x.deleted);
   // Drive folder lists read on any device (kind 'vatDrive', synced): the web address has no built-in list, so it uses these
@@ -17548,9 +17574,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.158.8';
+const VERSION_TAG = 'app v0.158.9';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT: food payments and the two Wesco payments (19/10, 29/10) recorded as receipts you hold, flagged for the accountant to decide';
+const WHATS_NEW = 'VAT: Wesco, Bellew and Microsoft Excel receipts found and filed; Thomas Reilly 314 payment (€469.60, 30/12) added';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

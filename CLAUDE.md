@@ -3235,4 +3235,14 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   marks them x.food → status 'acct' with FOOD_NOTE (you have the receipt, paper copy; accountant decides if the VAT can be claimed,
   e.g. away from home / hotel). NOCLAIM_REF reworded (accountant decides). ACCT_RULES: Wesco €950.94 (19/10) and €868.05 (29/10) =
   owner holds the receipts (paper), photo to add. Neither Wesco invoice is in Drive or Gmail (the Nov receipts zip is over the 10 MB
-  connector limit, not checked). Missing now: Microsoft Excel €10 ×2, Wesco €898.26, Bellew €30. Live version 1798627679-ac43 (next base_version).
+  connector limit, not checked). Missing now: Microsoft Excel €10 ×2, Wesco €898.26, Bellew €30. Live version 1798627679-ac43.
+- v0.158.9 (30 Dec 2026, owner sent photos / PDFs): filed in the Drive VAT folders and added to private/vat-drive-2026.json: Wesco
+  WNV-SI00053878 28/10 €868.05 (Sept–Oct), Wesco WNV-SI00054489 03/11 €898.26 and Bellew BDLK-SI00040510 03/11 €30.01 (card
+  statement €30.00; both personal credit card, Nov–Dec), Microsoft Excel (Google Play) invoices 9527670231962129-2 / -3 / -4
+  (02/05, 02/06, 02/07, €10). Thomas Reilly invoice 314 (19/12, €587, St Marys A-224) paid €469.60 on 30/12 (20 % RCT €117.40):
+  Drive file renamed with the payment, flag ownFound1 adds the bank line 'A-224 TRC INV 314', the spend row and Sept–Oct / Nov–Dec
+  notes, and clears the two hand-missing own-money lines. Only Wesco €950.94 (19/10) is still a paper receipt to photograph.
+  vat.js matching: a payment with a FOLDER_RULE only takes a file of that rule by amount unless the file names its shop (a Payzone
+  €10 top-up no longer takes the €10 Microsoft invoice); a file is left to another payment of the same amount whose bank line names
+  the shop when this one does not; files from the next / previous period (away) match by number / words only within 10 days.
+  Live version 1798635761-fea5 (next base_version).
