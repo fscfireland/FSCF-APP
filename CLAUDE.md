@@ -3245,4 +3245,17 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   vat.js matching: a payment with a FOLDER_RULE only takes a file of that rule by amount unless the file names its shop (a Payzone
   €10 top-up no longer takes the €10 Microsoft invoice); a file is left to another payment of the same amount whose bank line names
   the shop when this one does not; files from the next / previous period (away) match by number / words only within 10 days.
-  Live version 1798635761-fea5 (next base_version).
+  Live version 1798635761-fea5.
+- v0.159.0 (30 Dec 2026, owner: "a kilometres log separate from the daily checks … beside timesheet, made smaller … auto record my location …
+  collated with the daily checks … a log report"): Home time bar buttons are one row of equal smaller buttons (Switch · Sign out /
+  Sign in · Timesheet · Km log; CSS block v0.159.0). Km log (#tb-km → kmLog in main.js): odometer reading typed (the phone can't read
+  the van; placeholder = last reading), What for (KM_WHY, FSCF practice), note; time, phone location and nearest site within 1 km
+  recorded by itself. Settings rows kind 'kmLog' {vehicleId, reg, at, km, why, note, gps, near, by}; warns if lower than the last
+  reading or 2,500 km more. vehicleData adds them to odos (service-by-km warnings use them) and returns kms. Report (button in the km
+  dialog and van panel › Km report → kmReport / kmReadings): any dates, km log + daily van check mileage (+ Odometer Log sheet,
+  ticked by default, shown once when the app has the same reading that day) → listpdf kmLogPdf (FSCF-HS-03 REV 0, doccontrol
+  'hs-kmlog'): date, time, odometer, km since last, source, location, notes, total → My files › Kilometres log. Tasks: titles typed in
+  the app are saved in CAPITALS (the box showed capitals by CSS but saved what the keyboard typed, so tasks appeared in lower case);
+  task titles no longer keep-case on screen. Receipts filed (Nov–Dec Drive VAT folder, private/vat-drive-2026.json): Wilton Hotel
+  Bray food 03/11/2026 €18.00 (till 160149; the €18 bank line had been matched to the room receipt) and Subway Applegreen Cavan
+  12/11/2026 cash €10.85. GUIDE_REV 180. Live version 1798655847-fdc4 (next base_version).
