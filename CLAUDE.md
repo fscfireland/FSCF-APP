@@ -3133,4 +3133,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - 30 Dec 2026: vat.js ACCT_RULES take an optional 3rd item, a test on the line (date / amount); first use = the Kingscourt Fil €15.99
   line of 27–31/10/2026 is AdBlue (Daybreak receipt, owner), found after the Sept–Oct return: note for the accountant. Entry parking
   tickets with no amount are named "(ENTRY TICKET, NO AMOUNT)"; cash food receipts "(CASH)".
-  Live version 1798618139-3090 (next base_version).
+  Live version 1798618184-522a (next base_version).
