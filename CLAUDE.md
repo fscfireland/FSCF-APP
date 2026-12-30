@@ -3173,4 +3173,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (deposit + balance of the same amount) now covers two payments (Inniskeen PVC 168 €1,000 + €1,000). GUIDE_REV 179.
   Live version 1798622270-528f.
 - 30 Dec 2026: Parrot Embroidery €24.60 (04/03/2026) = balance on invoice 241323 (embroidery upgrade); the invoice email was made a PDF
-  and filed in the Mar–Apr Drive VAT folder, added to private/vat-drive-2026.json. Live version 1798622913-d69e (next base_version).
+  and filed in the Mar–Apr Drive VAT folder, added to private/vat-drive-2026.json. Live version 1798622913-d69e.
+- 30 Dec 2026: Clarkes of Cavan €245.00 (bank 01/07/2026) = invoice 201585 dated 30/06/2026 (mobile tool trolley + hex keys); owner's
+  photo filed in the Jul–Aug Drive VAT folder (ledger date) and added to private/vat-drive-2026.json. Live version 1798623187-dde5 (next base_version).
