@@ -3129,4 +3129,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - 30 Dec 2026: the Claude phone app does not give artifacts Claude (claude.use('sample') = null, no Permissions menu), so receipts are
   not read there. Owner now sends receipt photos in chat: they are turned upright, made PDFs named SUPPLIER - INV - DD-MM-YYYY - TOTAL,
   filed in the period's Drive VAT folder and added to private/vat-drive-2026.json (then rebuild + update). Frazers invoice numbers
-  start "I0" (I01603954). Credit notes are named "… - CREDIT 80,40" (comma, so the app never matches the credit to a payment of that amount). Live version 1798617856-c6f7 (next base_version).
+  start "I0" (I01603954). Credit notes are named "… - CREDIT 80,40" (comma, so the app never matches the credit to a payment of that amount). Live version 1798617990-e1c8 (next base_version).
