@@ -3133,7 +3133,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - 30 Dec 2026: vat.js ACCT_RULES take an optional 3rd item, a test on the line (date / amount); first use = the Kingscourt Fil €15.99
   line of 27–31/10/2026 is AdBlue (Daybreak receipt, owner), found after the Sept–Oct return: note for the accountant. Entry parking
   tickets with no amount are named "(ENTRY TICKET, NO AMOUNT)"; cash food receipts "(CASH)".
-  Live version 1798618395-8708 (next base_version).
+  Live version 1798618630-d6c4 (next base_version).
 - 30 Dec 2026: the owner's MASTERCARD is his PERSONAL card (business card receipts so far are Visa). Anything paid on it = his own
   money; he will send the Mastercard statements (like the Tesco credit card ones) to cross-reference: add the business lines to
   private/card-paid-2026.json (or a second card source) and file business-lines-only extracts per period, as done for Tesco.
