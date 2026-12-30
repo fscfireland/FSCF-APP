@@ -3142,4 +3142,4 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   accountant" (#vp-notes, saved as typed to lists.vatNotes[period], the same notes the Send to the accountant pack prints and
   emails). vatNotesSeed1 (in payeeList) fills 2026-5 and 2026-6 notes from this chat where blank (CRE invoice 7, Würth credit,
   Hoeys two payments, Navan parking 21.5 %, personal Mastercard €0.80, Applegreen card 2855 to confirm, statements end 03/12;
-  Sept–Oct: Thomas Reilly 0 % RCT, AdBlue). GUIDE_REV 178 (text only). Live version 1798619865-f963 (next base_version). McMullen kerosene €540 (05/11) = personal card, heats the office (vatNotesSeed2 adds it to Nov–Dec notes).
+  Sept–Oct: Thomas Reilly 0 % RCT, AdBlue). GUIDE_REV 178 (text only). Live version 1798620117-c594 (next base_version). McMullen kerosene €540 (05/11) = personal card, heats the office (vatNotesSeed2 adds it to Nov–Dec notes).
