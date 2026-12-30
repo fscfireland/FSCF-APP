@@ -3285,4 +3285,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   it (owner's own uploads can't be renamed): matched before the other rules. 26 → 14 missing. Still missing need the owner:
   Radius fuel card monthly invoices (download from Radius Velocity: the "DCI Collection" emails carry no invoice), Vodafone
   direct-debit bills (My Vodafone), Google €10 (03/12), diesel €59.70 (01/05), Castle car park €16 (23/07).
-  Live version 1798665302-b384 (next base_version).
+  Live version 1798665302-b384.
+- v0.159.4 (30 Dec 2026, owner: "find them"): the "D/D FUEL CARD SERV" debits are CIRCLE K (Fuel Card Services Ltd), not
+  Radius: Circle K emails a weekly e-bill from invoices@ebillinvoice.com (subject "Circle K E-Bill", PDF 50173001_FCDS_wkN_Mon_YYYY.pdf,
+  each says which date the SEPA debit collects). Invoices 10894002 (132.93, coll 06/07), 10980954 (97.89, 10/08), 11002475
+  (240.41, 17/08), 11018343 (156.74, 24/08) filed in the Jul–Aug Drive VAT folder and added to private/vat-drive-2026.json.
+  14 → 10 missing. Still missing: D/D VODAFONE IRELAND 140 / 40 / 39.68 / 40 / 40 (a separate Vodafone account set up 17/08/2026,
+  not the mobile bill; no bills in Gmail: My Vodafone), Radius 59.39 (21/12) and 89.07 (30/12) (weekly invoices of Dec not yet
+  downloaded from Radius Velocity), diesel 59.70 (01/05), Castle car park 16 (23/07), Google 10 (03/12): not in Gmail or Drive.
+  Live version 1798674320-1ffc (next base_version).
