@@ -3355,4 +3355,15 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   copies / checked files (new copies added to private/vat-drive-2026.json). vatNotesSeed6: Glass Centre 338783 addressed to
   "Mark Crosby (Masterfire)" (ask for a corrected invoice), FGD pro forma 0% VAT, KCM20, Fieldwire / Certa, Frazers bundles.
   2026 missing = 9. Live version 1798720549-66c7.
-- v0.159.15 (31 Dec 2026): vatNotesSeed7 puts back the Avant Money card line (Wesco / Bellew / Currys laptop €519.98) in the Nov–Dec notes (ownFound1 had removed the whole line). Live version 1798720605-cd4c (next base_version).
+- v0.159.15 (31 Dec 2026): vatNotesSeed7 puts back the Avant Money card line (Wesco / Bellew / Currys laptop €519.98) in the Nov–Dec notes (ownFound1 had removed the whole line). Live version 1798720605-cd4c.
+- v0.159.16 (31 Dec 2026, owner: "unless you see it I haven't got it … every record and file checked"): every 2026 receipt file was
+  opened and checked against its payment. Status 'missing' is now labelled "No receipt available". Food with no file = missing
+  (FOOD_NOTE: photograph the paper receipt), no longer "for the accountant". ACCT_RULES 4th item true (keepMissing) on KSA (no
+  invoice), Wesco €950.94, Photo-Me, SumUp, Centz, phone credit 14/06, Circle K €59.70, Castle car park, Gaffey; a matched file
+  clears such a note. PAY_FILES 6th item: 'acct' (for the accountant, note = how; pro formas KCC €270.60, MAI €1,829.11, Fire
+  Glass Direct €880; Wesco €324.61 vs invoice €445.15; cut-off scans Spar East Wall €6.85, AdBlue €15.99; Payzone €20 19/03
+  not on the bank = entered twice) or 'rcpt' (card slip only: Bridge Hotel €90, Roadstone €20). Payzone files never cover a payment
+  before 18/03/2026 (statement starts then). Drive copies made (private/vat-drive-2026.json): Ariel 78194 with prices, Würth
+  invoice 4140635539 + credit note 5139059350, KCC invoice INV-DU-0043169, eFlow M50 toll 18/03. vatNotesSeed8 = accountant
+  notes per period. 2026: 426 with receipt, 45 no receipt available, 11 for the accountant, 2 card slip only.
+  Live version 1798722859-98d5 (next base_version)
