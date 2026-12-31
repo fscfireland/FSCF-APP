@@ -5121,6 +5121,13 @@ async function payeeList() {
     }
     await saveLists({ vatNotes: cur, vatNotesSeed6: true });
   }
+  if (!lists.vatNotesSeed7) {
+    // ownFound1 removed the whole Avant Money line (it named Wesco / Bellew receipts "still to get"): put the rest back
+    const cur = { ...(lists.vatNotes || {}) };
+    const t = "- Paid on the owner's personal credit card (Avant Money, statement 25/11/2026), owed back to him: Wesco Navan €898.26 (03/11), Bellew Electrical Dundalk €30.00 (03/11), Currys HP laptop + charger €519.98 (19/11, receipt 668493, €97.23 VAT). The other Currys card lines (€715.99, €175.99) are personal.";
+    if (!/Currys HP laptop/.test(String(cur['2026-6'] || ''))) cur['2026-6'] = (String(cur['2026-6'] || '').trim() ? cur['2026-6'].trim() + '\n' : '') + t;
+    await saveLists({ vatNotes: cur, vatNotesSeed7: true });
+  }
   if (!lists.spendSeed6) {
     // owner, 30 Dec 2026: Thomas Reilly was registered at 0 % RCT for invoices 301–303 (paid in full); 20 % from 306 on.
     for (const [date, paid, desc] of ROW_SEED.slice(0, 3)) {
@@ -17716,7 +17723,7 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.159.14';
+const VERSION_TAG = 'app v0.159.15';
 // one line for the "Updated" notice; change it with every release
 const WHATS_NEW = 'VAT: every 2026 receipt match checked by reading each document; wrong matches fixed and notes for the accountant added.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
