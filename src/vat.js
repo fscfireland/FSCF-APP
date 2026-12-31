@@ -282,6 +282,30 @@ export const PAY_FILES = [
   [/LAYDEX/i, 47.85, '1EU2wlOKWOymxjKOq7ejCk5Zv4vOg3-C4', 'Laydex invoice 531525, 05/08/2026, €47.85 (paid 07/09/2026)', '2026-09-07'],
   [/AON11242/i, 2500, '1XPVSIyzKYF0zbnM0G-wD-wsQDF-IyEsY', 'AON invoice AON11242: balance of €2,950'],
   // Microsoft Excel (Google Play, €10 on the 2nd, collected about the 3rd–5th): 5th item = the payment's date; a null file id = still missing
+  // checked by reading each document (31 Dec 2026): a null file id = no receipt found, still missing
+  [/FIELDWIRE/i, 21.25, null, 'Fieldwire upgrade 02/03/2026: no receipt (the Fieldwire receipt in Drive is #201973713-001 for the plan itself, not this upgrade)', '2026-03-02'],
+  [/CERTA/i, 20, null, 'Certa diesel 27/03/2026: no receipt (the Certa slip in Drive is 14/03 €10 unleaded)', '2026-03-27'],
+  [/FRAZER/i, 223.72, '1Tv3TXATWj4omnOl2efOiU2-TDXiE3ZUy', 'Frazers April 2026: invoices I01545568 91.59 + I01547184 11.96 + I01549320 120.17 = 223.72', '2026-05-05'],
+  [/CIRCLE K/i, 1.85, null, 'Water, Circle K 08/05/2026: no receipt', '2026-05-08'],
+  [/FUEL CARD/i, 58.81, '1PhSeQVeJtV0uKNev1Jhvc3g24ngYC3ed', 'Circle K fuel card invoice 10773451 (11/05/2026) €58.81', '2026-05-18'],
+  [/TR CARPENTRY/i, 360, '1XC8OtXbUUhTmjeAWiIe6hUeqLxbiY4rz', 'TR Carpentry invoice 389 €450, paid €360 (20% RCT)', '2026-05-11'],
+  [/TR CARPENTRY/i, 298.4, '1lxLDRJo2rduYd3O0LOZ1585WrL7OTdw0', 'TR Carpentry invoice 387 €373, paid €298.40 (20% RCT)', '2026-05-11'],
+  [/TR CARPENTRY/i, 108, '1sWY392wEHcoAz40Ycvmw2r2NNdJxdeiJ', 'TR Carpentry invoice 395 €135, paid €108 (20% RCT)', '2026-06-12'],
+  [/FIRE GLASS/i, 880, '185kKlYDbs5PmNPgVg8MVZ11rfaP4eB97', 'Fire Glass Direct pro forma S101118 €880 (NI company, 0% VAT; a pro forma, not a VAT invoice)', '2026-05-21'],
+  [/VODAFONE/i, 9.99, null, 'Phone SIM, Vodafone 16/06/2026: no receipt', '2026-06-16'],
+  [/SCREWFIX/i, 16.05, null, 'Screwfix 18/06/2026: no receipt', '2026-06-18'],
+  [/HOPKINS/i, 26.99, '1btIa7xlbv5QLhbf__KDg-YR5t0tb0wOo', 'Hopkins Homevalue receipt €26.99', '2026-07-06'],
+  [/HOPKINS/i, 44.99, '1SiGRxw71Yw_O5VjYn03QPnxRHL6knH_c', 'Hopkins Homevalue receipt €44.99', '2026-07-06'],
+  [/WOODIES/i, 35.98, '1ea8xSBTEy8qm6ODQCkh-ooaE6sJmBWXx', 'Woodies Navan 16/07/2026 €35.98 (brushes)', '2026-07-17'],
+  [/FRAZER/i, 151.05, '1LsIlLKcvrZJO_4XTnbqUQKFJwykUljez', 'Frazers July 2026: invoices I01569414 105.26 + I01574070 45.79 = 151.05', '2026-08-04'],
+  [/EXITEX/i, 95.92, '1bVsXNl_eyspIQ4uimJFCoMuxr7ld__mX', 'Exitex invoice SI-587723, 24/06/2026, €95.92', '2026-08-10'],
+  [/PROLINE/i, 1015.41, '1cgWINpD0unA9JKJQLEjEc2UiXp0pQHyi', 'Proline card payment €1,015.41 on 20/08/2026 (collection note PL75704; shown on the 31/08 statement)', '2026-08-21'],
+  [/KCM20/i, 260.9, null, 'Frazers account KCM20 is Mark\'s personal account, not FSCF: no FSCF invoice for €260.90', '2026-08-27'],
+  [/WOODIES/i, 52.02, '1oR4e44TPFbK5ouq1b3l0AD7yM2hOJ257', 'Woodies Dundalk 28/08/2026 €52.02', '2026-08-31'],
+  [/LIDL/i, 21.96, '1oR4e44TPFbK5ouq1b3l0AD7yM2hOJ257', 'Lidl Castleblayney 28/08/2026 €21.96 (same scan as Woodies Dundalk)', '2026-08-31'],
+  [/ALDI/i, 9.98, '16yGr43Qz90tIgVFJIJk2qRSnvgPcZCZP', 'Aldi 10/08/2026 €9.98 (slip on the scan in Drive)', '2026-08-11'],
+  [/CERTAS/i, 2, null, 'Certas €2 02/10/2026: no receipt', '2026-10-02'],
+  [/OLH/i, 4, null, 'Parking, Our Lady\'s Hospital Navan 11/11/2026: no receipt (the ticket in Drive is from 24/11)', '2026-11-11'],
   [/GOOGLE/i, 10, '18LfcAckSxHzUVplGCVLzp4siVCCNDjRd', 'Google Play invoice 9527670231962129-6, 2 Sept 2026, Microsoft Excel €10', '2026-09-04'],
   [/GOOGLE/i, 10, '1-FyIuoizt4aLDRyWqlcIb7EKQ445s4lU', 'Google Play invoice 9527670231962129-7, 2 Oct 2026, Microsoft Excel €10', '2026-10-05'],
   [/GOOGLE/i, 10, '1oLEb-RSNJCwjLbqLHrtMq6Uq-KM8zHYf', 'Google Play invoice 9527670231962129-8, 2 Nov 2026, Microsoft Excel €10', '2026-11-03'],
@@ -316,9 +340,10 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
       if (r) { usedR.add(r.id); x.rcpts = [r]; x.auto = true; }
     }
     if (x.rcpts.length) { x.st = x.rcpts.some((r) => r.rtype === 'payment') && !x.rcpts.some((r) => r.rtype !== 'payment') ? 'rcpt' : 'have'; return x; }
-    if (l.driveFile) { x.st = 'have'; return x; }
     const pf = PAY_FILES.find(([re, v, , , d]) => re.test(`${l.desc} ${l.tab || ''}`) && Math.abs(v - l.out) < 0.005 && (!d || String(l.date || '').startsWith(d)));
-    if (pf && !pf[2]) { x.st = 'missing'; x.note = [x.note, pf[3]].filter(Boolean).join(' · '); return x; }
+    if (l.driveFile && !(pf && pf[2] !== l.driveFile.id)) { x.st = 'have'; return x; }
+    if (pf && l.driveFile) { x.driveFile = null; x.wasFile = l.driveFile.title || ''; }
+    if (pf && !pf[2]) { x.st = 'missing'; x.fixed = true; x.note = [x.note, pf[3]].filter(Boolean).join(' · '); return x; }
     const pff = pf && driveFiles.find((f) => f.id === pf[2]);
     if (pff) { usedF.add(pff.id); x.driveFile = { id: pff.id, title: pff.title, url: pff.url }; x.driveNew = true; x.byFolder = pf[3]; x.st = 'have'; return x; }
     // a file naming several amounts (one order paid in parts, e.g. "168.45 PAID 83.45 AND 85.00") covers one payment per amount
@@ -368,7 +393,7 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
   for (const [re, fre, k] of COUNT_RULES) {
     const pool = pools[k] ||= driveFiles.filter((f) => !f.away && !usedF.has(f.id) && !f.amts.length && !commaAmt(f) && fre.test(fileText(f)));
     for (const x of out) {
-      if (x.st !== 'missing' || !re.test(`${x.desc} ${x.tab || ''}`)) continue;
+      if (x.st !== 'missing' || x.fixed || !re.test(`${x.desc} ${x.tab || ''}`)) continue;
       const i = pool.findIndex((f) => fileFitsLine(x, f.title, 'count')); if (i < 0) continue;
       const g = pool.splice(i, 1)[0];
       usedF.add(g.id); x.driveFile = { id: g.id, title: g.title, url: g.url }; x.driveNew = true; x.byCount = k; x.st = 'have';
