@@ -64,7 +64,7 @@ export const ACCT_RULES = [
   [/PHONE CREDIT/i, 'Phone credit €20.00 (14/06/2026), paid from your own money: no receipt (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 20) < 0.011],
   [/^DIESEL\b/i, 'Circle K fuel card diesel €59.70, paid from the business account on 01/05/2026: the bank statement shows the payment, no Circle K invoice received for it (owner, 31/12/2026). Circle K can send a copy (info@circlekcard.ie, 091 482900); the accountant decides if the VAT can be claimed', (l) => Math.abs((l.out || 0) - 59.7) < 0.011 && String(l.date || '').startsWith('2026-05-01')],
   [/GOOGLE \*GOOGLE/i, 'Google €10.00 on 03/12/2026: NO RECEIPT YET. Probably the Microsoft Excel subscription (Google Play, 2nd of the month): the receipt is in the personal Gmail', (l) => Math.abs((l.out || 0) - 10) < 0.011 && String(l.date || '').startsWith('2026-12-0'), true],
-  [/CASTLE CAR PAR/i, 'Castle car park €16.00 on 23/07/2026: NO RECEIPT YET (paid by card at the car park; look for the paper ticket)', null, true],
+  [/CASTLE CAR PAR/i, 'Castle car park €16.00 on 23/07/2026: no receipt (owner confirmed 31/12/2026, paid by card at the car park); the bank statement shows the payment, the accountant decides'],
   [/GAFFEY MOTOR/i, 'Gaffey Motor Factors €5.00: bulb for the van, no receipt kept (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 5) < 0.011],
   [/VAN PLY LIN/i, 'Van ply lining €600 paid to Gilmores Kingscourt (Cabra Cars) on the owner\'s Tesco credit card 05/03/2026: it is part of the €7,600 deposit on van invoice 1352 (12/03/2026) = €7,000 paid 11/03 from the business account (owner\'s savings put in as capital) + this €600 (owner, 30/12/2026)'],
   // [pattern, note, optional test on the line (date / amount)]

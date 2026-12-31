@@ -3320,4 +3320,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   uploaded the bills; the mobile is account 1006124773). Bills 5172074811 (€140, paid 17/08), 5176446580 (€40, 14/09), 5180604111
   (€39.68, 16/10), 5184953465 (€40, 16/11), 5189602007 (€40, 14/12) filed in the Drive VAT folders, private/vat-drive-2026.json;
   their ACCT_RULES row removed. 2026 missing = 2 (Castle car park €16 23/07, Google €10 03/12).
-  Live version 1798715687-4cac (next base_version).
+  Live version 1798715687-4cac.
+- v0.159.10 (31 Dec 2026, owner: "castle car park I don't have a receipt for that"): Castle car park €16 (23/07) flagged for the
+  accountant (no receipt, owner confirmed; bank statement only), no longer missing. 2026 missing = 1 (Google €10 03/12).
+  Live version 1798717515-da12 (next base_version).
