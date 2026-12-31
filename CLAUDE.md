@@ -3374,4 +3374,20 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   RECEIPTS ×2, Mar–Apr FOOD RECEIPTS folder) re-read: every receipt on them is already matched; Gmail has no food e-receipts.
   LESSON: Drive also has older receipt trees outside the period folders (RECEIPTS 1sksvvPSev8DU8MK-2aMUfaP8NkiY7PM8, MARCH
   APRIL 2026 SCANNED RECEIPTS copies): search by shop name across all Drive before calling a receipt missing.
-  2026: have 428, no receipt available 44, accountant 11, card slip only 1. Live version 1798723769-4643 (next base_version)
+  2026: have 428, no receipt available 44, accountant 11, card slip only 1. Live version 1798723769-4643
+- v0.159.18 (31 Dec 2026, owner uploaded the other chat's FSCF_RECEIPT_INDEX_2026_DRAFT, FSCF_LEDGER_2026_DRAFT and the
+  accountant pack zip: "review these and cross reference"): all 571 payment lines matched to the app's (570 + Amazon €521.61
+  30/12 not in their ledger). After opening the receipts, the APP WAS WRONG on 11 and they are fixed in vat.js PAY_FILES:
+  Fieldwire €21.25 = receipt #201973713-002 USD 24.95; Port Tunnel €3.50 09/03 = receipt 21239; Certa €20 27/03 = 2096510068
+  (25/03) and 26/03 = 2097510175 (the €10 unleaded 14/03 slip, card 2855, is NOT one of them); Park Rí Kells €59.70 01/05 =
+  202001118726 (30/04, €60.01 less 0.31; the old "Circle K fuel card, no invoice" note removed); truck stop €79.19 = Park Rí
+  13/05; Circle K Trim €4.75 (17/07) and €5.65 (15/07) on CIRCLE K AND DAY BREAK.PDF; TR Carpentry €196.80 = inv 388 €246
+  Bailieborough HC, €344 = 393 €430 15 Abbey Manor, €280 = 394 €350 Tinakisha (app had them shifted); SIM €9.99 = King
+  Communications inv 2962383 16/03 cash (FSCF tab dates it 16/06, typo). THEIR errors: Circle K Cavan / McCormacks €40 swapped,
+  Eurospar / Centra Mell €8.50 swapped, Exitex €165.51 given a Frazers invoice, Microsoft €22 (16/11, 16/12) given Google Play /
+  Amazon files, Woodies Dundalk €52.02 given Foys €1.10, Circle K e-bills as zip / Payzone statements a period out; 20 lines
+  ticked YES with "no file / no document"; their missing list (pack file 05) names 17 payments whose receipts are in their own
+  index (Spar East Wall ×9, Braeside ×2, Scotch Hall, Watters €26, Centra Mell, Sweet Life, Aldi, Lidl) and leaves out real
+  ones. ROS answers their open RCT points: 25/06 €213.80 = RCT May; 17/07 €277 = VAT May–Jun (not RCT); 25/09 €1,402 = RCT Aug
+  €198 ×2 + VAT Jul–Aug €1,006, €198 refunded 30/09; 30/12 €3,212.40 = RCT Nov return. 2026: have 435, missing 37.
+  Live version 1798724530-4e3e (next base_version)
