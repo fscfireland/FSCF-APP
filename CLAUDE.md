@@ -3404,4 +3404,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   shed; vatNotesSeed10 Nov–Dec accountant note. Computer count: 481 payments need a receipt, 443 have a document, 35 no receipt,
   3 flagged for the accountant with no receipt (van ply €600, Payzone €20 19/03 entered twice, Chadwicks €904.65 Proline paid twice).
   RULE: every total given to the owner is added by the computer, never by hand (owner was rightly upset at an adding mistake).
-  Live version 1798727682-92b5 (next base_version)
+  Live version 1798727682-92b5
+- v0.159.22 (31 Dec 2026, owner): FSCF tab row 54 "PAYZONE APP PARKING" €20 (19/03) was the same money as rows 68 / 69 (two Payzone
+  €10 top-ups on the bank). main.js NOT_BANK / notBank leaves it out of VAT (also any ledger row with no amount); the PAY_FILES
+  'acct' row and the accountant note removed (owner: Fiona has not seen the app, no flag needed; vatNotesSeed11 strips it).
+  vat.js: a payment checked by hand (PAY_FILES) no longer shows "was matched to …, which does not fit" for an older automatic
+  match (Fire Glass Direct €880 showed it against the quotation DDOP-001 A-044 FIRST GLASS DIRECT.PDF). INVOICES AND QUOTES REV 93
+  (private/, from REV 92): row 54 amount 0, note, receipt N/A; LibreOffice recalc vs REV 92: only the €20 and what follows from it
+  changes (March subtotal 9,829.86 → 9,809.86, expenses 168,335.75 → 168,315.75, TAX 2026 tab). Computer count: 480 need a receipt,
+  35 none (€3,010.83). Live version 1798728461-aeb5 (next base_version)

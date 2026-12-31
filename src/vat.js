@@ -293,7 +293,6 @@ export const PAY_FILES = [
   [/SCREWFIX/i, 11.95, '1UoIkEwvXqMhs4PTdS3IWUm8efO1A4TgH', 'Screwfix invoice N2739434410, 17/06/2026, €11.95 (same scan as invoice N27394381880 €16.05)', '2026-06-18'],
   [/HOEYS/i, 164.94, '1wHPKCeNHDDceNlfi73P0eahhOI7915Us', 'Hoeys DIY invoice 550803 (10/11/2026) €730.65 = €565.71 paid 30/10 + €164.94 paid 09/11', '2026-11-10'],
   [/M50 TOLL|EFLOW/i, 4.9, '1POW4U5DuI1Cfc7tTQpg7AZENRWkkGPzs', 'eFlow M50 toll payment 1085259704, 18/03/2026, €4.90', '2026-03-19'],
-  [/PAYZONE APP PARKING/i, 20, null, 'Payzone €20 on 19/03/2026: not on the business bank statement. That day the bank shows only eFlow €4.90 and two Payzone top-ups of €10 (their own lines), so this looks like the same €20 entered twice in the FSCF tab – for the accountant', '2026-03-19', 'acct'],
   [/ROAD TOLL/i, 3.5, '1Taaza6eJo1jE4z-FMwtas7hs58GkGFEE', 'Dublin Port Tunnel receipt 21239, 09/03/2026, €3.50 by card', '2026-03-09'],
   [/MALDRON/i, 165, null, 'Maldron Hotel Limerick €165 (14/05/2026): only the booking confirmation is in Drive, no hotel receipt / VAT invoice', '2026-05-14'],
   [/TRUCK STOP/i, 79.19, '1ASVDczzxzKM1pQMev1CV303wMJYO9Ka9', 'Park Rí Kells receipt 2041570020, 13/05/2026, diesel €79.19, Visa Debit', '2026-05-14'],
@@ -371,7 +370,8 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     if (x.rcpts.length) { x.st = x.rcpts.some((r) => r.rtype === 'payment') && !x.rcpts.some((r) => r.rtype !== 'payment') ? 'rcpt' : 'have'; return x; }
     const pf = PAY_FILES.find(([re, v, , , d]) => re.test(`${l.desc} ${l.tab || ''}`) && Math.abs(v - l.out) < 0.005 && (!d || String(l.date || '').startsWith(d)));
     if (l.driveFile && !(pf && pf[2] !== l.driveFile.id)) { x.st = 'have'; return x; }
-    if (pf && l.driveFile) { x.driveFile = null; x.wasFile = l.driveFile.title || ''; }
+    // a payment checked by hand (PAY_FILES) shows only its own file: the older automatic match is not worth mentioning
+    if (pf) { x.wasFile = ''; if (l.driveFile) x.driveFile = null; }
     if (pf && pf[5] === 'acct') { x.pfMode = 'acct'; x.fixed = true; x.st = 'acct'; x.acctNote = pf[3]; const ff = pf[2] && driveFiles.find((f) => f.id === pf[2]); if (ff) x.driveFile = { id: ff.id, title: ff.title, url: ff.url }; return x; }
     if (pf && !pf[2]) { x.st = 'missing'; x.fixed = true; x.note = [x.note, pf[3]].filter(Boolean).join(' · '); return x; }
     const pff = pf && driveFiles.find((f) => f.id === pf[2]);

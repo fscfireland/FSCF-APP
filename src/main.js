@@ -5128,6 +5128,12 @@ async function payeeList() {
     if (!/Currys HP laptop/.test(String(cur['2026-6'] || ''))) cur['2026-6'] = (String(cur['2026-6'] || '').trim() ? cur['2026-6'].trim() + '\n' : '') + t;
     await saveLists({ vatNotes: cur, vatNotesSeed7: true });
   }
+  if (!lists.vatNotesSeed11) {
+    // owner, 31 Dec 2026: Payzone €20 (19/03) fixed on the FSCF tab, no note for the accountant
+    const cur = { ...(lists.vatNotes || {}) };
+    if (cur['2026-2']) cur['2026-2'] = String(cur['2026-2']).split('\n').filter((l) => !/Payzone €20 line/.test(l)).join('\n');
+    await saveLists({ vatNotes: cur, vatNotesSeed11: true });
+  }
   if (!lists.vatNotesSeed10) {
     // owner, 31 Dec 2026: Amazon €227.20 (23/11) personal, treated as drawings like KCM20 and the shed
     const cur = { ...(lists.vatNotes || {}) };
@@ -5146,7 +5152,7 @@ async function payeeList() {
     // full file-by-file check of every 2026 receipt (31 Dec 2026): points for the accountant, per period
     const cur = { ...(lists.vatNotes || {}) };
     const add = {
-      '2026-2': "- 19/03/2026: the FSCF tab has a Payzone €20 line that is not on the business bank statement (that day the bank shows eFlow €4.90 and two Payzone €10 top-ups, which are their own lines): looks like the same €20 entered twice.\n- Roadstone van weigh €20 (16/03): card slip only, no VAT invoice.",
+      '2026-2': "- Roadstone van weigh €20 (16/03): card slip only, no VAT invoice.",
       '2026-3': "- Fire Glass Direct €880 (21/05): pro forma S101118 only (NI company, 0% VAT), not a VAT invoice.\n- Maldron Hotel Limerick €165 (14/05): booking confirmation only, no hotel receipt.",
       '2026-4': "- KCC €270.60 (17/08): pro forma EST-DU-0019699 only, not a VAT invoice; VAT invoice asked for.\n- Spar East Wall €6.85 (19/08): total cut off on the receipt scan.",
       '2026-5': "- Wesco invoice WNV-SI00053152 is €445.15 but the card slip and the bank show €324.61 (23/10); the other €120.54 is not on the business bank statement.\n- Gilmores Kingscourt service invoice 6WI03574 is €242.62; €240.00 was paid (22/09).\n- Bridge Hotel Arklow €90 (06/10): card slip only, no hotel bill.\n- AdBlue Daybreak Kingscourt €15.99 (27/10): receipt photo has the amount cut off.",
@@ -9084,7 +9090,7 @@ async function vatData() {
   try {
     const book = await quoteBook();
     own = new Map((book?.ownFunded || []).map((o) => [o.row, o]));
-    wb = keyLines((book?.ledgerRows || []).filter((r) => r.date >= '2000').map((r) => ({ date: r.date, desc: r.desc, out: Math.round((r.paid || 0) * 100) / 100, in: Math.round((r.credit || 0) * 100) / 100, tab: [r.sub || r.cat, r.ref, r.note].filter(Boolean).join(' · '), cat: r.cat || '', row: r.row })))
+    wb = keyLines((book?.ledgerRows || []).filter((r) => r.date >= '2000' && !notBank(r)).map((r) => ({ date: r.date, desc: r.desc, out: Math.round((r.paid || 0) * 100) / 100, in: Math.round((r.credit || 0) * 100) / 100, tab: [r.sub || r.cat, r.ref, r.note].filter(Boolean).join(' · '), cat: r.cat || '', row: r.row })))
       .map((l) => ({ ...l, id: l.id.replace(/^vatln-/, 'vatwb-'), kind: 'vatLine', src: 'wb', file: book.sourceName || 'workbook', period: periodOf(l.date) }));
   } catch { /* no workbook */ }
   const byId = new Map(stored.map((x) => [x.id, x]));
@@ -9148,6 +9154,9 @@ async function vatData() {
 // owner, 31 Dec 2026: private payments that should not have come from the business account = drawings
 const PRIVATE_DRAWS = [[/KCM20/i, 260.9, '2026-08-27'], [/(^|[^A-Z])SHED\b/i, 150, '2026-08-11'], [/AMAZON/i, 227.2, '2026-11-23']];
 const privateDraw = (l) => PRIVATE_DRAWS.some(([re, amt, d]) => re.test(l.desc || '') && Math.abs((+l.out || 0) - amt) < 0.005 && String(l.date || '').slice(0, 10) === d);
+// owner, 31 Dec 2026: FSCF tab lines that are not bank payments (the same money already on other lines), left out of VAT
+const NOT_BANK = [[/PAYZONE APP PARKING/i, 20, '2026-03-19']];
+const notBank = (r) => (!r.paid && !r.credit) || NOT_BANK.some(([re, amt, d]) => re.test(r.desc || '') && Math.abs((+r.paid || 0) - amt) < 0.005 && String(r.date || '').slice(0, 10) === d);
 const isDrawing = (l) => !l.vatKeep && (privateDraw(l) || /^EQUITY/i.test(l.cat || '') || /CAPITAL\/DRAWINGS|CAPITAL INVESTMENT/i.test(l.tab || '') || /\bWAGES?\b|DRAWINGS|MONIES (RETUR|INVEST)|CAPITAL (MOVEMENT|INVESTMENT)/i.test(l.desc || ''));
 const vatDrive = () => lists.vatDrive || {};
 const vatFolderId = (key) => vatDrive()[key] || VAT_FOLDERS_2026[key] || '';
@@ -17753,9 +17762,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.159.21';
+const VERSION_TAG = 'app v0.159.22';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT: Amazon €227.20 (23/11, personal) moved to drawings.';
+const WHATS_NEW = 'VAT: the Payzone €20 parking line of 19/03 (same money as the two €10 top-ups) is no longer counted; payments checked by hand no longer say an old match "does not fit".';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
