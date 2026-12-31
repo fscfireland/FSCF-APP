@@ -56,12 +56,12 @@ export const ACCT_RULES = [
   [/WESCO/i, 'Wesco Navan: you have this receipt (paper copy, not yet in Drive). Add a photo of it when you can', (l) => Math.abs((l.out || 0) - 950.94) < 0.005],
   [/\bKSA\b/i, 'Accountant\'s fees (KSA): no receipt or invoice received – for the accountant'],
   [/(^|[^A-Z])SHED\b/i, 'Shed: should not have been paid from this account – for the accountant'],
-  [/CHADWICKS/i, 'Proline paid twice: €904.65 was also paid on 02/10/2026 for the same September account; the second payment (29/10/2026) is a credit with Proline (owner, 23/12/2026) – for the accountant', (l) => Math.abs((l.out || 0) - 904.65) < 0.005],
+  [/CHADWICKS/i, 'Proline paid twice: €904.65 was also paid on 02/10/2026 for the same September account; the second payment (29/10/2026) is a credit with Proline (owner, 23/12/2026) – for the accountant', (l) => Math.abs((l.out || 0) - 904.65) < 0.005, false, true],
   [/AMAZON/i, 'Amazon €227.20 (23/11/2026): a personal purchase that should not have been paid from the business account (owner, 30/12/2026) – for the accountant', (l) => Math.abs((l.out || 0) - 227.2) < 0.005 && /^2026-11-2[0-6]/.test(l.date || '')],
   [/PHOTO ?ME/i, 'Photo-Me booth: ID badge photo for work, no receipt from the machine (owner, 24/12/2026)'],
   [/SUMUP \*?SMART/i, 'SumUp *Smart €18.00 (31/08/2026): food from a shop in Rathdrum, no receipt kept (owner, 30/12/2026); VAT on food is not normally claimed', (l) => Math.abs((l.out || 0) - 18) < 0.011],
   [/CENTZ/i, 'Centz Stores €4.99 (23/03/2026): receipt lost, no copy (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 4.99) < 0.011],
-  [/PHONE CREDIT/i, 'Phone credit €20.00 (14/06/2026), paid from your own money: no receipt (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 20) < 0.011],
+  [/PHONE CREDIT/i, 'Phone credit €20.00 (14/06/2026), paid from your own money: no receipt (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 20) < 0.011 && String(l.date || '').startsWith('2026-06-14')],
   [/^DIESEL\b/i, 'Circle K fuel card diesel €59.70, paid from the business account on 01/05/2026: the bank statement shows the payment, no Circle K invoice received for it (owner, 31/12/2026). Circle K can send a copy (info@circlekcard.ie, 091 482900); the accountant decides if the VAT can be claimed', (l) => Math.abs((l.out || 0) - 59.7) < 0.011 && String(l.date || '').startsWith('2026-05-01')],
   [/CASTLE CAR PAR/i, 'Castle car park €16.00 on 23/07/2026: no receipt (owner confirmed 31/12/2026, paid by card at the car park); the bank statement shows the payment, the accountant decides'],
   [/GAFFEY MOTOR/i, 'Gaffey Motor Factors €5.00: bulb for the van, no receipt kept (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 5) < 0.011],
@@ -71,6 +71,8 @@ export const ACCT_RULES = [
 ];
 // A rule with a 4th item true keeps the payment counted as MISSING (no receipt yet), with its note shown (owner, 31/12/2026).
 export const keepMissing = (l) => !l.acct && !!(ACCT_RULES.find(([re, , ok]) => re.test(`${l.desc} ${l.tab || ''}`) && (!ok || ok(l))) || [])[3];
+// a 5th item true: the payment goes to the accountant even when a receipt matched (e.g. a supplier paid twice: the invoice covers only one)
+const acctForce = (l) => !!(ACCT_RULES.find(([re, , ok]) => re.test(`${l.desc} ${l.tab || ''}`) && (!ok || ok(l))) || [])[4];
 export const acctNote = (l) => (l.acct ? (l.acctNote || 'Flagged for the accountant') : (ACCT_RULES.find(([re, , ok]) => re.test(`${l.desc} ${l.tab || ''}`) && (!ok || ok(l))) || [])[1] || '');
 
 // Bank names that are not the supplier's name (found 23 Dec 2026), and payments with no VAT to claim.
@@ -168,7 +170,11 @@ export function nameFacts(title) {
   const dm = /(\d{1,2})[-.](\d{1,2})[-.](20\d{2})/.exec(t) || null;
   const di = /(20\d{2})-(\d{2})-(\d{2})/.exec(t);
   const date = dm ? `${dm[3]}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}` : di ? `${di[1]}-${di[2]}-${di[3]}` : '';
-  return { amts, date };
+  // "PAID 10-07" / "PAID ON 24-11" (no year): the payment date, year taken from the file date
+  const pm = /PAID(?: ON)? (\d{1,2})-(\d{1,2})(?![-\d])/i.exec(t);
+  let paid = '';
+  if (pm && date) { let y = Number(date.slice(0, 4)); if (Number(pm[2]) < Number(date.slice(5, 7))) y += 1; paid = `${y}-${pm[2].padStart(2, '0')}-${pm[1].padStart(2, '0')}`; }
+  return { amts, date, paid };
 }
 // Supplier / category words → the Drive files that hold their invoices (file name or folder name), checked
 // against the owner's 2026 VAT folders on 23 Dec 2026: most receipts are filed by supplier or by type
@@ -272,6 +278,8 @@ const storedOk = (l) => !l.driveFile || !(l.byFolder || l.byCount) || fileFitsLi
 export const PAY_FILES = [
   [/FRAZER/i, 732.96, '1OtGPspT6wBmCI2_4Gswwmi4rqPDg3TFs', 'Frazers: the 6 invoices of 14–30 Oct 2026 add up to 732.96'],
   [/WURTH|WÜRTH/i, 334.26, '1eONpulpq8sCbNOL0lKjpnFQOf4WvEEha', 'Würth invoice 4140635539 (02/07/2026) €360.09 less credit note 5139059350 €25.83'],
+  [/CRAFTED/i, 8.6, '1jG7vWijtDO1AJ-_77IIKYyoMoCHS3BcW', 'Crafted, Applegreen M1 Lusk North, 09/03/2026, €8.60 (till receipt 247630)', '2026-03-09'],
+  [/LAYDEX/i, 47.85, '1EU2wlOKWOymxjKOq7ejCk5Zv4vOg3-C4', 'Laydex invoice 531525, 05/08/2026, €47.85 (paid 07/09/2026)', '2026-09-07'],
   [/AON11242/i, 2500, '1XPVSIyzKYF0zbnM0G-wD-wsQDF-IyEsY', 'AON invoice AON11242: balance of €2,950'],
   // Microsoft Excel (Google Play, €10 on the 2nd, collected about the 3rd–5th): 5th item = the payment's date; a null file id = still missing
   [/GOOGLE/i, 10, '18LfcAckSxHzUVplGCVLzp4siVCCNDjRd', 'Google Play invoice 9527670231962129-6, 2 Sept 2026, Microsoft Excel €10', '2026-09-04'],
@@ -281,6 +289,9 @@ export const PAY_FILES = [
 ];
 export function matchLines(lines, rcpts, driveFiles = [], own = []) {
   driveFiles = driveFiles.filter((f) => !SPLIT_FILES.has(f.id));
+  // the same receipt filed twice (a copy, or "(COPY)") counts once, so a second copy can't cover another payment
+  const seenT = new Set(); const normT = (t) => String(t || '').toUpperCase().replace(/\s*\(COPY\)/g, '').replace(/\s+/g, ' ').trim();
+  driveFiles = driveFiles.filter((f) => { const k = normT(f.title); if (seenT.has(k)) return false; seenT.add(k); return true; });
   lines = lines.map((l) => (storedOk(l) ? l : { ...l, driveFile: null, byFolder: '', byCount: '', wasFile: l.driveFile?.title || '' }));
   const usedR = new Set(); const usedF = new Set(); const doneL = new Set();
   const byLine = {};
@@ -317,12 +328,17 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     // a file naming the shop on the bank line comes first
     const w1 = cleanDesc(l.desc).toUpperCase().split(/[^A-Z]+/).filter((w) => w.length >= 4);
     const wm = (d, f) => cleanDesc(d).toUpperCase().split(/[^A-Z]+/).filter((w) => w.length >= 4).some((w) => String(f.title).toUpperCase().includes(w));
-    const near = (f) => (w1.some((w) => String(f.title).toUpperCase().includes(w)) ? 0 : 1000) + (f.date ? days(f.date, l.date) : 99);
+    const fd = (f) => f.paid || f.date;
+    const named = (f) => w1.some((w) => String(f.title).toUpperCase().includes(w));
+    const near = (f) => (named(f) ? 0 : 1000) + (fd(f) ? days(fd(f), l.date) : 99);
+    // (31/12/2026: a €20 van weigh receipt had covered a phone top-up 19 days earlier) a file that doesn't name the shop on the
+    // bank line must be dated within 10 days; one that says when it was paid must be within 5 days of that
+    const inWin = (f) => (f.paid ? days(f.paid, l.date) <= 5 : !f.date || days(f.date, l.date) <= (named(f) || new RegExp(`PAID ${l.out.toFixed(2)}`).test(f.title) ? 45 : 10));
     // a payment with its own folder rule (Payzone, Circle K…) only takes a file of that rule by amount
     const fr = FOLDER_RULES.find((r) => r[0].test(l.desc));
-    const f = driveFiles.filter((f) => (!fr || fr[1].test(f.title) || wm(l.desc, f)) && !usedF.has(f.id) && !usedF.has(amtKey(f)) && f.amts.some((a) => Math.abs(a - l.out) < 0.005) && (!f.date || days(f.date, l.date) <= 45))
+    const f = driveFiles.filter((f) => (!fr || fr[1].test(f.title) || wm(l.desc, f)) && !usedF.has(f.id) && !usedF.has(amtKey(f)) && f.amts.some((a) => Math.abs(a - l.out) < 0.005) && inWin(f))
       .sort((a, b) => near(a) - near(b))
-      .find((f) => !lines.some((o) => o !== l && !o.driveFile && !doneL.has(o) && Math.abs((o.out || 0) - l.out) < 0.005 && ((f.date && days(o.date, f.date) + 1 < days(l.date, f.date))
+      .find((f) => !lines.some((o) => o !== l && !o.driveFile && !doneL.has(o) && Math.abs((o.out || 0) - l.out) < 0.005 && ((fd(f) && days(o.date, fd(f)) + 1 < days(l.date, fd(f)))
         // or one whose bank line names the shop in the file name when this one does not (a €10 phone top-up never takes the €10 Microsoft invoice)
         || (!wm(l.desc, f) && wm(o.desc, f) && (!f.date || days(o.date, f.date) <= 45)))));
     if (f) { doneL.add(l); usedF.add(amtKey(f)); x.driveFile = { id: f.id, title: f.title, url: f.url }; x.driveNew = true; x.st = 'have'; return x; }
@@ -361,7 +377,7 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
   // food / subsistence with no receipt file: the owner has the receipts (paper); the accountant decides whether VAT can be claimed
   for (const x of out) if (x.st === 'missing' && NOCLAIM.test(`${x.desc} ${x.tab || ''}`)) x.food = true;
   // flagged for the accountant: highlighted whatever its receipt state; a missing one is not counted as missing
-  for (const x of out) { if (!x.out) continue; x.acctNote = acctNote(x) || (x.food ? FOOD_NOTE : ''); if (x.acctNote && keepMissing(x) && !['have', 'novat', 'in'].includes(x.st)) { x.note = [x.note, x.acctNote].filter(Boolean).join(' · '); x.acctNote = ''; } else if (x.acctNote && (x.st === 'missing' || x.st === 'rcpt')) x.st = 'acct'; }
+  for (const x of out) { if (!x.out) continue; x.acctNote = acctNote(x) || (x.food ? FOOD_NOTE : ''); if (x.acctNote && keepMissing(x) && !['have', 'novat', 'in'].includes(x.st)) { x.note = [x.note, x.acctNote].filter(Boolean).join(' · '); x.acctNote = ''; } else if (x.acctNote && (x.st === 'missing' || x.st === 'rcpt' || (x.st === 'have' && acctForce(x)))) { if (x.st === 'have') x.driveFile = null; x.st = 'acct'; } }
   return out;
 }
 
