@@ -5128,6 +5128,19 @@ async function payeeList() {
     if (!/Currys HP laptop/.test(String(cur['2026-6'] || ''))) cur['2026-6'] = (String(cur['2026-6'] || '').trim() ? cur['2026-6'].trim() + '\n' : '') + t;
     await saveLists({ vatNotes: cur, vatNotesSeed7: true });
   }
+  if (!lists.vatNotesSeed8) {
+    // full file-by-file check of every 2026 receipt (31 Dec 2026): points for the accountant, per period
+    const cur = { ...(lists.vatNotes || {}) };
+    const add = {
+      '2026-2': "- 19/03/2026: the FSCF tab has a Payzone €20 line that is not on the business bank statement (that day the bank shows eFlow €4.90 and two Payzone €10 top-ups, which are their own lines): looks like the same €20 entered twice.\n- Roadstone van weigh €20 (16/03): card slip only, no VAT invoice.",
+      '2026-3': "- Fire Glass Direct €880 (21/05): pro forma S101118 only (NI company, 0% VAT), not a VAT invoice.\n- Maldron Hotel Limerick €165 (14/05): booking confirmation only, no hotel receipt.",
+      '2026-4': "- KCC €270.60 (17/08): pro forma EST-DU-0019699 only, not a VAT invoice; VAT invoice asked for.\n- Spar East Wall €6.85 (19/08): total cut off on the receipt scan.",
+      '2026-5': "- Wesco invoice WNV-SI00053152 is €445.15 but the card slip and the bank show €324.61 (23/10); the other €120.54 is not on the business bank statement.\n- Gilmores Kingscourt service invoice 6WI03574 is €242.62; €240.00 was paid (22/09).\n- Bridge Hotel Arklow €90 (06/10): card slip only, no hotel bill.\n- AdBlue Daybreak Kingscourt €15.99 (27/10): receipt photo has the amount cut off.",
+      '2026-6': "- Mooney Architectural Ironmongery €1,829.11 (11/11): quotation 23049 only, not a VAT invoice.\n- Würth invoice 4140635539 €360.09 less credit note 5139059350 €25.83 = €334.26 paid 06/11 (both in Drive).",
+    };
+    for (const [k, t] of Object.entries(add)) if (!String(cur[k] || '').includes(t.slice(2, 40))) cur[k] = (String(cur[k] || '').trim() ? cur[k].trim() + '\n' : '') + t;
+    await saveLists({ vatNotes: cur, vatNotesSeed8: true });
+  }
   if (!lists.spendSeed6) {
     // owner, 30 Dec 2026: Thomas Reilly was registered at 0 % RCT for invoices 301–303 (paid in full); 20 % from 306 on.
     for (const [date, paid, desc] of ROW_SEED.slice(0, 3)) {
@@ -17723,9 +17736,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.159.15';
+const VERSION_TAG = 'app v0.159.16';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT: every 2026 receipt match checked by reading each document; wrong matches fixed and notes for the accountant added.';
+const WHATS_NEW = 'VAT receipts: every 2026 receipt checked by opening it. A payment with no receipt seen now shows as No receipt available (food included); pro formas and card slips are marked.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

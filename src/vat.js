@@ -42,7 +42,7 @@ export const nextPeriod = (k) => { const [y, p] = k.split('-').map(Number); retu
 export const VAT_STATUS = {
   have: ['Invoice / receipt', 'ok'],
   rcpt: ['Payment receipt only', 'warn'],
-  missing: ['Missing', 'bad'],
+  missing: ['No receipt available', 'bad'],
   novat: ['No VAT charged', 'grey'],
   personal: ['Personal', 'grey'],
   noclaim: ['No VAT to claim (food / hotel)', 'grey'],
@@ -53,18 +53,18 @@ export const VAT_STATUS = {
 // payments flagged for the accountant to deal with (owner, 23 Dec 2026): [bank words, note]. The owner can flag any
 // other payment in its dialog (line.acct).
 export const ACCT_RULES = [
-  [/WESCO/i, 'Wesco Navan: you have this receipt (paper copy, not yet in Drive). Add a photo of it when you can', (l) => Math.abs((l.out || 0) - 950.94) < 0.005],
-  [/\bKSA\b/i, 'Accountant\'s fees (KSA): no receipt or invoice received – for the accountant'],
+  [/WESCO/i, 'Wesco Navan €950.94 (19/10/2026): no receipt in Drive. You said you have the paper receipt: photograph it to clear this', (l) => Math.abs((l.out || 0) - 950.94) < 0.005, true],
+  [/\bKSA\b/i, 'Accountant\'s fees (KSA): no KSA invoice in Drive for this payment – ask KSA for it', null, true],
   [/(^|[^A-Z])SHED\b/i, 'Shed: should not have been paid from this account – for the accountant'],
   [/CHADWICKS/i, 'Proline paid twice: €904.65 was also paid on 02/10/2026 for the same September account; the second payment (29/10/2026) is a credit with Proline (owner, 23/12/2026) – for the accountant', (l) => Math.abs((l.out || 0) - 904.65) < 0.005, false, true],
   [/AMAZON/i, 'Amazon €227.20 (23/11/2026): a personal purchase that should not have been paid from the business account (owner, 30/12/2026) – for the accountant', (l) => Math.abs((l.out || 0) - 227.2) < 0.005 && /^2026-11-2[0-6]/.test(l.date || '')],
-  [/PHOTO ?ME/i, 'Photo-Me booth: ID badge photo for work, no receipt from the machine (owner, 24/12/2026)'],
-  [/SUMUP \*?SMART/i, 'SumUp *Smart €18.00 (31/08/2026): food from a shop in Rathdrum, no receipt kept (owner, 30/12/2026); VAT on food is not normally claimed', (l) => Math.abs((l.out || 0) - 18) < 0.011],
-  [/CENTZ/i, 'Centz Stores €4.99 (23/03/2026): receipt lost, no copy (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 4.99) < 0.011],
-  [/PHONE CREDIT/i, 'Phone credit €20.00 (14/06/2026), paid from your own money: no receipt (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 20) < 0.011 && String(l.date || '').startsWith('2026-06-14')],
-  [/^DIESEL\b/i, 'Circle K fuel card diesel €59.70, paid from the business account on 01/05/2026: the bank statement shows the payment, no Circle K invoice received for it (owner, 31/12/2026). Circle K can send a copy (info@circlekcard.ie, 091 482900); the accountant decides if the VAT can be claimed', (l) => Math.abs((l.out || 0) - 59.7) < 0.011 && String(l.date || '').startsWith('2026-05-01')],
-  [/CASTLE CAR PAR/i, 'Castle car park €16.00 on 23/07/2026: no receipt (owner confirmed 31/12/2026, paid by card at the car park); the bank statement shows the payment, the accountant decides'],
-  [/GAFFEY MOTOR/i, 'Gaffey Motor Factors €5.00: bulb for the van, no receipt kept (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 5) < 0.011],
+  [/PHOTO ?ME/i, 'Photo-Me booth: ID badge photo for work, no receipt from the machine (owner, 24/12/2026)', null, true],
+  [/SUMUP \*?SMART/i, 'SumUp *Smart €18.00 (31/08/2026): food from a shop in Rathdrum, no receipt kept (owner, 30/12/2026); VAT on food is not normally claimed', (l) => Math.abs((l.out || 0) - 18) < 0.011, true],
+  [/CENTZ/i, 'Centz Stores €4.99 (23/03/2026): receipt lost, no copy (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 4.99) < 0.011, true],
+  [/PHONE CREDIT/i, 'Phone credit €20.00 (14/06/2026), paid from your own money: no receipt (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 20) < 0.011 && String(l.date || '').startsWith('2026-06-14'), true],
+  [/^DIESEL\b/i, 'Circle K fuel card diesel €59.70, paid from the business account on 01/05/2026: the bank statement shows the payment, no Circle K invoice received for it (owner, 31/12/2026). Circle K can send a copy (info@circlekcard.ie, 091 482900); the accountant decides if the VAT can be claimed', (l) => Math.abs((l.out || 0) - 59.7) < 0.011 && String(l.date || '').startsWith('2026-05-01'), true],
+  [/CASTLE CAR PAR/i, 'Castle car park €16.00 on 23/07/2026: no receipt (owner confirmed 31/12/2026, paid by card at the car park); the bank statement shows the payment, the accountant decides', null, true],
+  [/GAFFEY MOTOR/i, 'Gaffey Motor Factors €5.00: bulb for the van, no receipt kept (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 5) < 0.011, true],
   [/VAN PLY LIN/i, 'Van ply lining €600 paid to Gilmores Kingscourt (Cabra Cars) on the owner\'s Tesco credit card 05/03/2026: it is part of the €7,600 deposit on van invoice 1352 (12/03/2026) = €7,000 paid 11/03 from the business account (owner\'s savings put in as capital) + this €600 (owner, 30/12/2026)'],
   // [pattern, note, optional test on the line (date / amount)]
   [/KINGSCOURT FIL/i, 'AdBlue 5 L for the van (Daybreak Kingscourt receipt 101003175664, 27/10/2026, €15.99 incl. €2.99 VAT), not diesel: receipt found after the Sept–Oct return was sent, so the VAT can go in the next return (owner, 30/12/2026)', (l) => Math.abs((Number(l.out) || 0) - 15.99) < 0.005 && /^2026-10-2[6-9]|^2026-10-3/.test(l.date || '')],
@@ -243,7 +243,7 @@ const COUNT_RULES = [
 // s.60(2)(a)(i)): such a payment with no receipt is not "missing" for VAT (keep receipts for income tax).
 const NOCLAIM = /FOOD|SUBSISTENCE|ACCOMMODATION|HOTEL|LUNCH|SUBWAY|MCDONALDS|SUPERMACS|KFC|PIZZA|COSTA|COFFEE/i;
 export const NOCLAIM_REF = 'Food, drink and hotel receipts: your accountant decides whether the VAT can be claimed (for example when working away from home), VAT Consolidation Act 2010, s.60(2)(a)(i), to be confirmed with your accountant. Keep every receipt.';
-export const FOOD_NOTE = 'Food / subsistence: you have the receipt (paper copy, not yet in Drive). Accountant to decide if the VAT can be claimed (e.g. working away from home or in a hotel)';
+export const FOOD_NOTE = 'Food / subsistence: no receipt in Drive (owner, 31/12/2026: not seen = not got). Photograph the paper receipt if you have it';
 const fileText = (f) => `${f.title || ''} ${f.path || ''}`;
 // an amount written with a comma ("CASH 5,20", "CREDIT 80,40") is a receipt that is not a bank payment: never matched
 const commaAmt = (f) => /\d,\d{2}\b/.test(f.title || '');
@@ -277,7 +277,7 @@ const storedOk = (l) => !l.driveFile || !(l.byFolder || l.byCount) || fileFitsLi
 // [bank words, amount, Drive file id, how]
 export const PAY_FILES = [
   [/FRAZER/i, 732.96, '1OtGPspT6wBmCI2_4Gswwmi4rqPDg3TFs', 'Frazers: the 6 invoices of 14–30 Oct 2026 add up to 732.96'],
-  [/WURTH|WÜRTH/i, 334.26, '1eONpulpq8sCbNOL0lKjpnFQOf4WvEEha', 'Würth invoice 4140635539 (02/07/2026) €360.09 less credit note 5139059350 €25.83'],
+  [/WURTH|WÜRTH/i, 334.26, '1rNvqKEGeCo4s0kQYFl5QgPbdcx8NDtZD', 'Würth invoice 4140635539 (02/07/2026) €360.09 less credit note 5139059350 €25.83'],
   [/CRAFTED/i, 8.6, '1jG7vWijtDO1AJ-_77IIKYyoMoCHS3BcW', 'Crafted, Applegreen M1 Lusk North, 09/03/2026, €8.60 (till receipt 247630)', '2026-03-09'],
   [/LAYDEX/i, 47.85, '1EU2wlOKWOymxjKOq7ejCk5Zv4vOg3-C4', 'Laydex invoice 531525, 05/08/2026, €47.85 (paid 07/09/2026)', '2026-09-07'],
   [/AON11242/i, 2500, '1XPVSIyzKYF0zbnM0G-wD-wsQDF-IyEsY', 'AON invoice AON11242: balance of €2,950'],
@@ -287,13 +287,34 @@ export const PAY_FILES = [
   [/CERTA/i, 20, null, 'Certa diesel 27/03/2026: no receipt (the Certa slip in Drive is 14/03 €10 unleaded)', '2026-03-27'],
   [/FRAZER/i, 223.72, '1Tv3TXATWj4omnOl2efOiU2-TDXiE3ZUy', 'Frazers April 2026: invoices I01545568 91.59 + I01547184 11.96 + I01549320 120.17 = 223.72', '2026-05-05'],
   [/CIRCLE K/i, 1.85, null, 'Water, Circle K 08/05/2026: no receipt', '2026-05-08'],
+  // checked file by file 31/12/2026 (owner: "unless you see it I haven't got it"); 6th item 'acct' = for the accountant, 'rcpt' = card slip only
+  [/PARROT/i, 146.37, '1pRG2LfgqX3ESPEdc6d7lIFjOh-zTubo6', 'Parrot Embroidery invoice 241323 shows "Already paid 146.37" (order 03/03/2026)', '2026-03-03'],
+  [/PARROT/i, 24.6, '1pRG2LfgqX3ESPEdc6d7lIFjOh-zTubo6', 'Parrot Embroidery invoice 241323: balance €24.60 for the embroidery upgrade', '2026-03-04'],
+  [/SCREWFIX/i, 11.95, '1UoIkEwvXqMhs4PTdS3IWUm8efO1A4TgH', 'Screwfix invoice N2739434410, 17/06/2026, €11.95 (same scan as invoice N27394381880 €16.05)', '2026-06-18'],
+  [/HOEYS/i, 164.94, '1wHPKCeNHDDceNlfi73P0eahhOI7915Us', 'Hoeys DIY invoice 550803 (10/11/2026) €730.65 = €565.71 paid 30/10 + €164.94 paid 09/11', '2026-11-10'],
+  [/M50 TOLL|EFLOW/i, 4.9, '1POW4U5DuI1Cfc7tTQpg7AZENRWkkGPzs', 'eFlow M50 toll payment 1085259704, 18/03/2026, €4.90', '2026-03-19'],
+  [/PAYZONE APP PARKING/i, 20, null, 'Payzone €20 on 19/03/2026: not on the business bank statement. That day the bank shows only eFlow €4.90 and two Payzone top-ups of €10 (their own lines), so this looks like the same €20 entered twice in the FSCF tab – for the accountant', '2026-03-19', 'acct'],
+  [/ROAD TOLL/i, 3.5, null, 'Road toll €3.50 on 09/03/2026: no receipt (the Payzone statement starts on 18/03/2026)', '2026-03-09'],
+  [/MALDRON/i, 165, null, 'Maldron Hotel Limerick €165 (14/05/2026): only the booking confirmation is in Drive, no hotel receipt / VAT invoice', '2026-05-14'],
+  [/TRUCK STOP/i, 79.19, null, 'Truck stop diesel €79.19 (14/05/2026): not on the scan it was linked to, no receipt found in Drive', '2026-05-14'],
+  [/SPAR EAST WALL/i, 6.85, '1-xPcprQ_mklc57agwQENDiIHD3uDcvgw', 'Spar East Wall 19/08/2026: receipt in Drive but its total is cut off on the scan and the items seen do not add up to €6.85. Retake the photo if you still have it – for the accountant', '2026-08-20', 'acct'],
+  [/KINGSCOURT FIL/i, 15.99, '1mj_7bd0pHTVnr27kmDoKUTk_66CWZP64', 'AdBlue, Daybreak Kingscourt 27/10/2026: receipt in Drive but the amount is cut off in the photo. Retake the photo if you still have it; found after the Sept–Oct return was sent – for the accountant', null, 'acct'],
+  [/BRIDGE HOTEL/i, 90, '1UWZVaxHJglvZO-Qu6x4SC4ra84TpECzk', 'Bridge Hotel Arklow €90 (06/10/2026): card slip only, no hotel bill / VAT invoice found', '2026-10-08', 'rcpt'],
+  [/ROADSTONE/i, 20, '11xO_hg74zJlgBEVtxuT7f-DynELk3lPn', 'Roadstone van weigh €20 (16/03/2026): card slip only, no VAT invoice', '2026-03-16', 'rcpt'],
+  [/HOEYS/i, 565.71, '1wHPKCeNHDDceNlfi73P0eahhOI7915Us', 'Hoeys DIY invoice 550803 (10/11/2026) €730.65 = €565.71 paid 30/10 + €164.94 paid 09/11 (the other Hoeys file is only a payment email)', '2026-11-02'],
+  [/WESCO/i, 324.61, '1wnvmFd6ebv93L8SOj70oSZ8cVhi3DPkp', 'Wesco invoice WNV-SI00053152 is €445.15 but the card slip and the bank show €324.61; the other €120.54 is not on the business bank statement – for the accountant', '2026-10-23', 'acct'],
+  [/KCC/i, 270.6, '1DIufN6z0cAUFKKWylatajcH9i1tBpmyE', 'KCC €270.60 (17/08/2026): pro forma EST-DU-0019699 only, not a VAT invoice; no KCC invoice for it found. Ask KCC for the VAT invoice – for the accountant', '2026-08-17', 'acct'],
+  [/KCC/i, 84.87, '1ALCKwknJNsfkBySLazM1e_l5bPoNMtzU', 'KCC VAT invoice INV-DU-0043169, 28/09/2026, €84.87 (pro forma EST-DU-0020302 paid 25/09)', '2026-09-25'],
+  [/MAI INV|MOONEY/i, 1829.11, '1OTtTlbn-x9HFylJxStf93lsxOVP0cT7E', 'Mooney Architectural Ironmongery €1,829.11 (11/11/2026): quotation 23049 only, not a VAT invoice. Ask MAI for the VAT invoice – for the accountant', '2026-11-11', 'acct'],
+  [/ARIEL/i, 582.92, '1daL91CcKV9rq3921m7Tl9UcyqlCQ6MUr', 'Ariel Door Gears invoice 78194 as emailed, with prices (the photo filed before shows no prices)', '2026-09-01'],
+
   [/FUEL CARD/i, 58.81, '1PhSeQVeJtV0uKNev1Jhvc3g24ngYC3ed', 'Circle K fuel card invoice 10773451 (11/05/2026) €58.81', '2026-05-18'],
   [/TR CARPENTRY/i, 360, '1XC8OtXbUUhTmjeAWiIe6hUeqLxbiY4rz', 'TR Carpentry invoice 389 €450, paid €360 (20% RCT)', '2026-05-11'],
   [/TR CARPENTRY/i, 298.4, '1lxLDRJo2rduYd3O0LOZ1585WrL7OTdw0', 'TR Carpentry invoice 387 €373, paid €298.40 (20% RCT)', '2026-05-11'],
   [/TR CARPENTRY/i, 108, '1sWY392wEHcoAz40Ycvmw2r2NNdJxdeiJ', 'TR Carpentry invoice 395 €135, paid €108 (20% RCT)', '2026-06-12'],
-  [/FIRE GLASS/i, 880, '185kKlYDbs5PmNPgVg8MVZ11rfaP4eB97', 'Fire Glass Direct pro forma S101118 €880 (NI company, 0% VAT; a pro forma, not a VAT invoice)', '2026-05-21'],
+  [/FIRE GLASS/i, 880, '185kKlYDbs5PmNPgVg8MVZ11rfaP4eB97', 'Fire Glass Direct €880 (21/05/2026): pro forma S101118 only (NI company, 0% VAT), not a VAT invoice. Ask them for the invoice – for the accountant', '2026-05-21', 'acct'],
   [/VODAFONE/i, 9.99, null, 'Phone SIM, Vodafone 16/06/2026: no receipt', '2026-06-16'],
-  [/SCREWFIX/i, 16.05, null, 'Screwfix 18/06/2026: no receipt', '2026-06-18'],
+  [/SCREWFIX/i, 16.05, '1UoIkEwvXqMhs4PTdS3IWUm8efO1A4TgH', 'Screwfix invoice N27394381880, 17/06/2026, €16.05 (on the same scan as invoice N2739434410 €11.95)', '2026-06-18'],
   [/HOPKINS/i, 26.99, '1btIa7xlbv5QLhbf__KDg-YR5t0tb0wOo', 'Hopkins Homevalue receipt €26.99', '2026-07-06'],
   [/HOPKINS/i, 44.99, '1SiGRxw71Yw_O5VjYn03QPnxRHL6knH_c', 'Hopkins Homevalue receipt €44.99', '2026-07-06'],
   [/WOODIES/i, 35.98, '1ea8xSBTEy8qm6ODQCkh-ooaE6sJmBWXx', 'Woodies Navan 16/07/2026 €35.98 (brushes)', '2026-07-17'],
@@ -343,9 +364,10 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     const pf = PAY_FILES.find(([re, v, , , d]) => re.test(`${l.desc} ${l.tab || ''}`) && Math.abs(v - l.out) < 0.005 && (!d || String(l.date || '').startsWith(d)));
     if (l.driveFile && !(pf && pf[2] !== l.driveFile.id)) { x.st = 'have'; return x; }
     if (pf && l.driveFile) { x.driveFile = null; x.wasFile = l.driveFile.title || ''; }
+    if (pf && pf[5] === 'acct') { x.pfMode = 'acct'; x.fixed = true; x.st = 'acct'; x.acctNote = pf[3]; const ff = pf[2] && driveFiles.find((f) => f.id === pf[2]); if (ff) x.driveFile = { id: ff.id, title: ff.title, url: ff.url }; return x; }
     if (pf && !pf[2]) { x.st = 'missing'; x.fixed = true; x.note = [x.note, pf[3]].filter(Boolean).join(' · '); return x; }
     const pff = pf && driveFiles.find((f) => f.id === pf[2]);
-    if (pff) { usedF.add(pff.id); x.driveFile = { id: pff.id, title: pff.title, url: pff.url }; x.driveNew = true; x.byFolder = pf[3]; x.st = 'have'; return x; }
+    if (pff) { usedF.add(pff.id); x.driveFile = { id: pff.id, title: pff.title, url: pff.url }; x.driveNew = true; x.byFolder = pf[3]; x.st = 'have'; if (pf[5] === 'rcpt') { x.st = 'rcpt'; x.pfMode = 'rcpt'; x.note = [x.note, pf[3]].filter(Boolean).join(' · '); } return x; }
     // a file naming several amounts (one order paid in parts, e.g. "168.45 PAID 83.45 AND 85.00") covers one payment per amount
     // the same amount named twice (deposit and balance of one invoice, e.g. "PAID 1000.00 ON 24-11 + BALANCE 1000.00 ON 16-12") covers two payments
     const amtKey = (f) => { if (f.amts.length < 2) return f.id; const n = f.amts.filter((a) => Math.abs(a - l.out) < 0.005).length; for (let i = 0; i < n; i++) { const k = `${f.id}:${l.out.toFixed(2)}${i ? '#' + i : ''}`; if (!usedF.has(k)) return k; } return `${f.id}:${l.out.toFixed(2)}`; };
@@ -379,7 +401,7 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     if (byRef) { usedF.add(byRef.id); x.driveFile = { id: byRef.id, title: byRef.title, url: byRef.url }; x.driveNew = true; x.byFolder = 'same number'; x.st = 'have'; return x; }
     const rule = al?.status ? null : FOLDER_RULES.find(([re]) => re.test(words));
     if (rule) {
-      const cand = driveFiles.filter((f) => (!f.away || rule[3]) && rule[1].test(fileText(f)) && !commaAmt(f));
+      const cand = driveFiles.filter((f) => (!f.away || rule[3]) && !(/PAYZONE/i.test(f.title) && String(l.date || '') < '2026-03-18') && rule[1].test(fileText(f)) && !commaAmt(f));
       const fkey = (f) => (f.amts.length >= 2 ? amtKey(f) : f.id);
       const g = cand.filter((f) => fileFitsLine(l, f.title, 'folder') && (BUNDLE.test(f.title) || (!usedF.has(f.id) && !usedF.has(fkey(f)))) && (!f.date || days(f.date, l.date) <= 45))
         .sort((a, b) => (a.date ? days(a.date, l.date) : 99) - (b.date ? days(b.date, l.date) : 99))[0];
@@ -402,7 +424,7 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
   // food / subsistence with no receipt file: the owner has the receipts (paper); the accountant decides whether VAT can be claimed
   for (const x of out) if (x.st === 'missing' && NOCLAIM.test(`${x.desc} ${x.tab || ''}`)) x.food = true;
   // flagged for the accountant: highlighted whatever its receipt state; a missing one is not counted as missing
-  for (const x of out) { if (!x.out) continue; x.acctNote = acctNote(x) || (x.food ? FOOD_NOTE : ''); if (x.acctNote && keepMissing(x) && !['have', 'novat', 'in'].includes(x.st)) { x.note = [x.note, x.acctNote].filter(Boolean).join(' · '); x.acctNote = ''; } else if (x.acctNote && (x.st === 'missing' || x.st === 'rcpt' || (x.st === 'have' && acctForce(x)))) { if (x.st === 'have') x.driveFile = null; x.st = 'acct'; } }
+  for (const x of out) { if (!x.out) continue; if (x.pfMode) continue; x.acctNote = acctNote(x) || (x.food ? FOOD_NOTE : ''); if (x.acctNote && x.st === 'have' && keepMissing(x)) { x.acctNote = ''; continue; } if (x.acctNote && (keepMissing(x) || (x.food && !acctNote(x))) && !['have', 'novat', 'in'].includes(x.st)) { x.note = [x.note, x.acctNote].filter(Boolean).join(' · '); x.acctNote = ''; } else if (x.acctNote && (x.st === 'missing' || x.st === 'rcpt' || (x.st === 'have' && acctForce(x)))) { if (x.st === 'have') x.driveFile = null; x.st = 'acct'; } }
   return out;
 }
 
