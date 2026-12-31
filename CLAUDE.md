@@ -3310,4 +3310,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   after that read show missing. vatNeedsDrive(y, maxH): banner when not signed in to Google now after 1 h (was 12 h); signed in,
   every Drive VAT folder is read once per app session (maxH 0). RULE: after filing receipts, tell the owner the web address
   needs Google sign-in to see them (Claude link has them built in after an update).
-  Live version 1798675479-038b (next base_version).
+  Live version 1798675479-038b.
+- v0.159.8 (31 Dec 2026, owner: "if you have not got a receipt how is it not classed as missing"): RULE: a payment with no receipt
+  is MISSING. Only the owner decides that a bank statement line stands in for a receipt (he did so for Circle K €59.70 01/05).
+  vat.js keepMissing: an ACCT_RULES row with a 4th item true keeps the line missing and puts its note in x.note (Vodafone Ireland
+  D/Ds, Google €10 03/12, Castle car park €16 23/07). 2026 missing = 7.
+  Live version 1798675848-721b (next base_version).

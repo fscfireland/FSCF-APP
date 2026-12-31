@@ -63,14 +63,16 @@ export const ACCT_RULES = [
   [/CENTZ/i, 'Centz Stores €4.99 (23/03/2026): receipt lost, no copy (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 4.99) < 0.011],
   [/PHONE CREDIT/i, 'Phone credit €20.00 (14/06/2026), paid from your own money: no receipt (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 20) < 0.011],
   [/^DIESEL\b/i, 'Circle K fuel card diesel €59.70, paid from the business account on 01/05/2026: the bank statement shows the payment, no Circle K invoice received for it (owner, 31/12/2026). Circle K can send a copy (info@circlekcard.ie, 091 482900); the accountant decides if the VAT can be claimed', (l) => Math.abs((l.out || 0) - 59.7) < 0.011 && String(l.date || '').startsWith('2026-05-01')],
-  [/D\/D VODAFONE IRE/i, 'Vodafone Ireland direct debit (separate account from the mobile, set up 17/08/2026): the bank statement shows the payment; no bill in email or Drive (owner to download from My Vodafone if the VAT is to be claimed; accountant decides)'],
-  [/GOOGLE \*GOOGLE/i, 'Google €10.00 on 03/12/2026: the bank statement shows the payment; no Google receipt found in email (accountant decides)', (l) => Math.abs((l.out || 0) - 10) < 0.011 && String(l.date || '').startsWith('2026-12-0')],
-  [/CASTLE CAR PAR/i, 'Castle car park €16.00 on 23/07/2026: the bank statement shows the payment; no ticket kept (accountant decides)'],
+  [/D\/D VODAFONE IRE/i, 'Vodafone Ireland direct debit (separate account from the mobile, set up 17/08/2026): the bank statement shows the payment; NO BILL YET: download it from My Vodafone (the bank statement only shows the payment)', null, true],
+  [/GOOGLE \*GOOGLE/i, 'Google €10.00 on 03/12/2026: NO RECEIPT YET. Probably the Microsoft Excel subscription (Google Play, 2nd of the month): the receipt is in the personal Gmail', (l) => Math.abs((l.out || 0) - 10) < 0.011 && String(l.date || '').startsWith('2026-12-0'), true],
+  [/CASTLE CAR PAR/i, 'Castle car park €16.00 on 23/07/2026: NO RECEIPT YET (paid by card at the car park; look for the paper ticket)', null, true],
   [/GAFFEY MOTOR/i, 'Gaffey Motor Factors €5.00: bulb for the van, no receipt kept (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 5) < 0.011],
   [/VAN PLY LIN/i, 'Van ply lining €600 paid to Gilmores Kingscourt (Cabra Cars) on the owner\'s Tesco credit card 05/03/2026: it is part of the €7,600 deposit on van invoice 1352 (12/03/2026) = €7,000 paid 11/03 from the business account (owner\'s savings put in as capital) + this €600 (owner, 30/12/2026)'],
   // [pattern, note, optional test on the line (date / amount)]
   [/KINGSCOURT FIL/i, 'AdBlue 5 L for the van (Daybreak Kingscourt receipt 101003175664, 27/10/2026, €15.99 incl. €2.99 VAT), not diesel: receipt found after the Sept–Oct return was sent, so the VAT can go in the next return (owner, 30/12/2026)', (l) => Math.abs((Number(l.out) || 0) - 15.99) < 0.005 && /^2026-10-2[6-9]|^2026-10-3/.test(l.date || '')],
 ];
+// A rule with a 4th item true keeps the payment counted as MISSING (no receipt yet), with its note shown (owner, 31/12/2026).
+export const keepMissing = (l) => !l.acct && !!(ACCT_RULES.find(([re, , ok]) => re.test(`${l.desc} ${l.tab || ''}`) && (!ok || ok(l))) || [])[3];
 export const acctNote = (l) => (l.acct ? (l.acctNote || 'Flagged for the accountant') : (ACCT_RULES.find(([re, , ok]) => re.test(`${l.desc} ${l.tab || ''}`) && (!ok || ok(l))) || [])[1] || '');
 
 // Bank names that are not the supplier's name (found 23 Dec 2026), and payments with no VAT to claim.
@@ -355,7 +357,7 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
   // food / subsistence with no receipt file: the owner has the receipts (paper); the accountant decides whether VAT can be claimed
   for (const x of out) if (x.st === 'missing' && NOCLAIM.test(`${x.desc} ${x.tab || ''}`)) x.food = true;
   // flagged for the accountant: highlighted whatever its receipt state; a missing one is not counted as missing
-  for (const x of out) { if (!x.out) continue; x.acctNote = acctNote(x) || (x.food ? FOOD_NOTE : ''); if (x.acctNote && (x.st === 'missing' || x.st === 'rcpt')) x.st = 'acct'; }
+  for (const x of out) { if (!x.out) continue; x.acctNote = acctNote(x) || (x.food ? FOOD_NOTE : ''); if (x.acctNote && keepMissing(x) && !['have', 'novat', 'in'].includes(x.st)) { x.note = [x.note, x.acctNote].filter(Boolean).join(' · '); x.acctNote = ''; } else if (x.acctNote && (x.st === 'missing' || x.st === 'rcpt')) x.st = 'acct'; }
   return out;
 }
 
