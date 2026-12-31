@@ -3354,4 +3354,5 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   scan), Fire Glass Direct pro forma 880, TR 387 / 389 / 395, Hopkins 26.99 / 44.99, Aldi 9.98, Circle K 10773451 58.81 = named
   copies / checked files (new copies added to private/vat-drive-2026.json). vatNotesSeed6: Glass Centre 338783 addressed to
   "Mark Crosby (Masterfire)" (ask for a corrected invoice), FGD pro forma 0% VAT, KCM20, Fieldwire / Certa, Frazers bundles.
-  2026 missing = 9. Live version 1798720549-66c7 (next base_version).
+  2026 missing = 9. Live version 1798720549-66c7.
+- v0.159.15 (31 Dec 2026): vatNotesSeed7 puts back the Avant Money card line (Wesco / Bellew / Currys laptop €519.98) in the Nov–Dec notes (ownFound1 had removed the whole line). Live version 1798720605-cd4c (next base_version).
