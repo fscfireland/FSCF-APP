@@ -3331,4 +3331,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   been wrongly ticked off with Claude Pro / Parrot files; the Drive file "GOOGLE PLAY - PARROT EMBROIDERY ORDER 241323 (SEPT-OCT)" is a
   Parrot order page (SPLIT_FILES, never matched). vatNotesSeed5: Google Play invoices' "Bill to" address is wrong (accountant notes,
   periods 3–6). Checked 31/12/2026: every file in private/vat-drive-2026.json is in Drive, none trashed. 2026 missing = 2.
-  Live version 1798717899-ef70 (next base_version).
+  Live version 1798717899-ef70.
+- v0.159.12 (31 Dec 2026): owner sent Google Play invoices 9527670231962129-6 / -7 / -8 (Microsoft Excel €10, 02/09, 02/10, 02/11/2026):
+  filed in Sept–Oct (18LfcAckSxHzUVplGCVLzp4siVCCNDjRd, 1-FyIuoizt4aLDRyWqlcIb7EKQ445s4lU) and Nov–Dec (1oLEb-RSNJCwjLbqLHrtMq6Uq-KM8zHYf)
+  Drive VAT folders; PAY_FILES rows point to them. 2026 missing = 0.
+  Live version 1798717976-2014 (next base_version).

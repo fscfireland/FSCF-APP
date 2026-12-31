@@ -274,9 +274,9 @@ export const PAY_FILES = [
   [/WURTH|WÜRTH/i, 334.26, '1eONpulpq8sCbNOL0lKjpnFQOf4WvEEha', 'Würth invoice 4140635539 (02/07/2026) €360.09 less credit note 5139059350 €25.83'],
   [/AON11242/i, 2500, '1XPVSIyzKYF0zbnM0G-wD-wsQDF-IyEsY', 'AON invoice AON11242: balance of €2,950'],
   // Microsoft Excel (Google Play, €10 on the 2nd, collected about the 3rd–5th): 5th item = the payment's date; a null file id = still missing
-  [/GOOGLE/i, 10, '19RI3zi26GPclugr2cV3o5F7Aw90-gX9g', 'Google Play receipt 2 Sept 2026, Microsoft Excel €10', '2026-09-04'],
-  [/GOOGLE/i, 10, null, 'Microsoft Excel (Google Play) receipt of 2 Oct 2026 not in Drive: it goes to the personal Gmail, forward it', '2026-10-05'],
-  [/GOOGLE/i, 10, null, 'Microsoft Excel (Google Play) receipt of 2 Nov 2026 not in Drive: it goes to the personal Gmail, forward it', '2026-11-03'],
+  [/GOOGLE/i, 10, '18LfcAckSxHzUVplGCVLzp4siVCCNDjRd', 'Google Play invoice 9527670231962129-6, 2 Sept 2026, Microsoft Excel €10', '2026-09-04'],
+  [/GOOGLE/i, 10, '1-FyIuoizt4aLDRyWqlcIb7EKQ445s4lU', 'Google Play invoice 9527670231962129-7, 2 Oct 2026, Microsoft Excel €10', '2026-10-05'],
+  [/GOOGLE/i, 10, '1oLEb-RSNJCwjLbqLHrtMq6Uq-KM8zHYf', 'Google Play invoice 9527670231962129-8, 2 Nov 2026, Microsoft Excel €10', '2026-11-03'],
   [/GOOGLE/i, 10, '1fZQscm2t6nEMw2eG4lGFCagWtN7F-qHJ', 'Google Play invoice 9527670231962129-9, 2 Dec 2026, Microsoft Excel €10', '2026-12-03'],
 ];
 export function matchLines(lines, rcpts, driveFiles = [], own = []) {
