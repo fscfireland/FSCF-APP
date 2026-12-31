@@ -3399,4 +3399,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   PRIVATE_DRAWS [regex, amount, date] → isDrawing: *MOBI KCM20 €260.90 (27/08) and *MOBI SHED €150 (11/08) are drawings (out of the
   VAT periods, on the Wages & drawings page; "Put back in VAT" still works). vatNotesSeed9 adds a Jul–Aug accountant note. 2026
   no receipt = 35 (the other chat's 39 less Aldi €9.98 (receipt found), van ply €600 (Cabra invoice, accountant), shed, KCM20).
-  Live version 1798726870-3f49 (next base_version)
+  Live version 1798726870-3f49
+- v0.159.21 (31 Dec 2026, owner: "yes"): Amazon €227.20 (23/11/2026, personal) added to PRIVATE_DRAWS = drawings like KCM20 and the
+  shed; vatNotesSeed10 Nov–Dec accountant note. Computer count: 481 payments need a receipt, 444 have a document, 35 no receipt,
+  3 flagged for the accountant with no receipt (van ply €600, Payzone €20 19/03 entered twice, Chadwicks €904.65 Proline paid twice).
+  RULE: every total given to the owner is added by the computer, never by hand (owner was rightly upset at an adding mistake).
+  Live version 1798727682-92b5 (next base_version)
