@@ -9569,7 +9569,7 @@ async function pickReceiptPhotos(after, opts = {}) {
   if (inp._live) inp._live(); else inp.click();
 }
 // a year whose Drive folder lists are neither built in nor saved within the last 12 hours
-const vatNeedsDrive = (y) => [1, 2, 3, 4, 5, 6].map((p) => `${y}-${p}`).some((k) => vatFolderId(k) && !(VAT_DRIVE_2026[k] || []).length && !(state.vatStore?.[k] && Date.now() - Date.parse(state.vatStore[k].at || 0) < 12 * 3600e3));
+const vatNeedsDrive = (y, maxH = 1) => [1, 2, 3, 4, 5, 6].map((p) => `${y}-${p}`).some((k) => vatFolderId(k) && !(VAT_DRIVE_2026[k] || []).length && !(state.vatStore?.[k] && Date.now() - Date.parse(state.vatStore[k].at || 0) < maxH * 3600e3));
 const vatWebNote = (y) => (googleHere() && !googleState().signedIn && vatNeedsDrive(y) ? `<div class="warn-box">${icon("info")} <span>Receipts saved in your Google Drive VAT folders only show here once the app has read them. Sign in with Google and it reads every folder (about a minute).</span></div><div class="row-btns"><button type="button" class="btn primary" id="vat-gsign">${icon('cloud')} Sign in with Google and read Drive</button></div>` : '');
 // ---------- Fuel log (owner, 27 Dec 2026): fills from Radius / Circle K invoices, pump receipts and the Odometer Log
 // in Drive, fills added by hand, and fuel use worked out (fuel.js). Owner only (kinds 'fuel', 'odo', 'fuelDocs'). ----------
@@ -10042,7 +10042,7 @@ async function renderVat() {
   };
   if ($('#vat-gsign')) $('#vat-gsign').onclick = () => { googleSignIn(); const t = setInterval(() => { if (googleState().signedIn) { clearInterval(t); checkAll(false); } }, 1000); setTimeout(() => clearInterval(t), 120000); };
   // web address signed in to Google: read every folder of the year once per session, so receipts show as they do in the Claude app
-  if (vatNeedsDrive(y) && googleHere() && googleState().signedIn && !(state.vatAutoAll ||= {})[y]) { state.vatAutoAll[y] = true; checkAll(true); }
+  if (vatNeedsDrive(y, 0) && googleHere() && googleState().signedIn && !(state.vatAutoAll ||= {})[y]) { state.vatAutoAll[y] = true; checkAll(true); }
   $('#vat-csv').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const ps = await loadBankCsv(f); if (ps?.length) { state.vatY = Number(ps[ps.length - 1].slice(0, 4)); go({ view: 'vatPeriod', vatP: ps[ps.length - 1] }); } };
 }
 // the period's Google Drive folder: 2026 folders are known; later years are made on first use
@@ -17691,9 +17691,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.159.6';
+const VERSION_TAG = 'app v0.159.7';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT: Radius December invoices found; Vodafone, Google and car park payments counted from the bank statement, flagged for the accountant. Nothing missing for 2026';
+const WHATS_NEW = 'VAT on the web address: reads your Drive VAT folders fresh every time you open it signed in to Google, so receipts filed today show at once';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

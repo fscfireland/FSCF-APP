@@ -3304,4 +3304,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   28/12): named copies filed in Nov–Dec. LESSON: search Drive by the payment amount / invoice number (fullText) before calling
   anything missing. Vodafone Ireland D/Ds (140/40/39.68/40/40, account set up 17/08), Google €10 03/12, Castle car park €16 23/07:
   no document in email or Drive → vat.js ACCT_RULES "bank statement shows the payment, accountant decides". 2026 missing = 0.
-  Live version 1798675409-8889 (next base_version).
+  Live version 1798675409-8889.
+- v0.159.7 (31 Dec 2026, owner: McCormacks €170 08/04 "missing" on his screen; the Claude-link build shows it matched): the WEB
+  ADDRESS build has no built-in Drive list (private file), so it only knows files from its last live Drive read; files filed
+  after that read show missing. vatNeedsDrive(y, maxH): banner when not signed in to Google now after 1 h (was 12 h); signed in,
+  every Drive VAT folder is read once per app session (maxH 0). RULE: after filing receipts, tell the owner the web address
+  needs Google sign-in to see them (Claude link has them built in after an update).
+  Live version 1798675479-038b (next base_version).
