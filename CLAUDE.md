@@ -3390,4 +3390,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   index (Spar East Wall ×9, Braeside ×2, Scotch Hall, Watters €26, Centra Mell, Sweet Life, Aldi, Lidl) and leaves out real
   ones. ROS answers their open RCT points: 25/06 €213.80 = RCT May; 17/07 €277 = VAT May–Jun (not RCT); 25/09 €1,402 = RCT Aug
   €198 ×2 + VAT Jul–Aug €1,006, €198 refunded 30/09; 30/12 €3,212.40 = RCT Nov return. 2026: have 435, missing 37.
-  Live version 1798724530-4e3e (next base_version)
+  Live version 1798724530-4e3e
+- v0.159.19 (31 Dec 2026, owner compared the other chat's 39 "no receipt" lines with the app's 37): KSA Shiels invoice 5683
+  (24/02/2026, €153.75, registration with Revenue for income tax / VAT / RCT) is in Drive (110n0wF7WzhXIolbA75aaeNsUBFncsxGm,
+  "KSA INVOICE 5683.PDF"): PAY_FILES row, added to private/vat-drive-2026.json. Aldi €9.98 (11/08) checked: the Aldi Brews Hill
+  slip 10/08/26 €9.98 IS on WOODIES TOOL BOXES.PDF (the other chat had it as no receipt). 2026 missing = 36. Live version 1798726672-bdad (next base_version)

@@ -17736,9 +17736,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.159.18';
+const VERSION_TAG = 'app v0.159.19';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT receipts: 11 payments corrected after a cross-check with the accountant pack (Fieldwire, Port Tunnel, Certa ×2, Park Rí ×2, Circle K Trim, TR Carpentry 388 / 393 / 394, SIM pack).';
+const WHATS_NEW = 'VAT receipts: KSA invoice 5683 (€153.75, 24/02) found in Drive and matched.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

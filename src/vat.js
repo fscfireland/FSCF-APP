@@ -331,6 +331,7 @@ export const PAY_FILES = [
   [/KCM20/i, 260.9, null, 'Frazers account KCM20 is Mark\'s personal account, not FSCF: no FSCF invoice for €260.90', '2026-08-27'],
   [/WOODIES/i, 52.02, '1oR4e44TPFbK5ouq1b3l0AD7yM2hOJ257', 'Woodies Dundalk 28/08/2026 €52.02', '2026-08-31'],
   [/LIDL/i, 21.96, '1oR4e44TPFbK5ouq1b3l0AD7yM2hOJ257', 'Lidl Castleblayney 28/08/2026 €21.96 (same scan as Woodies Dundalk)', '2026-08-31'],
+  [/KSA/i, 153.75, '110n0wF7WzhXIolbA75aaeNsUBFncsxGm', 'KSA Shiels invoice 5683, 24/02/2026, €153.75 (registration with Revenue for income tax, VAT and RCT)', '2026-02-24'],
   [/ALDI/i, 9.98, '16yGr43Qz90tIgVFJIJk2qRSnvgPcZCZP', 'Aldi 10/08/2026 €9.98 (slip on the scan in Drive)', '2026-08-11'],
   [/CERTAS/i, 2, null, 'Certas €2 02/10/2026: no receipt', '2026-10-02'],
   [/OLH/i, 4, null, 'Parking, Our Lady\'s Hospital Navan 11/11/2026: no receipt (the ticket in Drive is from 24/11)', '2026-11-11'],
