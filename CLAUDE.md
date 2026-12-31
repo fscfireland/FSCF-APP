@@ -3298,4 +3298,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   fuel card, no Circle K invoice found (no e-bill emailed before Week 2 May 2026): vat.js ACCT_RULES flags it for the accountant
   (bank statement = proof of payment, not a VAT invoice; copy can be asked from info@circlekcard.ie). Missing 10 → 9.
   Also seen: Drive "DIESEL CIRCLE K 10773451.PDF" (May–Jun FUEL) is Circle K invoice 10773451 11/05/2026 €58.81 collected 18/05.
-  Live version 1798675283-2c9e (next base_version).
+  Live version 1798675283-2c9e.
+- v0.159.6 (31 Dec 2026, owner: "check the others"): Radius December invoices were in Drive all along, in an unzipped folder
+  (1dhXrTZnmjhdwtsWXESphImIuIHwrIkrr, invoice_106583299_13_12_2026 €59.39 coll 21/12, invoice_106612197_20_12_2026 €89.07 coll
+  28/12): named copies filed in Nov–Dec. LESSON: search Drive by the payment amount / invoice number (fullText) before calling
+  anything missing. Vodafone Ireland D/Ds (140/40/39.68/40/40, account set up 17/08), Google €10 03/12, Castle car park €16 23/07:
+  no document in email or Drive → vat.js ACCT_RULES "bank statement shows the payment, accountant decides". 2026 missing = 0.
+  Live version 1798675409-8889 (next base_version).

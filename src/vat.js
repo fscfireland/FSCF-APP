@@ -63,6 +63,9 @@ export const ACCT_RULES = [
   [/CENTZ/i, 'Centz Stores €4.99 (23/03/2026): receipt lost, no copy (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 4.99) < 0.011],
   [/PHONE CREDIT/i, 'Phone credit €20.00 (14/06/2026), paid from your own money: no receipt (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 20) < 0.011],
   [/^DIESEL\b/i, 'Circle K fuel card diesel €59.70, paid from the business account on 01/05/2026: the bank statement shows the payment, no Circle K invoice received for it (owner, 31/12/2026). Circle K can send a copy (info@circlekcard.ie, 091 482900); the accountant decides if the VAT can be claimed', (l) => Math.abs((l.out || 0) - 59.7) < 0.011 && String(l.date || '').startsWith('2026-05-01')],
+  [/D\/D VODAFONE IRE/i, 'Vodafone Ireland direct debit (separate account from the mobile, set up 17/08/2026): the bank statement shows the payment; no bill in email or Drive (owner to download from My Vodafone if the VAT is to be claimed; accountant decides)'],
+  [/GOOGLE \*GOOGLE/i, 'Google €10.00 on 03/12/2026: the bank statement shows the payment; no Google receipt found in email (accountant decides)', (l) => Math.abs((l.out || 0) - 10) < 0.011 && String(l.date || '').startsWith('2026-12-0')],
+  [/CASTLE CAR PAR/i, 'Castle car park €16.00 on 23/07/2026: the bank statement shows the payment; no ticket kept (accountant decides)'],
   [/GAFFEY MOTOR/i, 'Gaffey Motor Factors €5.00: bulb for the van, no receipt kept (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 5) < 0.011],
   [/VAN PLY LIN/i, 'Van ply lining €600 paid to Gilmores Kingscourt (Cabra Cars) on the owner\'s Tesco credit card 05/03/2026: it is part of the €7,600 deposit on van invoice 1352 (12/03/2026) = €7,000 paid 11/03 from the business account (owner\'s savings put in as capital) + this €600 (owner, 30/12/2026)'],
   // [pattern, note, optional test on the line (date / amount)]
