@@ -5128,6 +5128,13 @@ async function payeeList() {
     if (!/Currys HP laptop/.test(String(cur['2026-6'] || ''))) cur['2026-6'] = (String(cur['2026-6'] || '').trim() ? cur['2026-6'].trim() + '\n' : '') + t;
     await saveLists({ vatNotes: cur, vatNotesSeed7: true });
   }
+  if (!lists.vatNotesSeed9) {
+    // owner, 31 Dec 2026: KCM20 and the shed are private, treated as drawings
+    const cur = { ...(lists.vatNotes || {}) };
+    const t = "- *MOBI KCM20 €260.90 (27/08, the owner's personal Frazers account) and *MOBI SHED €150.00 (11/08): private, should not have been paid from the business account. Treated as drawings (owner, 31/12/2026), not business costs.";
+    if (!String(cur['2026-4'] || '').includes('Treated as drawings (owner, 31/12/2026)')) cur['2026-4'] = (String(cur['2026-4'] || '').trim() ? cur['2026-4'].trim() + '\n' : '') + t;
+    await saveLists({ vatNotes: cur, vatNotesSeed9: true });
+  }
   if (!lists.vatNotesSeed8) {
     // full file-by-file check of every 2026 receipt (31 Dec 2026): points for the accountant, per period
     const cur = { ...(lists.vatNotes || {}) };
@@ -9131,7 +9138,10 @@ async function vatData() {
   return { lines: every.filter((l) => !isDrawing(l) && !isOwn(l)), draws, own: every.filter(isOwn), rcpts: all.filter((x) => x.kind === 'vatRcpt' && !x.deleted), wbCount: wb.length };
 }
 // a bank line that is wages / drawings / capital (FSCF tab category EQUITY, or the words on the bank line)
-const isDrawing = (l) => !l.vatKeep && (/^EQUITY/i.test(l.cat || '') || /CAPITAL\/DRAWINGS|CAPITAL INVESTMENT/i.test(l.tab || '') || /\bWAGES?\b|DRAWINGS|MONIES (RETUR|INVEST)|CAPITAL (MOVEMENT|INVESTMENT)/i.test(l.desc || ''));
+// owner, 31 Dec 2026: private payments that should not have come from the business account = drawings
+const PRIVATE_DRAWS = [[/KCM20/i, 260.9, '2026-08-27'], [/(^|[^A-Z])SHED\b/i, 150, '2026-08-11']];
+const privateDraw = (l) => PRIVATE_DRAWS.some(([re, amt, d]) => re.test(l.desc || '') && Math.abs((+l.out || 0) - amt) < 0.005 && String(l.date || '').slice(0, 10) === d);
+const isDrawing = (l) => !l.vatKeep && (privateDraw(l) || /^EQUITY/i.test(l.cat || '') || /CAPITAL\/DRAWINGS|CAPITAL INVESTMENT/i.test(l.tab || '') || /\bWAGES?\b|DRAWINGS|MONIES (RETUR|INVEST)|CAPITAL (MOVEMENT|INVESTMENT)/i.test(l.desc || ''));
 const vatDrive = () => lists.vatDrive || {};
 const vatFolderId = (key) => vatDrive()[key] || VAT_FOLDERS_2026[key] || '';
 const vatLocked = (title, again) => {
@@ -17736,9 +17746,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.159.19';
+const VERSION_TAG = 'app v0.159.20';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT receipts: KSA invoice 5683 (€153.75, 24/02) found in Drive and matched.';
+const WHATS_NEW = 'VAT: KCM20 €260.90 and the shed €150 (private) moved to drawings.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

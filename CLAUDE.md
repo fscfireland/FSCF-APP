@@ -3394,4 +3394,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.159.19 (31 Dec 2026, owner compared the other chat's 39 "no receipt" lines with the app's 37): KSA Shiels invoice 5683
   (24/02/2026, €153.75, registration with Revenue for income tax / VAT / RCT) is in Drive (110n0wF7WzhXIolbA75aaeNsUBFncsxGm,
   "KSA INVOICE 5683.PDF"): PAY_FILES row, added to private/vat-drive-2026.json. Aldi €9.98 (11/08) checked: the Aldi Brews Hill
-  slip 10/08/26 €9.98 IS on WOODIES TOOL BOXES.PDF (the other chat had it as no receipt). 2026 missing = 36. Live version 1798726672-bdad (next base_version)
+  slip 10/08/26 €9.98 IS on WOODIES TOOL BOXES.PDF (the other chat had it as no receipt). 2026 missing = 36. Live version 1798726672-bdad
+- v0.159.20 (31 Dec 2026, owner: KCM20 and the shed "drawings as they should not be paid for from this account"): main.js
+  PRIVATE_DRAWS [regex, amount, date] → isDrawing: *MOBI KCM20 €260.90 (27/08) and *MOBI SHED €150 (11/08) are drawings (out of the
+  VAT periods, on the Wages & drawings page; "Put back in VAT" still works). vatNotesSeed9 adds a Jul–Aug accountant note. 2026
+  no receipt = 35 (the other chat's 39 less Aldi €9.98 (receipt found), van ply €600 (Cabra invoice, accountant), shed, KCM20).
+  Live version 1798726870-3f49 (next base_version)
