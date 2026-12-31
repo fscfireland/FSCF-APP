@@ -3335,4 +3335,14 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.159.12 (31 Dec 2026): owner sent Google Play invoices 9527670231962129-6 / -7 / -8 (Microsoft Excel €10, 02/09, 02/10, 02/11/2026):
   filed in Sept–Oct (18LfcAckSxHzUVplGCVLzp4siVCCNDjRd, 1-FyIuoizt4aLDRyWqlcIb7EKQ445s4lU) and Nov–Dec (1oLEb-RSNJCwjLbqLHrtMq6Uq-KM8zHYf)
   Drive VAT folders; PAY_FILES rows point to them. 2026 missing = 0.
-  Live version 1798717976-2014 (next base_version).
+  Live version 1798717976-2014.
+- v0.159.13 (31 Dec 2026, owner: "are you fully sure everything is correct"): a fresh check found wrong matches. vat.js: nameFacts
+  gives `paid` ("PAID 10-07" / "PAID ON 24-11", year from the file date); amount matching uses the paid date (within 5 days) or
+  the file date (within 10 days unless the file names the shop or says "PAID <amount>", then 45); copies of one receipt (same
+  title, "(COPY)") count once; ACCT_RULES 5th item true = to the accountant even with a receipt (Chadwicks €904.65 29/10 = Proline
+  paid twice); phone credit rule only 14/06. PAY_FILES: Crafted €8.60 09/03 (till 247630), Laydex 531525 €47.85 07/09
+  (1EU2wlOKWOymxjKOq7ejCk5Zv4vOg3-C4, id added to private/vat-drive-2026.json). Fixed: 6 Vodafone mobile bills were each matched
+  to the next month's bill, Roadstone van weigh had covered a phone top-up, Daybreak diesel copy had covered Campus Spar €50,
+  Screwfix WD40 copy had covered Applegreen €15.05, Laydex had matched an Adobe share note. 2026 missing = 2 (phone credit €20 on
+  25/02 and 04/03, no receipt). Glass Centre 338783 (€1,322.25 = deposit 661.13 + balance 661.25) is addressed to "Mark Crosby
+  (Masterfire)". Live version 1798719418-6271 (next base_version).
