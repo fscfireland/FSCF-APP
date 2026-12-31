@@ -3315,4 +3315,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   is MISSING. Only the owner decides that a bank statement line stands in for a receipt (he did so for Circle K €59.70 01/05).
   vat.js keepMissing: an ACCT_RULES row with a 4th item true keeps the line missing and puts its note in x.note (Vodafone Ireland
   D/Ds, Google €10 03/12, Castle car park €16 23/07). 2026 missing = 7.
-  Live version 1798675848-721b (next base_version).
+  Live version 1798675848-721b.
+- v0.159.9 (31 Dec 2026): the "D/D VODAFONE IRELAND" debits = Vodafone 500Mb full fibre BROADBAND, account 1006370742 (owner
+  uploaded the bills; the mobile is account 1006124773). Bills 5172074811 (€140, paid 17/08), 5176446580 (€40, 14/09), 5180604111
+  (€39.68, 16/10), 5184953465 (€40, 16/11), 5189602007 (€40, 14/12) filed in the Drive VAT folders, private/vat-drive-2026.json;
+  their ACCT_RULES row removed. 2026 missing = 2 (Castle car park €16 23/07, Google €10 03/12).
+  Live version 1798715687-4cac (next base_version).
