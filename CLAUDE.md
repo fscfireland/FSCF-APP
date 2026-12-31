@@ -3366,4 +3366,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   before 18/03/2026 (statement starts then). Drive copies made (private/vat-drive-2026.json): Ariel 78194 with prices, Würth
   invoice 4140635539 + credit note 5139059350, KCC invoice INV-DU-0043169, eFlow M50 toll 18/03. vatNotesSeed8 = accountant
   notes per period. 2026: 426 with receipt, 45 no receipt available, 11 for the accountant, 2 card slip only.
-  Live version 1798722859-98d5 (next base_version)
+  Live version 1798722859-98d5
+- v0.159.17 (31 Dec 2026, owner: "no way on the small food ones and the barley hill one was definitely there"): KFC Cavan €10.60
+  (bank 07/04) receipt was in an older Drive folder 04 FINANCE › … › RECEIPTS › FOOD (not in the built-in list): named copy filed
+  in the Mar–Apr VAT folder (1NkPxwWucasWI99bsZ9vJdNW2nJpNVEd0), PAY_FILES row. Roadstone Barley Hill €20 (16/03) card slip now
+  counts as have (no longer 'rcpt'). Every food scan sheet (Jul–Aug FOOD 001–007 + FOOD.PDF + CEETRS AND CENTRA, May–Jun FOOD
+  RECEIPTS ×2, Mar–Apr FOOD RECEIPTS folder) re-read: every receipt on them is already matched; Gmail has no food e-receipts.
+  LESSON: Drive also has older receipt trees outside the period folders (RECEIPTS 1sksvvPSev8DU8MK-2aMUfaP8NkiY7PM8, MARCH
+  APRIL 2026 SCANNED RECEIPTS copies): search by shop name across all Drive before calling a receipt missing.
+  2026: have 428, no receipt available 44, accountant 11, card slip only 1. Live version 1798723769-4643 (next base_version)
