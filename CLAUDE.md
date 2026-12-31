@@ -3412,4 +3412,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   match (Fire Glass Direct €880 showed it against the quotation DDOP-001 A-044 FIRST GLASS DIRECT.PDF). INVOICES AND QUOTES REV 93
   (private/, from REV 92): row 54 amount 0, note, receipt N/A; LibreOffice recalc vs REV 92: only the €20 and what follows from it
   changes (March subtotal 9,829.86 → 9,809.86, expenses 168,335.75 → 168,315.75, TAX 2026 tab). Computer count: 480 need a receipt,
-  35 none (€3,010.83). Live version 1798728461-aeb5 (next base_version)
+  35 none (€3,010.83). Live version 1798728461-aeb5
+- v0.159.23 (31 Dec 2026, owner: Wesco invoice WNV-SI00053152 €445.15 vs card €324.61 on 22/10: "I think i got credit for items i
+  left back"): vat.js PAY_FILES Wesco 324.61 row no longer 'acct' (counts as have) with that note; vatNotesSeed12 rewrites the
+  Sept–Oct accountant line. Computer count: have 437, missing 35 (€3,010.83), acct 7. Live version 1798728880-6218 (next base_version)

@@ -308,7 +308,7 @@ export const PAY_FILES = [
   [/ROADSTONE/i, 20, '11xO_hg74zJlgBEVtxuT7f-DynELk3lPn', 'Roadstone Barley Hill van weigh €20 (16/03/2026): card slip in Drive (no VAT shown on it)', '2026-03-16'],
   [/KFC/i, 10.6, '1NkPxwWucasWI99bsZ9vJdNW2nJpNVEd0', 'KFC Cavan order 6004, 02/04/2026, €10.60 (bank 07/04)', '2026-04-07'],
   [/HOEYS/i, 565.71, '1wHPKCeNHDDceNlfi73P0eahhOI7915Us', 'Hoeys DIY invoice 550803 (10/11/2026) €730.65 = €565.71 paid 30/10 + €164.94 paid 09/11 (the other Hoeys file is only a payment email)', '2026-11-02'],
-  [/WESCO/i, 324.61, '1wnvmFd6ebv93L8SOj70oSZ8cVhi3DPkp', 'Wesco invoice WNV-SI00053152 is €445.15 but the card slip and the bank show €324.61; the other €120.54 is not on the business bank statement – for the accountant', '2026-10-23', 'acct'],
+  [/WESCO/i, 324.61, '1wnvmFd6ebv93L8SOj70oSZ8cVhi3DPkp', 'Wesco invoice WNV-SI00053152 €445.15: about €120.54 of items were left back and credited (owner, 31/12/2026), €324.61 paid by card on 22/10', '2026-10-23'],
   [/KCC/i, 270.6, '1DIufN6z0cAUFKKWylatajcH9i1tBpmyE', 'KCC €270.60 (17/08/2026): pro forma EST-DU-0019699 only, not a VAT invoice; no KCC invoice for it found. Ask KCC for the VAT invoice – for the accountant', '2026-08-17', 'acct'],
   [/KCC/i, 84.87, '1ALCKwknJNsfkBySLazM1e_l5bPoNMtzU', 'KCC VAT invoice INV-DU-0043169, 28/09/2026, €84.87 (pro forma EST-DU-0020302 paid 25/09)', '2026-09-25'],
   [/MAI INV|MOONEY/i, 1829.11, '1OTtTlbn-x9HFylJxStf93lsxOVP0cT7E', 'Mooney Architectural Ironmongery €1,829.11 (11/11/2026): quotation 23049 only, not a VAT invoice. Ask MAI for the VAT invoice – for the accountant', '2026-11-11', 'acct'],

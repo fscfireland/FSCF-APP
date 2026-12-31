@@ -5128,6 +5128,12 @@ async function payeeList() {
     if (!/Currys HP laptop/.test(String(cur['2026-6'] || ''))) cur['2026-6'] = (String(cur['2026-6'] || '').trim() ? cur['2026-6'].trim() + '\n' : '') + t;
     await saveLists({ vatNotes: cur, vatNotesSeed7: true });
   }
+  if (!lists.vatNotesSeed12) {
+    // owner, 31 Dec 2026: Wesco 22/10 – items left back were credited
+    const cur = { ...(lists.vatNotes || {}) };
+    if (cur['2026-5']) cur['2026-5'] = String(cur['2026-5']).split('\n').map((l) => /WNV-SI00053152/.test(l) ? '- Wesco invoice WNV-SI00053152 is €445.15 (22/10): €120.54 of items were left back and credited (owner, 31/12/2026); €324.61 paid by card on 22/10.' : l).join('\n');
+    await saveLists({ vatNotes: cur, vatNotesSeed12: true });
+  }
   if (!lists.vatNotesSeed11) {
     // owner, 31 Dec 2026: Payzone €20 (19/03) fixed on the FSCF tab, no note for the accountant
     const cur = { ...(lists.vatNotes || {}) };
@@ -5155,7 +5161,7 @@ async function payeeList() {
       '2026-2': "- Roadstone van weigh €20 (16/03): card slip only, no VAT invoice.",
       '2026-3': "- Fire Glass Direct €880 (21/05): pro forma S101118 only (NI company, 0% VAT), not a VAT invoice.\n- Maldron Hotel Limerick €165 (14/05): booking confirmation only, no hotel receipt.",
       '2026-4': "- KCC €270.60 (17/08): pro forma EST-DU-0019699 only, not a VAT invoice; VAT invoice asked for.\n- Spar East Wall €6.85 (19/08): total cut off on the receipt scan.",
-      '2026-5': "- Wesco invoice WNV-SI00053152 is €445.15 but the card slip and the bank show €324.61 (23/10); the other €120.54 is not on the business bank statement.\n- Gilmores Kingscourt service invoice 6WI03574 is €242.62; €240.00 was paid (22/09).\n- Bridge Hotel Arklow €90 (06/10): card slip only, no hotel bill.\n- AdBlue Daybreak Kingscourt €15.99 (27/10): receipt photo has the amount cut off.",
+      '2026-5': "- Wesco invoice WNV-SI00053152 is €445.15 (22/10): €120.54 of items were left back and credited (owner, 31/12/2026); €324.61 paid by card on 22/10.\n- Gilmores Kingscourt service invoice 6WI03574 is €242.62; €240.00 was paid (22/09).\n- Bridge Hotel Arklow €90 (06/10): card slip only, no hotel bill.\n- AdBlue Daybreak Kingscourt €15.99 (27/10): receipt photo has the amount cut off.",
       '2026-6': "- Mooney Architectural Ironmongery €1,829.11 (11/11): quotation 23049 only, not a VAT invoice.\n- Würth invoice 4140635539 €360.09 less credit note 5139059350 €25.83 = €334.26 paid 06/11 (both in Drive).",
     };
     for (const [k, t] of Object.entries(add)) if (!String(cur[k] || '').includes(t.slice(2, 40))) cur[k] = (String(cur[k] || '').trim() ? cur[k].trim() + '\n' : '') + t;
@@ -17762,9 +17768,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.159.22';
+const VERSION_TAG = 'app v0.159.23';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT: the Payzone €20 parking line of 19/03 (same money as the two €10 top-ups) is no longer counted; payments checked by hand no longer say an old match "does not fit".';
+const WHATS_NEW = 'VAT: Wesco €324.61 (22/10) matched to its invoice; items left back were credited.';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
