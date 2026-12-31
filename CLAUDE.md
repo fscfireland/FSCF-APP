@@ -3293,4 +3293,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   14 → 10 missing. Still missing: D/D VODAFONE IRELAND 140 / 40 / 39.68 / 40 / 40 (a separate Vodafone account set up 17/08/2026,
   not the mobile bill; no bills in Gmail: My Vodafone), Radius 59.39 (21/12) and 89.07 (30/12) (weekly invoices of Dec not yet
   downloaded from Radius Velocity), diesel 59.70 (01/05), Castle car park 16 (23/07), Google 10 (03/12): not in Gmail or Drive.
-  Live version 1798674320-1ffc (next base_version).
+  Live version 1798674320-1ffc.
+- v0.159.5 (31 Dec 2026, owner: "the statement is the receipt that it's paid"): bank line DIESEL €59.70 on 01/05/2026 = Circle K
+  fuel card, no Circle K invoice found (no e-bill emailed before Week 2 May 2026): vat.js ACCT_RULES flags it for the accountant
+  (bank statement = proof of payment, not a VAT invoice; copy can be asked from info@circlekcard.ie). Missing 10 → 9.
+  Also seen: Drive "DIESEL CIRCLE K 10773451.PDF" (May–Jun FUEL) is Circle K invoice 10773451 11/05/2026 €58.81 collected 18/05.
+  Live version 1798675283-2c9e (next base_version).

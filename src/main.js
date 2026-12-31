@@ -17691,9 +17691,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.159.4';
+const VERSION_TAG = 'app v0.159.5';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'VAT: 4 Circle K fuel card invoices (July–August) found in email and filed in Drive';
+const WHATS_NEW = 'VAT: Circle K diesel €59.70 (1 May) counted as paid from the bank statement, flagged for the accountant';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
