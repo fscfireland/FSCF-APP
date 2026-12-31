@@ -63,7 +63,6 @@ export const ACCT_RULES = [
   [/CENTZ/i, 'Centz Stores €4.99 (23/03/2026): receipt lost, no copy (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 4.99) < 0.011],
   [/PHONE CREDIT/i, 'Phone credit €20.00 (14/06/2026), paid from your own money: no receipt (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 20) < 0.011],
   [/^DIESEL\b/i, 'Circle K fuel card diesel €59.70, paid from the business account on 01/05/2026: the bank statement shows the payment, no Circle K invoice received for it (owner, 31/12/2026). Circle K can send a copy (info@circlekcard.ie, 091 482900); the accountant decides if the VAT can be claimed', (l) => Math.abs((l.out || 0) - 59.7) < 0.011 && String(l.date || '').startsWith('2026-05-01')],
-  [/GOOGLE \*GOOGLE/i, 'Google €10.00 on 03/12/2026: NO RECEIPT YET. Probably the Microsoft Excel subscription (Google Play, 2nd of the month): the receipt is in the personal Gmail', (l) => Math.abs((l.out || 0) - 10) < 0.011 && String(l.date || '').startsWith('2026-12-0'), true],
   [/CASTLE CAR PAR/i, 'Castle car park €16.00 on 23/07/2026: no receipt (owner confirmed 31/12/2026, paid by card at the car park); the bank statement shows the payment, the accountant decides'],
   [/GAFFEY MOTOR/i, 'Gaffey Motor Factors €5.00: bulb for the van, no receipt kept (owner, 30/12/2026)', (l) => Math.abs((l.out || 0) - 5) < 0.011],
   [/VAN PLY LIN/i, 'Van ply lining €600 paid to Gilmores Kingscourt (Cabra Cars) on the owner\'s Tesco credit card 05/03/2026: it is part of the €7,600 deposit on van invoice 1352 (12/03/2026) = €7,000 paid 11/03 from the business account (owner\'s savings put in as capital) + this €600 (owner, 30/12/2026)'],
@@ -245,7 +244,7 @@ const commaAmt = (f) => /\d,\d{2}\b/.test(f.title || '');
 // work out each line's status. Hand-set statuses (line.hand) are kept.
 // combined scans whose every receipt has been filed again as its own named PDF (30/12/2026): left out of the matching,
 // so their single copies match by amount and the scans are not counted against payments that have no receipt
-export const SPLIT_FILES = new Set(['1UlOGoqBnfHopDg7HmEJZlmv4ZQzvy1dp', '1GpbrcBo2xfCI2ICEFuEyapgEiDb7mjAh', '1SHmiMGl0nC8-JhsBLvdOtfoNK9VyYKyI', '1dAbv8flfWyROWMwCc23GEg5n-KW_NDNl', '1Me9lzBerd4WD4oNi6k1S6C9XB5UJCDIe', '1-uwfDF93KddjgxWN-o491sLn0paFmq9B', '1-He7E8WTidwYmiBJnQi7SMnjDV9Q_1Tg', '1jrH_fV3HCMGRto-VBATOE9MJlUx5eQ_p', '1hCA6e4-bNX_ID_eKS-Fy_MgmDyrWcRRf', '1ZGidSHDjylB0FI8qWDHrN0-Vo9_t7-AZ', '1u7Lccpt3-6xK-3JpDaox-WI1Ih0iwE8o',
+export const SPLIT_FILES = new Set(['1uLNr-jjDl6fJ-1nMsbwjvyedUsVq5Bb8', '1UlOGoqBnfHopDg7HmEJZlmv4ZQzvy1dp', '1GpbrcBo2xfCI2ICEFuEyapgEiDb7mjAh', '1SHmiMGl0nC8-JhsBLvdOtfoNK9VyYKyI', '1dAbv8flfWyROWMwCc23GEg5n-KW_NDNl', '1Me9lzBerd4WD4oNi6k1S6C9XB5UJCDIe', '1-uwfDF93KddjgxWN-o491sLn0paFmq9B', '1-He7E8WTidwYmiBJnQi7SMnjDV9Q_1Tg', '1jrH_fV3HCMGRto-VBATOE9MJlUx5eQ_p', '1hCA6e4-bNX_ID_eKS-Fy_MgmDyrWcRRf', '1ZGidSHDjylB0FI8qWDHrN0-Vo9_t7-AZ', '1u7Lccpt3-6xK-3JpDaox-WI1Ih0iwE8o',
   // a fuel card pump slip (paid on the fuel card, so on its invoice, not a bank payment)
   '1uWF-bNpWCtROkplLXD6m-fp2AtOFPaG2']);
 // (owner, 30 Dec 2026: an Amazon €227.20 payment was ticked off against the €134.76 Amazon receipt) a supplier-folder,
@@ -274,6 +273,11 @@ export const PAY_FILES = [
   [/FRAZER/i, 732.96, '1OtGPspT6wBmCI2_4Gswwmi4rqPDg3TFs', 'Frazers: the 6 invoices of 14–30 Oct 2026 add up to 732.96'],
   [/WURTH|WÜRTH/i, 334.26, '1eONpulpq8sCbNOL0lKjpnFQOf4WvEEha', 'Würth invoice 4140635539 (02/07/2026) €360.09 less credit note 5139059350 €25.83'],
   [/AON11242/i, 2500, '1XPVSIyzKYF0zbnM0G-wD-wsQDF-IyEsY', 'AON invoice AON11242: balance of €2,950'],
+  // Microsoft Excel (Google Play, €10 on the 2nd, collected about the 3rd–5th): 5th item = the payment's date; a null file id = still missing
+  [/GOOGLE/i, 10, '19RI3zi26GPclugr2cV3o5F7Aw90-gX9g', 'Google Play receipt 2 Sept 2026, Microsoft Excel €10', '2026-09-04'],
+  [/GOOGLE/i, 10, null, 'Microsoft Excel (Google Play) receipt of 2 Oct 2026 not in Drive: it goes to the personal Gmail, forward it', '2026-10-05'],
+  [/GOOGLE/i, 10, null, 'Microsoft Excel (Google Play) receipt of 2 Nov 2026 not in Drive: it goes to the personal Gmail, forward it', '2026-11-03'],
+  [/GOOGLE/i, 10, '1fZQscm2t6nEMw2eG4lGFCagWtN7F-qHJ', 'Google Play invoice 9527670231962129-9, 2 Dec 2026, Microsoft Excel €10', '2026-12-03'],
 ];
 export function matchLines(lines, rcpts, driveFiles = [], own = []) {
   driveFiles = driveFiles.filter((f) => !SPLIT_FILES.has(f.id));
@@ -302,7 +306,8 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     }
     if (x.rcpts.length) { x.st = x.rcpts.some((r) => r.rtype === 'payment') && !x.rcpts.some((r) => r.rtype !== 'payment') ? 'rcpt' : 'have'; return x; }
     if (l.driveFile) { x.st = 'have'; return x; }
-    const pf = PAY_FILES.find(([re, v]) => re.test(`${l.desc} ${l.tab || ''}`) && Math.abs(v - l.out) < 0.005);
+    const pf = PAY_FILES.find(([re, v, , , d]) => re.test(`${l.desc} ${l.tab || ''}`) && Math.abs(v - l.out) < 0.005 && (!d || String(l.date || '').startsWith(d)));
+    if (pf && !pf[2]) { x.st = 'missing'; x.note = [x.note, pf[3]].filter(Boolean).join(' · '); return x; }
     const pff = pf && driveFiles.find((f) => f.id === pf[2]);
     if (pff) { usedF.add(pff.id); x.driveFile = { id: pff.id, title: pff.title, url: pff.url }; x.driveNew = true; x.byFolder = pf[3]; x.st = 'have'; return x; }
     // a file naming several amounts (one order paid in parts, e.g. "168.45 PAID 83.45 AND 85.00") covers one payment per amount

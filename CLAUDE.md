@@ -3323,4 +3323,12 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Live version 1798715687-4cac.
 - v0.159.10 (31 Dec 2026, owner: "castle car park I don't have a receipt for that"): Castle car park €16 (23/07) flagged for the
   accountant (no receipt, owner confirmed; bank statement only), no longer missing. 2026 missing = 1 (Google €10 03/12).
-  Live version 1798717515-da12 (next base_version).
+  Live version 1798717515-da12.
+- v0.159.11 (31 Dec 2026, owner sent Google Play invoice 9527670231962129-9, 02/12/2026 €10 Microsoft Excel; "the address is wrong on
+  these, just note that"; "make sure they all got put in Drive"): filed in Nov–Dec Drive VAT folder (1fZQscm2t6nEMw2eG4lGFCagWtN7F-qHJ).
+  The €10 Google payments now match by date (vat.js PAY_FILES 5th item = payment date, null file id = still missing): 04/09 → Google Play
+  receipt 2 Sept, 03/12 → this invoice; 05/10 and 03/11 are MISSING (Excel receipts of 2 Oct / 2 Nov go to the personal Gmail). They had
+  been wrongly ticked off with Claude Pro / Parrot files; the Drive file "GOOGLE PLAY - PARROT EMBROIDERY ORDER 241323 (SEPT-OCT)" is a
+  Parrot order page (SPLIT_FILES, never matched). vatNotesSeed5: Google Play invoices' "Bill to" address is wrong (accountant notes,
+  periods 3–6). Checked 31/12/2026: every file in private/vat-drive-2026.json is in Drive, none trashed. 2026 missing = 2.
+  Live version 1798717899-ef70 (next base_version).
