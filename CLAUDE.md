@@ -3345,4 +3345,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   to the next month's bill, Roadstone van weigh had covered a phone top-up, Daybreak diesel copy had covered Campus Spar €50,
   Screwfix WD40 copy had covered Applegreen €15.05, Laydex had matched an Adobe share note. 2026 missing = 2 (phone credit €20 on
   25/02 and 04/03, no receipt). Glass Centre 338783 (€1,322.25 = deposit 661.13 + balance 661.25) is addressed to "Mark Crosby
-  (Masterfire)". Live version 1798719418-6271 (next base_version).
+  (Masterfire)". Live version 1798719418-6271.
+- v0.159.14 (31 Dec 2026, owner: "check properly i need certainty"): every 2026 receipt match checked by reading the documents.
+  vat.js PAY_FILES (checked BEFORE a saved Drive match, which it replaces; null file = missing, `fixed` so the count rules don't
+  refill it): Fieldwire upgrade 21.25 02/03, Certa 20 27/03, water 1.85 08/05, Vodafone SIM 9.99 16/06, Screwfix 16.05 18/06,
+  KCM20 260.90 27/08 (owner's personal Frazers account), Certas 2 02/10, OLH 4 11/11 = no receipt; Frazers Apr 223.72 and Jul
+  151.05 (invoice bundles), Exitex SI-587723 95.92, Proline card slip 1015.41, Woodies Navan 35.98, Woodies Dundalk + Lidl (one
+  scan), Fire Glass Direct pro forma 880, TR 387 / 389 / 395, Hopkins 26.99 / 44.99, Aldi 9.98, Circle K 10773451 58.81 = named
+  copies / checked files (new copies added to private/vat-drive-2026.json). vatNotesSeed6: Glass Centre 338783 addressed to
+  "Mark Crosby (Masterfire)" (ask for a corrected invoice), FGD pro forma 0% VAT, KCM20, Fieldwire / Certa, Frazers bundles.
+  2026 missing = 9. Live version 1798720549-66c7 (next base_version).
