@@ -3431,4 +3431,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   hideSitesDialog (tick = shown, Tick all / Untick all); fold "Hidden sites" with Show per site; site Export tab "Hide this site from
   Home" / "Show this site on Home again" above Delete project. Home redraws with renderProjects() (render() does not redraw the same
   view). GUIDE_REV 181. Online sync + People are on Settings (scroll down; People only on the web address, signed in as owner).
-  Live version 1798814024-b2b8 (next base_version)
+  Live version 1798814024-b2b8
+- v0.159.26 (01/01/2027, owner): call-out jobs in Repairs: remedialItems adds each door.tasks item as key 't:<task id>' (sub
+  'Call-out job'); taskTickPatch keeps door.tasks and door.remedials the same when ticked on the repair sheet / Repairs tab, and the
+  pin's Work done tick writes the remedial too; taskTicksFill (db.beforePut doors + one-off coTaskSweep, putRaw, flag coTasks1) gives
+  older ticked jobs their repair tick. Repairs page (repairsAll) leaves out hidden sites (Home Today strip already did). First operative
+  (Finnán) added 01/01/2027.
+  OWNER ASKED NEXT (01/01/2027, not built yet): operatives must NOT see the owner's Schedule; they make their OWN work schedule that
+  the owner can see; they see ONLY the sites the owner adds them to (needs a database rule: SQL for the owner to run); they don't need
+  to see Defects (bottom tab), the other bottom buttons stay on their app.
+  Live version 1798814585-02f5 (next base_version)
