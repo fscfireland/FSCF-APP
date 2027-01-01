@@ -59,7 +59,7 @@ import { MODULES, TRAINING_REV, TRAINING_DRIVE_FOLDER, moduleTitle, fileUrl, fil
 import { LIB_DOCS, LIB_LINKS, LIB_OLD, OTHER_SECS } from './techlib.js';
 import { splitModules } from './trainsplit.js';
 import { makeCode, allCustomers, customerLabel, emailList, gmailCompose, phoneList, telHref } from './customers.js';
-import { IRON_MAINT, DEFAULT_REMEDIAL_TEXT, remedialItems, remedialProgress, projectProgress } from './remedial.js';
+import { IRON_MAINT, DEFAULT_REMEDIAL_TEXT, remedialItems, remedialProgress, projectProgress, taskTickPatch, taskTicksFill } from './remedial.js';
 import { MK_COLORS, TOOLS, TEXT_SIZES, LINE_W, renderSvg, lineLengthPx, fmtLength, measureText, SYMBOLS, SYM_SIZES, symOf, symbolRows } from './markup.js';
 import { isVideo, videoInfo, fmtDuration, fmtSize, cleanLink } from './media.js';
 import { saveDoor, logEvent, setActor, snapshotOf, tagPhotosForSnapshot, photoInView, addMonths, FREQUENCIES, freqText } from './history.js';
@@ -483,6 +483,7 @@ function naFixedFor(d, kind) {
 const catUp = (s) => String(s || '').trim().toUpperCase();
 db.beforePut('doors', async (d) => {
   if (d.category && d.category !== catUp(d.category)) d = { ...d, category: catUp(d.category) };
+  d = taskTicksFill(d);
   const plan = d.planId ? await db.get('plans', d.planId) : null;
   const ek = kindOfDoor(d, plan);
   if (EXIT_PREFIX[ek] && (d.location || '') !== withExitPrefix(d.location, ek)) d = { ...d, location: withExitPrefix(d.location, ek) };
@@ -663,6 +664,7 @@ async function renderProjects() {
     seedLadders().catch((err) => console.error(err));
     setTimeout(() => seedVehicles().catch((err) => console.error(err)), 5000);
     removeTestInvoice().catch(() => {});
+    coTaskSweep().catch(() => {});
     setTimeout(() => seedBankHols().catch(() => {}).then(() => seedTools()).then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).then(() => seedQMats()).then(() => seedDmpStock()).then(() => ashPrice()).then(() => seedCosting()).then(() => toolPrices()).then(() => toolUsedValues()).catch((err) => console.error(err)), 7000);
   }
   // hidden sites (owner, 01/01/2027): kept in the app, left off Home until shown again
@@ -2716,8 +2718,16 @@ async function clientReminder(x) {
   } catch (err) { bz.done(); await dialog({ title: 'No draft made', body: `<p>${esc(connectorError(err, CONNECTORS.GMAIL))}</p>` }); }
 }
 
+// one-off (01/01/2027): call-out jobs already ticked on their pin show as done in Repairs; keeps each door's updatedAt
+async function coTaskSweep() {
+  if (lists.coTasks1) return;
+  for (const d of await db.all('doors')) { if (!(d.tasks || []).length) continue; const n = taskTicksFill(d); if (n !== d) await db.putRaw('doors', n); }
+  await saveLists({ coTasks1: true });
+}
+
 async function renderRepairsAll() {
-  const projects = await db.all('projects');
+  await coTaskSweep().catch(() => {});
+  const projects = (await db.all('projects')).filter((p) => !p.deleted && !p.archived); // hidden sites left out (owner, 01/01/2027)
   const rows = [];
   for (const p of projects) {
     const pr = projectProgress(await db.projectDoors(p.id));
@@ -14107,7 +14117,7 @@ async function drawRepairSheet(door) {
     $$('.rs-tick', el).forEach((cb) => (cb.onchange = async () => {
       const remedials = { ...((await db.get('doors', d.id)).remedials || {}) };
       remedials[cb.dataset.key] = cb.checked ? { done: true, by: lists.inspector || project.remedialAck?.by || '', at: new Date().toISOString() } : { done: false, verified: false };
-      await save({ remedials });
+      await save({ remedials, ...taskTickPatch(await db.get('doors', d.id), cb.dataset.key, cb.checked, lists.inspector || project.remedialAck?.by || '', remedials) });
       draw();
       // only once the door's LAST repair is ticked (owner, 23 Dec 2026: one action at the end, not on the first tick)
       if (cb.checked && remedialProgress(await db.get('doors', d.id)).complete) offerStockOff(d.id).then(async () => { d = await db.get('doors', d.id); draw(); });
@@ -14319,7 +14329,7 @@ function renderRepairsTab(body, project, plans, doors) {
       const d = await db.get('doors', id);
       const remedials = { ...(d.remedials || {}) };
       remedials[cb.dataset.key] = cb.checked ? { done: true, by: lists.inspector || project.remedialAck?.by || '', at: new Date().toISOString() } : { done: false, verified: false };
-      const saved = await saveDoor({ ...d, remedials });
+      const saved = await saveDoor({ ...d, remedials, ...taskTickPatch(d, cb.dataset.key, cb.checked, lists.inspector || project.remedialAck?.by || '', remedials) });
       Object.assign(doors.find((x) => x.id === id), saved);
       renderRepairsTab(body, project, plans, doors);
       if (cb.checked && remedialProgress(saved).complete) offerStockOff(id).then(async () => { Object.assign(doors.find((x) => x.id === id), await db.get('doors', id)); });
@@ -17829,9 +17839,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.159.25';
+const VERSION_TAG = 'app v0.159.26';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Hide sites you are not using: Home › Hide or show sites (nothing is deleted)';
+const WHATS_NEW = 'Call-out jobs now show in Repairs (tick in either place); hidden sites are left out of Repairs';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
@@ -18743,7 +18753,9 @@ async function drawSheet(door) {
       const t = { ...tasks[+c.dataset.i], done: c.checked };
       if (c.checked) { t.doneAt = new Date().toISOString(); t.doneBy = lists.inspector || ''; } else { t.doneAt = ''; t.doneBy = ''; }
       tasks[+c.dataset.i] = t;
-      queue({ tasks, ...(c.checked && !current.inspectedOn ? { inspectedOn: today() } : {}), ...(c.checked && !current.inspectedBy && lists.inspector ? { inspectedBy: lists.inspector } : {}) });
+      const rk = 't:' + (t.id || t.text);
+      const remedials = { ...(current.remedials || {}), [rk]: c.checked ? { done: true, by: t.doneBy || '', at: t.doneAt } : { done: false, verified: false } };
+      queue({ tasks, remedials, ...(c.checked && !current.inspectedOn ? { inspectedOn: today() } : {}), ...(c.checked && !current.inspectedBy && lists.inspector ? { inspectedBy: lists.inspector } : {}) });
       drawTasks();
       await flushSave(); await logEvent(door.id, `${c.checked ? 'Ticked done' : 'Unticked'}: ${t.text}`);
     };

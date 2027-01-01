@@ -42,6 +42,9 @@ export function remedialItems(d) {
       items.push({ key: 'd:' + x.label, text: x.remedial || x.label, sub: x.remedial ? x.label : '', qty: Number(x.qty) > 1 ? Number(x.qty) : 0 });
     }
   }
+  // call-out jobs (owner, 01/01/2027: "callout should come up in repairs"): each Work done item is a repair item,
+  // ticked in either place (the pin's Work done list and Repairs stay the same, see taskTickPatch)
+  for (const t of d.tasks || []) if (t && t.text) items.push({ key: 't:' + (t.id || t.text), text: t.text, sub: 'Call-out job', qty: 0 });
   for (const k of d.arts || []) { const txt = artRemedial(k); if (txt) items.push({ key: 'r:' + k, text: txt, sub: 'Repair technique', qty: 0 }); }
   if (ironMaintOn(d)) items.push({ key: 'm:iron', text: IRON_MAINT.remedial, sub: IRON_MAINT.label, qty: 1 });
   for (const a of doorActions(d)) {
@@ -52,6 +55,21 @@ export function remedialItems(d) {
     items.push({ key: 's:' + x.type + '|' + (x.face || ''), text: 'Supply and fit sign: ' + x.type, sub: x.face || 'Signage', qty: Number(x.qty) || 1, sign: true, part: x.type });
   }
   return items;
+}
+
+// a tick on a call-out job: keep door.tasks and door.remedials the same
+export function taskTickPatch(d, key, on, by, remedials) {
+  if (!String(key).startsWith('t:')) return {};
+  const id = String(key).slice(2); const now = new Date().toISOString();
+  const tasks = (d.tasks || []).map((t) => ((t.id || t.text) === id ? { ...t, done: on, doneAt: on ? now : '', doneBy: on ? by || '' : '' } : t));
+  return { tasks, remedials: { ...(remedials || d.remedials || {}), [key]: on ? { done: true, by: by || '', at: now } : { done: false, verified: false } } };
+}
+
+// a call-out job ticked done on the pin before 01/01/2027 has no repair tick yet: fill it in (never changes one already set)
+export function taskTicksFill(d) {
+  const add = {};
+  for (const t of d.tasks || []) { const k = 't:' + (t.id || t.text); if (t && t.done && !d.remedials?.[k]) add[k] = { done: true, by: t.doneBy || '', at: t.doneAt || '' }; }
+  return Object.keys(add).length ? { ...d, remedials: { ...(d.remedials || {}), ...add } } : d;
 }
 
 export function remedialProgress(d) {

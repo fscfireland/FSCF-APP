@@ -15,7 +15,7 @@ async function loadShots() {
 }
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '181';
+export const GUIDE_REV = '182';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -161,7 +161,7 @@ export const GUIDE = [
     ['Book a visit', 'On the Inspections tab (and on a calendar day) each drawing with doors due has Book a visit: pick the date, start time and how long, check the title, address and notes (the doors due are listed), Book. The visit goes into your Google Calendar (inside the Claude app through the Google Calendar connector; on the web address once signed in with Google) and shows in green on the Calendar tab and as "Booked" on the row. Change booking moves it or removes it, in Google Calendar too. No guests are invited. If Google can\'t be reached the booking is kept in the app and a calendar file is offered.'],
     ['Remind your clients', 'Top of the Inspections tab: each site with doors due within 30 days (or 14 / 60 / 90, pick it) or overdue, with its customer. Email client makes the reminder (site, due dates, number of doors, the site\'s inspection frequency) to the customer\'s email from the customer list: a Gmail draft inside the Claude app, or a new Gmail message. Nothing is sent by the app: check it and send it yourself. The site then shows Reminder made with the date.'],
   ]],
-  ['Repairs tab', 'All open repair items across your sites; tap one to go to that site\'s Repairs. Photos on a repair sheet count as After photos (tap one to make it Before, or Draw on it); the completion report shows each door\'s before and after photos side by side.'],
+  ['Repairs tab', 'Call-out jobs (the Work done list on a call-out pin) show here as repair items; ticking one in either place ticks it in both. Hidden sites are left out. All open repair items across your sites; tap one to go to that site\'s Repairs. Photos on a repair sheet count as After photos (tap one to make it Before, or Draw on it); the completion report shows each door\'s before and after photos side by side.'],
   ['Business tab', 'Owner PIN. The business side.', [
     ['Business page', 'Invoices overdue / unpaid / paid, totals by month, customers, sites, work types, costs, quote win rate, reminders. Not sent yet (WIP): Mark sent on an invoice once you have sent it; it then counts as invoiced and owed (Not sent undoes it). Your Excel file is not changed.'],
     ['Pricing Hub', 'Your workbook and price lists; Fail item costs.'],
