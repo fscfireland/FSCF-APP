@@ -3457,4 +3457,8 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Document control card + docreg view hidden; Home Quote button hidden; materials off stock skipped for operatives. Database:
   supabase/operatives2.sql (my_sites(), restrictive policies on projects / plans / doors / photos / files and personal settings kinds):
   OWNER MUST RUN IT. Records Finnán made before this (no byUid) count as the owner's. GUIDE_REV 183.
-  Live version 1798815444-e3e1 (next base_version)
+  Live version 1798815444-e3e1
+- v0.160.1 (01/01/2027, owner): timesheets private: an operative's phone keeps only settings kind 'time' rows whose who = their
+  sign-in email (opKeeps + opPurge); supabase/timesheets2.sql (restrictive time_private) OWNER MUST RUN IT after operatives2.sql. Owner
+  sees everyone's (Timesheet person picker). Site details: Inspection date + frequency boxes same height (.pf-dates), note under them.
+  Live version 1798816264-ea20 (next base_version)
