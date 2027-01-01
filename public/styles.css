@@ -3400,3 +3400,9 @@ details.rep-intro[open] > summary { margin-bottom: 12px; }
 .by-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; background: var(--accent-soft, #f6e3d6); color: var(--accent, #c2672c); vertical-align: middle; }
 .st-whose { margin: 8px 0 4px; }
 .stock-row.st-ro .stepper { opacity: .55; }
+
+/* v0.160.1 site details: date and frequency boxes the same height, note under both */
+.pf-dates { align-items: end; }
+.pf-dates .field { margin-bottom: 4px; }
+.pf-dates input, .pf-dates select { height: 46px; min-height: 46px; box-sizing: border-box; width: 100%; }
+.pf-dates-note { display: block; margin: 0 0 12px; }

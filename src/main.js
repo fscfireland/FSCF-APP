@@ -11845,10 +11845,11 @@ async function editProject(existing) {
       <label class="check-line"><input type="checkbox" name="passport" ${p.passport ? 'checked' : ''}> <span>Door passport: anyone who scans a door label sees the door's rating, last and next inspection, and FSCF Ireland Ltd's phone and website (no sign-in, no results or prices)</span></label>
       <datalist id="pf-clients">${clientNames.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist>
       <label class="field"><span>Address</span><input name="address" id="pf-address" value="${esc(p.address)}" placeholder="Town, county / Eircode"></label>
-      <div class="grid2">
+      <div class="grid2 pf-dates">
         <label class="field"><span>Inspection date</span><input type="date" name="date" id="pf-date" value="${esc(p.date)}"></label>
-        <label class="field"><span>Inspection frequency</span><select name="frequency">${freqOpts(p.frequency)}</select><small class="muted">Each door's next inspection due date is worked out from its inspection date.</small></label>
+        <label class="field"><span>Inspection frequency</span><select name="frequency">${freqOpts(p.frequency)}</select></label>
       </div>
+      <small class="muted pf-dates-note">Each door's next inspection due date is worked out from its inspection date.</small>
       <label class="field"><span>Fire alarm zones (one per line: number, name)</span>
         <textarea name="zones" id="pf-zones" rows="4" placeholder="1, Main entrance\n2, East wing ground floor\n3, Stair core">${esc(zonesToText(p.zones))}</textarea>
         <small class="muted">Typing a zone number on a door fills in its name. New zones typed on doors are added here.</small></label>
@@ -13850,6 +13851,7 @@ async function opKeeps(store, d, me, siteOk) {
     return siteOk(pid);
   }
   if (store === 'settings' && PERSONAL_KINDS.has(d.kind)) return d.byUid === me.id || (d.kind === 'stock' && !d.byUid);
+  if (store === 'settings' && d.kind === 'time') return String(d.who || '').trim().toLowerCase() === me.email;
   return true;
 }
 async function siteOkFn(me) {
@@ -13883,6 +13885,7 @@ async function opPurge() {
     await db.purge('settings', r.id); n++;
   }
   for (const r of await db.allRaw('settings')) if (r.byUid && r.byUid !== me.id && PERSONAL_KINDS.has(r.kind)) { await db.purge('settings', r.id); n++; }
+  for (const r of await db.allRaw('settings')) if (!r.deleted && r.kind === 'time' && !r.dirty && String(r.who || '').trim().toLowerCase() !== me.email) { await db.purge('settings', r.id); n++; }
   return n;
 }
 db.beforePut('settings', async (r) => {
@@ -17935,9 +17938,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.160.0';
+const VERSION_TAG = 'app v0.160.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Operatives see only the sites you tick them on and their own tools, stock, ladders, vans and tasks; you see theirs too';
+const WHATS_NEW = 'Operatives see only their own timesheet; site details date and frequency boxes tidied';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
