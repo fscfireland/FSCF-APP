@@ -15,7 +15,7 @@ async function loadShots() {
 }
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '180';
+export const GUIDE_REV = '181';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -45,6 +45,7 @@ export const GUIDE = [
       ['PDF', 'FSCF-headed PDF of the note, saved in the site\'s Files › Notes (or My files › Notes) and opened.'],
       ['Opening a note later', 'Add to it by talking or typing; it saves as you go. Earlier versions are kept at the bottom.'],
     ]],
+    ['Hide or show sites', 'Under the site list on Home. Tick the sites to show on Home; untick to hide them. Nothing is deleted. Hidden sites are listed under Hidden sites with a Show button. A site can also be hidden from its Export tab.'],
     ['Today strip', 'Under Continue / New site / Quote, below the site search. Overdue, Due this week and Repair items open. Tap one to go straight to that list.'],
     ['Tiles: Ask Claude, Health & safety, Tools, My files', 'See each below.', [
       ['Ask Claude', 'Ask questions about your sites and doors in plain words. Inside the Claude app it uses your Claude plan (no API key, no extra cost); on the web address it needs an API key.'],

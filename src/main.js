@@ -629,6 +629,33 @@ async function render() {
 }
 
 // ---------- Projects list ----------
+// hide or show sites in one go (owner, 01/01/2027): ticked = shown on Home; nothing is deleted
+async function hideSitesDialog(everyP) {
+  const list = [...everyP].sort((a, b) => (a.site || '').localeCompare(b.site || ''));
+  const r = await dialog({
+    title: 'Hide or show sites',
+    body: `<p class="small muted">Ticked sites show on Home. Untick a site to hide it: nothing is deleted, its drawings, pins, photos and reports stay, and you can show it again any time.</p>
+      <div class="row-btns"><button type="button" class="btn sm ghost" id="hs-all">Tick all</button><button type="button" class="btn sm ghost" id="hs-none">Untick all</button></div>
+      <div class="hs-list">${list.map((p) => `<label class="check-line"><input type="checkbox" name="s_${esc(p.id)}" ${p.archived ? '' : 'checked'}> ${esc(p.site || 'Untitled')}${p.client ? ` <span class="muted small">· ${esc(p.client)}</span>` : ''}</label>`).join('')}</div>`,
+    buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
+    onOpen: (w) => {
+      const set = (v) => w.querySelectorAll('.hs-list input').forEach((i) => { i.checked = v; });
+      w.querySelector('#hs-all').onclick = () => set(true);
+      w.querySelector('#hs-none').onclick = () => set(false);
+    },
+  });
+  if (r.value !== true) return;
+  let hid = 0; let shown = 0;
+  for (const p of list) {
+    const show = r.data['s_' + p.id] === 'on';
+    if (show === !p.archived) continue;
+    await db.put('projects', { ...p, archived: !show });
+    if (show) shown++; else hid++;
+  }
+  toast(hid || shown ? [hid && `${hid} site${hid > 1 ? 's' : ''} hidden`, shown && `${shown} shown again`].filter(Boolean).join(' · ') : 'Nothing changed');
+  renderProjects();
+}
+
 async function renderProjects() {
   setTimeout(() => checkOldVisits().catch(() => {}), 1200);
   if (!handTimer) { // once per app open (renderProjects runs every time Home is drawn)
@@ -638,7 +665,10 @@ async function renderProjects() {
     removeTestInvoice().catch(() => {});
     setTimeout(() => seedBankHols().catch(() => {}).then(() => seedTools()).then(() => seedStock()).then(() => seedRoundtower()).then(() => stockNameOrder()).then(() => seedQMats()).then(() => seedDmpStock()).then(() => ashPrice()).then(() => seedCosting()).then(() => toolPrices()).then(() => toolUsedValues()).catch((err) => console.error(err)), 7000);
   }
-  const projects = (await db.all('projects')).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt.localeCompare(a.updatedAt));
+  // hidden sites (owner, 01/01/2027): kept in the app, left off Home until shown again
+  const everyP = (await db.all('projects')).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt.localeCompare(a.updatedAt));
+  const projects = everyP.filter((p) => !p.archived);
+  const hiddenP = everyP.filter((p) => p.archived).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
   const allDoors = await db.all('doors');
   const allPlans = await db.all('plans');
   const plansBy = {};
@@ -793,6 +823,12 @@ async function renderProjects() {
         <button type="button" class="today-n" id="td-rep"><b>${nRep}</b><small>Repairs open</small></button>
       </div>
       <div id="project-groups">${groupedHtml}</div>
+      ${everyP.length ? `<div class="hide-sites">
+        <button type="button" class="btn ghost sm" id="hide-sites">Hide or show sites…</button>
+        ${hiddenP.length ? `<details class="pgroup-hidden"><summary>Hidden sites <span class="muted">${hiddenP.length}</span></summary>
+          ${hiddenP.map((p) => `<div class="hid-row"><span>${esc(p.site || 'Untitled')}${p.client ? ` <span class="muted small">· ${esc(p.client)}</span>` : ''}</span><button type="button" class="btn sm" data-unhide="${esc(p.id)}">Show</button></div>`).join('')}
+        </details>` : ''}
+      </div>` : ''}
       <p class="app-ver muted small"><span class="rev-chip">Rev ${esc(VERSION_TAG.replace(/^app v/, ''))}</span> close and reopen the app to get the latest version</p>
       ${projects.length ? '' : `
         <section class="empty">
@@ -868,6 +904,8 @@ async function renderProjects() {
   });
   $$('.live-card').forEach((c) => (c.onclick = () => go({ view: 'plan', projectId: c.dataset.pid, planId: c.dataset.plan })));
   $('#settings').onclick = () => go({ view: 'settings' });
+  if ($('#hide-sites')) $('#hide-sites').onclick = () => hideSitesDialog(everyP);
+  document.querySelectorAll('[data-unhide]').forEach((btn) => { btn.onclick = async () => { const p = await db.get('projects', btn.dataset.unhide); if (!p) return; await db.put('projects', { ...p, archived: false }); toast(`${p.site || 'Site'} is back on Home`); renderProjects(); }; });
   $('#owner-lock')?.addEventListener('click', () => {
     if (priced()) { libUnlocked = false; toast('Locked: prices and time hidden'); refresh(); } else unlockOwner();
   });
@@ -16404,6 +16442,8 @@ function renderExportTab(body, project, plans, allDoors) {
       <button class="btn primary" id="pdf">${icon('download')} Export PDF report</button>
     </section>
     <section class="panel danger-zone">
+      <button class="btn ghost" id="hide-proj">${project.archived ? 'Show this site on Home again' : 'Hide this site from Home'}</button>
+      <p class="small muted">Hiding keeps everything: the site just drops off Home (Home › Hide or show sites… brings it back).</p>
       <button class="btn ghost danger-text" id="del-proj">${icon('trash')} Delete project</button>
     </section>`;
   // filter controls
@@ -16502,6 +16542,12 @@ function renderExportTab(body, project, plans, allDoors) {
     }
   };
   bindSvc(body, project, plans);
+  $('#hide-proj').onclick = async () => {
+    const p = await db.get('projects', project.id);
+    await db.put('projects', { ...p, archived: !p.archived });
+    toast(p.archived ? 'Site shown on Home again' : 'Site hidden from Home (nothing deleted)');
+    if (!p.archived) { stack.length = 0; go({ view: 'projects' }, { replace: true }); } else render();
+  };
   $('#del-proj').onclick = async () => {
     if (await confirmBox('Delete project?', `This deletes "${project.site}", its ${plans.length} plan(s), ${doors.length} door record(s) and all photos from this phone. This cannot be undone.`)) {
       await db.deleteProject(project.id);
@@ -17783,9 +17829,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.159.24';
+const VERSION_TAG = 'app v0.159.25';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Km log report shows your Odometer Log locations and notes; VAT receipt matching fixes';
+const WHATS_NEW = 'Hide sites you are not using: Home › Hide or show sites (nothing is deleted)';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
