@@ -3415,4 +3415,14 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   35 none (€3,010.83). Live version 1798728461-aeb5
 - v0.159.23 (31 Dec 2026, owner: Wesco invoice WNV-SI00053152 €445.15 vs card €324.61 on 22/10: "I think i got credit for items i
   left back"): vat.js PAY_FILES Wesco 324.61 row no longer 'acct' (counts as have) with that note; vatNotesSeed12 rewrites the
-  Sept–Oct accountant line. Computer count: have 437, missing 35 (€3,010.83), acct 7. Live version 1798728880-6218 (next base_version)
+  Sept–Oct accountant line. Computer count: have 437, missing 35 (€3,010.83), acct 7. Live version 1798728880-6218
+- v0.159.24 (01/01/2027, owner): (1) km log report: parseOdoLog keeps each sheet reading's Location and the rest of the row
+  (Temperature, Destination + Eircode, litres filled, Source / notes) as readings [iso, km, loc, note]; kmReadings shows them and adds
+  them to an app reading of the same km that day; a device's odo row gets them the next time Business › Fuel › Check Google Drive runs
+  (the report dialog says so). FSCF-HS-03 REV 1. (2) VAT matching fixes: a hand-checked payment (PAY_FILES) keeps its 'acct' / 'rcpt'
+  flag even when a saved Drive match names the same file (Spar 6.85, AdBlue 15.99, KCC 270.60, MAI 1,829.11 were showing "have");
+  a PAY_FILES file wins over another copy with the same name (Bridge Hotel card slip); phone credit €20 14/06 = no receipt (had taken
+  the Roadstone file); a saved workbook line whose ledger row was re-dated (Roadstone 16/06 → 16/03) is dropped only when no ledger line
+  has that date, payee and amount (same-day Payzone repeats stay). KSA €750 deposits = accountant holds its own invoices (owner), not
+  missing. Rebuilt private/vat-drive-2026.json from backup part113 (vatdrv rows) + files filed on 31/12. Result (computer): 32 no receipt
+  €1,549.48, all ones the owner has said he doesn't have. Live version 1798813576-2a51 (next base_version)
