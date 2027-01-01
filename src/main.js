@@ -40,7 +40,7 @@ Object.assign(QM_Q, DMP_Q, FAEM_Q, EXFS_Q); // damper check materials per questi
 import { SEED_STOCK, STOCK_SEED_SRC, SEED_STOCK2, STOCK2_SRC, SEED_STOCK3, STOCK3_SRC, SEED_STOCK4, STOCK4_SRC, SEED_STOCK5, STOCK5_SRC, SUP_DETAILS, RT_STOCK, RT_SUPPLIER, RT_ITEMS, RT_PRICES, RT_SRC, STOCK_CATS, guessStockCat, NAME_ORDER } from './stock-seed.js';
 import { SEED_LADDERS, SEED_CHECKS } from './ladder-seed.js';
 import * as sync from './sync.js';
-import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, leaveYear, LEAVE_DEFAULT_DAYS, SICK_STAT_DAYS, LEAVE_REF, onSite, weekStartOf, weekSheet, hm, timesheetPdf, origNote } from './timesheet.js';
+import { TS_DEFAULTS, TS_NOTE, TS_CATS, TS_LEAVE, catOf, catLabel, distM, leaveYear, LEAVE_DEFAULT_DAYS, SICK_STAT_DAYS, LEAVE_REF, onSite, weekStartOf, weekSheet, dayCheck, weekCheck, STD_NOTE, hm, timesheetPdf, origNote } from './timesheet.js';
 import { ITEMS as VEH_ITEMS, FORM_REF as VEH_REF, DAILY_REF as VEH_DAILY, DEFECT_REF as VEH_DEFECT, STATUS_LABEL as VEH_STATUS, DATE_FIELDS as VEH_DATES, vehicleStatus, vehicleDates, vehicleKm, vehicleKmDue, SERVICE_KM_WARN, vehiclePdf, localDay } from './vehicles.js';
 import { ITEMS as LAD_ITEMS, LADDER_TYPES, MATERIALS as LAD_MATERIALS, METHODS as LAD_METHODS, INTERVAL_DAYS, FORM_REF as LAD_REF, INTERVAL_REF, itemApplies, ladderStatus, STATUS_LABEL as LAD_STATUS, ladderPdf } from './ladders.js';
 import { stockPdf, toolsPdf, docRegisterPdf, materialsPdf, mfaRecoveryPdf, kmLogPdf } from './listpdf.js';
@@ -8024,7 +8024,7 @@ async function renderTimesheet() {
     for (const p of people.filter((x) => x !== me)) for (let k = 1; k <= 6; k++) {
       const f = new Date(cur.getTime() - k * 7 * 864e5); const t2 = f.getTime() + 7 * 864e5;
       if (!rows.some((e) => e.who === p && !e.void && Date.parse(e.at || e.date) >= f.getTime() && Date.parse(e.at || e.date) < t2)) continue;
-      const a = await tsApproval(p, f); if (a?.status !== 'approved') waiting.push({ p, f, a });
+      const a = await tsApproval(p, f); if (a?.status !== 'approved') waiting.push({ p, f, a, n: weekCheck(await sheetFor(p, f)).flags.length });
     }
   }
   app.innerHTML = `
@@ -8037,15 +8037,16 @@ async function renderTimesheet() {
       <div class="row-btns"><button type="button" class="btn sm" id="ts-prev">${icon('back')} Week before</button><button type="button" class="btn sm" id="ts-next">Week after</button><button type="button" class="btn sm" id="ts-add">${icon('plus')} Add time or leave</button><button type="button" class="btn sm primary" id="ts-pdf">${icon('report')} PDF</button><button type="button" class="btn sm" id="ts-satrem">${icon('clock')} Saturday reminder</button>${isOperative() ? '' : `<button type="button" class="btn sm" id="ts-drive">${icon('cloud')} Save to Drive</button>`}</div>
       ${isOperative() ? '' : `<p class="small muted ts-driveline" id="ts-driveline">${await tsDriveLine()}</p>`}
       <div class="ts-tot"><span><b>${hm(sh.signed)}</b><small>Signed in</small></span><span><b>${hm(sh.brk)}</b><small>Breaks</small></span><span><b>${hm(sh.paid)}</b><small>Paid</small></span><span><b>${hm(sh.leave)}</b><small>Leave</small></span><span><b>${hm(sh.svc)}</b><small>On site work</small></span></div>
-      <div class="ts-appr ts-appr-${sh.approval?.status || 'none'}"><span><b>${esc(sh.apprText)}</b>${locked ? '<small>This week is locked. Ask the office if something needs changing.</small>' : ''}</span>
+      ${(() => { const w = weekCheck(sh); return `<div class="ts-appr ts-appr-${sh.approval?.status || 'none'}"><span><b>${esc(sh.apprText)}</b><small>${esc(w.text)}${w.flags.length ? ` · <span class="ts-flagtxt">${w.flags.length} day${w.flags.length > 1 ? 's' : ''} to check</span>` : ' · every day matches'}</small>`; })()}${locked ? '<small>This week is locked. Ask the office if something needs changing.</small>' : ''}</span>
         ${isOperative() || who === me ? '' : `<span class="ts-appr-btns">${sh.approval?.status === 'approved' ? '<button type="button" class="btn sm" id="ts-reopen">Reopen</button>' : '<button type="button" class="btn sm" id="ts-query">Query</button><button type="button" class="btn sm primary" id="ts-approve">Approve</button>'}</span>`}</div>
-      ${waiting.length ? `<details class="ts-wait"><summary>Weeks to approve <span class="muted">${waiting.length}</span></summary>${waiting.map((w) => `<button type="button" class="link-btn ts-go" data-p="${esc(w.p)}" data-f="${esc(w.f.toISOString())}">${esc(w.p)} · ${esc(weekLabel(w.f))}${w.a?.status === 'query' ? ' (queried)' : ''}</button>`).join('')}</details>` : ''}
+      ${waiting.length ? `<details class="ts-wait"><summary>Weeks to approve <span class="muted">${waiting.length}</span></summary>${waiting.map((w) => `<button type="button" class="link-btn ts-go" data-p="${esc(w.p)}" data-f="${esc(w.f.toISOString())}">${esc(w.p)} · ${esc(weekLabel(w.f))}${w.a?.status === 'query' ? ' (queried)' : ''}${w.n ? ` · ${w.n} day${w.n > 1 ? 's' : ''} to check` : ''}</button>`).join('')}</details>` : ''}
       ${leaveBox(sh.leaveYear, who, !isOperative())}
       <div class="doc-list">${sh.days.map((d, di) => { const t = (x) => new Date(x).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }); const dur = (a, b) => hm(Math.max(0, Date.parse(b) - Date.parse(a))); return `<div class="doc-row ts-day"><span class="q-main"><b>${esc(d.date.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'short' }))}</b>
         ${[...d.spans.map((s, si) => [s.start, `<small class="ts-span">${t(s.start)}–${s.outEv || s.switched ? t(s.end) : 'not signed out'} · ${esc(catLabel(s.inEv))} · ${dur(s.start, s.end)}${canEdit ? ` <button type="button" class="link-btn ts-edit" data-d="${di}" data-s="${si}">Edit</button>` : ''}</small>${s.orig ? `<small class="ts-orig">${esc(origNote(s.orig))}</small>` : ''}`]), ...d.work.map((w) => [w.start, `<small>${t(w.start)}–${t(w.end)} · On site work: ${esc(w.site)}${w.drawing ? ' › ' + esc(w.drawing) : ''} · ${dur(w.start, w.end)}</small>`])].sort((a, b) => a[0].localeCompare(b[0])).map((r) => r[1]).join('') || (d.entries.length ? '' : '<small>Not signed in</small>')}
         ${d.entries.map((e) => `<small class="ts-entry">${esc(TS_CATS[e.cat] || 'Other')} · ${hm((Number(e.mins) || 0) * 60000)} (added)${e.note ? ' · ' + esc(e.note) : ''} <button type="button" class="link-btn ts-del" data-id="${esc(e.id)}">Remove</button></small>`).join('')}
         ${d.brk ? `<small>Break · − ${hm(d.brk)}</small>` : ''}
         ${canEdit ? `<small><button type="button" class="link-btn ts-addspan" data-d="${di}">+ Add sign in and out</button></small>` : ''}
+        ${(() => { const f = dayCheck(d); return f ? `<small class="ts-flag">${icon('flag')} ${esc(f.text)}</small>` : ''; })()}
         ${d.signed || d.leave ? `<small class="ts-daytot">Day total: ${[d.signed ? `Signed ${hm(d.signed)}` : '', d.brk ? `Breaks ${hm(d.brk)}` : '', d.signed ? `Paid ${hm(d.paid)}` : '', d.leave ? `Leave ${hm(d.leave)}` : ''].filter(Boolean).join(' · ')}${d.svc ? ` · On site work ${hm(d.svc)}` : ''}</small>` : ''}</span></div>`; }).join('')}</div>
       ${Object.keys(sh.cats).length ? `<h2 class="h2">Time by activity</h2><div class="doc-list ts-cats">${Object.keys(TS_CATS).filter((k) => sh.cats[k]).map((k) => `<div class="doc-row"><span class="q-main"><b>${esc(TS_CATS[k])}</b></span><span class="ts-h">${hm(sh.cats[k])}</span></div>`).join('')}</div>` : ''}
       <p class="small muted">Each stretch of time shows what it was: a job, admin, office, travel and so on (Sign in, then Switch when you change).${canEdit ? ' Edit changes the times or what the time was for; anything changed by hand is marked, with what was recorded first.' : ''} On site work comes from the services you start on drawings. A PDF of each finished week is made automatically${isOperative() ? '' : ' and saved in My files › Timesheets and in Google Drive › 01 COMPANY &amp; ADMIN › TIMESHEETS (FROM THE APP)'}. ${esc(TS_NOTE)}</p>
@@ -8060,7 +8061,11 @@ async function renderTimesheet() {
     toast(status === 'approved' ? 'Week approved and locked' : status === 'query' ? 'Query sent: it shows on their timesheet after the next sync' : 'Week reopened');
     renderTimesheet();
   };
-  $('#ts-approve')?.addEventListener('click', () => setAppr('approved'));
+  $('#ts-approve')?.addEventListener('click', async () => {
+    const w = weekCheck(sh);
+    if (w.flags.length && !(await confirmBox('Approve with days to check?', `${w.flags.map(([d, f]) => `${d.date.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })}: ${esc(f.text)}`).join('<br>')}<br><br><small>${esc(STD_NOTE)}</small>`, 'Approve anyway'))) return;
+    setAppr('approved');
+  });
   $('#ts-reopen')?.addEventListener('click', () => setAppr(''));
   $('#ts-query')?.addEventListener('click', async () => {
     const r = await dialog({ title: 'Query this week', body: `<p class="small">${esc(who)} · ${esc(weekLabel(from))}</p><label class="field"><span>What needs checking</span><textarea name="note" rows="3" required placeholder="e.g. Tuesday not signed out"></textarea></label>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Send query', value: true, kind: 'primary' }] });
@@ -18004,9 +18009,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.161.0';
+const VERSION_TAG = 'app v0.161.1';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Give tasks to operatives, operatives told about new sites and jobs, weekly timesheet approval';
+const WHATS_NEW = 'Timesheets flag days that are not 8 h paid Mon–Thu or 7 h Fri (39 h week) for approval';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

@@ -26,6 +26,24 @@ export const catOf = (e) => e?.cat || (e?.projectId ? 'job' : 'admin');
 export const catLabel = (e) => (catOf(e) === 'job' ? e.site || 'Job' : TS_CATS[catOf(e)] || 'Other');
 export const TS_NOTE = 'Week starts Monday. On site = within 100 m of the site location. Breaks: 15 min off a day over 4½ hours, and 30 min more off a day over 6 hours (owner, 30 Nov 2026; thresholds Organisation of Working Time Act 1997, s.12, source to be confirmed).';
 // break minutes for a day of `ms` signed in
+// FSCF working week (owner, 01/01/2027): 39 hours paid = 8 h Mon–Thu (8:00–16:45) and 7 h Fri (8:00–15:45), after breaks.
+// A day that is short or over by more than 5 minutes (FSCF practice) is flagged for approval. Leave and public holidays count.
+export const STD_DAY = { 1: 480, 2: 480, 3: 480, 4: 480, 5: 420 }; // minutes paid, by weekday (0 = Sunday)
+export const STD_TOL = 5;
+export const STD_NOTE = 'FSCF working week 39 hours: 8:00–16:45 Mon–Thu (8 h paid), 8:00–15:45 Fri (7 h paid), after breaks';
+export function dayCheck(d) {
+  const want = STD_DAY[d.date.getDay()] || 0;
+  const got = Math.round(((d.paid || 0) + (d.leave || 0)) / 60000);
+  const diff = got - want;
+  if (!want && !got) return null;
+  if (Math.abs(diff) <= STD_TOL) return null;
+  return { want, got, diff, text: `${diff < 0 ? 'Short' : 'Over'} ${hm(Math.abs(diff) * 60000)} (${hm(got * 60000)} of ${hm(want * 60000)})` };
+}
+export function weekCheck(sheet) {
+  const flags = sheet.days.map((d) => [d, dayCheck(d)]).filter(([, f]) => f);
+  const got = Math.round(((sheet.paid || 0) + (sheet.leave || 0)) / 60000);
+  return { flags, got, want: 39 * 60, text: `${hm(got * 60000)} of 39:00 paid (incl. leave)` };
+}
 export const breakMs = (ms) => (ms > 6 * 36e5 ? 45 : ms > 4.5 * 36e5 ? 15 : 0) * 60000;
 
 // distance in metres between two {lat, lng}
@@ -156,6 +174,7 @@ export async function timesheetPdf(sheet, { jsPDF, capsPdf }) {
     if (d.brk) rows.push(['', 'Break', `- ${hm(d.brk)}`]);
     if (!rows.length) { body.push(['', { content: 'Not signed in', styles: { textColor: [120, 120, 120] } }, '']); continue; }
     body.push(...rows);
+    { const f = dayCheck(d); if (f) body.push(['', { content: 'CHECK: ' + f.text, styles: { textColor: [190, 60, 40], fontStyle: 'bold' } }, '']); }
     body.push(['', { content: `Day total: ${[d.signed ? `signed ${hm(d.signed)}` : '', d.brk ? `breaks ${hm(d.brk)}` : '', d.signed ? `paid ${hm(d.paid)}` : '', d.leave ? `leave ${hm(d.leave)}` : ''].filter(Boolean).join(' · ')}${d.svc ? ` · on site work ${hm(d.svc)}` : ''}`, styles: { fontStyle: 'bold' } }, { content: hm(d.paid + d.leave), styles: { fontStyle: 'bold' } }]);
   }
   doc.autoTable({
@@ -170,7 +189,7 @@ export async function timesheetPdf(sheet, { jsPDF, capsPdf }) {
   doc.autoTable({
     startY: y, margin: { left: M, right: M }, theme: 'grid', tableWidth: 90,
     head: [['Week total', 'Hours']],
-    body: [['Signed', hm(sheet.signed)], ['Breaks', hm(sheet.brk)], ['Paid', hm(sheet.paid)], ['Leave', hm(sheet.leave)], ['On site work', hm(sheet.svc)]].map((r, i) => (i === 2 ? r.map((c) => ({ content: c, styles: { fontStyle: 'bold' } })) : r)),
+    body: [['Paid + leave (39:00 week)', weekCheck(sheet).text.split(' of ')[0]], ['Signed', hm(sheet.signed)], ['Breaks', hm(sheet.brk)], ['Paid', hm(sheet.paid)], ['Leave', hm(sheet.leave)], ['On site work', hm(sheet.svc)]].map((r, i) => (i === 2 ? r.map((c) => ({ content: c, styles: { fontStyle: 'bold' } })) : r)),
     styles: { fontSize: 8.5, cellPadding: 1.4 }, headStyles: { fillColor: [35, 40, 45], textColor: 255 }, columnStyles: { 1: { cellWidth: 20, halign: 'right' } },
   });
   y = doc.lastAutoTable.finalY + 6;

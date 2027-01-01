@@ -3417,3 +3417,7 @@ details.rep-intro[open] > summary { margin-bottom: 12px; }
 .ts-wait { margin: 6px 0 12px; }
 .ts-wait summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .ts-wait .ts-go { display: block; text-align: left; padding: 8px 0; }
+
+.ts-flag { display: flex; align-items: center; gap: 4px; color: #b3402a; font-weight: 700; }
+.ts-flag svg { width: 14px; height: 14px; }
+.ts-flagtxt { color: #b3402a; font-weight: 700; }

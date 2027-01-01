@@ -15,7 +15,7 @@ async function loadShots() {
 }
 import { stampDoc } from './doccontrol.js';
 
-export const GUIDE_REV = '184';
+export const GUIDE_REV = '185';
 export const GUIDE_DATE = '12 Dec 2026';
 
 export const GUIDE = [
@@ -47,7 +47,7 @@ export const GUIDE = [
     ]],
     ['Operatives on a site', 'In a site\'s details (owner): tick the operatives who work on it. An operative sees only the sites they are ticked on (never hidden ones), their own tools, stock, ladders, vans, checks, tasks and km log, and FSCF stock to look at. You see everyone\'s, with their name on it.'],
     ['Give a task to an operative', 'Schedule › Tasks: open a task and pick Who does it (owner). It shows on that operative\'s Schedule and their phone tells them; you see their tick. Operatives are also told when you add them to a site, and when you query their timesheet.'],
-    ['Approve timesheets', 'Timesheet (owner): each week of an operative has Approve / Query; Weeks to approve lists the last 6 weeks waiting. An approved week is locked for the operative and says Approved on the PDF; Reopen unlocks it.'],
+    ['Approve timesheets', 'Timesheet (owner): each week of an operative has Approve / Query; Weeks to approve lists the last 6 weeks waiting. An approved week is locked for the operative and says Approved on the PDF; Reopen unlocks it. Days that are not 8 h paid Mon–Thu (8:00–16:45) or 7 h Fri (8:00–15:45) after breaks, 39 h a week, are flagged Short / Over; leave counts.'],
     ['Hide or show sites', 'Under the site list on Home. Tick the sites to show on Home; untick to hide them. Nothing is deleted. Hidden sites are listed under Hidden sites with a Show button. A site can also be hidden from its Export tab.'],
     ['Today strip', 'Under Continue / New site / Quote, below the site search. Overdue, Due this week and Repair items open. Tap one to go straight to that list.'],
     ['Tiles: Ask Claude, Health & safety, Tools, My files', 'See each below.', [
