@@ -54,7 +54,7 @@ export const VAT_STATUS = {
 // other payment in its dialog (line.acct).
 export const ACCT_RULES = [
   [/WESCO/i, 'Wesco Navan €950.94 (19/10/2026): no receipt in Drive. You said you have the paper receipt: photograph it to clear this', (l) => Math.abs((l.out || 0) - 950.94) < 0.005, true],
-  [/\bKSA\b/i, 'Accountant\'s fees (KSA): no KSA invoice in Drive for this payment – ask KSA for it', null, true],
+  [/\bKSA\b/i, 'Deposit to KSA (your accountant) towards accounting fees: KSA hold their own invoices (owner, 01/01/2027)'],
   [/(^|[^A-Z])SHED\b/i, 'Shed: should not have been paid from this account – for the accountant'],
   [/CHADWICKS/i, 'Proline paid twice: €904.65 was also paid on 02/10/2026 for the same September account; the second payment (29/10/2026) is a credit with Proline (owner, 23/12/2026) – for the accountant', (l) => Math.abs((l.out || 0) - 904.65) < 0.005, false, true],
   [/AMAZON/i, 'Amazon €227.20 (23/11/2026): a personal purchase that should not have been paid from the business account (owner, 30/12/2026) – for the accountant', (l) => Math.abs((l.out || 0) - 227.2) < 0.005 && /^2026-11-2[0-6]/.test(l.date || '')],
