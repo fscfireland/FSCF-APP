@@ -3475,4 +3475,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Timesheet box Approve / Query / Reopen (owner), "Weeks to approve" (last 6 finished weeks with time, not approved); approved week
   locked for the operative (no edit / add); status line on the PDF. supabase/approvals.sql (only the owner writes approvals,
   operatives read their own): OWNER MUST RUN IT. Breaks: 45 min off a day signed in over 6 h (TS breakMs). GUIDE_REV 184.
-  Live version 1798816934-4650 (next base_version)
+  Live version 1798816934-4650
+- v0.161.1 (01/01/2027, owner: 39-hour week rule): timesheet.js STD_DAY (8 h paid Mon–Thu = 8:00–16:45, 7 h Fri = 8:00–15:45,
+  after the 45 min break), STD_TOL 5 min (FSCF practice), dayCheck / weekCheck: paid + leave per day; a day short / over is flagged
+  (red line on the day, count on the approval box and in Weeks to approve, CHECK row in the PDF, week "Paid + leave" row); Approve
+  with flagged days asks "Approve anyway". GUIDE_REV 185.
+  Live version 1798817168-ae9b (next base_version)
