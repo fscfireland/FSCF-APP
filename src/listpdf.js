@@ -186,7 +186,7 @@ export async function kmLogPdf(rows, { reg = '', make = '', from = '', to = '' }
     columnStyles: { 0: { cellWidth: 22 }, 1: { cellWidth: 14 }, 2: { cellWidth: 24, halign: 'right' }, 3: { cellWidth: 22, halign: 'right' }, 4: { cellWidth: 32 }, 5: { cellWidth: 72 } },
     didParseCell: (d) => { if (d.section === 'body' && d.row.index === body.length - 1) d.cell.styles.fontStyle = 'bold'; if (d.section === 'body' && d.column.index === 3 && String(d.cell.raw).startsWith('-')) d.cell.styles.textColor = [190, 30, 30]; },
   });
-  foot(doc, 'Odometer readings typed by the driver: on the daily van check (FSCF-HS-02) and in the kilometres log. Location = the phone\'s position when the reading was saved; "Near" = a saved site within 1 km. Odometer Log sheet readings have no location. Kept as the van\'s mileage record (FSCF practice, source to be confirmed).');
+  foot(doc, 'Odometer readings typed by the driver: on the daily van check (FSCF-HS-02) and in the kilometres log. Location = the phone\'s position when the reading was saved; "Near" = a saved site within 1 km. Odometer Log sheet readings carry the location, temperature, destination and notes written in that sheet. Kept as the van\'s mileage record (FSCF practice, source to be confirmed).');
   stampDoc(doc, 'hs-kmlog');
   return doc.output('blob');
 }

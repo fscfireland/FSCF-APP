@@ -78,13 +78,18 @@ export function parseOdoLog(csv) {
   const rows = csvRows(String(csv || ''));
   const head = (rows[0] || []).map((h) => h.toLowerCase());
   const col = (re, dflt) => { const i = head.findIndex((h) => re.test(h)); return i >= 0 ? i : dflt; };
-  const cKm = col(/odometer/, 0), cDate = col(/^date/, 1), cTime = col(/^time/, 2), cL = col(/litre/, 7), cCost = col(/cost/, 8), cPpl = col(/price\s*\/\s*l/, 9), cNote = col(/source|note/, 13), cLoc = col(/^location/, 3);
+  const cKm = col(/odometer/, 0), cDate = col(/^date/, 1), cTime = col(/^time/, 2), cL = col(/litre/, 7), cCost = col(/cost/, 8), cPpl = col(/price\s*\/\s*l/, 9), cNote = col(/source|note/, 13), cLoc = col(/^location/, 3), cTemp = col(/temperature/, -1), cDest = col(/^destination$/, -1), cEir = col(/eircode/, -1);
   const readings = []; const fills = [];
   for (const r of rows.slice(1)) {
     const km = num(r[cKm]); const date = isoOf(r[cDate]);
     if (!date || !(km > 0)) continue;
     const time = /^\d{1,2}:\d{2}$/.test(String(r[cTime] || '').trim()) ? r[cTime].trim().padStart(5, '0') : '';
-    readings.push([`${date}T${time || '12:00'}`, km]);
+    // location, then the rest of the row (temperature, destination + Eircode, fill, notes) for the km report
+    const cell = (i) => (i >= 0 ? String(r[i] || '').trim() : '');
+    const dest = [cell(cDest), cell(cEir)].filter(Boolean).join(' ');
+    const lit = num(r[cL]);
+    const extra = [cell(cTemp) && !/not applicable/i.test(cell(cTemp)) && `Temp ${cell(cTemp)}${/^-?\d+(\.\d+)?$/.test(cell(cTemp)) ? '°C' : ''}`, dest && `To ${dest}`, lit > 0 && `Filled ${lit} L`, cell(cNote)].filter(Boolean).join(' · ');
+    readings.push([`${date}T${time || '12:00'}`, km, cell(cLoc).slice(0, 160), extra.slice(0, 600)]);
     const litres = num(r[cL]);
     if (litres > 0) fills.push({ date, time, km, litres, gross: num(r[cCost]) || 0, ppl: num(r[cPpl]) || 0, station: String(r[cLoc] || '').split(',')[0].trim().slice(0, 60), note: String(r[cNote] || '').slice(0, 300) });
   }
