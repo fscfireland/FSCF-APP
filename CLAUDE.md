@@ -3466,4 +3466,13 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   behind the owner wall"): RULE: never hide a button from operatives; keep the layout identical and make owner-only buttons refuse with
   "<name>: for the owner only" (like Business / Defects). Home Quote button and H&S Document control card shown again (toast for
   operatives); FSCF stock view keeps its add buttons (they add to My stock).
-  Live version 1798816522-16cb (next base_version)
+  Live version 1798816522-16cb
+- v0.161.0 (01/01/2027, owner: "do 1 and 2 and 3"): (1) GIVE A TASK TO AN OPERATIVE: task dialog "Who does it" (owner, from
+  lists.people, which now keeps uid) → task byUid / byName / assignedBy (PERSONAL kind, so it reaches only that operative; never sent to
+  the owner's Google Tasks: syncGoogleTasks skips byUid rows). (2) opNotices (operative phones, after every sync; seen list in
+  localStorage per user): toast + phone notification for a site they were added to, a job given to them, a week queried.
+  (3) TIMESHEET APPROVAL: settings rows kind 'tsApproval' id tsappr-<who>-<week> {who, week, status approved / query, note, at, by};
+  Timesheet box Approve / Query / Reopen (owner), "Weeks to approve" (last 6 finished weeks with time, not approved); approved week
+  locked for the operative (no edit / add); status line on the PDF. supabase/approvals.sql (only the owner writes approvals,
+  operatives read their own): OWNER MUST RUN IT. Breaks: 45 min off a day signed in over 6 h (TS breakMs). GUIDE_REV 184.
+  Live version 1798816934-4650 (next base_version)
