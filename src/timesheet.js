@@ -138,6 +138,7 @@ export async function timesheetPdf(sheet, { jsPDF, capsPdf }) {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
   const wk = `${sheet.from.toLocaleDateString('en-IE', { dateStyle: 'medium' })} – ${new Date(sheet.to.getTime() - 1).toLocaleDateString('en-IE', { dateStyle: 'medium' })}`;
   doc.text(`${sheet.who} · week ${wk}`, M, y); y += 6;
+  if (sheet.apprText) { doc.setFontSize(9); doc.setTextColor(sheet.approval?.status === 'approved' ? 30 : 160, sheet.approval?.status === 'approved' ? 110 : 90, 40); doc.text(sheet.apprText, M, y); doc.setTextColor(30, 30, 30); doc.setFontSize(10); y += 6; }
   // one block per day: the day as a heading, then every stretch of time, service, break and the day's totals under it
   const dur = (a, b) => hm(Math.max(0, Date.parse(b) - Date.parse(a)));
   const body = [];

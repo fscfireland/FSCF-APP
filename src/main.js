@@ -2212,6 +2212,7 @@ async function editTask(t0, { due = '' } = {}) {
       <label class="field"><span>Due date (optional)</span><input name="due" type="date" value="${esc(t.due || '')}"></label>
       <label class="field"><span>Site (optional)</span><select name="projectId"><option value="">None</option>${projects.map((p) => `<option value="${esc(p.id)}" ${t.projectId === p.id ? 'selected' : ''}>${esc(p.site || 'Site')}</option>`).join('')}</select></label>
       <label class="field"><span>Notes (optional)</span><textarea name="notes" rows="3">${esc(t.notes || '')}</textarea></label>
+      ${!isOperative() && (lists.people || []).some((x) => x.uid) ? `<label class="field"><span>Who does it</span><select name="assign"><option value="">Me</option>${(lists.people || []).filter((x) => x.uid).map((x) => `<option value="${esc(x.uid)}" ${t.byUid === x.uid ? 'selected' : ''}>${esc(x.name || x.email)}</option>`).join('')}</select><small class="muted">A task given to an operative shows on their Schedule (and tells them); their tick comes back to you.</small></label>` : ''}
       ${t0?.done ? `<p class="small muted">Done ${t0.doneAt ? fmtDate(t0.doneAt.slice(0, 10)) : ''}${t0.doneBy ? ' by ' + esc(t0.doneBy) : ''}</p>` : ''}
       ${t0?.gid ? `<p class="small muted">In Google Tasks${t0.glistName ? ' · list ' + esc(t0.glistName) : ''}.</p>` : ''}`,
     buttons: [...(t0 ? [{ label: 'Delete', value: 'del', kind: 'ghost danger-text' }] : []), { label: 'Cancel', value: false }, { label: 'Save', value: true, kind: 'primary' }],
@@ -2225,7 +2226,10 @@ async function editTask(t0, { due = '' } = {}) {
   const title = String(r.data.title || '').trim().toUpperCase();
   if (!title) { toast('Type the task', 'error'); return false; }
   const p = projects.find((x) => x.id === r.data.projectId);
-  await saveTask({ ...t, title, due: r.data.due || '', notes: String(r.data.notes || '').trim(), projectId: p?.id || '', site: p?.site || '' });
+  const op = !isOperative() && r.data.assign ? (lists.people || []).find((x) => x.uid === r.data.assign) : null;
+  const who = isOperative() ? {} : op ? { byUid: op.uid, byName: op.name || op.email, assignedBy: lists.inspector || 'Office', gid: '', glist: '' } : { byUid: '', byName: '', assignedBy: '' };
+  await saveTask({ ...t, ...who, title, due: r.data.due || '', notes: String(r.data.notes || '').trim(), projectId: p?.id || '', site: p?.site || '' });
+  if (op && op.uid !== t0?.byUid) toast(`Given to ${op.name || op.email}: it shows on their Schedule after the next sync`);
   return true;
 }
 
@@ -6145,7 +6149,7 @@ async function drawPeople() {
   const box = $('#sy-people');
   if (!box) return;
   const ppl = await sync.people();
-  { const ops = ppl.filter((x) => x.role === 'operative' && x.email).map((x) => ({ email: x.email, name: x.name || '' })); if (JSON.stringify(ops) !== JSON.stringify(lists.people || [])) saveLists({ people: ops }).catch(() => {}); }
+  { const ops = ppl.filter((x) => x.role === 'operative' && x.email).map((x) => ({ email: x.email, name: x.name || '', uid: x.user_id || '' })); if (JSON.stringify(ops) !== JSON.stringify(lists.people || [])) saveLists({ people: ops }).catch(() => {}); }
   box.innerHTML = `<h3 class="h3">People</h3>
     <div class="doc-list">${ppl.map((x) => `<div class="doc-row person-row"><span class="q-main"><b>${esc(x.name || x.email || 'Person')}</b><small>${esc(x.email || '')} · ${esc(ROLE_NAME[x.role] || x.role)}</small></span>${x.role !== 'owner' ? `<button type="button" class="btn ghost sm pp-del" data-email="${esc(x.email || '')}">Remove</button>` : ''}</div>`).join('')}</div>
     <button type="button" class="btn" id="pp-add">${icon('plus')} Add an operative</button>
@@ -6210,6 +6214,7 @@ async function runSync(loud = false) {
     const openId = state.doorId, openAt = openId ? (await db.get('doors', openId))?.updatedAt : '';
     const r = await sync.syncNow((m) => bz?.update(m));
     if (await opPurge().catch(() => 0)) r.got = (r.got || 0) + 1;
+    await opNotices().catch(() => {});
     await fixOldDoorTypes().catch(() => {});
     await removeTestInvoice().catch(() => {});
     await sendPassports().catch((err) => console.warn('passport', err));
@@ -7687,7 +7692,7 @@ function maybeGreet() {
 new MutationObserver(() => { if (document.querySelector('.round-row') || document.getElementById('pt-main')) maybeGreet(); }).observe(document.getElementById('app') || document.body, { childList: true });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(maybeGreet, 600); });
 // who this device's person is: the signed-in email, else the inspector name on Settings
-async function whoAmINow() { return (await sync.status()).user?.email || lists.inspector || 'Owner'; }
+async function whoAmINow() { if (window.__opMe) return window.__opMe.email; return (await sync.status()).user?.email || lists.inspector || 'Owner'; }
 const timeRows = async () => (await db.all('settings')).filter((x) => x.kind === 'time');
 async function lastTimeEvent(who) { return (await timeRows()).filter((e) => e.who === who && !e.void && (e.ev === 'in' || e.ev === 'out')).sort((a, b) => b.at.localeCompare(a.at))[0] || null; }
 async function drawTimeBar() {
@@ -7873,6 +7878,7 @@ async function svcFollowsSignIn(siteId) {
 async function editSpan(who, day, sp) {
   const me = await whoAmINow();
   if (isOperative() && who !== me) return false; // operatives change only their own times (owner, 2 Dec 2026 roadmap)
+  if (isOperative() && (await tsApproval(who, weekStartOf(new Date(day.date), Number(lists.tsWeekStart ?? TS_DEFAULTS.weekStart))))?.status === 'approved') { toast('That week is approved and locked: ask the office', 'error'); return false; }
   const hhmm = (iso) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const at = (v) => { const [h, m] = String(v || '').split(':').map(Number); if (!(h >= 0 && h < 24 && m >= 0 && m < 60)) return null; const d = new Date(day.date); d.setHours(h, m, 0, 0); return d.toISOString(); };
   const projects = (await db.all('projects')).filter((p) => p.id !== LIB).sort((a, b) => (a.site || '').localeCompare(b.site || ''));
@@ -7943,12 +7949,18 @@ async function editSpan(who, day, sp) {
   toast('Saved'); return true;
 }
 const weekLabel = (from) => `${from.toLocaleDateString('en-IE', { day: 'numeric', month: 'short' })} – ${new Date(from.getTime() + 6 * 864e5).toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+// weekly approval (owner, 01/01/2027): settings row kind 'tsApproval' per person per week; approved = locked for the operative
+const apprId = (who, from) => `tsappr-${String(who).toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${dayIso(new Date(from))}`;
+async function tsApproval(who, from) { const a = await db.get('settings', apprId(who, from)); return a && !a.deleted ? a : null; }
+const apprLine = (a) => (!a ? 'Not approved yet' : a.status === 'approved' ? `Approved by ${a.by || 'the office'} on ${fmtDate(String(a.at).slice(0, 10))}` : `Queried by ${a.by || 'the office'} on ${fmtDate(String(a.at).slice(0, 10))}${a.note ? ': ' + a.note : ''}`);
 async function sheetFor(who, from) {
   const me = await whoAmINow();
   const ownerName = lists.inspector || 'Owner';
   const mine = (sv) => (sv.startedBy || '') === who || (!isOperative() && who === me && (!sv.startedBy || sv.startedBy === ownerName));
   const events = await timeRows();
   const sh = weekSheet({ who, events, projects: await db.all('projects'), plans: await db.all('plans'), from, mine });
+  sh.approval = await tsApproval(who, from);
+  sh.apprText = apprLine(sh.approval);
   sh.leaveYear = leaveYear(events, who, new Date(from).getFullYear(), lists.leaveAllow?.[who]?.[new Date(from).getFullYear()], today());
   return sh;
 }
@@ -8003,7 +8015,18 @@ async function renderTimesheet() {
   const who = people.includes(state.tsWho) ? state.tsWho : me;
   const from = state.tsFrom ? new Date(state.tsFrom) : weekStartOf(new Date(), Number(lists.tsWeekStart ?? TS_DEFAULTS.weekStart));
   const sh = await sheetFor(who, from);
-  const canEdit = !isOperative() || who === me; // owner: anyone's; operatives: their own (marked, owner sees every change)
+  const locked = isOperative() && sh.approval?.status === 'approved'; // approved weeks are locked for the operative
+  const canEdit = (!isOperative() || who === me) && !locked; // owner: anyone's; operatives: their own (marked, owner sees every change)
+  // weeks waiting for approval (owner): the last 6 finished weeks of each person who recorded time, not yet approved
+  let waiting = [];
+  if (!isOperative()) {
+    const ws = Number(lists.tsWeekStart ?? TS_DEFAULTS.weekStart); const cur = weekStartOf(new Date(), ws);
+    for (const p of people.filter((x) => x !== me)) for (let k = 1; k <= 6; k++) {
+      const f = new Date(cur.getTime() - k * 7 * 864e5); const t2 = f.getTime() + 7 * 864e5;
+      if (!rows.some((e) => e.who === p && !e.void && Date.parse(e.at || e.date) >= f.getTime() && Date.parse(e.at || e.date) < t2)) continue;
+      const a = await tsApproval(p, f); if (a?.status !== 'approved') waiting.push({ p, f, a });
+    }
+  }
   app.innerHTML = `
     <header class="bar">
       <button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button>
@@ -8014,6 +8037,9 @@ async function renderTimesheet() {
       <div class="row-btns"><button type="button" class="btn sm" id="ts-prev">${icon('back')} Week before</button><button type="button" class="btn sm" id="ts-next">Week after</button><button type="button" class="btn sm" id="ts-add">${icon('plus')} Add time or leave</button><button type="button" class="btn sm primary" id="ts-pdf">${icon('report')} PDF</button><button type="button" class="btn sm" id="ts-satrem">${icon('clock')} Saturday reminder</button>${isOperative() ? '' : `<button type="button" class="btn sm" id="ts-drive">${icon('cloud')} Save to Drive</button>`}</div>
       ${isOperative() ? '' : `<p class="small muted ts-driveline" id="ts-driveline">${await tsDriveLine()}</p>`}
       <div class="ts-tot"><span><b>${hm(sh.signed)}</b><small>Signed in</small></span><span><b>${hm(sh.brk)}</b><small>Breaks</small></span><span><b>${hm(sh.paid)}</b><small>Paid</small></span><span><b>${hm(sh.leave)}</b><small>Leave</small></span><span><b>${hm(sh.svc)}</b><small>On site work</small></span></div>
+      <div class="ts-appr ts-appr-${sh.approval?.status || 'none'}"><span><b>${esc(sh.apprText)}</b>${locked ? '<small>This week is locked. Ask the office if something needs changing.</small>' : ''}</span>
+        ${isOperative() || who === me ? '' : `<span class="ts-appr-btns">${sh.approval?.status === 'approved' ? '<button type="button" class="btn sm" id="ts-reopen">Reopen</button>' : '<button type="button" class="btn sm" id="ts-query">Query</button><button type="button" class="btn sm primary" id="ts-approve">Approve</button>'}</span>`}</div>
+      ${waiting.length ? `<details class="ts-wait"><summary>Weeks to approve <span class="muted">${waiting.length}</span></summary>${waiting.map((w) => `<button type="button" class="link-btn ts-go" data-p="${esc(w.p)}" data-f="${esc(w.f.toISOString())}">${esc(w.p)} · ${esc(weekLabel(w.f))}${w.a?.status === 'query' ? ' (queried)' : ''}</button>`).join('')}</details>` : ''}
       ${leaveBox(sh.leaveYear, who, !isOperative())}
       <div class="doc-list">${sh.days.map((d, di) => { const t = (x) => new Date(x).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }); const dur = (a, b) => hm(Math.max(0, Date.parse(b) - Date.parse(a))); return `<div class="doc-row ts-day"><span class="q-main"><b>${esc(d.date.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'short' }))}</b>
         ${[...d.spans.map((s, si) => [s.start, `<small class="ts-span">${t(s.start)}–${s.outEv || s.switched ? t(s.end) : 'not signed out'} · ${esc(catLabel(s.inEv))} · ${dur(s.start, s.end)}${canEdit ? ` <button type="button" class="link-btn ts-edit" data-d="${di}" data-s="${si}">Edit</button>` : ''}</small>${s.orig ? `<small class="ts-orig">${esc(origNote(s.orig))}</small>` : ''}`]), ...d.work.map((w) => [w.start, `<small>${t(w.start)}–${t(w.end)} · On site work: ${esc(w.site)}${w.drawing ? ' › ' + esc(w.drawing) : ''} · ${dur(w.start, w.end)}</small>`])].sort((a, b) => a[0].localeCompare(b[0])).map((r) => r[1]).join('') || (d.entries.length ? '' : '<small>Not signed in</small>')}
@@ -8026,6 +8052,20 @@ async function renderTimesheet() {
     </main>`;
   $('#back').onclick = back;
   $('#ts-who')?.addEventListener('change', (e) => { state.tsWho = e.target.value; renderTimesheet(); });
+  $$('.ts-go').forEach((b) => { b.onclick = () => { state.tsWho = b.dataset.p; state.tsFrom = b.dataset.f; renderTimesheet(); }; });
+  const setAppr = async (status, note = '') => {
+    const id = apprId(who, from);
+    if (!status) { const a = await db.get('settings', id); if (a) await db.remove('settings', id); }
+    else await db.put('settings', { id, kind: 'tsApproval', who, week: dayIso(new Date(from)), status, note, at: new Date().toISOString(), by: lists.inspector || 'Office' });
+    toast(status === 'approved' ? 'Week approved and locked' : status === 'query' ? 'Query sent: it shows on their timesheet after the next sync' : 'Week reopened');
+    renderTimesheet();
+  };
+  $('#ts-approve')?.addEventListener('click', () => setAppr('approved'));
+  $('#ts-reopen')?.addEventListener('click', () => setAppr(''));
+  $('#ts-query')?.addEventListener('click', async () => {
+    const r = await dialog({ title: 'Query this week', body: `<p class="small">${esc(who)} · ${esc(weekLabel(from))}</p><label class="field"><span>What needs checking</span><textarea name="note" rows="3" required placeholder="e.g. Tuesday not signed out"></textarea></label>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Send query', value: true, kind: 'primary' }] });
+    if (r.value === true && String(r.data.note || '').trim()) setAppr('query', String(r.data.note).trim());
+  });
   $('#ts-allow')?.addEventListener('click', async (e) => {
     const { who: w, y } = e.currentTarget.dataset;
     const cur = lists.leaveAllow?.[w]?.[y];
@@ -8055,6 +8095,7 @@ async function renderTimesheet() {
     if (r.value !== true) return;
     const mins = Math.round(Number(String(r.data.hours || '').replace(',', '.')) * 60);
     if (!(mins > 0) || !r.data.date) return toast('Type the date and the hours', 'error');
+    if (isOperative() && (await tsApproval(r.data.who || who, weekStartOf(new Date(r.data.date + 'T12:00:00'), Number(lists.tsWeekStart ?? TS_DEFAULTS.weekStart))))?.status === 'approved') return toast('That week is approved and locked: ask the office', 'error');
     if (TS_LEAVE.includes(r.data.cat) && r.data.to && r.data.to !== r.data.date) return addLeaveRange({ who: r.data.who || who, cat: r.data.cat, from: r.data.date, to: r.data.to, mins, note: r.data.note || '', cal: !!r.data.cal, me });
     if (TS_LEAVE.includes(r.data.cat) && r.data.cal) { await addLeaveRange({ who: r.data.who || who, cat: r.data.cat, from: r.data.date, to: r.data.date, mins, note: r.data.note || '', cal: true, me }); return; }
     await db.put('settings', { id: 'time-' + db.uid(), kind: 'time', ev: 'entry', who: r.data.who || who, role: myRole || 'owner', cat: r.data.cat, date: r.data.date, mins, note: r.data.note || '', at: `${r.data.date}T12:00:00.000Z`, addedBy: me });
@@ -13851,7 +13892,7 @@ async function opKeeps(store, d, me, siteOk) {
     return siteOk(pid);
   }
   if (store === 'settings' && PERSONAL_KINDS.has(d.kind)) return d.byUid === me.id || (d.kind === 'stock' && !d.byUid);
-  if (store === 'settings' && d.kind === 'time') return String(d.who || '').trim().toLowerCase() === me.email;
+  if (store === 'settings' && (d.kind === 'time' || d.kind === 'tsApproval')) return String(d.who || '').trim().toLowerCase() === me.email;
   return true;
 }
 async function siteOkFn(me) {
@@ -13868,6 +13909,31 @@ sync.setRowFilter(async (store, d) => {
   const me = meOp || (await meNow()); if (!me) return true;
   return opKeeps(store, d, me, async (pid) => { const p = await db.get('projects', pid); return !!p && !p.archived && crewOf(p).includes(me.email); });
 });
+// after each sync on an operative's phone: a note (and a phone notification when allowed) for a site they were added to,
+// a task the office gave them, and a week the office queried. Remembered on this device only (localStorage).
+async function opNotices() {
+  if (myRole !== 'operative') return;
+  const me = meOp || (await meNow()); if (!me) return;
+  const key = 'fscf-op-seen-' + me.id;
+  let seen = null; try { seen = JSON.parse(localStorage.getItem(key) || 'null'); } catch { seen = null; }
+  const sites = (await db.all('projects')).filter((p) => !p.archived && crewOf(p).includes(me.email));
+  const all = await db.all('settings');
+  const jobs = all.filter((x) => x.kind === 'task' && x.byUid === me.id && x.assignedBy && !x.done);
+  const queries = all.filter((x) => x.kind === 'tsApproval' && x.status === 'query' && String(x.who || '').toLowerCase() === me.email);
+  const now = { sites: sites.map((p) => p.id), jobs: jobs.map((t) => t.id), q: queries.map((a) => a.id + '@' + a.at) };
+  if (seen) {
+    const msgs = [
+      ...sites.filter((p) => !seen.sites.includes(p.id)).map((p) => `You've been added to ${p.site || 'a site'}`),
+      ...jobs.filter((t) => !seen.jobs.includes(t.id)).map((t) => `New job from ${t.assignedBy}: ${t.title}${t.due ? ' (due ' + fmtDate(t.due) + ')' : ''}`),
+      ...queries.filter((a) => !seen.q.includes(a.id + '@' + a.at)).map((a) => `Your timesheet for the week of ${fmtDate(a.week)} was queried${a.note ? ': ' + a.note : ''}`),
+    ];
+    for (const m of msgs.slice(0, 5)) {
+      toast(m);
+      try { if (typeof Notification !== 'undefined' && Notification.permission === 'granted') (await navigator.serviceWorker?.ready)?.showNotification('FSCF Ireland Ltd', { body: m, tag: 'fscf-op-' + m.slice(0, 40), icon: 'fscf-icon-192.png' }); } catch { /* no notifications here */ }
+    }
+  }
+  localStorage.setItem(key, JSON.stringify(now));
+}
 async function opPurge() {
   if (myRole !== 'operative') return 0;
   const me = await meNow(); if (!me) return 0;
@@ -13885,7 +13951,7 @@ async function opPurge() {
     await db.purge('settings', r.id); n++;
   }
   for (const r of await db.allRaw('settings')) if (r.byUid && r.byUid !== me.id && PERSONAL_KINDS.has(r.kind)) { await db.purge('settings', r.id); n++; }
-  for (const r of await db.allRaw('settings')) if (!r.deleted && r.kind === 'time' && !r.dirty && String(r.who || '').trim().toLowerCase() !== me.email) { await db.purge('settings', r.id); n++; }
+  for (const r of await db.allRaw('settings')) if (!r.deleted && (r.kind === 'time' || r.kind === 'tsApproval') && !r.dirty && String(r.who || '').trim().toLowerCase() !== me.email) { await db.purge('settings', r.id); n++; }
   return n;
 }
 db.beforePut('settings', async (r) => {
@@ -17938,9 +18004,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.160.2';
+const VERSION_TAG = 'app v0.161.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Operatives keep every button; owner-only ones say so when tapped';
+const WHATS_NEW = 'Give tasks to operatives, operatives told about new sites and jobs, weekly timesheet approval';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));

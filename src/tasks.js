@@ -72,7 +72,7 @@ export async function syncGoogleTasks(api) {
   if (!lists.length) return res;
   await dedupeTasks();
   const gAll = new Map(); // every Google task read this time, per list (to link instead of adding a second copy)
-  const rows = (await db.all('settings')).filter(isTask);
+  const rows = (await db.all('settings')).filter(isTask).filter((t) => !t.byUid); // tasks given to / made by operatives stay in the app
   const byGid = new Map(rows.filter((t) => t.gid).map((t) => [t.gid, t]));
   const seen = new Set();
   for (const list of lists) {
