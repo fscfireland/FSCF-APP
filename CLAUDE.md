@@ -3442,4 +3442,7 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   to see Defects (bottom tab), the other bottom buttons stay on their app.
   Also (same day): operatives must NOT see the owner's tools; they add their OWN tools (owner sees them); they CAN see the owner's
   stock, shown separately from their OWN stock list (which the owner also sees).
+  Also: operatives have their OWN ladder checks and van checks (owner sees them; they never see the owner's ladders / vans); forms they
+  fill sync to the owner; they do NOT see Document control; they CAN make RAMS themselves; they do NOT make quotes; they never see
+  hidden sites.
   Live version 1798814585-02f5 (next base_version)
