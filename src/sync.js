@@ -413,8 +413,11 @@ async function fromRow(store, row, local) {
   if (store === 'settings' && row.id === 'lists' && local) for (const k of PRIVATE_KEYS) if (local[k] !== undefined) rec[k] = local[k];
   return rec;
 }
+let rowFilter = null;
+export function setRowFilter(fn) { rowFilter = fn; }
 async function applyRow(store, row, first) {
   if (store === 'settings' && row.id === LOCAL_ID) return false;
+  if (rowFilter && !row.deleted && !(await rowFilter(store, row.data || {}))) return false;
   const owner = (await device()).role === 'owner';
   if (store === 'settings' && !owner && isOwnerOnly({ id: row.id, data: row.data })) return false; // never kept on an operative's phone
   if (store === 'settings' && row.data?.kind === 'ownerMoney') return applyMoney(row);

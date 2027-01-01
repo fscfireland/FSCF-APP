@@ -100,6 +100,12 @@ export async function remove(store, id) {
   await wrap(s.put(tomb));
 }
 
+// Hard delete with no tombstone: nothing is sent online (used to clear an operative's phone of records not theirs)
+export async function purge(store, id) {
+  const s = await tx(store, 'readwrite');
+  await wrap(s.delete(id));
+}
+
 // Raw read, deletion markers included (used when merging a backup or another device)
 export async function getRaw(store, id) {
   if (id == null || id === '') return null;

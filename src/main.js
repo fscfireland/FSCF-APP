@@ -160,7 +160,7 @@ function popState() {
 }
 window.addEventListener('popstate', popState);
 // test address only (?qa=1): lets the screen checks open any page directly
-if (/[?&]qa=1\b/.test(location.search)) window.__qa = { kmRows: (v, f, t) => kmReadings(v, f, t), rosPdf: async (y) => { const rr = (await rosRecs()).find((r) => r.year === y); const mm = rosMatch(rosOf(rr), await rosBank(y)); return Array.from(new Uint8Array(await (await vatYearPdf({ year: y, periods: [], ros: { ...mm, notes: rosNotes(mm), asAt: rr.asAt, late: (p) => rosLate(mm, p) } })).arrayBuffer())); }, editComp: (p) => editComp(p), scStatus: (p) => scStatus(p, today()),  leaveRange: (o) => addLeaveRange(o),  bankHols: () => seedBankHols(),  vehCheck: (v) => vehicleCheck(v), wxNow: (a, b) => weatherNow(a, b), vehPdf: (v, c) => vehiclePdf(v, c),  planTap: (x, y, m) => { mode = m || 'add'; return onPlanTap(x, y); },  wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), vatStoreMatches: async (y) => { let n = 0; for (let p = 1; p <= 6; p++) { const k = `${y}-${p}`; const { lines, rcpts } = await vatData(); const ls = lines.filter((l) => periodOf(l.date) === k); for (const m of matchLines(ls, rcpts, periodDrive(k).filter((f) => !f.away), lists.vatAliases)) if (m.driveNew) { n++; await db.put('settings', { ...ls.find((l) => l.id === m.id), driveFile: m.driveFile, byFolder: m.byFolder || '', byCount: m.byCount || '' }); } } return n; }, vatRows: async (y) => { const { lines, rcpts, own, draws } = await vatData(); const out = []; const yy = String(y || 2026); for (let p = 1; p <= 6; p++) { const k = `${yy}-${p}`; for (const [ls, ownM] of [[lines, false], [own, true]]) { const sel = ls.filter((l) => periodOf(l.date) === k); if (sel.length) out.push(...matchLines(sel, rcpts, periodDrive(k), lists.vatAliases).map((x) => ({ row: x.row, date: x.date, desc: x.desc, out: x.out, in: x.in, st: x.st, acctNote: x.acctNote || '', note: x.note || '', src: x.src, ownM, df: x.driveFile?.title || '', dfId: x.driveFile?.id || '', rc: (x.rcpts || []).map((r) => [r.supplier, r.date, r.total]), by: x.byFolder || x.byCount || '' }))); } } for (const d of draws) if (String(d.date).startsWith(yy)) out.push({ row: d.row, date: d.date, desc: d.desc, out: d.out, in: d.in, st: 'draw', acctNote: '', note: '', src: d.src }); return out; }, photosPdf: async (bs) => Array.from(new Uint8Array(await (await photosToPdf(bs)).arrayBuffer())), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, passportRows: () => passportRows(), labels: async (items, o) => Array.from(new Uint8Array(await (await labelsPdf(items, { base: appWebAddress(), logo: (lists.logoRound || BRAND_ROUND)?.data, ...o })).arrayBuffer())), sendPassports: () => sendPassports(), claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), docket: async (info) => Array.from(new Uint8Array(await (await (await import('./docket.js')).docketPdf(await pdfLists(), info)).output('blob').arrayBuffer())), vids: (o) => videosToDrive(o), vidsWaiting: async () => (await videosWaiting()).length, pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
+if (/[?&]qa=1\b/.test(location.search)) window.__qa = { opPurge: (me) => { window.__opMe = me; myRole = 'operative'; return opPurge(); }, kmRows: (v, f, t) => kmReadings(v, f, t), rosPdf: async (y) => { const rr = (await rosRecs()).find((r) => r.year === y); const mm = rosMatch(rosOf(rr), await rosBank(y)); return Array.from(new Uint8Array(await (await vatYearPdf({ year: y, periods: [], ros: { ...mm, notes: rosNotes(mm), asAt: rr.asAt, late: (p) => rosLate(mm, p) } })).arrayBuffer())); }, editComp: (p) => editComp(p), scStatus: (p) => scStatus(p, today()),  leaveRange: (o) => addLeaveRange(o),  bankHols: () => seedBankHols(),  vehCheck: (v) => vehicleCheck(v), wxNow: (a, b) => weatherNow(a, b), vehPdf: (v, c) => vehiclePdf(v, c),  planTap: (x, y, m) => { mode = m || 'add'; return onPlanTap(x, y); },  wbWrite: async (bytes, fname, docs, book) => { const pds = {}; for (const d of docs) if (d.projectId && d.pd) pds[d.id] = await pricedDoors(await db.projectDoors(d.projectId), book, d.mult || 1.4); const out = await writeIntoWorkbook(new File([new Uint8Array(bytes)], fname), docs, book, () => {}, pds); return { name: out.name, added: out.added.map((a) => ({ name: a.name, row: a.row, pd: a.pd, skipped: a.skipped })), bytes: Array.from(new Uint8Array(await out.blob.arrayBuffer())) }; }, priced: async (pid, book, m) => pricedDoors(await db.projectDoors(pid), book, m), pdAoa: async (pd) => { const X = await loadSheetJS(); const { ws } = pdSheet(X, { cust: { id: 'TEST-001' }, site: { lines: ['TEST SITE'] } }, pd); return X.utils.sheet_to_json(ws, { header: 1, defval: '' }); }, go: (x) => go(x), sync: () => sync, gapi: () => ({ connectorStatus, gmailDraft, addToCalendar, driveDownload, fileToDrive }), talks: () => TALKS, toastAction: (m, l, f) => toastAction(m, l, f), guide: () => GUIDE, saveLists: (x) => saveLists(x), state: () => state, customers: () => customerList(), tsSat: (f) => tsSaturday(f), tsPer: (c, n) => { const p = tsMailPeriod(c, n ? new Date(n) : new Date()); return p && { ...p, weeks: p.weeks.map(dayIso) }; }, tsMailSend: (c) => tsMailSend(tsMailPeriod(c)), db, doorTypes: (o) => doorTypesPdf(o), onbPdf: (r) => onbPdf(r), signs: (items) => signsPdf(items.map(([id, opts]) => ({ sign: SIGNS.find((g) => g.id === id), opts }))), sketchImage: (s) => sketchImage(s), visitQuote: async (pid) => offerVisitQuote(await db.get('projects', pid), await db.projectDoors(pid), 'TEST VISIT'), planPhoto: async (blob) => { const read = await (await reader()).readPlanPhoto(blob, 'test-key'); return { read, sketch: roomsFromReader(read, read.widthM > 3 ? read.widthM : 40) }; }, openTag: (n) => openTag(n), matsToPo: (p, t) => matsToPo(p, t), numberedLabels: () => numberedLabels(), sketchEdit: (s) => openSketchEditor({ title: 'TEST', sketch: s }), sketchPng: (s) => renderSketch(s).canvas.toDataURL('image/png'), backupFile: (p) => backupFile(p), kitOf: (k) => kitOf(k), kindIds: () => kindIds(), saveKit: (p, k) => saveKit(p, k), kindOfDoor: (d, p) => kindOfDoor(d, p), space: async () => { const t = await onlineSpace(); const e = document.createElement('div'); e.id = 'sy-space'; document.body.prepend(e); await drawSpace(); return { t, html: e.innerText }; }, importBook: (f) => importQuoteBook(f), vatStoreMatches: async (y) => { let n = 0; for (let p = 1; p <= 6; p++) { const k = `${y}-${p}`; const { lines, rcpts } = await vatData(); const ls = lines.filter((l) => periodOf(l.date) === k); for (const m of matchLines(ls, rcpts, periodDrive(k).filter((f) => !f.away), lists.vatAliases)) if (m.driveNew) { n++; await db.put('settings', { ...ls.find((l) => l.id === m.id), driveFile: m.driveFile, byFolder: m.byFolder || '', byCount: m.byCount || '' }); } } return n; }, vatRows: async (y) => { const { lines, rcpts, own, draws } = await vatData(); const out = []; const yy = String(y || 2026); for (let p = 1; p <= 6; p++) { const k = `${yy}-${p}`; for (const [ls, ownM] of [[lines, false], [own, true]]) { const sel = ls.filter((l) => periodOf(l.date) === k); if (sel.length) out.push(...matchLines(sel, rcpts, periodDrive(k), lists.vatAliases).map((x) => ({ row: x.row, date: x.date, desc: x.desc, out: x.out, in: x.in, st: x.st, acctNote: x.acctNote || '', note: x.note || '', src: x.src, ownM, df: x.driveFile?.title || '', dfId: x.driveFile?.id || '', rc: (x.rcpts || []).map((r) => [r.supplier, r.date, r.total]), by: x.byFolder || x.byCount || '' }))); } } for (const d of draws) if (String(d.date).startsWith(yy)) out.push({ row: d.row, date: d.date, desc: d.desc, out: d.out, in: d.in, st: 'draw', acctNote: '', note: '', src: d.src }); return out; }, photosPdf: async (bs) => Array.from(new Uint8Array(await (await photosToPdf(bs)).arrayBuffer())), rcptDrive: (rc) => receiptToDrive(rc), notif: async () => { await notifTick(); return { perm: Notification.permission, on: notifOn() }; }, bkDrive: async (o) => backupToDrive(await db.all('projects'), { library: true, ...o }), svcFollow: (id) => svcFollowsSignIn(id), rcptName: (rc, a, b, e) => receiptDriveName(rc, a, b, e), setRole: (r) => { myRole = r; }, passportRows: () => passportRows(), labels: async (items, o) => Array.from(new Uint8Array(await (await labelsPdf(items, { base: appWebAddress(), logo: (lists.logoRound || BRAND_ROUND)?.data, ...o })).arrayBuffer())), sendPassports: () => sendPassports(), claims: () => ({ newClaim, reviewClaim, readReceiptAny }), quotePdf: async (doc, book) => quotePdf(doc, { jsPDF: await loadJsPdfLib(), lists: await pdfLists(), book: book || null }), pdfLists: (x) => pdfLists(x), remPdf: async (p, o) => exportRemedialPdf(p, await pdfLists(), { returnBlob: true, ...o }), docket: async (info) => Array.from(new Uint8Array(await (await (await import('./docket.js')).docketPdf(await pdfLists(), info)).output('blob').arrayBuffer())), vids: (o) => videosToDrive(o), vidsWaiting: async () => (await videosWaiting()).length, pdf: async (p, o) => exportProjectPdf(p, await pdfLists(), { returnBlob: true, doorMats: await reportMats(o?.doors || await db.projectDoors(p.id)), ...o }) };
 
 // Redraw the current screen from the database
 function refresh() {
@@ -565,7 +565,7 @@ async function render() {
     urls.forEach((u) => URL.revokeObjectURL(u));
     urls.clear();
     window.scrollTo(0, 0);
-    if (isOperative() && ['bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'subcomp', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr', 'vat', 'vatPeriod', 'drawings', 'ownpaid', 'ros', 'rct', 'fuel', 'badges', 'contracts'].includes(state.view)) {
+    if (isOperative() && ['docreg', 'bizhub', 'business', 'pricing', 'quotes', 'quote', 'customers', 'cdocs', 'spend', 'subcomp', 'pos', 'po', 'onboard', 'onboarder', 'quality', 'qpolicy', 'qfeedback', 'qsuppliers', 'qtrain', 'qrisk', 'qaudit', 'qmr', 'vat', 'vatPeriod', 'drawings', 'ownpaid', 'ros', 'rct', 'fuel', 'badges', 'contracts'].includes(state.view)) {
       // the business side is the owner's only (roadmap 3)
       app.innerHTML = `<header class="bar"><button class="icon-btn" id="back" aria-label="Back">${icon('back')}</button><div class="bar-title"><b>Owner only</b></div></header><main class="page"><section class="empty"><h1 class="h1">For the owner only</h1><p class="muted">Prices, quotes, invoices, customers and the business pages are for the owner. Sites, drawings, doors, Health &amp; safety and Tools are all open to you.</p></section></main>`;
       $('#back').onclick = back;
@@ -817,7 +817,7 @@ async function renderProjects() {
       <div class="quick-row qk-under" aria-label="Continue and new">
         <button type="button" class="quick-btn qk-cont" id="qk-cont" ${lastSite ? '' : 'disabled'} title="Continue: ${esc(contLabel || 'nothing yet')}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg><span>Continue</span><small>${esc(contLabel || 'nothing yet')}</small></button>
         <button type="button" class="quick-btn" id="qk-new">${icon('plus')}<span>New site</span></button>
-        <button type="button" class="quick-btn" id="qk-quote" title="Quote from report" aria-label="Quote from report">${icon('report')}<span>Quote</span></button>
+        ${isOperative() ? '' : `<button type="button" class="quick-btn" id="qk-quote" title="Quote from report" aria-label="Quote from report">${icon('report')}<span>Quote</span></button>`}
       </div>
       <div class="today-strip" role="group" aria-label="Today">
         <button type="button" class="today-n ${nOver ? 'is-alert' : ''}" id="td-over"><b>${nOver}</b><small>Overdue</small></button>
@@ -2054,6 +2054,7 @@ function updateTabBar() {
     document.body.append(bar);
     bar.querySelectorAll('button').forEach((b) => (b.onclick = () => {
       const t = TABS.find((x) => x[0] === b.dataset.tab);
+      if (t[0] === 'defects' && isOperative()) { toast('Defects: for the owner only', 'error'); return; }
       if (t[0] === 'defects') openFolds.add('defs');
       if (TAB_OF[state.view] === t[0] && state.view === t[3].view && t[0] !== 'defects') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
       go({ ...t[3] });
@@ -2184,7 +2185,7 @@ function taskRowHtml(t, siteName = {}) {
   const bits = [t.due ? (over ? `<span class="danger-text">${fmtDate(t.due)}</span>` : fmtDate(t.due)) : '', t.projectId && siteName[t.projectId] ? esc(siteName[t.projectId]) : esc(t.site || ''), t.glistName ? esc(t.glistName) : '', t.gid ? '' : (googleHere() ? '' : '')].filter(Boolean);
   return `<div class="tk-row ${t.done ? 'is-done' : ''}" data-tk="${esc(t.id)}">
     <label class="tk-tick" aria-label="${t.done ? 'Done: tap to undo' : 'Tick when done'}"><input type="checkbox" ${t.done ? 'checked' : ''}><span></span></label>
-    <button type="button" class="tk-main"><b>${esc(t.title || '(no title)')}</b>${bits.length || t.notes ? `<small>${bits.join(' · ')}${t.notes ? `${bits.length ? ' · ' : ''}<span class="keep-case">${esc(t.notes.split('\n')[0].slice(0, 80))}</span>` : ''}</small>` : ''}</button>
+    <button type="button" class="tk-main"><b>${esc(t.title || '(no title)')}${byTag(t)}</b>${bits.length || t.notes ? `<small>${bits.join(' · ')}${t.notes ? `${bits.length ? ' · ' : ''}<span class="keep-case">${esc(t.notes.split('\n')[0].slice(0, 80))}</span>` : ''}</small>` : ''}</button>
   </div>`;
 }
 function wireTaskRows(tasks, redraw) {
@@ -3983,7 +3984,7 @@ async function renderHealthSafety() {
       <div class="bar-title"><b>Health &amp; safety</b><small>Incidents · Aspergillus · signs · ladders · RAMS</small></div>
     </header>
     <main class="page">
-      <button type="button" class="doc-row dc-card" id="hs-dc"><span class="q-main"><b>${icon('report')} Document control</b><small>Number and revision of every template, with its history · register PDF</small></span><span class="dc-go">${icon('down')}</span></button>
+      ${isOperative() ? '' : `<button type="button" class="doc-row dc-card" id="hs-dc"><span class="q-main"><b>${icon('report')} Document control</b><small>Number and revision of every template, with its history · register PDF</small></span><span class="dc-go">${icon('down')}</span></button>`}
       <h2 class="h2">Incident reports <span class="muted">${incs.length}</span></h2>
       <p class="small muted">Report an accident, a near miss or a vehicle accident on the day. Each form is signed, saved as a PDF with its photos and listed in the register (accident book).</p>
       <div class="hs-make inc-btns">${Object.entries(INC_FORMS).map(([k, F]) => `<button type="button" class="btn ${k === 'accident' ? 'primary' : ''}" data-inc="${k}">${icon(k === 'vehicle' ? 'pin' : 'shield')} ${esc(F.name)}</button>`).join('')}</div>
@@ -4012,11 +4013,11 @@ async function renderHealthSafety() {
       </div></details>
       <h2 class="h2" id="hs-veh">Vehicle checks <span class="muted">${vehicles.filter((v) => !v.retired).length}</span></h2>
       <p class="small muted">A walk-around check of each van before the first journey every day, signed on the phone.</p>
-      <div class="doc-list">${vehicles.map((v) => { const st = vehicleStatus(v, vchecks); const dts = v.retired ? [] : vanWarns(v, vchecks, vodos); return `<button type="button" class="doc-row veh-row" data-id="${esc(v.id)}"><span class="q-main"><b>${esc(v.reg)}</b><small>${esc([v.make, v.driver].filter(Boolean).join(' · '))} · ${st.last ? `last ${esc(fmtDate(localDay(st.last.at)))}` : 'never checked'}${dts.map((d) => ` · <span class="warn-text">${d.text ? esc(d.text) : `${esc(d.label)} ${d.st === 'overdue' ? 'overdue' : esc(fmtDate(d.date))}`}</span>`).join('')}</small></span><span class="lad-pill lp-${{ ok: 'ok', defect: 'due', due: 'due', out: 'out', retired: 'retired', new: 'new' }[st.st]}">${esc(VEH_STATUS[st.st])}</span></button>`; }).join('') || '<p class="muted small">No vehicles yet.</p>'}</div>
+      <div class="doc-list">${vehicles.map((v) => { const st = vehicleStatus(v, vchecks); const dts = v.retired ? [] : vanWarns(v, vchecks, vodos); return `<button type="button" class="doc-row veh-row" data-id="${esc(v.id)}"><span class="q-main"><b>${esc(v.reg)}${byTag(v)}</b><small>${esc([v.make, v.driver].filter(Boolean).join(' · '))} · ${st.last ? `last ${esc(fmtDate(localDay(st.last.at)))}` : 'never checked'}${dts.map((d) => ` · <span class="warn-text">${d.text ? esc(d.text) : `${esc(d.label)} ${d.st === 'overdue' ? 'overdue' : esc(fmtDate(d.date))}`}</span>`).join('')}</small></span><span class="lad-pill lp-${{ ok: 'ok', defect: 'due', due: 'due', out: 'out', retired: 'retired', new: 'new' }[st.st]}">${esc(VEH_STATUS[st.st])}</span></button>`; }).join('') || '<p class="muted small">No vehicles yet.</p>'}</div>
       <button type="button" class="btn" id="veh-add">${icon('plus')} Add vehicle</button>
       <details class="type-note fold-note"><summary>Sources</summary><small class="muted keep-case">Ref: ${esc(VEH_REF)}. ${esc(VEH_DAILY)} ${esc(VEH_DEFECT)}</small></details>
       <h2 class="h2">Ladder checks <span class="muted">${ladders.filter((l) => !l.retired).length}</span></h2>
-      <div class="doc-list">${ladders.map((l) => { const st = ladderStatus(l, lchecks); return `<button type="button" class="doc-row lad-row" data-id="${esc(l.id)}"><span class="q-main"><b>${esc(l.ref)}</b><small>${esc([l.type === 'Other' ? l.typeOther : l.type, l.make].filter(Boolean).join(' · '))}${l.kept ? ` · ${esc(l.kept)}` : ''} · ${st.last ? `last ${esc(fmtDate(st.last.at.slice(0, 10)))}` : 'never checked'}${st.next && !['out', 'retired'].includes(st.st) ? ` · next ${esc(fmtDate(st.next))}` : ''}</small></span><span class="lad-pill lp-${st.st}">${esc(LAD_STATUS[st.st])}</span></button>`; }).join('') || '<p class="muted small">No ladders yet. Add each ladder once, then check it before use and at least every 7 days.</p>'}</div>
+      <div class="doc-list">${ladders.map((l) => { const st = ladderStatus(l, lchecks); return `<button type="button" class="doc-row lad-row" data-id="${esc(l.id)}"><span class="q-main"><b>${esc(l.ref)}${byTag(l)}</b><small>${esc([l.type === 'Other' ? l.typeOther : l.type, l.make].filter(Boolean).join(' · '))}${l.kept ? ` · ${esc(l.kept)}` : ''} · ${st.last ? `last ${esc(fmtDate(st.last.at.slice(0, 10)))}` : 'never checked'}${st.next && !['out', 'retired'].includes(st.st) ? ` · next ${esc(fmtDate(st.next))}` : ''}</small></span><span class="lad-pill lp-${st.st}">${esc(LAD_STATUS[st.st])}</span></button>`; }).join('') || '<p class="muted small">No ladders yet. Add each ladder once, then check it before use and at least every 7 days.</p>'}</div>
       <button type="button" class="btn" id="lad-add">${icon('plus')} Add ladder</button>
       <details class="type-note fold-note"><summary>Sources</summary><small class="muted keep-case">Ref: ${esc(LAD_REF)}. Records kept 5 years (Reg 119(4)(b)). ${esc(INTERVAL_REF)}. Every item on the check and in its PDF names its source, with a list of the documents at the end of the PDF.</small></details>
       <h2 class="h2">Make a RAMS</h2>
@@ -4599,7 +4600,7 @@ async function seedStock() {
 }
 // the owner's two ladders and their past checks from Drive (ladder-seed.js), added once on each device
 async function seedLadders() {
-  if (lists.ladderSeed1) return;
+  if (lists.ladderSeed1 || isOperative()) return;
   const all = await db.all('settings');
   const idOf = {};
   for (const l of SEED_LADDERS) {
@@ -5774,7 +5775,7 @@ async function renderTools() {
       ${tools.length > 6 ? `<label class="field"><span>Search</span><input id="tool-q" value="${esc(state.q || '')}" placeholder="e.g. drill, gauge, van" autocomplete="off"></label>` : ''}
       <div class="tool-list">${shown.map((t) => { const st = toolStatus(t); const f = firstPhoto[t.id]; return `<button type="button" class="tool-row" data-id="${esc(t.id)}">
         <span class="tool-pic">${f ? `<img alt="" src="${thumbUrl(f)}">` : icon('camera')}</span>
-        <span class="q-main"><b>${esc(t.name)}</b><small>${esc([t.make, t.ident && 'ID ' + t.ident, t.kept].filter(Boolean).join(' · '))}</small>${toolNext(t) && !t.retired ? `<small>${esc(t.check)} due ${esc(fmtDate(toolNext(t)))}</small>` : ''}</span>
+        <span class="q-main"><b>${esc(t.name)}${byTag(t)}</b><small>${esc([t.make, t.ident && 'ID ' + t.ident, t.kept].filter(Boolean).join(' · '))}</small>${toolNext(t) && !t.retired ? `<small>${esc(t.check)} due ${esc(fmtDate(toolNext(t)))}</small>` : ''}</span>
         ${TOOL_ST[st] ? `<span class="lad-pill lp-${{ overdue: 'overdue', due: 'due', ok: 'ok', retired: 'retired' }[st]}">${esc(TOOL_ST[st])}</span>` : ''}</button>`; }).join('') || `<p class="muted small">${tools.length ? 'No tools match.' : 'No tools yet. Tap Add tool, take a photo and fill in what you know.'}</p>`}</div>
       <p class="small muted">Ladders and steps have their own weekly checks on Health &amp; safety › Ladder checks. <span class="keep-case">Ref: Gen App Regs 2007, Reg 30 (inspection of work equipment; results recorded).</span> Check intervals come from each tool's manufacturer or your own practice.</p>
     </main>`;
@@ -6144,6 +6145,7 @@ async function drawPeople() {
   const box = $('#sy-people');
   if (!box) return;
   const ppl = await sync.people();
+  { const ops = ppl.filter((x) => x.role === 'operative' && x.email).map((x) => ({ email: x.email, name: x.name || '' })); if (JSON.stringify(ops) !== JSON.stringify(lists.people || [])) saveLists({ people: ops }).catch(() => {}); }
   box.innerHTML = `<h3 class="h3">People</h3>
     <div class="doc-list">${ppl.map((x) => `<div class="doc-row person-row"><span class="q-main"><b>${esc(x.name || x.email || 'Person')}</b><small>${esc(x.email || '')} · ${esc(ROLE_NAME[x.role] || x.role)}</small></span>${x.role !== 'owner' ? `<button type="button" class="btn ghost sm pp-del" data-email="${esc(x.email || '')}">Remove</button>` : ''}</div>`).join('')}</div>
     <button type="button" class="btn" id="pp-add">${icon('plus')} Add an operative</button>
@@ -6207,6 +6209,7 @@ async function runSync(loud = false) {
     await flushSave().catch(() => {});
     const openId = state.doorId, openAt = openId ? (await db.get('doors', openId))?.updatedAt : '';
     const r = await sync.syncNow((m) => bz?.update(m));
+    if (await opPurge().catch(() => 0)) r.got = (r.got || 0) + 1;
     await fixOldDoorTypes().catch(() => {});
     await removeTestInvoice().catch(() => {});
     await sendPassports().catch((err) => console.warn('passport', err));
@@ -6824,6 +6827,7 @@ async function doorStockRows(d) {
   return { rows: [...out.values()], all };
 }
 async function offerStockOff(doorId, { force = false } = {}) {
+  if (myRole === 'operative') return;
   const d = await db.get('doors', doorId);
   if (!d) return;
   if (!force && d.stockOff) return;
@@ -6976,7 +6980,11 @@ const stockGroupsHtml = (shown, row, flat) => {
 };
 async function renderStock() {
   const sups = await supplierList(); const supOf = Object.fromEntries(sups.map((x) => [x.id, x]));
-  const items = (await stockList()).sort((a, b) => stockLow(b) - stockLow(a) || stockName(a).localeCompare(stockName(b)));
+  const allItems = (await stockList()).sort((a, b) => stockLow(b) - stockLow(a) || stockName(a).localeCompare(stockName(b)));
+  const opsStock = allItems.some((x) => x.byUid);
+  const whose = isOperative() ? (state.stWhose === 'fscf' ? 'fscf' : 'mine') : (opsStock && state.stWhose === 'ops' ? 'ops' : 'fscf');
+  const items = allItems.filter((x) => (whose === 'fscf' ? !x.byUid : !!x.byUid));
+  const whoseChips = isOperative() || opsStock ? `<div class="chips st-whose">${(isOperative() ? [['mine', 'My stock'], ['fscf', 'FSCF stock']] : [['fscf', 'FSCF stock'], ['ops', "Operatives' stock"]]).map(([k, l]) => `<button type="button" class="chip ${whose === k ? 'on' : ''}" data-whose="${k}">${esc(l)}</button>`).join('')}</div>` : '';
   const q = (state.sq || '').toLowerCase();
   const dels = await delList(); const stockOf = Object.fromEntries(items.map((x) => [x.id, x]));
   const delTxt = {}; for (const d of dels) delTxt[d.stockId] = (delTxt[d.stockId] || '') + ' ' + [d.docket, d.despatch].join(' ');
@@ -6987,9 +6995,9 @@ async function renderStock() {
   const uses = (await db.all('settings')).filter((u) => u.kind === 'stockUse').sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.at || '').localeCompare(a.at || ''));
   const value = items.reduce((s, x) => s + (Number(x.qty) || 0) * stockCost(x), 0);
   const grouped = !q && shown.length > 12;
-  const stRow = (x) => `<div class="stock-row ${stockLow(x) ? 'is-low' : ''} ${pic[x.id] ? 'has-pic' : ''}" data-id="${esc(x.id)}">
+  const stRow = (x) => `<div class="stock-row ${stockLow(x) ? 'is-low' : ''} ${pic[x.id] ? 'has-pic' : ''} ${isOperative() && !x.byUid ? 'st-ro' : ''}" data-id="${esc(x.id)}">
         ${pic[x.id] ? `<span class="tool-pic st-pic"><img alt="" src="${thumbUrl(pic[x.id])}"></span>` : ''}
-        <button type="button" class="q-main st-open"><b>${x.code || x.supCode ? `<span class="st-code">${esc([x.code, x.supCode && 'SUP ' + x.supCode].filter(Boolean).join(' · '))}</span> ` : ''}${esc(stockName(x))}</b><small>${esc([grouped ? '' : stockCat(x), x.kept, Number(x.min) > 0 ? `min ${x.min}` : ''].filter(Boolean).join(' · '))}${priced() && stockCost(x) ? ` · ${euro(stockCost(x))} each · ${euro((Number(x.qty) || 0) * stockCost(x))} ex VAT` : ''}</small>${stockLow(x) ? '<span class="lad-pill lp-overdue st-low">Low</span>' : ''}</button>
+        <button type="button" class="q-main st-open"><b>${byTag(x)}${x.code || x.supCode ? `<span class="st-code">${esc([x.code, x.supCode && 'SUP ' + x.supCode].filter(Boolean).join(' · '))}</span> ` : ''}${esc(stockName(x))}</b><small>${esc([grouped ? '' : stockCat(x), x.kept, Number(x.min) > 0 ? `min ${x.min}` : ''].filter(Boolean).join(' · '))}${priced() && stockCost(x) ? ` · ${euro(stockCost(x))} each · ${euro((Number(x.qty) || 0) * stockCost(x))} ex VAT` : ''}</small>${stockLow(x) ? '<span class="lad-pill lp-overdue st-low">Low</span>' : ''}</button>
         <span class="stepper"><button type="button" class="st-minus" aria-label="One fewer">−</button><input class="st-qty" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.qty ?? 0)}" aria-label="In stock"><button type="button" class="st-plus" aria-label="One more">+</button></span>
         <div class="st-foot">${supOf[x.supplierId] ? `<small class="st-sup">Supplier: ${esc(supOf[x.supplierId].name)}${phoneList(supOf[x.supplierId].phone)[0] ? ` · ${esc(phoneList(supOf[x.supplierId].phone)[0])}` : ''}</small>` : '<span></span>'}
         <button type="button" class="st-fire ${x.hot ? 'is-on' : ''}" aria-pressed="${x.hot ? 'true' : 'false'}" aria-label="${x.hot ? 'Most ordered: tap to unmark' : 'Mark as most ordered (keeps it at the top)'}" title="${x.hot ? 'Most ordered' : 'Mark as most ordered'}">${FLAME}</button></div>
@@ -7000,7 +7008,9 @@ async function renderStock() {
       <div class="bar-title"><b>Stock list</b><small>${items.length} item${items.length === 1 ? '' : 's'}${low ? ` · ${low} low` : ''}${priced() && value ? ` · stock value ${euro(value)} ex VAT` : ''}</small></div>
     </header>
     <main class="page">
-      <div class="row-btns"><button type="button" class="btn primary" id="st-add">${icon('plus')} Add from price list</button><button type="button" class="btn" id="st-own">${icon('plus')} Add your own item</button><button type="button" class="btn" id="st-pdf">${icon('file')} Stock PDF</button><button type="button" class="btn" id="st-del">${icon('plus')} Book in a delivery</button>${isOperative() ? '' : `<button type="button" class="btn" id="st-pos">${icon('file')} Purchase orders</button>`}</div>
+      ${whoseChips}
+      ${isOperative() && whose === 'fscf' ? '<p class="small muted">FSCF Ireland Ltd stock: view only. Your own items go under My stock.</p>' : ''}
+      <div class="row-btns" ${isOperative() && whose === 'fscf' ? 'hidden' : ''}><button type="button" class="btn primary" id="st-add">${icon('plus')} Add from price list</button><button type="button" class="btn" id="st-own">${icon('plus')} Add your own item</button><button type="button" class="btn" id="st-pdf">${icon('file')} Stock PDF</button><button type="button" class="btn" id="st-del">${icon('plus')} Book in a delivery</button>${isOperative() ? '' : `<button type="button" class="btn" id="st-pos">${icon('file')} Purchase orders</button>`}</div>
       ${items.length > 6 ? `<label class="field"><span>Search</span><input id="st-q" value="${esc(state.sq || '')}" placeholder="e.g. hinge, seal, van, docket no." autocomplete="off"></label>` : ''}
       ${low ? `<div class="st-warn">${icon('shield')}<span><b>${low} item${low === 1 ? '' : 's'} low</b><small>at or below the minimum you keep</small></span><button type="button" class="btn sm primary" id="st-reorder">Reorder list</button></div>` : ''}
       <div class="tool-list">${shown.length ? stockGroupsHtml(shown, stRow, !!q) : ''}${shown.length ? '' : `<p class="muted small">${items.length ? 'No items match.' : 'No stock yet. Add items from your price list, then set how many you have and the minimum you want to keep.'}</p>`}</div>
@@ -7075,6 +7085,8 @@ async function renderStock() {
     $('.st-open', row).onclick = async () => { await editStock(items.find((x) => x.id === id)); renderStock(); };
     $('.st-fire', row).onclick = async () => { const x = await db.get('settings', id); if (!x) return; await db.put('settings', { ...x, hot: !x.hot }); toast(x.hot ? 'No longer marked most ordered' : 'Marked most ordered: it stays at the top of the stock list'); renderStock(); };
   });
+  $$('[data-whose]').forEach((b) => { b.onclick = () => { state.stWhose = b.dataset.whose; renderStock(); }; });
+  $$('.stock-row.st-ro').forEach((row) => row.querySelectorAll('button, input').forEach((el) => { if (el.tagName === 'INPUT') el.disabled = true; el.onclick = () => toast('FSCF stock: view only. Add your own items under My stock.'); el.onchange = null; }));
   $('#st-add').onclick = async () => {
     const have = new Set(items.map((x) => x.matId).filter(Boolean));
     const mats = (lists.materials || []).filter((m) => !have.has(m.id));
@@ -11822,6 +11834,14 @@ async function editProject(existing) {
       <datalist id="pf-groups">${groupNames.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist>
       <label class="field"><span>Customer</span><select name="customerCode" id="pf-cust"><option value="">Not set</option>${custs.map((c) => `<option value="${esc(c.code)}" ${c.code === curCust ? 'selected' : ''}>${esc(customerLabel(c))}</option>`).join('')}<option value="__new">+ New customer…</option></select></label>
       <label class="check-line"><input type="checkbox" name="portalShare" ${p.portalShare ? 'checked' : ''}> <span>Share this site with the customer on the customer portal</span></label>
+      ${isOperative() ? '' : (() => {
+        const crew = crewOf(p); const ppl = (lists.people || []).filter((x) => x.email);
+        const extra = crew.filter((e) => !ppl.some((x) => x.email.toLowerCase() === e));
+        return `<fieldset class="scheme-set"><legend>Operatives on this site</legend>
+          ${ppl.map((x) => `<label class="check-line"><input type="checkbox" name="crew_${esc(x.email.toLowerCase())}" ${crew.includes(x.email.toLowerCase()) ? 'checked' : ''}> <span>${esc(x.name || x.email)} <span class="muted small">${esc(x.email)}</span></span></label>`).join('')}
+          <label class="field"><span>${ppl.length ? 'Other operative emails' : 'Operative emails'} (one per line)</span><textarea name="crewMore" rows="2" placeholder="name@example.com">${esc(extra.join('\n'))}</textarea></label>
+          <small class="muted">Only the operatives ticked here see this site on their phone. ${ppl.length ? '' : 'Tip: open Settings › Online sync › People on the web address once and your operatives are listed here to tick.'}</small></fieldset>`;
+      })()}
       <label class="check-line"><input type="checkbox" name="passport" ${p.passport ? 'checked' : ''}> <span>Door passport: anyone who scans a door label sees the door's rating, last and next inspection, and FSCF Ireland Ltd's phone and website (no sign-in, no results or prices)</span></label>
       <datalist id="pf-clients">${clientNames.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist>
       <label class="field"><span>Address</span><input name="address" id="pf-address" value="${esc(p.address)}" placeholder="Town, county / Eircode"></label>
@@ -11847,6 +11867,11 @@ async function editProject(existing) {
   const { zones: zonesRaw, workTypeOther, ...form } = r.data;
   if (form.customerCode === '__new') form.customerCode = curCust;
   form.portalShare = !!r.data.portalShare;
+  if (!isOperative()) {
+    form.crew = [...new Set([...Object.keys(r.data).filter((k) => k.startsWith('crew_')).map((k) => k.slice(5)), ...String(r.data.crewMore || '').split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter((x) => x.includes('@'))])];
+    for (const k of Object.keys(form)) if (k.startsWith('crew_')) delete form[k];
+    delete form.crewMore;
+  }
   form.passport = !!r.data.passport;
   if (form.workType === '__other') form.workType = (workTypeOther || '').trim();
   r.data.workType = form.workType;
@@ -13803,6 +13828,77 @@ let libUnlocked = false;
 // Operatives (signed in with the operative role) never see prices or costs, PIN or not (owner, roadmap 3).
 let myRole = null;
 const isOperative = () => myRole === 'operative' || myRole === 'customer';
+// ---- operatives (owner, 01/01/2027) ----
+// An operative keeps on their phone only: the sites the owner ticks them on (never hidden ones) with their drawings, doors,
+// photos and files; their OWN tools, stock, ladders, vans, checks, tasks, bookings and km log (byUid); and the owner's stock
+// (view only). The database enforces the same with supabase/operatives2.sql; opPurge clears what an older sync brought.
+const PERSONAL_KINDS = new Set(['tool', 'stock', 'stockUse', 'stockDel', 'ladder', 'ladderCheck', 'vehicle', 'vehicleCheck', 'task', 'booking', 'kmLog']);
+let meOp = null;
+async function meNow() {
+  if (window.__opMe) return (meOp = window.__opMe); // tests only
+  const u = (await sync.status()).user;
+  meOp = u ? { id: u.id, email: String(u.email || '').toLowerCase(), name: u.user_metadata?.name || String(u.email || '').split('@')[0] } : null;
+  return meOp;
+}
+const crewOf = (p) => (Array.isArray(p?.crew) ? p.crew : []).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
+const byTag = (x) => (x?.byName && !isOperative() ? ` <span class="by-tag">${esc(x.byName)}</span>` : '');
+async function opKeeps(store, d, me, siteOk) {
+  if (store === 'projects') return !d.archived && crewOf(d).includes(me.email);
+  if (['plans', 'doors', 'photos', 'files'].includes(store)) {
+    const pid = d.projectId;
+    if (!pid || pid === 'library' || pid === 'expenses') return true;
+    return siteOk(pid);
+  }
+  if (store === 'settings' && PERSONAL_KINDS.has(d.kind)) return d.byUid === me.id || (d.kind === 'stock' && !d.byUid);
+  return true;
+}
+async function siteOkFn(me) {
+  const cache = new Map();
+  return async (pid) => {
+    if (cache.has(pid)) return cache.get(pid);
+    const p = await db.get('projects', pid);
+    const ok = !!p && !p.archived && crewOf(p).includes(me.email);
+    cache.set(pid, ok); return ok;
+  };
+}
+sync.setRowFilter(async (store, d) => {
+  if (myRole !== 'operative') return true;
+  const me = meOp || (await meNow()); if (!me) return true;
+  return opKeeps(store, d, me, async (pid) => { const p = await db.get('projects', pid); return !!p && !p.archived && crewOf(p).includes(me.email); });
+});
+async function opPurge() {
+  if (myRole !== 'operative') return 0;
+  const me = await meNow(); if (!me) return 0;
+  let n = 0;
+  for (const p of await db.allRaw('projects')) if (!p.deleted && !(await opKeeps('projects', p, me))) { await db.purge('projects', p.id); n++; }
+  const siteOk = await siteOkFn(me);
+  for (const store of ['plans', 'doors', 'photos', 'files']) {
+    for (const r of await db.allRaw(store)) if (r.projectId && !(await opKeeps(store, r, me, siteOk))) { await db.purge(store, r.id); n++; }
+  }
+  for (const r of await db.allRaw('settings')) {
+    if (r.deleted || !PERSONAL_KINDS.has(r.kind) || r.byUid) continue;
+    if (r.kind === 'stock') continue; // the owner's stock: kept, view only
+    // made on this phone before 01/01/2027 and not sent yet: it is theirs
+    if (r.dirty) { await db.putRaw('settings', { ...r, byUid: me.id, byName: me.name }); continue; }
+    await db.purge('settings', r.id); n++;
+  }
+  for (const r of await db.allRaw('settings')) if (r.byUid && r.byUid !== me.id && PERSONAL_KINDS.has(r.kind)) { await db.purge('settings', r.id); n++; }
+  return n;
+}
+db.beforePut('settings', async (r) => {
+  if (myRole !== 'operative' || !PERSONAL_KINDS.has(r.kind) || r.byUid) return r;
+  const old = await db.getRaw('settings', r.id);
+  if (old && !old.deleted && !old.byUid) return r; // the owner's record (e.g. FSCF stock): never taken over
+  const me = meOp || (await meNow()); if (!me) return r;
+  return { ...r, byUid: me.id, byName: me.name };
+});
+db.beforePut('projects', async (p) => {
+  if (myRole !== 'operative') return p;
+  const me = meOp || (await meNow()); if (!me || crewOf(p).includes(me.email)) return p;
+  const old = await db.getRaw('projects', p.id);
+  if (old && !old.deleted) return p; // an existing site: the owner decides who is on it
+  return { ...p, crew: [...crewOf(p), me.email] }; // a site an operative makes is theirs
+});
 const priced = () => !isOperative() && (!lists?.libPin || libUnlocked);
 // redraw: false when the caller opens another page straight after, so the
 // redraw of the current page can't land on top of the page being opened
@@ -17839,9 +17935,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.159.26';
+const VERSION_TAG = 'app v0.160.0';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Call-out jobs now show in Repairs (tick in either place); hidden sites are left out of Repairs';
+const WHATS_NEW = 'Operatives see only the sites you tick them on and their own tools, stock, ladders, vans and tasks; you see theirs too';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
