@@ -304,6 +304,7 @@ export const PAY_FILES = [
   [/TR CARPENTRY/i, 280, '1gGMq9Vof1nPin_9Ott4rkWHtoz-x5mmk', 'TR Carpentry invoice 394 €350 (03/06/2026, Tinakisha house), paid €280 (20% RCT)', '2026-06-12'],
   [/SPAR EAST WALL/i, 6.85, '1-xPcprQ_mklc57agwQENDiIHD3uDcvgw', 'Spar East Wall 19/08/2026: receipt in Drive but its total is cut off on the scan and the items seen do not add up to €6.85. Retake the photo if you still have it – for the accountant', '2026-08-20', 'acct'],
   [/KINGSCOURT FIL/i, 15.99, '1mj_7bd0pHTVnr27kmDoKUTk_66CWZP64', 'AdBlue, Daybreak Kingscourt 27/10/2026: receipt in Drive but the amount is cut off in the photo. Retake the photo if you still have it; found after the Sept–Oct return was sent – for the accountant', null, 'acct'],
+  [/PHONE CREDIT/i, 20, null, 'Phone credit €20.00 (14/06/2026), paid from your own money: no receipt (owner, 30/12/2026)', '2026-06-14'],
   [/BRIDGE HOTEL/i, 90, '1UWZVaxHJglvZO-Qu6x4SC4ra84TpECzk', 'Bridge Hotel Arklow €90 (06/10/2026): card slip only, no hotel bill / VAT invoice found', '2026-10-08', 'rcpt'],
   [/ROADSTONE/i, 20, '11xO_hg74zJlgBEVtxuT7f-DynELk3lPn', 'Roadstone Barley Hill van weigh €20 (16/03/2026): card slip in Drive (no VAT shown on it)', '2026-03-16'],
   [/KFC/i, 10.6, '1NkPxwWucasWI99bsZ9vJdNW2nJpNVEd0', 'KFC Cavan order 6004, 02/04/2026, €10.60 (bank 07/04)', '2026-04-07'],
@@ -341,6 +342,9 @@ export const PAY_FILES = [
 ];
 export function matchLines(lines, rcpts, driveFiles = [], own = []) {
   driveFiles = driveFiles.filter((f) => !SPLIT_FILES.has(f.id));
+  // a file checked by hand (PAY_FILES) wins over another copy with the same name
+  const pfIds = new Set(PAY_FILES.map((r) => r[2]).filter(Boolean));
+  driveFiles = [...driveFiles.filter((f) => pfIds.has(f.id)), ...driveFiles.filter((f) => !pfIds.has(f.id))];
   // the same receipt filed twice (a copy, or "(COPY)") counts once, so a second copy can't cover another payment
   const seenT = new Set(); const normT = (t) => String(t || '').toUpperCase().replace(/\s*\(COPY\)/g, '').replace(/\s+/g, ' ').trim();
   driveFiles = driveFiles.filter((f) => { const k = normT(f.title); if (seenT.has(k)) return false; seenT.add(k); return true; });
@@ -369,12 +373,13 @@ export function matchLines(lines, rcpts, driveFiles = [], own = []) {
     }
     if (x.rcpts.length) { x.st = x.rcpts.some((r) => r.rtype === 'payment') && !x.rcpts.some((r) => r.rtype !== 'payment') ? 'rcpt' : 'have'; return x; }
     const pf = PAY_FILES.find(([re, v, , , d]) => re.test(`${l.desc} ${l.tab || ''}`) && Math.abs(v - l.out) < 0.005 && (!d || String(l.date || '').startsWith(d)));
-    if (l.driveFile && !(pf && pf[2] !== l.driveFile.id)) { x.st = 'have'; return x; }
+    // a saved match stands unless the payment was checked by hand (that keeps its own file and its accountant / card-slip flag)
+    if (l.driveFile && !pf) { x.st = 'have'; return x; }
     // a payment checked by hand (PAY_FILES) shows only its own file: the older automatic match is not worth mentioning
     if (pf) { x.wasFile = ''; if (l.driveFile) x.driveFile = null; }
     if (pf && pf[5] === 'acct') { x.pfMode = 'acct'; x.fixed = true; x.st = 'acct'; x.acctNote = pf[3]; const ff = pf[2] && driveFiles.find((f) => f.id === pf[2]); if (ff) x.driveFile = { id: ff.id, title: ff.title, url: ff.url }; return x; }
     if (pf && !pf[2]) { x.st = 'missing'; x.fixed = true; x.note = [x.note, pf[3]].filter(Boolean).join(' · '); return x; }
-    const pff = pf && driveFiles.find((f) => f.id === pf[2]);
+    const pff = pf && (driveFiles.find((f) => f.id === pf[2]) || (l.driveFile?.id === pf[2] ? l.driveFile : null));
     if (pff) { usedF.add(pff.id); x.driveFile = { id: pff.id, title: pff.title, url: pff.url }; x.driveNew = true; x.byFolder = pf[3]; x.st = 'have'; if (pf[5] === 'rcpt') { x.st = 'rcpt'; x.pfMode = 'rcpt'; x.note = [x.note, pf[3]].filter(Boolean).join(' · '); } return x; }
     // a file naming several amounts (one order paid in parts, e.g. "168.45 PAID 83.45 AND 85.00") covers one payment per amount
     // the same amount named twice (deposit and balance of one invoice, e.g. "PAID 1000.00 ON 24-11 + BALANCE 1000.00 ON 16-12") covers two payments

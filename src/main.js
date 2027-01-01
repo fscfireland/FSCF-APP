@@ -9099,6 +9099,15 @@ async function vatData() {
     wb = keyLines((book?.ledgerRows || []).filter((r) => r.date >= '2000' && !notBank(r)).map((r) => ({ date: r.date, desc: r.desc, out: Math.round((r.paid || 0) * 100) / 100, in: Math.round((r.credit || 0) * 100) / 100, tab: [r.sub || r.cat, r.ref, r.note].filter(Boolean).join(' · '), cat: r.cat || '', row: r.row })))
       .map((l) => ({ ...l, id: l.id.replace(/^vatln-/, 'vatwb-'), kind: 'vatLine', src: 'wb', file: book.sourceName || 'workbook', period: periodOf(l.date) }));
   } catch { /* no workbook */ }
+  // a saved workbook line whose ledger row was later re-dated (e.g. the Roadstone van weigh 16/06 → 16/03) keeps its old id:
+  // it is the same payment, so the old copy is left out (it would count twice)
+  if (wb.length) {
+    // only when no ledger line now has that date, payee and amount (same-day repeats such as Payzone top-ups stay)
+    const wbIds = new Set(wb.map((l) => l.id)); const dk = (l) => `${l.date}|${l.out}|${l.in}|${String(l.desc || '').toUpperCase()}`;
+    const rk = (l) => `${l.row}|${l.out}|${l.in}|${String(l.desc || '').toUpperCase()}`;
+    const onDate = new Set(wb.map(dk)); const live = new Set(wb.map(rk));
+    for (let i = stored.length - 1; i >= 0; i--) { const x = stored[i]; if (x.src === 'wb' && x.row && !x.hand && !wbIds.has(x.id) && !onDate.has(dk(x)) && live.has(rk(x))) stored.splice(i, 1); }
+  }
   const byId = new Map(stored.map((x) => [x.id, x]));
   const csv = stored.filter((x) => x.src !== 'wb');
   const near = (a, b) => Math.abs(Date.parse(a + 'T12:00:00') - Date.parse(b + 'T12:00:00')) <= 3 * 864e5;
