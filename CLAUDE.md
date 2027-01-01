@@ -3440,4 +3440,6 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   OWNER ASKED NEXT (01/01/2027, not built yet): operatives must NOT see the owner's Schedule; they make their OWN work schedule that
   the owner can see; they see ONLY the sites the owner adds them to (needs a database rule: SQL for the owner to run); they don't need
   to see Defects (bottom tab), the other bottom buttons stay on their app.
+  Also (same day): operatives must NOT see the owner's tools; they add their OWN tools (owner sees them); they CAN see the owner's
+  stock, shown separately from their OWN stock list (which the owner also sees).
   Live version 1798814585-02f5 (next base_version)
