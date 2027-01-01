@@ -3461,4 +3461,9 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
 - v0.160.1 (01/01/2027, owner): timesheets private: an operative's phone keeps only settings kind 'time' rows whose who = their
   sign-in email (opKeeps + opPurge); supabase/timesheets2.sql (restrictive time_private) OWNER MUST RUN IT after operatives2.sql. Owner
   sees everyone's (Timesheet person picker). Site details: Inspection date + frequency boxes same height (.pf-dates), note under them.
-  Live version 1798816264-ea20 (next base_version)
+  Live version 1798816264-ea20
+- v0.160.2 (01/01/2027, owner: "leave all buttons the same on the operative app … put the buttons I don't want them to have access to
+  behind the owner wall"): RULE: never hide a button from operatives; keep the layout identical and make owner-only buttons refuse with
+  "<name>: for the owner only" (like Business / Defects). Home Quote button and H&S Document control card shown again (toast for
+  operatives); FSCF stock view keeps its add buttons (they add to My stock).
+  Live version 1798816522-16cb (next base_version)
