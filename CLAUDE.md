@@ -3425,4 +3425,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   the Roadstone file); a saved workbook line whose ledger row was re-dated (Roadstone 16/06 → 16/03) is dropped only when no ledger line
   has that date, payee and amount (same-day Payzone repeats stay). KSA €750 deposits = accountant holds its own invoices (owner), not
   missing. Rebuilt private/vat-drive-2026.json from backup part113 (vatdrv rows) + files filed on 31/12. Result (computer): 32 no receipt
-  €1,549.48, all ones the owner has said he doesn't have. Live version 1798813576-2a51 (next base_version)
+  €1,549.48, all ones the owner has said he doesn't have. Live version 1798813576-2a51
+- v0.159.25 (01/01/2027, owner: "hide would be a good function"): HIDE SITES. project.archived = true keeps the site (nothing deleted,
+  syncs) but leaves it off Home: renderProjects shows only !archived; button "Hide or show sites…" under the Home site list →
+  hideSitesDialog (tick = shown, Tick all / Untick all); fold "Hidden sites" with Show per site; site Export tab "Hide this site from
+  Home" / "Show this site on Home again" above Delete project. Home redraws with renderProjects() (render() does not redraw the same
+  view). GUIDE_REV 181. Online sync + People are on Settings (scroll down; People only on the web address, signed in as owner).
+  Live version 1798814024-b2b8 (next base_version)
