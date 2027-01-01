@@ -3481,3 +3481,10 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   (red line on the day, count on the approval box and in Weeks to approve, CHECK row in the PDF, week "Paid + leave" row); Approve
   with flagged days asks "Approve anyway". GUIDE_REV 185.
   Live version 1798817168-ae9b (next base_version)
+- ROADMAP ON HOLD (owner, 01/01/2027: "keep these on roadmap but hold for now"): (1) ON-SITE SPEED PACK: pass a door from the drawing
+  (hold pin › All pass), next pin when every question is answered, Fail opens the camera (photo tagged to the question), one-tap chips
+  for common fail items, location suggestions, drawing opens on the first pin not inspected during a visit, swipe right Pass / left
+  Fail; "Same as last time" only matters if "Start each copy as Not inspected" is ticked on Copy pins (owner copies pins with their
+  answers), so low priority. (2) MONEY PACK: profit per job number, quote follow-up after 14 days, overdue invoice chasing 7 / 30 / 60
+  days with late-payment interest, monthly figures PDF, mileage report. (3) CUSTOMER PACK: aftercare / warranty register with 12-month
+  visit reminder, feedback offered after End service, remedial work not yet quoted. Do not start until the owner says.
