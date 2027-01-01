@@ -817,7 +817,7 @@ async function renderProjects() {
       <div class="quick-row qk-under" aria-label="Continue and new">
         <button type="button" class="quick-btn qk-cont" id="qk-cont" ${lastSite ? '' : 'disabled'} title="Continue: ${esc(contLabel || 'nothing yet')}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg><span>Continue</span><small>${esc(contLabel || 'nothing yet')}</small></button>
         <button type="button" class="quick-btn" id="qk-new">${icon('plus')}<span>New site</span></button>
-        ${isOperative() ? '' : `<button type="button" class="quick-btn" id="qk-quote" title="Quote from report" aria-label="Quote from report">${icon('report')}<span>Quote</span></button>`}
+        <button type="button" class="quick-btn" id="qk-quote" title="Quote from report" aria-label="Quote from report">${icon('report')}<span>Quote</span></button>
       </div>
       <div class="today-strip" role="group" aria-label="Today">
         <button type="button" class="today-n ${nOver ? 'is-alert' : ''}" id="td-over"><b>${nOver}</b><small>Overdue</small></button>
@@ -872,7 +872,7 @@ async function renderProjects() {
   $('#qk-rcpt')?.addEventListener('click', () => (isOperative() ? go({ view: 'claims' }) : snapReceipt()));
   $('#home-google')?.addEventListener('click', () => homeGoogle());
   fitRoundRow();
-  $('#qk-quote')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) quoteFromReport(null); });
+  $('#qk-quote')?.addEventListener('click', async () => { if (isOperative()) return toast('Quotes: for the owner only', 'error'); if (priced() || (await unlockOwner({ redraw: false }))) quoteFromReport(null); });
   $('#my-business')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) go({ view: 'business' }); });
   $('#my-quotes')?.addEventListener('click', async () => { if (priced() || (await unlockOwner({ redraw: false }))) go({ view: 'quotes' }); });
   syncDot();
@@ -3984,7 +3984,7 @@ async function renderHealthSafety() {
       <div class="bar-title"><b>Health &amp; safety</b><small>Incidents · Aspergillus · signs · ladders · RAMS</small></div>
     </header>
     <main class="page">
-      ${isOperative() ? '' : `<button type="button" class="doc-row dc-card" id="hs-dc"><span class="q-main"><b>${icon('report')} Document control</b><small>Number and revision of every template, with its history · register PDF</small></span><span class="dc-go">${icon('down')}</span></button>`}
+      <button type="button" class="doc-row dc-card" id="hs-dc"><span class="q-main"><b>${icon('report')} Document control</b><small>Number and revision of every template, with its history · register PDF</small></span><span class="dc-go">${icon('down')}</span></button>
       <h2 class="h2">Incident reports <span class="muted">${incs.length}</span></h2>
       <p class="small muted">Report an accident, a near miss or a vehicle accident on the day. Each form is signed, saved as a PDF with its photos and listed in the register (accident book).</p>
       <div class="hs-make inc-btns">${Object.entries(INC_FORMS).map(([k, F]) => `<button type="button" class="btn ${k === 'accident' ? 'primary' : ''}" data-inc="${k}">${icon(k === 'vehicle' ? 'pin' : 'shield')} ${esc(F.name)}</button>`).join('')}</div>
@@ -4031,7 +4031,7 @@ async function renderHealthSafety() {
       <div class="doc-list">${signed.map((r, i) => `<button type="button" class="doc-row hs-signed" data-i="${i}"><span class="q-main"><b>${esc(r.ref)} · ${esc(r.p.site || r.siteName || 'Site')}</b><small>${esc(WORKS[r.work] || '')} · ${esc(fmtDate((r.startedAt || '').slice(0, 10)))} · signed by ${esc(r.signers.map((x) => x.name).join(', '))}${r.aspId ? ' · with Aspergillus sheet' : ''}</small></span></button>`).join('') || '<p class="muted small">None yet. Tap Make a RAMS, or start a visit on a drawing.</p>'}</div>
     </main>`;
   $('#back').onclick = back;
-  $('#hs-dc').onclick = () => go({ view: 'docreg' });
+  $('#hs-dc').onclick = () => (isOperative() ? toast('Document control: for the owner only', 'error') : go({ view: 'docreg' }));
   $('#hs-next').onchange = (e) => saveLists({ ramsNext: Math.max(1, Number(e.target.value) || 22) });
   $('#lad-add').onclick = async () => { const l = await editLadder(); if (l && (await ladderCheck(l)) !== undefined) {} renderHealthSafety(); };
   $$('.lad-row').forEach((b) => (b.onclick = async () => { await ladderPanel(b.dataset.id); renderHealthSafety(); }));
@@ -7010,7 +7010,7 @@ async function renderStock() {
     <main class="page">
       ${whoseChips}
       ${isOperative() && whose === 'fscf' ? '<p class="small muted">FSCF Ireland Ltd stock: view only. Your own items go under My stock.</p>' : ''}
-      <div class="row-btns" ${isOperative() && whose === 'fscf' ? 'hidden' : ''}><button type="button" class="btn primary" id="st-add">${icon('plus')} Add from price list</button><button type="button" class="btn" id="st-own">${icon('plus')} Add your own item</button><button type="button" class="btn" id="st-pdf">${icon('file')} Stock PDF</button><button type="button" class="btn" id="st-del">${icon('plus')} Book in a delivery</button>${isOperative() ? '' : `<button type="button" class="btn" id="st-pos">${icon('file')} Purchase orders</button>`}</div>
+      <div class="row-btns"><button type="button" class="btn primary" id="st-add">${icon('plus')} Add from price list</button><button type="button" class="btn" id="st-own">${icon('plus')} Add your own item</button><button type="button" class="btn" id="st-pdf">${icon('file')} Stock PDF</button><button type="button" class="btn" id="st-del">${icon('plus')} Book in a delivery</button>${isOperative() ? '' : `<button type="button" class="btn" id="st-pos">${icon('file')} Purchase orders</button>`}</div>
       ${items.length > 6 ? `<label class="field"><span>Search</span><input id="st-q" value="${esc(state.sq || '')}" placeholder="e.g. hinge, seal, van, docket no." autocomplete="off"></label>` : ''}
       ${low ? `<div class="st-warn">${icon('shield')}<span><b>${low} item${low === 1 ? '' : 's'} low</b><small>at or below the minimum you keep</small></span><button type="button" class="btn sm primary" id="st-reorder">Reorder list</button></div>` : ''}
       <div class="tool-list">${shown.length ? stockGroupsHtml(shown, stRow, !!q) : ''}${shown.length ? '' : `<p class="muted small">${items.length ? 'No items match.' : 'No stock yet. Add items from your price list, then set how many you have and the minimum you want to keep.'}</p>`}</div>
@@ -17938,9 +17938,9 @@ function showAppError(err, where = '') {
     body: `<p>${esc(where ? `While ${where}: ` : '')}<b>${esc(msg)}</b></p><p class="small">Please take a screenshot of this and send it to Claude.</p><p class="small muted">${esc(VERSION_TAG)}${line ? ' · ' + esc(line.trim().slice(0, 120)) : ''}</p>`,
   });
 }
-const VERSION_TAG = 'app v0.160.1';
+const VERSION_TAG = 'app v0.160.2';
 // one line for the "Updated" notice; change it with every release
-const WHATS_NEW = 'Operatives see only their own timesheet; site details date and frequency boxes tidied';
+const WHATS_NEW = 'Operatives keep every button; owner-only ones say so when tapped';
 // the browser's harmless "ResizeObserver loop" notice is not an app error
 window.addEventListener('error', (e) => { if (/ResizeObserver loop/i.test(String(e.message || ''))) return; showAppError(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => showAppError(e.reason));
