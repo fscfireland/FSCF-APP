@@ -3445,4 +3445,16 @@ Long lines in PDFs wrap; they are never shrunk or cut off.
   Also: operatives have their OWN ladder checks and van checks (owner sees them; they never see the owner's ladders / vans); forms they
   fill sync to the owner; they do NOT see Document control; they CAN make RAMS themselves; they do NOT make quotes; they never see
   hidden sites.
-  Live version 1798814585-02f5 (next base_version)
+  Live version 1798814585-02f5
+- v0.160.0 (01/01/2027, owner: operative access rules above, "yes go with this"): OPERATIVES. project.crew = operative emails (site
+  details › "Operatives on this site": ticks from lists.people (cached from Settings › Online sync › People) + other emails box); a site
+  an operative makes gets them on its crew. PERSONAL_KINDS (tool, stock, stockUse, stockDel, ladder, ladderCheck, vehicle, vehicleCheck,
+  task, booking, kmLog): rows an operative makes get byUid / byName (db.beforePut settings; never takes over an owner row). Operative
+  phone keeps only: crew sites (not archived) + their plans / doors / photos / files; own personal rows; owner stock (view only:
+  My stock / FSCF stock chips, FSCF rows read-only). sync.setRowFilter skips other rows on pull; opPurge (after every sync) hard-deletes
+  them locally (db.purge, no tombstone); unsent personal rows without byUid are stamped theirs. Owner sees operatives' records with a name
+  tag (byTag: tools, vans, ladders, stock, tasks; stock chips FSCF / Operatives' stock). Defects tab stays but says owner only;
+  Document control card + docreg view hidden; Home Quote button hidden; materials off stock skipped for operatives. Database:
+  supabase/operatives2.sql (my_sites(), restrictive policies on projects / plans / doors / photos / files and personal settings kinds):
+  OWNER MUST RUN IT. Records Finnán made before this (no byUid) count as the owner's. GUIDE_REV 183.
+  Live version 1798815444-e3e1 (next base_version)
